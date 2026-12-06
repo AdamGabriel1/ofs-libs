@@ -1,0 +1,6 @@
+linhas: 4
+DEBUG: 0
+INFO: 1
+WARN: 1
+ERROR: 1
+invalidas: 1

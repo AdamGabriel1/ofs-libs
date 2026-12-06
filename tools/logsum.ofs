@@ -1,0 +1,48 @@
+// logsum: le linhas no formato do ofslog pela entrada padrao e mostra um resumo.
+//
+//   ofs run tools/logsum.ofs < app.log            # conta por nivel
+//   ofs run tools/logsum.ofs < app.log WARN       # tambem imprime linhas >= WARN
+//
+// Linhas sem nivel valido sao contadas como "invalidas".
+
+attach {F:../lib/ofslog.ofs}
+attach {io}
+attach {process}
+
+vein _min_from_args() -> stone {
+    forge argv = process.args();
+    forge n = ofs_array_len(argv);
+    if (n == 0) { return 0; }
+    forge last: obsidian = ofs_array_get(argv, n - 1);
+    return ofslog.parse_level(last);
+}
+
+core main() {
+    forge show_from = _min_from_args();
+    forge total = 0;
+    forge invalidas = 0;
+    forge debug_n = 0;
+    forge info_n = 0;
+    forge warn_n = 0;
+    forge error_n = 0;
+
+    while (true) {
+        forge line = etch_raw();
+        if (etch_eof() && ofs_str_len(line) == 0) { break; }
+        total = total + 1;
+        forge nivel = ofslog.level_of_line(line);
+        if (nivel == 0) { invalidas = invalidas + 1; }
+        if (nivel == ofslog.DEBUG) { debug_n = debug_n + 1; }
+        if (nivel == ofslog.INFO) { info_n = info_n + 1; }
+        if (nivel == ofslog.WARN) { warn_n = warn_n + 1; }
+        if (nivel == ofslog.ERROR) { error_n = error_n + 1; }
+        if (show_from > 0 && nivel >= show_from) { echo(line); }
+    }
+
+    echo("linhas: " + total);
+    echo("DEBUG: " + debug_n);
+    echo("INFO: " + info_n);
+    echo("WARN: " + warn_n);
+    echo("ERROR: " + error_n);
+    echo("invalidas: " + invalidas);
+}
