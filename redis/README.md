@@ -5,7 +5,7 @@ Cliente Redis para OFS, protocolo RESP2. Desenho em `docs/adr/0001-desenho-redis
 ## Arquivos
 
 - `lib/redis_resp.ofs`: tipos (`RedisLimites`, `RedisConn`, `RedisReply`) e parser RESP2.
-- `lib/redis_cliente.ofs`: conexao, comando generico, `redis_auth`, `redis_select`.
+- `lib/redis_cliente.ofs`: conexao, comando generico, `redis_auth`, `redis_select` e os comandos de alto nivel `redis_get`, `redis_set`, `redis_del`, `redis_exists`, `redis_incr`, `redis_expire`.
 - `tests/servidor_falso.ofs`: servidor falso roteirizado (porta 19601).
 - `tests/run.sh`: executa a suite. Rode a partir desta pasta: `bash tests/run.sh`.
 
@@ -23,6 +23,12 @@ redis_comando(c, args: Array<RedisArg>) -> RedisReply
 redis_comando_ate(c, args, prazo_ms_absoluto) -> RedisReply
 redis_auth(c, senha: obsidian) -> RedisReply
 redis_select(c, db: stone) -> RedisReply
+redis_get(c, chave: obsidian) -> RedisReply          // GET
+redis_set(c, chave: obsidian, valor: obsidian) -> RedisReply   // SET
+redis_del(c, chave: obsidian) -> RedisReply          // DEL (um argumento)
+redis_exists(c, chave: obsidian) -> RedisReply       // EXISTS (um argumento; inteiro 0 ou 1)
+redis_incr(c, chave: obsidian) -> RedisReply         // INCR (inteiro)
+redis_expire(c, chave: obsidian, segundos: stone) -> RedisReply   // EXPIRE; segundos < 0 nao envia (status -1)
 redis_liberar(r: RedisReply)                      // libera a resposta (quem recebe)
 ```
 

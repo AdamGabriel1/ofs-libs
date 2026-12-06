@@ -12,12 +12,14 @@
 # Portas fixas em 127.0.0.1: 19601 (servidor falso) e 19650 (sem servidor, teste de recusa).
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
+source "$here/../../tests/suite_lib.sh"
 
 # Checagens esperadas por arquivo (contadas nos chk(...) de cada teste).
 declare -A MIN=(
     [test_redis_parser]=15
     [test_redis_comandos]=8
     [test_redis_limites]=9
+    [test_redis_api]=10
     [test_redis_prazo]=4
     [test_redis_loopback]=5
 )
@@ -62,16 +64,6 @@ for t in "$here"/test_*.ofs; do
         fail=1
         continue
     fi
-    out="$(cd "$here" && timeout 300 ofs run "$t" 2>&1)"
-    code=$?
-    echo "$out"
-    npass="$(echo "$out" | grep -c '^PASS ')"
-    nfail="$(echo "$out" | grep -c '^FAIL')"
-    if [ $code -eq 0 ] && [ "$nfail" -eq 0 ] && [ "$min" -ge 1 ] && [ "$npass" -ge "$min" ]; then
-        echo "PASS $name ($npass de no minimo $min checagens)"
-    else
-        echo "FAIL $name (exit $code, PASS $npass, FAIL $nfail, minimo $min)"
-        fail=1
-    fi
+    suite_run_test "$t" "$min" "$here" || fail=1
 done
 exit $fail

@@ -13,6 +13,7 @@
 # Se outro processo ocupar uma delas, o teste que a usa falha (listen retorna -1): sem fallback.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
+source "$here/../../tests/suite_lib.sh"
 
 # Checagens esperadas por arquivo (contadas nos chk(...) de cada teste).
 declare -A MIN=(
@@ -69,16 +70,6 @@ for t in "$here"/test_*.ofs; do
         fail=1
         continue
     fi
-    out="$(cd "$here" && timeout 300 ofs run "$t" 2>&1)"
-    code=$?
-    echo "$out"
-    npass="$(echo "$out" | grep -c '^PASS ')"
-    nfail="$(echo "$out" | grep -c '^FAIL')"
-    if [ $code -eq 0 ] && [ "$nfail" -eq 0 ] && [ "$min" -ge 1 ] && [ "$npass" -ge "$min" ]; then
-        echo "PASS $name ($npass de no minimo $min checagens)"
-    else
-        echo "FAIL $name (exit $code, PASS $npass, FAIL $nfail, minimo $min)"
-        fail=1
-    fi
+    suite_run_test "$t" "$min" "$here" || fail=1
 done
 exit $fail

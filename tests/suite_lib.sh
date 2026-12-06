@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Funcoes comuns aos run.sh da fase 4 (regex, websocket, compressao, redis).
+# Uso, a partir do run.sh de cada projeto:
+#     source "$(cd "$(dirname "$0")/../.." && pwd)/tests/suite_lib.sh"
+#
+# Criterio por arquivo de teste: exit 0, nenhuma linha "FAIL" e pelo menos MIN linhas "PASS".
+# Sem MIN explicito, o minimo e 1.
+#
+# O ofs usado e o do PATH (em /usr/bin). Nao ha carregamento de ofs.env nem de ~/.local/bin.
+# OFSCC_MAX_CPU_SECONDS: /usr/bin/ofs limita o CPU a 60 s; o padrao aqui e 900.
+
+export OFSCC_MAX_CPU_SECONDS="${OFSCC_MAX_CPU_SECONDS:-900}"
+
+# suite_run_test ARQUIVO [MIN] [DIR]
+# Roda `ofs run ARQUIVO` (dentro de DIR, se dado), imprime a saida e uma linha PASS/FAIL.
+# Retorna 0 se o arquivo passou, 1 caso contrario.
+suite_run_test() {
+    local arquivo="$1" min="${2:-1}" dir="${3:-}"
+    local name out code npass nfail
+    name="$(basename "$arquivo" .ofs)"
+    if [ -n "$dir" ]; then
+        out="$(cd "$dir" && timeout 600 ofs run "$arquivo" 2>&1)"
+    else
+        out="$(timeout 600 ofs run "$arquivo" 2>&1)"
+    fi
+    code=$?
+    echo "$out"
+    npass="$(echo "$out" | grep -c '^PASS ')"
+    nfail="$(echo "$out" | grep -c '^FAIL')"
+    if [ $code -eq 0 ] && [ "$nfail" -eq 0 ] && [ "$min" -ge 1 ] && [ "$npass" -ge "$min" ]; then
+        echo "PASS $name ($npass de no minimo $min checagens)"
+        return 0
+    fi
+    echo "FAIL $name (exit $code, PASS $npass, FAIL $nfail, minimo $min)"
+    return 1
+}
+
+# suite_padrao_tests DIR
+# Roda cada test_*.ofs de DIR em ordem alfabetica, sem MIN explicito. Retorna 1 se algum falhar.
+suite_padrao_tests() {
+    local dir="$1" t fail=0
+    for t in "$dir"/test_*.ofs; do
+        suite_run_test "$t" 1 || fail=1
+    done
+    return $fail
+}

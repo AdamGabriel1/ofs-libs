@@ -5,8 +5,7 @@
 # antes da suite e confere, depois, os arquivos que a biblioteca gravou.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-# /usr/bin/ofs limita o CPU a 60 s por padrao; test_roundtrip usa ~55 s e test_interop/texto200k passam disso.
-export OFSCC_MAX_CPU_SECONDS="${OFSCC_MAX_CPU_SECONDS:-900}"
+source "$here/../../tests/suite_lib.sh"   # define OFSCC_MAX_CPU_SECONDS=900 (ver suite_lib.sh)
 fail=0
 
 tmp=""
@@ -49,16 +48,7 @@ for t in "$here"/test_*.ofs; do
     if [ "$name" = "test_interop" ] && [ -z "$tmp" ]; then
         continue
     fi
-    out="$(ofs run "$t" 2>&1)"
-    code=$?
-    echo "$out"
-    npass="$(echo "$out" | grep -c '^PASS ')"
-    if [ $code -eq 0 ] && [ "$npass" -ge 1 ] && ! echo "$out" | grep -q "FAIL"; then
-        echo "PASS $name"
-    else
-        echo "FAIL $name (exit $code)"
-        fail=1
-    fi
+    suite_run_test "$t" 1 || fail=1
 done
 
 if [ -n "$tmp" ]; then

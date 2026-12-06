@@ -1,0 +1,55 @@
+// Comandos de alto nivel (GET, SET, DEL, EXISTS, INCR, EXPIRE): bytes enviados conferidos pelo
+// eco do servidor falso (marcador cen_eco no pedido) e respostas tipadas (cen_int -> 123).
+attach {F:../lib/redis_cliente.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein texto_iguais(r: RedisReply, s: obsidian) -> bool {
+    if (r.len != ofs_str_len(s)) { return false; }
+    forge k: stone = 0;
+    while (k < r.len) {
+        if (redis_b_get8(r.bytes, k) != ofs_str_char_at(s, k)) { return false; }
+        k = k + 1;
+    }
+    return true;
+}
+
+core main() {
+    chk("itoa 0", redis_itoa(0) == "0");
+    chk("itoa 1205", redis_itoa(1205) == "1205");
+    chk("itoa negativo vazio", redis_itoa(-3) == "");
+
+    forge c: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+
+    forge r1: RedisReply = redis_get(c, "cen_eco_k");
+    chk("GET envia bytes exatos", r1.status == 0 && texto_iguais(r1, "*2\r\n$3\r\nGET\r\n$9\r\ncen_eco_k\r\n"));
+    redis_liberar(r1);
+
+    forge r2: RedisReply = redis_set(c, "cen_eco_k", "v1");
+    chk("SET envia bytes exatos", r2.status == 0 && texto_iguais(r2, "*3\r\n$3\r\nSET\r\n$9\r\ncen_eco_k\r\n$2\r\nv1\r\n"));
+    redis_liberar(r2);
+
+    forge r3: RedisReply = redis_del(c, "cen_eco_k");
+    chk("DEL envia bytes exatos", r3.status == 0 && texto_iguais(r3, "*2\r\n$3\r\nDEL\r\n$9\r\ncen_eco_k\r\n"));
+    redis_liberar(r3);
+
+    forge r4: RedisReply = redis_exists(c, "cen_eco_k");
+    chk("EXISTS envia bytes exatos", r4.status == 0 && texto_iguais(r4, "*2\r\n$6\r\nEXISTS\r\n$9\r\ncen_eco_k\r\n"));
+    redis_liberar(r4);
+
+    forge r5: RedisReply = redis_expire(c, "cen_eco_k", 120);
+    chk("EXPIRE 120 envia bytes exatos", r5.status == 0 && texto_iguais(r5, "*3\r\n$6\r\nEXPIRE\r\n$9\r\ncen_eco_k\r\n$3\r\n120\r\n"));
+    redis_liberar(r5);
+
+    forge r5n: RedisReply = redis_expire(c, "cen_eco_k", -1);
+    chk("EXPIRE negativo nao envia (status -1)", r5n.status == -1);
+    redis_liberar(r5n);
+
+    // respostas tipadas: INCR com o marcador cen_int devolve inteiro 123
+    forge r6: RedisReply = redis_incr(c, "cen_int");
+    chk("INCR devolve inteiro", r6.status == 0 && r6.tipo == REDIS_T_INTEIRO && r6.len == 123);
+    redis_liberar(r6);
+    redis_fechar(c);
+}
