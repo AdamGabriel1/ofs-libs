@@ -1,0 +1,242 @@
+// Servidor WebSocket (etapa 5) em loopback: handshake, 400, politica de frames.
+// Cada caso usa uma conexao 127.0.0.1 propria; o servidor atende a conexao no mesmo processo
+// (os bytes do cliente ficam no buffer do kernel antes do atendimento).
+attach {net}
+attach {F:../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {F:../lib/ws_server.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein eco(fd: stone, opcode: stone, payload: *stone, len: stone) -> void {
+    ws_send_frame(fd, opcode, payload, len, 0, 0);
+}
+
+// Le toda a resposta do servidor (que fecha a conexao ao final). Devolve bytes lidos.
+vein le_tudo(fd: stone, dst: *stone, cap: stone) -> stone {
+    forge off: stone = 0;
+    while (off < cap) {
+        forge n: stone = sock.recv_into(fd, dst, off, cap);
+        if (n <= 0) { return off; }
+        off = off + n;
+    }
+    return off;
+}
+
+// Procura o padrao (bytes) em buf[0..n). true se achar.
+vein acha(buf: *stone, n: stone, pat: *stone, pn: stone) -> bool {
+    forge i: stone = 0;
+    while (i + pn <= n) {
+        forge k: stone = 0;
+        forge ok: bool = true;
+        while (k < pn) {
+            if (ws_get8(buf, i + k) != ws_get8(pat, k)) { ok = false; k = pn; }
+            else { k = k + 1; }
+        }
+        if (ok) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+vein pat_txt(s: obsidian) -> *stone {
+    forge n: stone = ofs_str_len(s);
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    forge k: stone = 0;
+    while (k < n) {
+        ws_put8(p, k, ofs_str_char_at(s, k));
+        k = k + 1;
+    }
+    return p;
+}
+
+vein pat2(a: stone, b: stone) -> *stone {
+    forge p: *stone = ofs_alloc(4) as *stone;
+    ws_put8(p, 0, a);
+    ws_put8(p, 1, b);
+    return p;
+}
+
+vein pat4(a: stone, b: stone, c: stone, d: stone) -> *stone {
+    forge p: *stone = ofs_alloc(4) as *stone;
+    ws_put8(p, 0, a);
+    ws_put8(p, 1, b);
+    ws_put8(p, 2, c);
+    ws_put8(p, 3, d);
+    return p;
+}
+
+vein req_ws(key: obsidian, versao: obsidian) -> obsidian {
+    return "GET /chat HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: " + key + "\r\nSec-WebSocket-Version: " + versao + "\r\n\r\n";
+}
+
+core main() {
+    forge dst: *stone = ofs_alloc(1048576) as *stone;
+    forge fb: *stone = ofs_alloc(1048576) as *stone;
+    forge pp: *stone = pat_txt("hello");
+
+    // 1. handshake valido + eco de texto mascarado
+    forge srv1: stone = sock.tcp_listen("127.0.0.1", 19201, 4);
+    forge cli1: stone = net.tcp_connect_host("127.0.0.1", 19201);
+    sock.send_all(cli1, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    ws_send_frame(cli1, 1, pp, 5, 1, 1111);
+    // close no fim: sem ele o servidor esperaria o prazo de 60 s do quadro seguinte
+    ws_send_frame(cli1, 8, pp, 0, 1, 1212);
+    forge con1: stone = sock.tcp_accept(srv1);
+    ws_serve_conn(con1, eco);
+    forge n1: stone = le_tudo(cli1, dst, 1048576);
+    chk("handshake 101", acha(dst, n1, pat_txt("HTTP/1.1 101 Switching Protocols"), 32));
+    chk("handshake accept", acha(dst, n1, pat_txt("Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), 48));
+    chk("eco de texto", acha(dst, n1, pat_txt("hello"), 5));
+
+    // 2. sem Sec-WebSocket-Key -> 400
+    forge srv2: stone = sock.tcp_listen("127.0.0.1", 19202, 4);
+    forge cli2: stone = net.tcp_connect_host("127.0.0.1", 19202);
+    sock.send_all(cli2, "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n\r\n");
+    forge con2: stone = sock.tcp_accept(srv2);
+    ws_serve_conn(con2, eco);
+    forge n2: stone = le_tudo(cli2, dst, 1048576);
+    chk("sem key 400", acha(dst, n2, pat_txt("HTTP/1.1 400"), 12) && !acha(dst, n2, pat_txt("101"), 3));
+
+    // 3. versao diferente de 13 -> 400
+    forge srv3: stone = sock.tcp_listen("127.0.0.1", 19203, 4);
+    forge cli3: stone = net.tcp_connect_host("127.0.0.1", 19203);
+    sock.send_all(cli3, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "8"));
+    forge con3: stone = sock.tcp_accept(srv3);
+    ws_serve_conn(con3, eco);
+    forge n3: stone = le_tudo(cli3, dst, 1048576);
+    chk("versao 8 400", acha(dst, n3, pat_txt("HTTP/1.1 400"), 12));
+
+    // 4. frame sem mascara -> close 1002 (0x03EA)
+    forge srv4: stone = sock.tcp_listen("127.0.0.1", 19204, 4);
+    forge cli4: stone = net.tcp_connect_host("127.0.0.1", 19204);
+    sock.send_all(cli4, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    ws_send_frame(cli4, 1, pp, 5, 0, 0);
+    forge con4: stone = sock.tcp_accept(srv4);
+    ws_serve_conn(con4, eco);
+    forge n4: stone = le_tudo(cli4, dst, 1048576);
+    chk("sem mascara fecha 1002", acha(dst, n4, pat4(136, 2, 3, 234), 4));
+
+    // 5. acima de 1 MiB -> close 1009 (0x03F1)
+    forge srv5: stone = sock.tcp_listen("127.0.0.1", 19205, 4);
+    forge cli5: stone = net.tcp_connect_host("127.0.0.1", 19205);
+    sock.send_all(cli5, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    ws_put8(fb, 0, 130); ws_put8(fb, 1, 255);
+    ws_zero(ws_at(fb, 2), 8);
+    ws_put8(fb, 7, 30); ws_put8(fb, 8, 132); ws_put8(fb, 9, 128);
+    ws_put8(fb, 10, 0); ws_put8(fb, 11, 0); ws_put8(fb, 12, 0); ws_put8(fb, 13, 0);
+    ws_send_raw_bytes(cli5, fb, 14);
+    forge con5: stone = sock.tcp_accept(srv5);
+    ws_serve_conn(con5, eco);
+    forge n5: stone = le_tudo(cli5, dst, 1048576);
+    chk("acima de 1 MiB fecha 1009", acha(dst, n5, pat4(136, 2, 3, 241), 4));
+
+    // 6. ping -> pong com o mesmo payload
+    forge srv6: stone = sock.tcp_listen("127.0.0.1", 19206, 4);
+    forge cli6: stone = net.tcp_connect_host("127.0.0.1", 19206);
+    sock.send_all(cli6, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    forge ab: *stone = pat_txt("ab");
+    ws_send_frame(cli6, 9, ab, 2, 1, 2222);
+    ws_send_frame(cli6, 8, ab, 0, 1, 3333);
+    forge con6: stone = sock.tcp_accept(srv6);
+    ws_serve_conn(con6, eco);
+    forge n6: stone = le_tudo(cli6, dst, 1048576);
+    chk("ping gera pong", acha(dst, n6, pat4(138, 2, 97, 98), 4));
+
+    // 7. close com codigo 1000 -> close de volta com 1000 (0x03E8)
+    forge srv7: stone = sock.tcp_listen("127.0.0.1", 19207, 4);
+    forge cli7: stone = net.tcp_connect_host("127.0.0.1", 19207);
+    sock.send_all(cli7, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    forge cod: *stone = pat2(3, 232);
+    ws_send_frame(cli7, 8, cod, 2, 1, 4444);
+    forge con7: stone = sock.tcp_accept(srv7);
+    ws_serve_conn(con7, eco);
+    forge n7: stone = le_tudo(cli7, dst, 1048576);
+    chk("close ecoa 1000", acha(dst, n7, pat4(136, 2, 3, 232), 4));
+
+    // 8. comprimento de 64 bits com bit alto ligado (mascarado) -> erro de protocolo 1002 (0x03EA)
+    forge srv8: stone = sock.tcp_listen("127.0.0.1", 19208, 4);
+    forge cli8: stone = net.tcp_connect_host("127.0.0.1", 19208);
+    sock.send_all(cli8, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    ws_zero(fb, 32);
+    ws_put8(fb, 0, 130); ws_put8(fb, 1, 255); ws_put8(fb, 2, 128);
+    ws_put8(fb, 10, 1); ws_put8(fb, 11, 2); ws_put8(fb, 12, 3); ws_put8(fb, 13, 4);
+    ws_send_raw_bytes(cli8, fb, 14);
+    forge con8: stone = sock.tcp_accept(srv8);
+    ws_serve_conn(con8, eco);
+    forge n8: stone = le_tudo(cli8, dst, 1048576);
+    chk("bit alto no comprimento fecha 1002", acha(dst, n8, pat4(136, 2, 3, 234), 4) && !acha(dst, n8, pat4(136, 2, 3, 241), 4));
+
+    // 9. frame sem mascara acima de 1 MiB -> 1002 (a mascara vem antes do limite de tamanho)
+    forge srv9: stone = sock.tcp_listen("127.0.0.1", 19209, 4);
+    forge cli9: stone = net.tcp_connect_host("127.0.0.1", 19209);
+    sock.send_all(cli9, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    ws_zero(fb, 32);
+    ws_put8(fb, 0, 130); ws_put8(fb, 1, 127);
+    ws_put8(fb, 7, 30); ws_put8(fb, 8, 132); ws_put8(fb, 9, 128);
+    ws_send_raw_bytes(cli9, fb, 10);
+    forge con9: stone = sock.tcp_accept(srv9);
+    ws_serve_conn(con9, eco);
+    forge n9: stone = le_tudo(cli9, dst, 1048576);
+    chk("sem mascara acima de 1 MiB fecha 1002", acha(dst, n9, pat4(136, 2, 3, 234), 4) && !acha(dst, n9, pat4(136, 2, 3, 241), 4));
+
+    // 10. Sec-WebSocket-Key de 24 caracteres que nao e base64 de 16 bytes -> 400
+    forge srv10: stone = sock.tcp_listen("127.0.0.1", 19210, 4);
+    forge cli10: stone = net.tcp_connect_host("127.0.0.1", 19210);
+    sock.send_all(cli10, req_ws("AAAAAAAAAAAAAAAAAAAAAAAA", "13"));
+    forge con10: stone = sock.tcp_accept(srv10);
+    ws_serve_conn(con10, eco);
+    forge n10: stone = le_tudo(cli10, dst, 1048576);
+    chk("chave de 24 bytes que nao decodifica em 16 -> 400", acha(dst, n10, pat_txt("HTTP/1.1 400"), 12) && !acha(dst, n10, pat_txt("101"), 3));
+
+    // 11. chave com caracteres fora do alfabeto base64 -> 400
+    forge srv11: stone = sock.tcp_listen("127.0.0.1", 19211, 4);
+    forge cli11: stone = net.tcp_connect_host("127.0.0.1", 19211);
+    sock.send_all(cli11, req_ws("!!!!!!!!!!!!!!!!!!!!!!!!", "13"));
+    forge con11: stone = sock.tcp_accept(srv11);
+    ws_serve_conn(con11, eco);
+    forge n11: stone = le_tudo(cli11, dst, 1048576);
+    chk("chave com caracteres invalidos -> 400", acha(dst, n11, pat_txt("HTTP/1.1 400"), 12));
+
+    // 12. cabecalho de exatamente 8192 bytes sem CRLF CRLF -> 400 (limite atingido)
+    forge srv12: stone = sock.tcp_listen("127.0.0.1", 19212, 4);
+    forge cli12: stone = net.tcp_connect_host("127.0.0.1", 19212);
+    forge big: *stone = ofs_alloc(8192) as *stone;
+    ws_zero(big, 8192);
+    forge q: stone = 0;
+    while (q < 8192) { ws_put8(big, q, 97); q = q + 1; }
+    ws_send_raw_bytes(cli12, big, 8192);
+    forge con12: stone = sock.tcp_accept(srv12);
+    ws_serve_conn(con12, eco);
+    forge n12: stone = le_tudo(cli12, dst, 1048576);
+    chk("cabecalho de 8192 bytes sem fim -> 400", acha(dst, n12, pat_txt("HTTP/1.1 400"), 12));
+
+    // 13. close sem codigo: servidor responde close vazio (0x88 0x00)
+    forge srv13: stone = sock.tcp_listen("127.0.0.1", 19213, 4);
+    forge cli13: stone = net.tcp_connect_host("127.0.0.1", 19213);
+    sock.send_all(cli13, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    ws_send_frame(cli13, 8, pp, 0, 1, 8888);
+    forge con13: stone = sock.tcp_accept(srv13);
+    ws_serve_conn(con13, eco);
+    forge n13: stone = le_tudo(cli13, dst, 1048576);
+    chk("close sem codigo ecoa close vazio", acha(dst, n13, pat2(136, 0), 2));
+
+    // 14. ping com payload de 126 bytes (acima de 125) -> 1002
+    forge srv14: stone = sock.tcp_listen("127.0.0.1", 19214, 4);
+    forge cli14: stone = net.tcp_connect_host("127.0.0.1", 19214);
+    sock.send_all(cli14, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    forge p126: *stone = ofs_alloc(128) as *stone;
+    ws_zero(p126, 128);
+    ws_send_frame(cli14, 9, p126, 126, 1, 9999);
+    forge con14: stone = sock.tcp_accept(srv14);
+    ws_serve_conn(con14, eco);
+    forge n14: stone = le_tudo(cli14, dst, 1048576);
+    chk("ping com 126 bytes fecha 1002", acha(dst, n14, pat4(136, 2, 3, 234), 4) && !acha(dst, n14, pat4(138, 126, 0, 0), 2));
+
+    sock.tcp_close(con1); sock.tcp_close(cli1); sock.tcp_close(srv1);
+    sock.tcp_close(srv2); sock.tcp_close(srv3); sock.tcp_close(srv4); sock.tcp_close(srv5); sock.tcp_close(srv6); sock.tcp_close(srv7);
+}

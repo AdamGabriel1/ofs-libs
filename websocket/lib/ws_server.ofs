@@ -1,0 +1,185 @@
+// ws_server: servidor WebSocket sequencial (ADR 0001). Uma conexao por vez.
+// Handshake com ofsweb.parse e ofsweb.header; resposta 101 escrita a mao (ofsweb nao tem 101).
+attach {F:../../../ofsweb/lib/ofsweb.ofs}
+attach {F:../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {F:ws_sha1.ofs}
+attach {F:ws_frame.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// Limite do cabecalho do handshake (bytes).
+vein ws_hdr_max() -> stone {
+    return 8192;
+}
+
+vein ws_obs(buf: *stone) -> obsidian {
+    fracture {
+        return (buf as stone) as obsidian;
+    }
+}
+
+// true se os ultimos 4 bytes de buf[0..n) sao CRLF CRLF. O chamador le byte a byte,
+// entao o fim do cabecalho e detectado exatamente quando n chega a ele (O(1) por byte).
+vein ws_has_fim(buf: *stone, n: stone) -> bool {
+    if (n < 4) { return false; }
+    return ws_get8(buf, n - 4) == 13 && ws_get8(buf, n - 3) == 10 && ws_get8(buf, n - 2) == 13 && ws_get8(buf, n - 1) == 10;
+}
+
+vein ws_lower(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 65 && c <= 90) { c = c + 32; }
+        out = out + ofs_str_substr(s, i, 1);
+        if (c != ofs_str_char_at(s, i)) {
+            out = ofs_str_substr(out, 0, ofs_str_len(out) - 1) + ofs_str_substr("abcdefghijklmnopqrstuvwxyz", c - 97, 1);
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// true se needle aparece em hay (ambos ja em minusculas).
+vein ws_contem(hay: obsidian, needle: obsidian) -> bool {
+    forge m: stone = ofs_str_len(needle);
+    forge i: stone = 0;
+    while (i + m <= ofs_str_len(hay)) {
+        if (ofs_str_eq(ofs_str_substr(hay, i, m), needle)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Sec-WebSocket-Key valida: Base64 de exatamente 16 bytes (RFC 6455 4.1), nao so 24 caracteres.
+vein ws_chave_valida(key: obsidian) -> bool {
+    if (ofs_str_len(key) != 24) { return false; }
+    forge kb: *stone = ofs_alloc(32) as *stone;
+    ws_zero(kb, 32);
+    forge n: stone = ws_b64_decode(key, kb);
+    ofs_free(kb);
+    return n == 16;
+}
+
+vein ws_envia_400(con: stone) -> void {
+    ws_send_texto(con, "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+}
+
+// Faz o handshake com prazo total de 30 s. 0 = 101 enviado; -1 = recusado (400 enviado) ou erro.
+vein ws_handshake(con: stone) -> stone {
+    return ws_handshake_ate(con, sock.mono_ms() + ws_prazo_handshake_ms());
+}
+
+// Handshake ate o instante prazo (sock.mono_ms). Mesmo resultado de ws_handshake.
+vein ws_handshake_ate(con: stone, prazo: stone) -> stone {
+    forge cap: stone = ws_hdr_max();
+    forge buf: *stone = ofs_alloc(cap + 1) as *stone;
+    ws_zero(buf, cap + 1);
+    forge len: stone = 0;
+    forge fim: bool = false;
+    while (len < cap && !fim) {
+        // um byte por vez: bytes depois do CRLF CRLF sao frames e nao podem ser consumidos aqui
+        if (ws_recv_ate(con, ws_at(buf, len), 1, prazo) != 0) {
+            ofs_free(buf);
+            return -1;
+        }
+        len = len + 1;
+        fim = ws_has_fim(buf, len);
+    }
+    if (!fim) {
+        ofs_free(buf);
+        ws_envia_400(con);
+        return -1;
+    }
+    forge req = ofsweb.parse(ws_obs(buf));
+    forge key: obsidian = ofsweb.header(req, "Sec-WebSocket-Key");
+    forge upg: obsidian = ws_lower(ofsweb.header(req, "Upgrade"));
+    forge conn: obsidian = ws_lower(ofsweb.header(req, "Connection"));
+    forge ver: obsidian = ofsweb.header(req, "Sec-WebSocket-Version");
+    forge ok: bool = req.method == "GET" && upg == "websocket" && ws_contem(conn, "upgrade") && ver == "13" && ws_chave_valida(key);
+    ofs_free(buf);
+    if (!ok) {
+        ws_envia_400(con);
+        return -1;
+    }
+    forge accept: obsidian = ws_accept_key(key);
+    ws_send_texto(con, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+    return 0;
+}
+
+// Close com codigo (ex.: 1002, 1009).
+vein ws_send_close(fd: stone, code: stone) -> void {
+    forge p: *stone = ofs_alloc(4) as *stone;
+    ws_put16be(p, 0, code);
+    ws_send_frame(fd, 8, p, 2, 0, 0);
+    ofs_free(p);
+}
+
+// Atende uma conexao ja aceita: handshake e laco de frames. Fecha o fd ao final.
+// cb recebe apenas mensagens de texto (1) e binario (2); ping, pong e close sao tratados aqui.
+vein ws_serve_conn(con: stone, cb: vein(stone, stone, *stone, stone) -> void) -> void {
+    sock.set_recv_timeout(con, 10);
+    if (ws_handshake(con) != 0) {
+        sock.tcp_close(con);
+        return;
+    }
+    forge max: stone = ws_max_len();
+    forge buf: *stone = ofs_alloc(max + 8) as *stone;
+    forge ativo: bool = true;
+    while (ativo) {
+        forge f: WsFrame = ws_frame_read(con, buf, max);
+        if (f.status == -1) {
+            ativo = false;
+        } else {
+            // 1002 (protocolo) antes de 1009 (tamanho): mascara, RSV, FIN, comprimento com bit alto
+            // (status 2) e controle com payload acima de 125 valem mesmo sem o payload lido.
+            if (f.masked == 0 || f.rsv != 0 || f.fin == 0 || f.status == 2 || (f.opcode >= 8 && f.len > 125)) {
+                ws_send_close(con, 1002);
+                ativo = false;
+            } else {
+                if (f.status == 1) {
+                    ws_send_close(con, 1009);
+                    ativo = false;
+                } else {
+                    if (f.opcode == 1 || f.opcode == 2) {
+                        cb(con, f.opcode, buf, f.len);
+                    } else {
+                        if (f.opcode == 9) {
+                            ws_send_frame(con, 10, buf, f.len, 0, 0);
+                        } else {
+                            if (f.opcode == 8) {
+                                if (f.len >= 2) {
+                                    ws_send_frame(con, 8, buf, 2, 0, 0);
+                                } else {
+                                    ws_send_frame(con, 8, buf, 0, 0, 0);
+                                }
+                                ativo = false;
+                            } else {
+                                if (f.opcode != 10) {
+                                    ws_send_close(con, 1002);
+                                    ativo = false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ofs_free(buf);
+    sock.tcp_close(con);
+}
+
+// Escuta em host:port e atende uma conexao por vez. Devolve -1 se nao conseguir escutar.
+vein ws_serve(host: obsidian, port: stone, backlog: stone, cb: vein(stone, stone, *stone, stone) -> void) -> stone {
+    forge srv: stone = sock.tcp_listen(host, port, backlog);
+    if (srv < 0) { return -1; }
+    while (true) {
+        forge con: stone = sock.tcp_accept(srv);
+        if (con >= 0) {
+            ws_serve_conn(con, cb);
+        }
+    }
+    return 0;
+}

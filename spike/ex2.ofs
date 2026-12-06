@@ -1,0 +1,6 @@
+monolith Node { tag: stone  filho: Array<Node> }
+core main() {
+    forge raiz: Node;
+    raiz.tag = 1;
+    echo(raiz.tag);
+}

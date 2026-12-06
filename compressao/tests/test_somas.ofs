@@ -1,0 +1,13 @@
+attach {F:ajuda.ofs}
+
+core main() {
+    chk("adler32 de vazio = 1", somas.adler32(0, 0, 1) == 1);
+    forge w: stone = de_texto("Wikipedia");
+    chk("adler32 de Wikipedia = 0x11E60398", somas.adler32(w, 9, 1) == 300286872);
+    chk("adler32 encadeado bate", somas.adler32(w + 4, 5, somas.adler32(w, 4, 1)) == 300286872);
+    forge c: stone = de_texto("123456789");
+    chk("crc32 check value = 0xCBF43926", somas.crc32(c, 9, 0) == 3421780262);
+    chk("crc32 de vazio = 0", somas.crc32(0, 0, 0) == 0);
+    chk("crc32 encadeado bate", somas.crc32(c + 4, 5, somas.crc32(c, 4, 0)) == 3421780262);
+    chk("crc32 de um byte NUL", somas.crc32(de_lista([0]), 1, 0) == 3523407757);
+}

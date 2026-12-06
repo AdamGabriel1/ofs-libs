@@ -1,0 +1,426 @@
+// regex: motor de expressoes regulares em OFS (fase 4, item 8 do IDEIAS-OFS.md).
+// Pipeline: padrao -> AST (arrays de nos) -> programa Thompson (pk/pa/pb) -> simulacao Pike (sem retrocesso).
+// Semantica: busca leftmost-longest, sem grupos de captura. Posicoes em bytes.
+//
+// Sintaxe: literais, '.', [classes] com intervalos e [^...], \d \w \s e escapes \X,
+// (grupos), A|B, e os quantificadores * + ?.
+//
+// Codigos de erro de compilacao (Re.erro): 0 ok, 1 '\' no fim, 2 '(' sem ')',
+// 3 ')' sobrando, 4 '[' sem ']', 5 classe vazia, 6 quantificador sem atomo,
+// 7 intervalo invertido (z-a), 8 padrao com mais nos do que o limite.
+
+const RE_N_CHAR: stone = 0;
+const RE_N_ANY: stone = 1;
+const RE_N_CLASS: stone = 2;
+const RE_N_CAT: stone = 3;
+const RE_N_ALT: stone = 4;
+const RE_N_STAR: stone = 5;
+const RE_N_PLUS: stone = 6;
+const RE_N_OPT: stone = 7;
+const RE_N_VAZIO: stone = 8;
+
+const RE_OP_CHAR: stone = 0;
+const RE_OP_ANY: stone = 1;
+const RE_OP_CLASS: stone = 2;
+const RE_OP_SPLIT: stone = 3;
+const RE_OP_JMP: stone = 4;
+const RE_OP_MATCH: stone = 5;
+
+const RE_MAX_NOS: stone = 20000;
+
+monolith Re {
+    ok: bool
+    erro: stone
+    pk: Array<stone>     // opcode de cada instrucao
+    pa: Array<stone>     // argumento a (caractere, classe, alvo de salto)
+    pb: Array<stone>     // argumento b (segundo alvo de SPLIT)
+    cls: Array<stone>    // classes em bits: 256 entradas por classe, 0 ou 1
+}
+
+monolith ReMatch {
+    ok: bool
+    ini: stone
+    fim: stone
+}
+
+// ---------- AST ----------
+
+vein re_no(nk: Array<stone>, na: Array<stone>, nb: Array<stone>, k: stone, a: stone, b: stone) -> stone {
+    if (ofs_array_len(nk) >= RE_MAX_NOS) { return -1; }
+    ofs_array_push(nk, k);
+    ofs_array_push(na, a);
+    ofs_array_push(nb, b);
+    return ofs_array_len(nk) - 1;
+}
+
+vein re_nova_classe(cls: Array<stone>) -> stone {
+    forge idx: stone = ofs_array_len(cls) / 256;
+    forge j: stone = 0;
+    while (j < 256) { ofs_array_push(cls, 0); j = j + 1; }
+    return idx;
+}
+
+vein re_classe_marca(cls: Array<stone>, idx: stone, c: stone) -> void {
+    ofs_array_set(cls, idx * 256 + c, 1);
+}
+
+// Classes embutidas: \d \w \s. Devolve o indice da classe nova.
+vein re_classe_embutida(cls: Array<stone>, letra: stone) -> stone {
+    forge idx: stone = re_nova_classe(cls);
+    forge c: stone = 0;
+    while (c < 256) {
+        forge marca: bool = false;
+        if (letra == 100) { marca = (c >= 48 && c <= 57); }                           // d
+        if (letra == 119) { marca = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95; }  // w
+        if (letra == 115) { marca = (c == 32 || c == 9 || c == 10 || c == 13 || c == 11 || c == 12); }  // s
+        if (marca) { ofs_array_set(cls, idx * 256 + c, 1); }
+        c = c + 1;
+    }
+    return idx;
+}
+
+// ps[0] = posicao, ps[1] = erro (0 = sem erro)
+
+vein re_pode_atomo(p: obsidian, ps: Array<stone>) -> bool {
+    forge i: stone = ofs_array_get(ps, 0);
+    if (i >= ofs_str_len(p)) { return false; }
+    forge c: stone = ofs_str_char_at(p, i);
+    if (c == 124 || c == 41) { return false; }   // '|' ')'
+    return true;
+}
+
+vein re_alt(p: obsidian, ps: Array<stone>, nk: Array<stone>, na: Array<stone>, nb: Array<stone>, cls: Array<stone>) -> stone {
+    forge esq: stone = re_cat(p, ps, nk, na, nb, cls);
+    if (ofs_array_get(ps, 1) != 0) { return -1; }
+    while (ofs_array_get(ps, 0) < ofs_str_len(p) && ofs_str_char_at(p, ofs_array_get(ps, 0)) == 124) {
+        ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+        forge dir: stone = re_cat(p, ps, nk, na, nb, cls);
+        if (ofs_array_get(ps, 1) != 0) { return -1; }
+        esq = re_no(nk, na, nb, RE_N_ALT, esq, dir);
+        if (esq < 0) { ofs_array_set(ps, 1, 8); return -1; }
+    }
+    return esq;
+}
+
+vein re_cat(p: obsidian, ps: Array<stone>, nk: Array<stone>, na: Array<stone>, nb: Array<stone>, cls: Array<stone>) -> stone {
+    forge acc: stone = -1;
+    while (re_pode_atomo(p, ps)) {
+        forge r: stone = re_rep(p, ps, nk, na, nb, cls);
+        if (ofs_array_get(ps, 1) != 0) { return -1; }
+        if (r < 0) { ofs_array_set(ps, 1, 8); return -1; }
+        if (acc < 0) { acc = r; } else { acc = re_no(nk, na, nb, RE_N_CAT, acc, r); }
+        if (acc < 0) { ofs_array_set(ps, 1, 8); return -1; }
+    }
+    if (acc < 0) { acc = re_no(nk, na, nb, RE_N_VAZIO, 0, 0); }
+    return acc;
+}
+
+vein re_rep(p: obsidian, ps: Array<stone>, nk: Array<stone>, na: Array<stone>, nb: Array<stone>, cls: Array<stone>) -> stone {
+    forge at: stone = re_atomo(p, ps, nk, na, nb, cls);
+    if (ofs_array_get(ps, 1) != 0) { return -1; }
+    while (ofs_array_get(ps, 0) < ofs_str_len(p)) {
+        forge q: stone = ofs_str_char_at(p, ofs_array_get(ps, 0));
+        forge k: stone = -1;
+        if (q == 42) { k = RE_N_STAR; }     // *
+        if (q == 43) { k = RE_N_PLUS; }     // +
+        if (q == 63) { k = RE_N_OPT; }      // ?
+        if (k < 0) { return at; }
+        ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+        at = re_no(nk, na, nb, k, at, 0);
+        if (at < 0) { ofs_array_set(ps, 1, 8); return -1; }
+    }
+    return at;
+}
+
+vein re_atomo(p: obsidian, ps: Array<stone>, nk: Array<stone>, na: Array<stone>, nb: Array<stone>, cls: Array<stone>) -> stone {
+    forge i: stone = ofs_array_get(ps, 0);
+    if (i >= ofs_str_len(p)) { ofs_array_set(ps, 1, 6); return -1; }
+    forge c: stone = ofs_str_char_at(p, i);
+    ofs_array_set(ps, 0, i + 1);
+
+    if (c == 42 || c == 43 || c == 63) { ofs_array_set(ps, 1, 6); return -1; }   // quantificador sem atomo
+
+    if (c == 46) { return re_no(nk, na, nb, RE_N_ANY, 0, 0); }                    // .
+
+    if (c == 40) {                                                                  // (
+        forge dentro: stone = re_alt(p, ps, nk, na, nb, cls);
+        if (ofs_array_get(ps, 1) != 0) { return -1; }
+        if (ofs_array_get(ps, 0) >= ofs_str_len(p) || ofs_str_char_at(p, ofs_array_get(ps, 0)) != 41) {
+            ofs_array_set(ps, 1, 2);
+            return -1;
+        }
+        ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+        return dentro;
+    }
+
+    if (c == 41) { ofs_array_set(ps, 1, 3); return -1; }                           // )
+
+    if (c == 91) { return re_classe(p, ps, nk, na, nb, cls); }                     // [
+
+    if (c == 92) {                                                                  // \
+        if (ofs_array_get(ps, 0) >= ofs_str_len(p)) { ofs_array_set(ps, 1, 1); return -1; }
+        forge e: stone = ofs_str_char_at(p, ofs_array_get(ps, 0));
+        ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+        if (e == 100 || e == 119 || e == 115) {
+            forge idx: stone = re_classe_embutida(cls, e);
+            return re_no(nk, na, nb, RE_N_CLASS, idx, 0);
+        }
+        return re_no(nk, na, nb, RE_N_CHAR, e, 0);
+    }
+
+    return re_no(nk, na, nb, RE_N_CHAR, c, 0);
+}
+
+vein re_classe(p: obsidian, ps: Array<stone>, nk: Array<stone>, na: Array<stone>, nb: Array<stone>, cls: Array<stone>) -> stone {
+    forge idx: stone = re_nova_classe(cls);
+    forge neg: bool = false;
+    forge itens: stone = 0;
+    if (ofs_array_get(ps, 0) < ofs_str_len(p) && ofs_str_char_at(p, ofs_array_get(ps, 0)) == 94) {   // ^
+        neg = true;
+        ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+    }
+    forge fechada: bool = false;
+    while (!fechada) {
+        if (ofs_array_get(ps, 0) >= ofs_str_len(p)) { ofs_array_set(ps, 1, 4); return -1; }
+        forge c: stone = ofs_str_char_at(p, ofs_array_get(ps, 0));
+        ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+        if (c == 93) { fechada = true; }                                            // ]
+        else {
+            if (c == 92) {
+                if (ofs_array_get(ps, 0) >= ofs_str_len(p)) { ofs_array_set(ps, 1, 1); return -1; }
+                c = ofs_str_char_at(p, ofs_array_get(ps, 0));
+                ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+                if (c == 100 || c == 119 || c == 115) {
+                    // classe embutida dentro de [...]: copia os bits
+                    forge emb: stone = re_classe_embutida(cls, c);
+                    forge q: stone = 0;
+                    while (q < 256) {
+                        if (ofs_array_get(cls, emb * 256 + q) == 1) { ofs_array_set(cls, idx * 256 + q, 1); }
+                        q = q + 1;
+                    }
+                    itens = itens + 1;
+                    c = -1;
+                }
+            }
+            if (c >= 0) {
+                // intervalo a-b ?
+                forge fim_c: stone = c;
+                if (ofs_array_get(ps, 0) + 1 < ofs_str_len(p) && ofs_str_char_at(p, ofs_array_get(ps, 0)) == 45 && ofs_str_char_at(p, ofs_array_get(ps, 0) + 1) != 93) {
+                    ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+                    fim_c = ofs_str_char_at(p, ofs_array_get(ps, 0));
+                    ofs_array_set(ps, 0, ofs_array_get(ps, 0) + 1);
+                    if (fim_c < c) { ofs_array_set(ps, 1, 7); return -1; }
+                }
+                forge x: stone = c;
+                while (x <= fim_c) { re_classe_marca(cls, idx, x); x = x + 1; }
+                itens = itens + 1;
+            }
+        }
+    }
+    if (itens == 0) { ofs_array_set(ps, 1, 5); return -1; }
+    if (neg) {
+        forge q2: stone = 0;
+        while (q2 < 256) {
+            ofs_array_set(cls, idx * 256 + q2, 1 - ofs_array_get(cls, idx * 256 + q2));
+            q2 = q2 + 1;
+        }
+    }
+    return re_no(nk, na, nb, RE_N_CLASS, idx, 0);
+}
+
+// ---------- programa ----------
+
+vein re_emite(pk: Array<stone>, pa: Array<stone>, pb: Array<stone>, op: stone, a: stone, b: stone) -> stone {
+    ofs_array_push(pk, op);
+    ofs_array_push(pa, a);
+    ofs_array_push(pb, b);
+    return ofs_array_len(pk) - 1;
+}
+
+vein re_gera(nk: Array<stone>, na: Array<stone>, nb: Array<stone>, n: stone, pk: Array<stone>, pa: Array<stone>, pb: Array<stone>) -> void {
+    forge k: stone = ofs_array_get(nk, n);
+    forge a: stone = ofs_array_get(na, n);
+    forge b: stone = ofs_array_get(nb, n);
+    if (k == RE_N_CHAR) { re_emite(pk, pa, pb, RE_OP_CHAR, a, 0); return; }
+    if (k == RE_N_ANY) { re_emite(pk, pa, pb, RE_OP_ANY, 0, 0); return; }
+    if (k == RE_N_CLASS) { re_emite(pk, pa, pb, RE_OP_CLASS, a, 0); return; }
+    if (k == RE_N_VAZIO) { return; }
+    if (k == RE_N_CAT) {
+        re_gera(nk, na, nb, a, pk, pa, pb);
+        re_gera(nk, na, nb, b, pk, pa, pb);
+        return;
+    }
+    if (k == RE_N_ALT) {
+        forge s: stone = re_emite(pk, pa, pb, RE_OP_SPLIT, 0, 0);
+        ofs_array_set(pa, s, s + 1);
+        re_gera(nk, na, nb, a, pk, pa, pb);
+        forge j: stone = re_emite(pk, pa, pb, RE_OP_JMP, 0, 0);
+        ofs_array_set(pb, s, ofs_array_len(pk));
+        re_gera(nk, na, nb, b, pk, pa, pb);
+        ofs_array_set(pa, j, ofs_array_len(pk));
+        return;
+    }
+    if (k == RE_N_STAR) {
+        forge s2: stone = re_emite(pk, pa, pb, RE_OP_SPLIT, 0, 0);
+        ofs_array_set(pa, s2, s2 + 1);
+        re_gera(nk, na, nb, a, pk, pa, pb);
+        re_emite(pk, pa, pb, RE_OP_JMP, s2, 0);
+        ofs_array_set(pb, s2, ofs_array_len(pk));
+        return;
+    }
+    if (k == RE_N_PLUS) {
+        forge ini: stone = ofs_array_len(pk);
+        re_gera(nk, na, nb, a, pk, pa, pb);
+        re_emite(pk, pa, pb, RE_OP_SPLIT, ini, ofs_array_len(pk) + 1);
+        return;
+    }
+    if (k == RE_N_OPT) {
+        forge s3: stone = re_emite(pk, pa, pb, RE_OP_SPLIT, 0, 0);
+        ofs_array_set(pa, s3, s3 + 1);
+        re_gera(nk, na, nb, a, pk, pa, pb);
+        ofs_array_set(pb, s3, ofs_array_len(pk));
+        return;
+    }
+}
+
+vein re_compilar(padrao: obsidian) -> Re {
+    forge r: Re;
+    r.ok = false;
+    r.erro = 0;
+    r.pk = [];
+    r.pa = [];
+    r.pb = [];
+    r.cls = [];
+
+    forge nk: Array<stone> = [];
+    forge na: Array<stone> = [];
+    forge nb: Array<stone> = [];
+    forge ps: Array<stone> = [0, 0];
+
+    forge raiz: stone = re_alt(padrao, ps, nk, na, nb, r.cls);
+    if (ofs_array_get(ps, 1) == 0 && ofs_array_get(ps, 0) < ofs_str_len(padrao)) {
+        // sobrou texto: so pode ser ')' sem abertura
+        ofs_array_set(ps, 1, 3);
+    }
+    if (ofs_array_get(ps, 1) != 0 || raiz < 0) {
+        r.erro = ofs_array_get(ps, 1);
+        if (r.erro == 0) { r.erro = 8; }
+        return r;
+    }
+
+    re_gera(nk, na, nb, raiz, r.pk, r.pa, r.pb);
+    re_emite(r.pk, r.pa, r.pb, RE_OP_MATCH, 0, 0);
+    r.ok = true;
+    return r;
+}
+
+// ---------- simulacao ----------
+
+vein re_zeros(n: stone) -> Array<stone> {
+    forge a: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(a, 0); i = i + 1; }
+    return a;
+}
+
+// Adiciona a thread pc (com inicio st) na lista, seguindo SPLIT e JMP.
+// vis[pc] == carimbo marca pc como ja visto nesta lista.
+vein re_add(pk: Array<stone>, pa: Array<stone>, pb: Array<stone>, pc: stone, st: stone, carimbo: stone, vis: Array<stone>, lpc: Array<stone>, lst: Array<stone>, cnt: Array<stone>) -> void {
+    if (ofs_array_get(vis, pc) == carimbo) { return; }
+    ofs_array_set(vis, pc, carimbo);
+    forge op: stone = ofs_array_get(pk, pc);
+    if (op == RE_OP_SPLIT) {
+        re_add(pk, pa, pb, ofs_array_get(pa, pc), st, carimbo, vis, lpc, lst, cnt);
+        re_add(pk, pa, pb, ofs_array_get(pb, pc), st, carimbo, vis, lpc, lst, cnt);
+        return;
+    }
+    if (op == RE_OP_JMP) {
+        re_add(pk, pa, pb, ofs_array_get(pa, pc), st, carimbo, vis, lpc, lst, cnt);
+        return;
+    }
+    forge k: stone = ofs_array_get(cnt, 0);
+    ofs_array_set(lpc, k, pc);
+    ofs_array_set(lst, k, st);
+    ofs_array_set(cnt, 0, k + 1);
+}
+
+vein re_casa_op(re: Re, pc: stone, c: stone) -> bool {
+    forge op: stone = ofs_array_get(re.pk, pc);
+    if (op == RE_OP_CHAR) { return ofs_array_get(re.pa, pc) == c; }
+    if (op == RE_OP_ANY) { return true; }
+    if (op == RE_OP_CLASS) { return ofs_array_get(re.cls, ofs_array_get(re.pa, pc) * 256 + c) == 1; }
+    return false;
+}
+
+// Procura a primeira ocorrencia a partir de `inicio` (leftmost-longest).
+vein re_busca(re: Re, s: obsidian, inicio: stone) -> ReMatch {
+    forge m: ReMatch;
+    m.ok = false;
+    m.ini = 0;
+    m.fim = 0;
+    if (!re.ok) { return m; }
+
+    forge n: stone = ofs_str_len(s);
+    forge np: stone = ofs_array_len(re.pk);
+    forge vis: Array<stone> = re_zeros(np);
+    forge cur_pc: Array<stone> = re_zeros(np);
+    forge cur_st: Array<stone> = re_zeros(np);
+    forge nxt_pc: Array<stone> = re_zeros(np);
+    forge nxt_st: Array<stone> = re_zeros(np);
+    forge cur_cnt: Array<stone> = [0];
+    forge nxt_cnt: Array<stone> = [0];
+
+    forge best_ini: stone = -1;
+    forge best_fim: stone = -1;
+    forge p: stone = inicio;
+
+    while (p <= n) {
+        if (best_ini < 0) {
+            re_add(re.pk, re.pa, re.pb, 0, p, p + 1, vis, cur_pc, cur_st, cur_cnt);
+        }
+        if (ofs_array_get(cur_cnt, 0) == 0) { p = n + 1; }
+        else {
+            ofs_array_set(nxt_cnt, 0, 0);
+            forge i: stone = 0;
+            forge k: stone = ofs_array_get(cur_cnt, 0);
+            while (i < k) {
+                forge pc: stone = ofs_array_get(cur_pc, i);
+                forge st: stone = ofs_array_get(cur_st, i);
+                if (ofs_array_get(re.pk, pc) == RE_OP_MATCH) {
+                    if (best_ini < 0 || st < best_ini || (st == best_ini && p > best_fim)) {
+                        best_ini = st;
+                        best_fim = p;
+                    }
+                } else {
+                    if (p < n && re_casa_op(re, pc, ofs_str_char_at(s, p))) {
+                        re_add(re.pk, re.pa, re.pb, pc + 1, st, p + 2, vis, nxt_pc, nxt_st, nxt_cnt);
+                    }
+                }
+                i = i + 1;
+            }
+            forge t_pc: Array<stone> = cur_pc;
+            cur_pc = nxt_pc;
+            nxt_pc = t_pc;
+            forge t_st: Array<stone> = cur_st;
+            cur_st = nxt_st;
+            nxt_st = t_st;
+            forge t_cnt: Array<stone> = cur_cnt;
+            cur_cnt = nxt_cnt;
+            nxt_cnt = t_cnt;
+            p = p + 1;
+        }
+    }
+
+    if (best_ini >= 0) {
+        m.ok = true;
+        m.ini = best_ini;
+        m.fim = best_fim;
+    }
+    return m;
+}
+
+// Casa o padrao inteiro com s (sem busca).
+vein re_casa(re: Re, s: obsidian) -> bool {
+    forge m: ReMatch = re_busca(re, s, 0);
+    return m.ok && m.ini == 0 && m.fim == ofs_str_len(s);
+}

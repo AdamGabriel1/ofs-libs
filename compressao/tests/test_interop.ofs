@@ -1,0 +1,43 @@
+// Interoperabilidade com o zlib do python3 -I. tests/run.sh gera, antes desta suite, os arquivos
+// <caso>.in (entrada), <caso>.zlib, <caso>.gz e <caso>.raw (comprimidos pelo python) em
+// OFS_INTEROP_DIR. Aqui: (1) descomprimir os arquivos do python e comparar com .in;
+// (2) comprimir .in e gravar <caso>.ours.zlib, .ours.gz e .ours.raw para run.sh conferir no python.
+attach {F:ajuda.ofs}
+
+core main() {
+    forge dir: obsidian = ambiente("OFS_INTEROP_DIR");
+    if (dir == "") {
+        chk("OFS_INTEROP_DIR definido", false);
+        return;
+    }
+    forge casos: Array<obsidian> = ["vazio", "um", "a258", "pad4096", "lcg65536", "texto200k"];
+    forge k: stone = 0;
+    while (k < ofs_array_len(casos)) {
+        forge nome: obsidian = ofs_array_get(casos, k);
+        forge base: obsidian = dir + "/" + nome;
+        forge entrada: Saida = ler_arquivo(base + ".in");
+        if (!entrada.ok) {
+            chk("interop " + nome + ": le entrada", false);
+        } else {
+            forge n: stone = entrada.len;
+            forge zc: Saida = ler_arquivo(base + ".zlib");
+            forge zd: Saida = zlib.descomprimir(zc.ptr, zc.len);
+            chk("interop zlib do python: " + nome, zd.ok && memoria_iguais(zd.ptr, zd.len, entrada.ptr, n));
+            forge gc: Saida = ler_arquivo(base + ".gz");
+            forge gd: Saida = gzip.descomprimir(gc.ptr, gc.len);
+            chk("interop gzip do python: " + nome, gd.ok && memoria_iguais(gd.ptr, gd.len, entrada.ptr, n));
+            forge rc: Saida = ler_arquivo(base + ".raw");
+            forge rd: Saida = inflate.descomprimir_cru(rc.ptr, rc.len);
+            chk("interop raw do python: " + nome, rd.ok && memoria_iguais(rd.ptr, rd.len, entrada.ptr, n));
+
+            forge oz: Saida = zlib.comprimir(entrada.ptr, n);
+            forge og: Saida = gzip.comprimir(entrada.ptr, n);
+            forge orw: Saida = deflate.comprimir_cru(entrada.ptr, n);
+            chk("comprime " + nome, oz.ok && og.ok && orw.ok);
+            gravar_arquivo(base + ".ours.zlib", oz.ptr, oz.len);
+            gravar_arquivo(base + ".ours.gz", og.ptr, og.len);
+            gravar_arquivo(base + ".ours.raw", orw.ptr, orw.len);
+        }
+        k++;
+    }
+}

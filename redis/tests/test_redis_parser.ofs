@@ -1,0 +1,156 @@
+// Parser RESP2 contra o servidor falso (redis/tests/servidor_falso.ofs, porta 19601).
+// Cobre T1-T7, T13, T16, T17 e T18 do ADR 0001 (secao 7), mais T21 (filho invalido em array,
+// liberacao) e T22 (CR e LF em recvs separados). Requer o servidor falso no ar.
+attach {F:../lib/redis_cliente.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Bytes de r (simples, erro ou bulk) iguais a s (sem NUL).
+vein bytes_iguais(r: RedisReply, s: obsidian) -> bool {
+    if (r.len != ofs_str_len(s)) { return false; }
+    forge k: stone = 0;
+    while (k < r.len) {
+        if (redis_b_get8(r.bytes, k) != ofs_str_char_at(s, k)) { return false; }
+        k = k + 1;
+    }
+    return true;
+}
+
+vein args2(a: obsidian, b: obsidian) -> Array<RedisArg> {
+    forge args: Array<RedisArg> = [];
+    ofs_array_push(args, redis_arg_texto(a));
+    ofs_array_push(args, redis_arg_texto(b));
+    return args;
+}
+
+// Comando de duas palavras; o argumento b carrega o marcador de roteiro do servidor falso.
+vein cmd(c: RedisConn, a: obsidian, b: obsidian) -> RedisReply {
+    forge args: Array<RedisArg> = args2(a, b);
+    forge r: RedisReply = redis_comando(c, args);
+    redis_args_liberar(args);
+    return r;
+}
+
+core main() {
+    // T1: +OK
+    forge c1: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r1: RedisReply = cmd(c1, "PING", "cen_simples");
+    chk("T1 simples +OK", r1.status == 0 && r1.tipo == REDIS_T_SIMPLES && bytes_iguais(r1, "OK"));
+    redis_liberar(r1);
+    redis_fechar(c1);
+
+    // T2: -ERR e a conexao continua usavel
+    forge c2: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r2: RedisReply = cmd(c2, "PING", "cen_erro");
+    chk("T2 erro -ERR com status 0", r2.status == 0 && r2.tipo == REDIS_T_ERRO && bytes_iguais(r2, "ERR unknown"));
+    redis_liberar(r2);
+    forge r2b: RedisReply = cmd(c2, "PING", "cen_simples");
+    chk("T2 conexao usavel apos -ERR", r2b.status == 0 && r2b.tipo == REDIS_T_SIMPLES);
+    redis_liberar(r2b);
+    redis_fechar(c2);
+
+    // T3: inteiro
+    forge c3: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r3: RedisReply = cmd(c3, "PING", "cen_int");
+    chk("T3 inteiro 123", r3.status == 0 && r3.tipo == REDIS_T_INTEIRO && r3.len == 123);
+    redis_liberar(r3);
+    redis_fechar(c3);
+
+    // T4: nulo $-1
+    forge c4: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r4: RedisReply = cmd(c4, "GET", "cen_nulo");
+    chk("T4 bulk nulo $-1", r4.status == 0 && r4.tipo == REDIS_T_NULO);
+    redis_liberar(r4);
+    redis_fechar(c4);
+
+    // T5: bulk $5 hello
+    forge c5: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r5: RedisReply = cmd(c5, "GET", "cen_bulk");
+    chk("T5 bulk hello", r5.status == 0 && r5.tipo == REDIS_T_BULK && r5.len == 5 && bytes_iguais(r5, "hello"));
+    redis_liberar(r5);
+    redis_fechar(c5);
+
+    // T6: bulk com NUL no meio, sem truncar
+    forge c6: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r6: RedisReply = cmd(c6, "GET", "cen_nulbyte");
+    chk("T6 bulk preserva NUL", r6.status == 0 && r6.tipo == REDIS_T_BULK && r6.len == 5
+        && redis_b_get8(r6.bytes, 2) == 0 && redis_b_get8(r6.bytes, 4) == 111);
+    redis_liberar(r6);
+    redis_fechar(c6);
+
+    // T7: array com elemento array aninhado
+    forge c7: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r7: RedisReply = cmd(c7, "MGET", "cen_array");
+    chk("T7 array com 2 itens", r7.status == 0 && r7.tipo == REDIS_T_ARRAY && ofs_array_len(r7.itens) == 2);
+    if (ofs_array_len(r7.itens) == 2) {
+        forge e0: RedisReply = ofs_array_get(r7.itens, 0);
+        forge e1: RedisReply = ofs_array_get(r7.itens, 1);
+        chk("T7 item 0 bulk abc", e0.tipo == REDIS_T_BULK && bytes_iguais(e0, "abc"));
+        chk("T7 item 1 array aninhado com inteiro 7", e1.tipo == REDIS_T_ARRAY && ofs_array_len(e1.itens) == 1
+            && ofs_array_get(e1.itens, 0).len == 7);
+    } else {
+        chk("T7 item 0 bulk abc", false);
+        chk("T7 item 1 array aninhado com inteiro 7", false);
+    }
+    redis_liberar(r7);
+    redis_fechar(c7);
+
+    // T13: array nulo *-1
+    forge c13: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r13: RedisReply = cmd(c13, "MGET", "cen_nularr");
+    chk("T13 array nulo *-1", r13.status == 0 && r13.tipo == REDIS_T_NULO);
+    redis_liberar(r13);
+    redis_fechar(c13);
+
+    // T16: linha de protocolo acima de 64 KiB
+    forge c16: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r16: RedisReply = cmd(c16, "PING", "cen_linha");
+    chk("T16 linha acima de 64 KiB e erro", r16.status == -1);
+    redis_liberar(r16);
+    redis_fechar(c16);
+
+    // T17: resposta fragmentada em dois envios
+    forge c17: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r17: RedisReply = cmd(c17, "MGET", "cen_meio");
+    chk("T17 fragmentada junta corretamente", r17.status == 0 && r17.tipo == REDIS_T_ARRAY && ofs_array_len(r17.itens) == 1
+        && ofs_array_get(r17.itens, 0).len == 5 && bytes_iguais(ofs_array_get(r17.itens, 0), "hello"));
+    redis_liberar(r17);
+    redis_fechar(c17);
+
+    // T18: duas respostas no mesmo envio; a segunda sai do buffer, sem novo recv
+    forge c18: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r18a: RedisReply = cmd(c18, "PING", "cen_dois");
+    chk("T18 primeira resposta +A", r18a.status == 0 && bytes_iguais(r18a, "A"));
+    redis_liberar(r18a);
+    forge r18b: RedisReply = redis_resposta_falha();
+    forge args18: Array<RedisArg> = args2("PING", "cen_fim");
+    r18b = redis_comando(c18, args18);
+    redis_args_liberar(args18);
+    chk("T18 segunda resposta +B do buffer", r18b.status == 0 && bytes_iguais(r18b, "B"));
+    redis_liberar(r18b);
+    redis_fechar(c18);
+
+    // T21: array com filho invalido ($-5 depois de um bulk). Status -1; o array parcial e zerado
+    // dentro do parser. redis_liberar chamado duas vezes nao quebra (liberacao idempotente).
+    forge c19: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r19: RedisReply = cmd(c19, "MGET", "cen_arrinv");
+    chk("T21 array com filho invalido e -1", r19.status == -1);
+    chk("T21 array com filho invalido fica sem tipo nem itens", r19.tipo == 0 && ofs_array_len(r19.itens) == 0);
+    redis_liberar(r19);
+    redis_liberar(r19);
+    chk("T21 apos liberar duas vezes o valor segue zerado", r19.tipo == 0 && r19.bytes == null);
+    redis_fechar(c19);
+
+    // T22: CR e LF em envios separados com pausa (+OK\r, depois \n): o parser junta as duas leituras
+    forge c20: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r20: RedisReply = cmd(c20, "PING", "cen_crlf");
+    chk("T22 CRLF partido entre dois recv e parseado", r20.status == 0 && r20.tipo == REDIS_T_SIMPLES
+        && bytes_iguais(r20, "OK"));
+    redis_liberar(r20);
+    redis_fechar(c20);
+}

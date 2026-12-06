@@ -1,0 +1,22 @@
+attach {F:../lib/pcombinator.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge a = pc_char(97);
+    chk("many0 vazio", pc_many0(a)("b", 0).ok && pc_many0(a)("b", 0).pos == 0);
+    chk("many0 aaa", pc_many0(a)("aaa", 0).ok && pc_many0(a)("aaa", 0).pos == 3);
+    chk("many1 falha em vazio", !pc_many1(a)("b", 0).ok);
+    chk("many0 de parser que casa sem consumir", pc_many0(pc_opt(a))("b", 0).ok && pc_many0(pc_opt(a))("b", 0).pos == 0);
+    chk("many1 aaa", pc_many1(a)("aaab", 0).pos == 3);
+    chk("opt presente", pc_opt(a)("a", 0).pos == 1);
+    chk("opt ausente", pc_opt(a)("b", 0).ok && pc_opt(a)("b", 0).pos == 0);
+
+    // 10000 caracteres: consumo completo, sem falha
+    forge longo = "";
+    cycle (fog k = 0; k < 10000; k++) { longo = longo + "a"; }
+    chk("many0 10000 chars", pc_many0(a)(longo, 0).ok && pc_many0(a)(longo, 0).pos == 10000);
+    chk("many0 10000 chars run", pc_run(pc_many0(a), longo).ok);
+}

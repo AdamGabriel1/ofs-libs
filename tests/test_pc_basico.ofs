@@ -1,0 +1,44 @@
+attach {F:../lib/pcombinator.ofs}
+
+vein dobro(x: stone) -> stone { return x * 2; }
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // char
+    forge c = pc_char(97);
+    chk("char sucesso", c("a", 0).ok && c("a", 0).pos == 1);
+    chk("char falha", !c("b", 0).ok && c("b", 0).pos == 0 && c("b", 0).erro == 1);
+    chk("char fim de texto", !c("", 0).ok && c("", 0).erro == 1);
+    chk("char fora do intervalo", !c("a", 5).ok && c("a", 5).erro == 1 && c("a", 5).pos == 5);
+
+    // literal
+    forge l = pc_literal("ab");
+    chk("literal sucesso", l("abc", 0).ok && l("abc", 0).pos == 2);
+    chk("literal falha", !l("ac", 0).ok && l("ac", 0).pos == 0);
+
+    // seq
+    forge sq = pc_seq(pc_char(97), pc_char(98));
+    chk("seq sucesso", sq("ab", 0).ok && sq("ab", 0).pos == 2);
+    chk("seq falha", !sq("ac", 0).ok);
+
+    // alt com recuo
+    forge al = pc_alt(pc_literal("ab"), pc_char(97));
+    chk("alt recua", al("ac", 0).ok && al("ac", 0).pos == 1);
+    chk("alt falha", !al("zz", 0).ok);
+
+    // map com funcao
+    chk("map dobro", pc_map(pc_char(97), dobro)("a", 0).valor == 194);
+
+    // look sem avancar
+    chk("look sem avancar", pc_look(pc_char(97))("a", 0).ok && pc_look(pc_char(97))("a", 0).pos == 0);
+
+    // run com entrada parcial
+    chk("run completo", pc_run(pc_char(97), "a").ok);
+    chk("run sobra texto", !pc_run(pc_char(97), "ab").ok && pc_run(pc_char(97), "ab").erro == 4);
+
+    // entrada ASCII-only
+    chk("ascii literal", pc_run(pc_literal("ola mundo"), "ola mundo").ok);
+}

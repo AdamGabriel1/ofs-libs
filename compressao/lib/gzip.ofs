@@ -1,0 +1,96 @@
+// compressao/lib/gzip.ofs: envelope gzip (RFC 1952) com um unico membro.
+// Cabecalho de 10 bytes (1f 8b 08 FLG MTIME(4) XFL OS). Na compressao: FLG = 0, MTIME = 0,
+// XFL = 0, OS = 255 (desconhecido). Na descompressao, FEXTRA, FNAME, FCOMMENT e FHCRC sao aceitos
+// e pulados (FHCRC nao e conferido). Trailer: CRC-32 e ISIZE (mod 2^32), little-endian.
+
+attach {F:bytes.ofs}
+attach {F:saida.ofs}
+attach {F:somas.ofs}
+attach {F:inflate.ofs}
+attach {F:deflate.ofs}
+
+namespace gzip {
+    vein comprimir(ptr: stone, n: stone) -> Saida {
+        if (bytes.argumento_invalido(ptr, n)) { return saida_falha(14); }
+        forge bruto: Saida = deflate.comprimir_cru(ptr, n);
+        if (!bruto.ok) { return bruto; }
+        forge total: stone = bruto.len + 18;
+        forge buf: stone = bytes.alocar(total);
+        if (buf == 0) {
+            saida_liberar(bruto);
+            return saida_falha(13);
+        }
+        bytes.escrever(buf, 0, 31);
+        bytes.escrever(buf, 1, 139);
+        bytes.escrever(buf, 2, 8);
+        bytes.escrever(buf, 3, 0);
+        bytes.escrever_le32(buf, 4, 0);
+        bytes.escrever(buf, 8, 0);
+        bytes.escrever(buf, 9, 255);
+        bytes.copiar(buf + 10, bruto.ptr, bruto.len);
+        bytes.escrever_le32(buf, 10 + bruto.len, somas.crc32(ptr, n, 0));
+        bytes.escrever_le32(buf, 14 + bruto.len, n);
+        saida_liberar(bruto);
+        return saida_ok(buf, total);
+    }
+
+    // pula uma string terminada em NUL a partir de pos; devolve a posicao depois do NUL, ou -1
+    vein _pular_texto(ptr: stone, n: stone, pos: stone) -> stone {
+        while (pos < n) {
+            if (bytes.ler(ptr, pos) == 0) { return pos + 1; }
+            pos++;
+        }
+        return -1;
+    }
+
+    vein descomprimir(ptr: stone, n: stone) -> Saida {
+        if (bytes.argumento_invalido(ptr, n)) { return saida_falha(14); }
+        if (n < 2) { return saida_falha(5); }
+        if (bytes.ler(ptr, 0) != 31 || bytes.ler(ptr, 1) != 139) { return saida_falha(4); }
+        if (n < 10) { return saida_falha(5); }
+        if (bytes.ler(ptr, 2) != 8) { return saida_falha(4); }
+        forge flg: stone = bytes.ler(ptr, 3);
+        if ((flg & 224) != 0) { return saida_falha(4); }
+        forge pos: stone = 10;
+        if ((flg & 4) != 0) {
+            if (pos + 2 > n) { return saida_falha(5); }
+            pos = pos + 2 + bytes.ler_le16(ptr, pos);
+            if (pos > n) { return saida_falha(5); }
+        }
+        if ((flg & 8) != 0) {
+            pos = _pular_texto(ptr, n, pos);
+            if (pos < 0) { return saida_falha(5); }
+        }
+        if ((flg & 16) != 0) {
+            pos = _pular_texto(ptr, n, pos);
+            if (pos < 0) { return saida_falha(5); }
+        }
+        if ((flg & 2) != 0) {
+            pos = pos + 2;
+            if (pos > n) { return saida_falha(5); }
+        }
+        forge inf: Inflador = inflate.inflar(ptr + pos, n - pos);
+        if (inf.erro != 0) {
+            bytes.liberar(inf.saida);
+            return saida_falha(inf.erro);
+        }
+        forge fim: stone = pos + inf.pos;
+        if (fim + 8 > n) {
+            bytes.liberar(inf.saida);
+            return saida_falha(5);
+        }
+        if (somas.crc32(inf.saida, inf.saida_len, 0) != bytes.ler_le32(ptr, fim)) {
+            bytes.liberar(inf.saida);
+            return saida_falha(9);
+        }
+        if (inf.saida_len % 4294967296 != bytes.ler_le32(ptr, fim + 4)) {
+            bytes.liberar(inf.saida);
+            return saida_falha(10);
+        }
+        if (fim + 8 != n) {
+            bytes.liberar(inf.saida);
+            return saida_falha(11);
+        }
+        return saida_ok(inf.saida, inf.saida_len);
+    }
+}

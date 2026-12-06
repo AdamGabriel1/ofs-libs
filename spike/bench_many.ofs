@@ -1,0 +1,10 @@
+attach {F:../lib/pcombinator.ofs}
+core main() {
+    fog n = 100000;
+    fog s = "";
+    fog i = 0;
+    while (i < n) { s = s + "a"; i = i + 1; }
+    forge p = pc_many0(pc_char(97));
+    forge r = pc_run(p, s);
+    echo(r.pos);
+}

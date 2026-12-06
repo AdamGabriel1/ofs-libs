@@ -1,0 +1,120 @@
+// compressao/lib/bytes.ofs: acesso a memoria crua e alocacao, usado pelos demais modulos.
+// Origem: helpers _gb, _pb, _rw, _ww (bloco "bytes") de Obsidian-Fault-Script/ofs/stdlib/png.ofs
+// e _gb, _pb de Obsidian-Fault-Script/ofs/stdlib/zip.ofs (linhas 113-130). Mesma forma de ponteiro
+// (`(base + i) as *u8` dentro de fracture). Acrescentados: leitura/escrita little e big endian.
+
+claim rift
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein memcpy(dst: *stone, src: *stone, size: stone) -> *stone
+
+namespace bytes {
+    // le o byte no endereco base + i (0..255)
+    vein ler(base: stone, i: stone) -> stone {
+        fracture {
+            forge p: *u8 = (base + i) as *u8;
+            forge v: u8 = 0 as u8;
+            fracture {
+                v = *p;
+            }
+            return (v as stone) & 255;
+        }
+    }
+
+    // grava o byte v (usa so os 8 bits baixos) em base + i
+    vein escrever(base: stone, i: stone, v: stone) -> void {
+        fracture {
+            forge p: *u8 = (base + i) as *u8;
+            forge b: u8 = (v & 255) as u8;
+            fracture {
+                *p = b;
+            }
+        }
+    }
+
+    // le uma palavra de 8 bytes (stone) na posicao i (indice de stone, nao de byte)
+    vein ler_stone(base: stone, i: stone) -> stone {
+        fracture {
+            forge p: *stone = fault_step(base as *stone, i);
+            forge v = 0;
+            fracture {
+                v = *p;
+            }
+            return v;
+        }
+    }
+
+    vein escrever_stone(base: stone, i: stone, v: stone) -> void {
+        fracture {
+            forge p: *stone = fault_step(base as *stone, i);
+            fracture {
+                *p = v;
+            }
+        }
+    }
+
+    vein ler_le16(base: stone, i: stone) -> stone {
+        return ler(base, i) | (ler(base, i + 1) << 8);
+    }
+
+    vein ler_le32(base: stone, i: stone) -> stone {
+        return ler_le16(base, i) | (ler_le16(base, i + 2) << 16);
+    }
+
+    vein ler_be32(base: stone, i: stone) -> stone {
+        return (ler(base, i) << 24) | (ler(base, i + 1) << 16) | (ler(base, i + 2) << 8) | ler(base, i + 3);
+    }
+
+    vein escrever_be32(base: stone, i: stone, v: stone) -> void {
+        escrever(base, i, v >> 24);
+        escrever(base, i + 1, v >> 16);
+        escrever(base, i + 2, v >> 8);
+        escrever(base, i + 3, v);
+    }
+
+    vein escrever_le32(base: stone, i: stone, v: stone) -> void {
+        escrever(base, i, v);
+        escrever(base, i + 1, v >> 8);
+        escrever(base, i + 2, v >> 16);
+        escrever(base, i + 3, v >> 24);
+    }
+
+    // aloca n bytes (sem zerar). Devolve 0 se faltar memoria.
+    vein alocar(n: stone) -> stone {
+        fracture {
+            forge p: *stone = ofs_alloc(n);
+            return p as stone;
+        }
+    }
+
+    // libera um bloco de alocar(); 0 e ignorado
+    vein liberar(base: stone) -> void {
+        if (base != 0) {
+            fracture {
+                ofs_free(base as *stone);
+            }
+        }
+    }
+
+    vein copiar(dst: stone, src: stone, n: stone) -> void {
+        if (n > 0) {
+            fracture {
+                memcpy(dst as *stone, src as *stone, n);
+            }
+        }
+    }
+
+    // argumentos invalidos: n < 0, ou ptr == 0 com n > 0 (codigo 14 nas funcoes publicas)
+    vein argumento_invalido(ptr: stone, n: stone) -> bool {
+        return n < 0 || (ptr == 0 && n > 0);
+    }
+
+    vein zerar(base: stone, n: stone) -> void {
+        forge i = 0;
+        while (i < n) {
+            escrever(base, i, 0);
+            i++;
+        }
+    }
+}

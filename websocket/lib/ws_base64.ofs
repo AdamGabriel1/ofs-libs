@@ -1,0 +1,81 @@
+// ws_base64: codificacao Base64 padrao (RFC 4648) com padding, e decodificacao validada.
+attach {F:ws_bytes.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// Valor 0..63 de um caractere do alfabeto Base64, ou -1.
+vein ws_b64_val(c: stone) -> stone {
+    if (c >= 65 && c <= 90) { return c - 65; }
+    if (c >= 97 && c <= 122) { return c - 97 + 26; }
+    if (c >= 48 && c <= 57) { return c - 48 + 52; }
+    if (c == 43) { return 62; }
+    if (c == 47) { return 63; }
+    return -1;
+}
+
+// Decodifica s (Base64 padrao, com padding) em out. Devolve o numero de bytes, ou -1 se s for
+// invalido (comprimento nao multiplo de 4, caractere fora do alfabeto, padding no meio).
+// out precisa de pelo menos 3 * len(s) / 4 bytes.
+vein ws_b64_decode(s: obsidian, out: *stone) -> stone {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0 || (n & 3) != 0) { return -1; }
+    forge o: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c0: stone = ws_b64_val(ofs_str_char_at(s, i));
+        forge c1: stone = ws_b64_val(ofs_str_char_at(s, i + 1));
+        forge h2: stone = ofs_str_char_at(s, i + 2);
+        forge h3: stone = ofs_str_char_at(s, i + 3);
+        forge fim: bool = (i + 4 == n);
+        forge pad2: bool = h2 == 61;
+        forge pad3: bool = h3 == 61;
+        if (c0 < 0 || c1 < 0) { return -1; }
+        if (pad2 && !pad3) { return -1; }
+        if ((pad2 || pad3) && !fim) { return -1; }
+        forge c2: stone = 0;
+        forge c3: stone = 0;
+        if (!pad2) {
+            c2 = ws_b64_val(h2);
+            if (c2 < 0) { return -1; }
+        }
+        if (!pad3) {
+            c3 = ws_b64_val(h3);
+            if (c3 < 0) { return -1; }
+        }
+        ws_put8(out, o, ((c0 << 2) | (c1 >> 4)) & 255);
+        o = o + 1;
+        if (!pad2) {
+            ws_put8(out, o, (((c1 & 15) << 4) | (c2 >> 2)) & 255);
+            o = o + 1;
+        }
+        if (!pad3) {
+            ws_put8(out, o, (((c2 & 3) << 6) | c3) & 255);
+            o = o + 1;
+        }
+        i = i + 4;
+    }
+    return o;
+}
+
+vein ws_b64_encode(data: *stone, len: stone) -> obsidian {
+    forge tab: obsidian = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < len) {
+        forge b0: stone = ws_get8(data, i);
+        forge b1: stone = 0;
+        forge b2: stone = 0;
+        if (i + 1 < len) { b1 = ws_get8(data, i + 1); }
+        if (i + 2 < len) { b2 = ws_get8(data, i + 2); }
+        forge c0: stone = b0 >> 2;
+        forge c1: stone = ((b0 & 3) << 4) | (b1 >> 4);
+        forge c2: stone = ((b1 & 15) << 2) | (b2 >> 6);
+        forge c3: stone = b2 & 63;
+        out = out + ofs_str_substr(tab, c0, 1) + ofs_str_substr(tab, c1, 1);
+        if (i + 1 < len) { out = out + ofs_str_substr(tab, c2, 1); } else { out = out + "="; }
+        if (i + 2 < len) { out = out + ofs_str_substr(tab, c3, 1); } else { out = out + "="; }
+        i = i + 3;
+    }
+    return out;
+}

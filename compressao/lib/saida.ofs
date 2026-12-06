@@ -1,0 +1,37 @@
+// compressao/lib/saida.ofs: tipo de resultado de todas as funcoes publicas.
+// ok e true quando erro == 0. Em erro, ptr e 0 (nenhum buffer fica alocado).
+// Codigos: tabela em ../README.md (campo erro).
+
+monolith Saida {
+    ok: bool
+    erro: stone
+    ptr: stone
+    len: stone
+}
+
+vein saida_ok(ptr: stone, len: stone) -> Saida {
+    forge s: Saida;
+    s.ok = true;
+    s.erro = 0;
+    s.ptr = ptr;
+    s.len = len;
+    return s;
+}
+
+vein saida_falha(codigo: stone) -> Saida {
+    forge s: Saida;
+    s.ok = false;
+    s.erro = codigo;
+    s.ptr = 0;
+    s.len = 0;
+    return s;
+}
+
+// libera o buffer e zera o resultado (seguro chamar duas vezes)
+vein saida_liberar(s: Saida) -> void {
+    if (s.ptr != 0) {
+        bytes.liberar(s.ptr);
+    }
+    s.ptr = 0;
+    s.len = 0;
+}

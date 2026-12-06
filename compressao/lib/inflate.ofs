@@ -1,0 +1,406 @@
+// compressao/lib/inflate.ofs: descompressao DEFLATE cru (RFC 1951): blocos stored, fixo e dinamico.
+//
+// Origem (Obsidian-Fault-Script/ofs/stdlib/png.ofs, decodificador estilo puff.c):
+//   - _bits (linha 93), _emit (109), _build (125, -> _construir), _decode (160)
+//   - tabelas de comprimento e distancia: _len_base (180), _len_extra, _dist_base, _dist_extra (198)
+//   - _fixed (239) e _dynamic (263), com as checagens de Huffman acrescentadas
+//   - _codes (208), o laco de simbolos; _block (370) e _run (394), a parte stored
+// Mudancas em relacao a origem:
+//   - estado em monolith Inflador passado por referencia (sem globais de modulo, D2 do ADR);
+//   - construcao de Huffman devolve a sobra como puff (incompleto e sobrescrito), codigo 6;
+//   - erros por codigo em inf.erro, sem throw e sem bool solto;
+//   - limite de saida LIMITE_SAIDA (codigo 12) e sobra depois do fim do stream (codigo 11);
+//   - validacao de NLEN do bloco stored, codigo 6 (ver README, limitacoes);
+//   - decoder de bloco dinamico sempre incluido (ADR, D6).
+
+attach {F:bytes.ofs}
+attach {F:saida.ofs}
+
+const INFLATE_LIMITE_SAIDA: stone = 67108864;
+
+monolith Inflador {
+    ok: bool
+    erro: stone
+    entrada: stone       // endereco dos bytes comprimidos
+    entrada_len: stone
+    pos: stone           // proximo byte nao consumido de entrada (bits de bitbuf ja vem de pos-1)
+    bitbuf: stone
+    bitcnt: stone        // sempre < 8 entre chamadas de _bits
+    saida: stone         // buffer de bytes produzidos (alocado por bytes.alocar)
+    saida_cap: stone
+    saida_len: stone
+    cont_l: stone        // tabela de contagens (16 stones) do alfabeto literal/comprimento
+    simb_l: stone        // simbolos ordenados (320 stones)
+    cont_d: stone        // alfabeto de distancia
+    simb_d: stone
+    cont_c: stone        // alfabeto de comprimentos de codigo (dinamico)
+    simb_c: stone
+}
+
+namespace inflate {
+    vein _falha(inf: Inflador, codigo: stone) -> bool {
+        if (inf.erro == 0) { inf.erro = codigo; }
+        return false;
+    }
+
+    // le n bits (LSB primeiro). Com a entrada esgotada, marca erro 5.
+    vein _bits(inf: Inflador, n: stone) -> stone {
+        while (inf.bitcnt < n) {
+            if (inf.pos >= inf.entrada_len) {
+                _falha(inf, 5);
+                return 0;
+            }
+            inf.bitbuf = inf.bitbuf | (bytes.ler(inf.entrada, inf.pos) << inf.bitcnt);
+            inf.pos = inf.pos + 1;
+            inf.bitcnt = inf.bitcnt + 8;
+        }
+        forge v: stone = inf.bitbuf & ((1 << n) - 1);
+        inf.bitbuf = inf.bitbuf >> n;
+        inf.bitcnt = inf.bitcnt - n;
+        return v;
+    }
+
+    // acrescenta um byte a saida (cresce o buffer; limite -> 12, falta de memoria -> 13)
+    vein _emitir(inf: Inflador, b: stone) -> void {
+        if (inf.erro != 0) { return; }
+        if (inf.saida_len >= inf.saida_cap) {
+            if (inf.saida_len >= INFLATE_LIMITE_SAIDA) {
+                _falha(inf, 12);
+                return;
+            }
+            forge nc: stone = inf.saida_cap * 2;
+            if (nc > INFLATE_LIMITE_SAIDA) { nc = INFLATE_LIMITE_SAIDA; }
+            forge nb: stone = bytes.alocar(nc);
+            if (nb == 0) {
+                _falha(inf, 13);
+                return;
+            }
+            bytes.copiar(nb, inf.saida, inf.saida_len);
+            bytes.liberar(inf.saida);
+            inf.saida = nb;
+            inf.saida_cap = nc;
+        }
+        bytes.escrever(inf.saida, inf.saida_len, b);
+        inf.saida_len = inf.saida_len + 1;
+    }
+
+    // Constroi a tabela canonica (como puff construct). Devolve 0 se completa,
+    // positivo se incompleta e negativo se sobrescrita.
+    vein _construir(cont: stone, simb: stone, lens: stone, n: stone) -> stone {
+        forge i = 0;
+        while (i < 16) {
+            bytes.escrever_stone(cont, i, 0);
+            i++;
+        }
+        i = 0;
+        while (i < n) {
+            forge l: stone = bytes.ler_stone(lens, i);
+            bytes.escrever_stone(cont, l, bytes.ler_stone(cont, l) + 1);
+            i++;
+        }
+        if (bytes.ler_stone(cont, 0) == n) { return 0; }
+        forge esq: stone = 1;
+        i = 1;
+        while (i <= 15) {
+            esq = esq << 1;
+            esq = esq - bytes.ler_stone(cont, i);
+            if (esq < 0) { return esq; }
+            i++;
+        }
+        forge offs: stone = bytes.alocar(16 * 8);
+        if (offs == 0) { return -1000; }
+        bytes.escrever_stone(offs, 1, 0);
+        i = 1;
+        while (i < 15) {
+            bytes.escrever_stone(offs, i + 1, bytes.ler_stone(offs, i) + bytes.ler_stone(cont, i));
+            i++;
+        }
+        i = 0;
+        while (i < n) {
+            forge l2: stone = bytes.ler_stone(lens, i);
+            if (l2 != 0) {
+                forge o: stone = bytes.ler_stone(offs, l2);
+                bytes.escrever_stone(simb, o, i);
+                bytes.escrever_stone(offs, l2, o + 1);
+            }
+            i++;
+        }
+        bytes.liberar(offs);
+        return esq;
+    }
+
+    // decodifica um simbolo com a tabela (cont, simb); -1 em erro (inf.erro marcado)
+    vein _decode(inf: Inflador, cont: stone, simb: stone) -> stone {
+        forge code: stone = 0;
+        forge first: stone = 0;
+        forge index: stone = 0;
+        forge len: stone = 1;
+        while (len <= 15) {
+            code = code | _bits(inf, 1);
+            if (inf.erro != 0) { return -1; }
+            forge cnt: stone = bytes.ler_stone(cont, len);
+            if (code - cnt < first) {
+                return bytes.ler_stone(simb, index + (code - first));
+            }
+            index = index + cnt;
+            first = first + cnt;
+            first = first << 1;
+            code = code << 1;
+            len++;
+        }
+        _falha(inf, 6);
+        return -1;
+    }
+
+    vein _len_base(i: stone) -> stone {
+        if (i < 8) { return 3 + i; }
+        if (i == 28) { return 258; }
+        forge e: stone = (i - 4) / 4;
+        return ((4 + (i - 4) % 4) << e) + 3;
+    }
+
+    vein _len_extra(i: stone) -> stone {
+        if (i < 8 || i == 28) { return 0; }
+        return (i - 4) / 4;
+    }
+
+    vein _dist_base(i: stone) -> stone {
+        if (i < 4) { return 1 + i; }
+        forge e: stone = (i - 2) / 2;
+        return ((2 + (i - 2) % 2) << e) + 1;
+    }
+
+    vein _dist_extra(i: stone) -> stone {
+        if (i < 4) { return 0; }
+        return (i - 2) / 2;
+    }
+
+    // bloco de codigo fixo (tabelas do RFC 1951, 3.2.6)
+    vein _fixo(inf: Inflador) -> bool {
+        forge lens: stone = bytes.alocar(320 * 8);
+        if (lens == 0) { return _falha(inf, 13); }
+        forge i: stone = 0;
+        while (i < 288) {
+            forge v: stone = 8;
+            if (i >= 144 && i < 256) { v = 9; }
+            if (i >= 256 && i < 280) { v = 7; }
+            bytes.escrever_stone(lens, i, v);
+            i++;
+        }
+        _construir(inf.cont_l, inf.simb_l, lens, 288);
+        i = 0;
+        while (i < 30) {
+            bytes.escrever_stone(lens, i, 5);
+            i++;
+        }
+        _construir(inf.cont_d, inf.simb_d, lens, 30);
+        bytes.liberar(lens);
+        return true;
+    }
+
+    // bloco dinamico: le as tabelas e valida como puff (codigo 6 em qualquer falha)
+    vein _dinamico(inf: Inflador) -> bool {
+        forge nlen: stone = _bits(inf, 5) + 257;
+        forge ndist: stone = _bits(inf, 5) + 1;
+        forge ncode: stone = _bits(inf, 4) + 4;
+        if (inf.erro != 0) { return false; }
+        if (nlen > 286 || ndist > 30) { return _falha(inf, 6); }
+        forge ordem: Array<stone> = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        forge lens: stone = bytes.alocar(320 * 8);
+        if (lens == 0) { return _falha(inf, 13); }
+        forge i: stone = 0;
+        while (i < 19) {
+            bytes.escrever_stone(lens, i, 0);
+            i++;
+        }
+        i = 0;
+        while (i < ncode) {
+            forge oi: stone = ofs_array_get(ordem, i);
+            bytes.escrever_stone(lens, oi, _bits(inf, 3));
+            i++;
+        }
+        if (inf.erro != 0) { bytes.liberar(lens); return false; }
+        if (_construir(inf.cont_c, inf.simb_c, lens, 19) != 0) {
+            bytes.liberar(lens);
+            return _falha(inf, 6);
+        }
+        forge total: stone = nlen + ndist;
+        forge idx: stone = 0;
+        while (idx < total) {
+            forge sym: stone = _decode(inf, inf.cont_c, inf.simb_c);
+            if (inf.erro != 0) { bytes.liberar(lens); return false; }
+            if (sym < 16) {
+                bytes.escrever_stone(lens, idx, sym);
+                idx++;
+            } else {
+                forge rep_len: stone = 0;
+                forge rep_val: stone = 0;
+                if (sym == 16) {
+                    if (idx == 0) { bytes.liberar(lens); return _falha(inf, 6); }
+                    rep_val = bytes.ler_stone(lens, idx - 1);
+                    rep_len = 3 + _bits(inf, 2);
+                } else if (sym == 17) {
+                    rep_len = 3 + _bits(inf, 3);
+                } else {
+                    rep_len = 11 + _bits(inf, 7);
+                }
+                if (inf.erro != 0) { bytes.liberar(lens); return false; }
+                if (idx + rep_len > total) { bytes.liberar(lens); return _falha(inf, 6); }
+                while (rep_len > 0) {
+                    bytes.escrever_stone(lens, idx, rep_val);
+                    idx++;
+                    rep_len--;
+                }
+            }
+        }
+        if (bytes.ler_stone(lens, 256) == 0) { bytes.liberar(lens); return _falha(inf, 6); }
+        forge r: stone = 0;
+        r = _construir(inf.cont_l, inf.simb_l, lens, nlen);
+        if (r != 0 && (r < 0 || nlen != bytes.ler_stone(inf.cont_l, 0) + bytes.ler_stone(inf.cont_l, 1))) {
+            bytes.liberar(lens);
+            return _falha(inf, 6);
+        }
+        forge dl: stone = bytes.alocar(32 * 8);
+        if (dl == 0) { bytes.liberar(lens); return _falha(inf, 13); }
+        i = 0;
+        while (i < ndist) {
+            bytes.escrever_stone(dl, i, bytes.ler_stone(lens, nlen + i));
+            i++;
+        }
+        r = _construir(inf.cont_d, inf.simb_d, dl, ndist);
+        bytes.liberar(dl);
+        bytes.liberar(lens);
+        if (r != 0 && (r < 0 || ndist != bytes.ler_stone(inf.cont_d, 0) + bytes.ler_stone(inf.cont_d, 1))) {
+            return _falha(inf, 6);
+        }
+        return true;
+    }
+
+    // simbolos de um bloco Huffman ate o fim do bloco (256)
+    vein _codigos(inf: Inflador, cl: stone, sl: stone, cd: stone, sd: stone) -> bool {
+        while (true) {
+            forge s: stone = _decode(inf, cl, sl);
+            if (inf.erro != 0) { return false; }
+            if (s < 256) {
+                _emitir(inf, s);
+                if (inf.erro != 0) { return false; }
+            } else if (s == 256) {
+                return true;
+            } else {
+                forge li: stone = s - 257;
+                if (li >= 29) { return _falha(inf, 6); }
+                forge comp: stone = _len_base(li) + _bits(inf, _len_extra(li));
+                forge ds: stone = _decode(inf, cd, sd);
+                if (inf.erro != 0) { return false; }
+                if (ds >= 30) { return _falha(inf, 6); }
+                forge dist: stone = _dist_base(ds) + _bits(inf, _dist_extra(ds));
+                if (inf.erro != 0) { return false; }
+                if (dist > inf.saida_len) { return _falha(inf, 7); }
+                forge k: stone = 0;
+                while (k < comp) {
+                    _emitir(inf, bytes.ler(inf.saida, inf.saida_len - dist));
+                    if (inf.erro != 0) { return false; }
+                    k++;
+                }
+            }
+        }
+        return true;
+    }
+
+    // bloco stored: alinha no byte, LEN e NLEN, copia LEN bytes
+    vein _armazenado(inf: Inflador) -> bool {
+        inf.bitbuf = 0;
+        inf.bitcnt = 0;
+        if (inf.pos + 4 > inf.entrada_len) { return _falha(inf, 5); }
+        forge len: stone = bytes.ler_le16(inf.entrada, inf.pos);
+        forge nlen: stone = bytes.ler_le16(inf.entrada, inf.pos + 2);
+        inf.pos = inf.pos + 4;
+        if ((len ^ 65535) != nlen) { return _falha(inf, 6); }
+        if (inf.pos + len > inf.entrada_len) { return _falha(inf, 5); }
+        forge k: stone = 0;
+        while (k < len) {
+            _emitir(inf, bytes.ler(inf.entrada, inf.pos + k));
+            if (inf.erro != 0) { return false; }
+            k++;
+        }
+        inf.pos = inf.pos + len;
+        return true;
+    }
+
+    // Descomprime o stream DEFLATE que comeca em entrada (n bytes). Devolve o Inflador:
+    // inf.ok, inf.erro, inf.saida/inf.saida_len (buffer do chamador) e inf.pos (bytes consumidos).
+    // Em erro, o buffer ainda e do chamador, que deve chama bytes.liberar(inf.saida).
+    vein inflar(entrada: stone, n: stone) -> Inflador {
+        forge inf: Inflador;
+        inf.erro = 0;
+        inf.entrada = entrada;
+        inf.entrada_len = n;
+        inf.pos = 0;
+        inf.bitbuf = 0;
+        inf.bitcnt = 0;
+        inf.saida_cap = 1024;
+        inf.saida = bytes.alocar(inf.saida_cap);
+        inf.saida_len = 0;
+        inf.cont_l = bytes.alocar(16 * 8);
+        inf.simb_l = bytes.alocar(320 * 8);
+        inf.cont_d = bytes.alocar(16 * 8);
+        inf.simb_d = bytes.alocar(320 * 8);
+        inf.cont_c = bytes.alocar(16 * 8);
+        inf.simb_c = bytes.alocar(320 * 8);
+        if (inf.saida == 0 || inf.cont_l == 0 || inf.simb_l == 0 || inf.cont_d == 0 || inf.simb_d == 0 || inf.cont_c == 0 || inf.simb_c == 0) {
+            inf.erro = 13;
+        }
+        forge fim: bool = inf.erro != 0;
+        while (!fim) {
+            forge ultimo: stone = _bits(inf, 1);
+            forge tipo: stone = _bits(inf, 2);
+            if (inf.erro != 0) { fim = true; }
+            else {
+                forge ok: bool = true;
+                if (tipo == 0) {
+                    ok = _armazenado(inf);
+                } else if (tipo == 1) {
+                    ok = _fixo(inf);
+                    if (ok) { ok = _codigos(inf, inf.cont_l, inf.simb_l, inf.cont_d, inf.simb_d); }
+                } else if (tipo == 2) {
+                    ok = _dinamico(inf);
+                    if (ok) { ok = _codigos(inf, inf.cont_l, inf.simb_l, inf.cont_d, inf.simb_d); }
+                } else {
+                    _falha(inf, 6);
+                    ok = false;
+                }
+                if (!ok || inf.erro != 0) { fim = true; }
+                else if (ultimo == 1) { fim = true; }
+            }
+        }
+        bytes.liberar(inf.cont_l);
+        bytes.liberar(inf.simb_l);
+        bytes.liberar(inf.cont_d);
+        bytes.liberar(inf.simb_d);
+        bytes.liberar(inf.cont_c);
+        bytes.liberar(inf.simb_c);
+        inf.cont_l = 0;
+        inf.simb_l = 0;
+        inf.cont_d = 0;
+        inf.simb_d = 0;
+        inf.cont_c = 0;
+        inf.simb_c = 0;
+        inf.ok = inf.erro == 0;
+        return inf;
+    }
+
+    // DEFLATE cru: o stream inteiro e a entrada, sem bytes sobrando (sobra -> 11)
+    vein descomprimir_cru(ptr: stone, n: stone) -> Saida {
+        if (bytes.argumento_invalido(ptr, n)) { return saida_falha(14); }
+        forge inf: Inflador = inflar(ptr, n);
+        if (inf.erro != 0) {
+            bytes.liberar(inf.saida);
+            return saida_falha(inf.erro);
+        }
+        if (inf.pos != n) {
+            bytes.liberar(inf.saida);
+            return saida_falha(11);
+        }
+        return saida_ok(inf.saida, inf.saida_len);
+    }
+}

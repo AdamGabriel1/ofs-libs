@@ -1,0 +1,55 @@
+// Prazo absoluto por comando (ADR 0001, T8 e T9). Granularidade do prazo: 1 s (SO_RCVTIMEO).
+attach {F:../lib/redis_cliente.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein cmd(c: RedisConn, a: obsidian, b: obsidian) -> RedisReply {
+    forge args: Array<RedisArg> = [];
+    ofs_array_push(args, redis_arg_texto(a));
+    ofs_array_push(args, redis_arg_texto(b));
+    forge r: RedisReply = redis_comando(c, args);
+    redis_args_liberar(args);
+    return r;
+}
+
+core main() {
+    // T8: bulk truncado e servidor fecha: erro de fim de conexao, sem esperar o prazo
+    forge c1: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge t0: stone = sock.mono_ms();
+    forge r1: RedisReply = cmd(c1, "GET", "cen_fecha");
+    forge dt1: stone = sock.mono_ms() - t0;
+    chk("T8 bulk truncado com fechamento vira -1 rapido", r1.status == -1 && dt1 < 3000);
+    redis_liberar(r1);
+    redis_fechar(c1);
+
+    // T9: bulk truncado com servidor parado: corta no prazo de 300 ms (+1 s de granularidade)
+    forge l: RedisLimites = redis_limites_padrao();
+    l.prazo_ms = 300;
+    forge c2: RedisConn = redis_conectar("127.0.0.1", 19601, l);
+    forge t1: stone = sock.mono_ms();
+    forge r2: RedisReply = cmd(c2, "GET", "cen_trunc");
+    forge dt2: stone = sock.mono_ms() - t1;
+    chk("T9 silencio corta no prazo do comando", r2.status == -1 && dt2 < 3000);
+    redis_liberar(r2);
+
+    // conexao quebrada devolve -1 sem tocar no socket
+    forge t2: stone = sock.mono_ms();
+    forge r3: RedisReply = cmd(c2, "PING", "cen_simples");
+    forge dt3: stone = sock.mono_ms() - t2;
+    chk("conexao quebrada devolve -1 sem I/O", r3.status == -1 && dt3 < 100);
+    redis_liberar(r3);
+    redis_fechar(c2);
+
+    // prazo ja vencido: -1 sem enviar
+    forge c4: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge args4: Array<RedisArg> = [];
+    ofs_array_push(args4, redis_arg_texto("PING"));
+    ofs_array_push(args4, redis_arg_texto("cen_simples"));
+    forge r4: RedisReply = redis_comando_ate(c4, args4, sock.mono_ms() - 1);
+    redis_args_liberar(args4);
+    chk("prazo ja vencido devolve -1", r4.status == -1);
+    redis_liberar(r4);
+    redis_fechar(c4);
+}

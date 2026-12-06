@@ -1,0 +1,129 @@
+// Ajudantes dos testes (nao e test_*.ofs, entao o run.sh nao o executa sozinho).
+claim rift
+
+attach {F:../lib/compressao.ofs}
+
+extern vein ofs_str_len(s: obsidian) -> stone
+extern vein ofs_str_char_at(s: obsidian, idx: stone) -> stone
+extern vein fopen(path: obsidian, mode: obsidian) -> *stone
+extern vein fclose(f: *stone) -> i32
+extern vein fread(buf: *stone, sz: stone, n: stone, f: *stone) -> stone
+extern vein fwrite(buf: *stone, sz: stone, n: stone, f: *stone) -> stone
+extern vein fseek(f: *stone, offset: stone, whence: i32) -> i32
+extern vein ftell(f: *stone) -> stone
+extern vein getenv(nome: obsidian) -> *stone
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// buffer novo com os bytes de v (cada valor usa os 8 bits baixos)
+vein de_lista(v: Array<stone>) -> stone {
+    forge n: stone = ofs_array_len(v);
+    forge p: stone = bytes.alocar(n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        bytes.escrever(p, i, ofs_array_get(v, i));
+        i++;
+    }
+    return p;
+}
+
+// buffer novo com os caracteres de s (ASCII, sem NUL)
+vein de_texto(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    forge p: stone = bytes.alocar(n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        bytes.escrever(p, i, ofs_str_char_at(s, i));
+        i++;
+    }
+    return p;
+}
+
+// n bytes em p iguais a v
+vein iguais_lista(p: stone, n: stone, v: Array<stone>) -> bool {
+    if (n != ofs_array_len(v)) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        if (bytes.ler(p, i) != ofs_array_get(v, i)) { return false; }
+        i++;
+    }
+    return true;
+}
+
+// n bytes em p iguais ao texto s
+vein iguais_texto(p: stone, n: stone, s: obsidian) -> bool {
+    if (n != ofs_str_len(s)) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        if (bytes.ler(p, i) != ofs_str_char_at(s, i)) { return false; }
+        i++;
+    }
+    return true;
+}
+
+// resultado ok com exatamente os bytes de v
+vein saida_eh(s: Saida, v: Array<stone>) -> bool {
+    return s.ok && iguais_lista(s.ptr, s.len, v);
+}
+
+// resultado ok com exatamente o texto t
+vein saida_eh_texto(s: Saida, t: obsidian) -> bool {
+    return s.ok && iguais_texto(s.ptr, s.len, t);
+}
+
+// resultado falho com o codigo c e sem buffer
+vein falhou_com(s: Saida, c: stone) -> bool {
+    return !s.ok && s.erro == c && s.ptr == 0;
+}
+
+// conteudo de um arquivo como Saida (ok = false se nao abrir)
+vein ler_arquivo(caminho: obsidian) -> Saida {
+    forge f: *stone = fopen(caminho, "rb");
+    if (f == null) { return saida_falha(99); }
+    fseek(f, 0, 2);
+    forge tam: stone = ftell(f);
+    fseek(f, 0, 0);
+    forge p: stone = bytes.alocar(tam + 1);
+    if (tam > 0) {
+        fracture {
+            fread(p as *stone, 1, tam, f);
+        }
+    }
+    fclose(f);
+    return saida_ok(p, tam);
+}
+
+// grava n bytes de p no arquivo caminho
+vein gravar_arquivo(caminho: obsidian, p: stone, n: stone) -> bool {
+    forge f: *stone = fopen(caminho, "wb");
+    if (f == null) { return false; }
+    if (n > 0) {
+        fracture {
+            fwrite(p as *stone, 1, n, f);
+        }
+    }
+    fclose(f);
+    return true;
+}
+
+// valor da variavel de ambiente nome como texto ("" se ausente)
+vein ambiente(nome: obsidian) -> obsidian {
+    fracture {
+        forge p: *stone = getenv(nome);
+        if (p == null) { return ""; }
+        return p as obsidian;
+    }
+}
+
+// n bytes em p iguais aos m bytes em q
+vein memoria_iguais(p: stone, n: stone, q: stone, m: stone) -> bool {
+    if (n != m) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        if (bytes.ler(p, i) != bytes.ler(q, i)) { return false; }
+        i++;
+    }
+    return true;
+}

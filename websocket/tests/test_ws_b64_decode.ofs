@@ -1,0 +1,26 @@
+// Decodificacao Base64 validada (base da checagem de Sec-WebSocket-Key, achado 9).
+attach {F:../lib/ws_base64.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge out: *stone = ofs_alloc(64) as *stone;
+    ws_zero(out, 64);
+
+    chk("decodifica chave da RFC em 16 bytes", ws_b64_decode("dGhlIHNhbXBsZSBub25jZQ==", out) == 16);
+    chk("primeiro byte da chave da RFC (t)", ws_get8(out, 0) == 116);
+    chk("decodifica foo", ws_b64_decode("Zm9v", out) == 3 && ws_get8(out, 0) == 102 && ws_get8(out, 2) == 111);
+    chk("decodifica fo com padding", ws_b64_decode("Zm8=", out) == 2 && ws_get8(out, 1) == 111);
+    chk("24 caracteres sem padding decodificam 18 bytes", ws_b64_decode("AAAAAAAAAAAAAAAAAAAAAAAA", out) == 18);
+    chk("rejeita tamanho nao multiplo de 4", ws_b64_decode("Zm9", out) == -1);
+    chk("rejeita caractere fora do alfabeto", ws_b64_decode("Zm!v", out) == -1);
+    chk("rejeita padding no meio", ws_b64_decode("Zm=v", out) == -1);
+    chk("rejeita padding antes do fim", ws_b64_decode("Zm9=Zm9=", out) == -1);
+    chk("rejeita vazio", ws_b64_decode("", out) == -1);
+    ofs_free(out);
+}

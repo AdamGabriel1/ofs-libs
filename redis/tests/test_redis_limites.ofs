@@ -1,0 +1,146 @@
+// Limites: max_bulk, max_items, max_depth, max_total, validacao de configuracao e N negativo/overflow
+// (ADR 0001, T10-T12, T14, T15).
+// Verificado: o status -1 de cada limite, e que a resposta sai sem esperar o prazo (dt < 1 s).
+// Nao verificado: que a checagem ocorre antes de ler o corpo ou antes de cada alocacao. A alocacao
+// nao e medida por contador (ofs_alloc/ofs_free nao expoem contagem); os testes de limite provam
+// o status, nao a ausencia de alocacao.
+attach {F:../lib/redis_cliente.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein cmd(c: RedisConn, a: obsidian, b: obsidian) -> RedisReply {
+    forge args: Array<RedisArg> = [];
+    ofs_array_push(args, redis_arg_texto(a));
+    ofs_array_push(args, redis_arg_texto(b));
+    forge r: RedisReply = redis_comando(c, args);
+    redis_args_liberar(args);
+    return r;
+}
+
+core main() {
+    forge p: RedisLimites = redis_limites_padrao();
+    chk("padrao: max_bulk 8 MiB, max_items 65536, max_depth 8, prazo 5000",
+        p.max_bulk == 8388608 && p.max_items == 65536 && p.max_depth == 8 && p.prazo_ms == 5000);
+
+    // T10: corpo completo de 9 bytes com max_bulk 8: se o check for removido, o bulk e aceito (status 0)
+    forge l10: RedisLimites = redis_limites_padrao();
+    l10.max_bulk = 8;
+    forge c1: RedisConn = redis_conectar("127.0.0.1", 19601, l10);
+    forge t10: stone = sock.mono_ms();
+    forge r1: RedisReply = cmd(c1, "GET", "cen_corpo9");
+    forge dt10: stone = sock.mono_ms() - t10;
+    chk("T10 bulk completo acima de max_bulk e erro rapido", r1.status == -1 && dt10 < 1000);
+    redis_liberar(r1);
+    redis_fechar(c1);
+
+    // limite exato: max_bulk = 5 aceita $5 hello; max_bulk = 4 recusa
+    forge l5: RedisLimites = redis_limites_padrao();
+    l5.max_bulk = 5;
+    forge c2: RedisConn = redis_conectar("127.0.0.1", 19601, l5);
+    forge r2: RedisReply = cmd(c2, "GET", "cen_bulk");
+    chk("bulk no limite exato (5) e aceito", r2.status == 0 && r2.tipo == REDIS_T_BULK && r2.len == 5);
+    redis_liberar(r2);
+    redis_fechar(c2);
+
+    forge l4: RedisLimites = redis_limites_padrao();
+    l4.max_bulk = 4;
+    forge c3: RedisConn = redis_conectar("127.0.0.1", 19601, l4);
+    forge r3: RedisReply = cmd(c3, "GET", "cen_bulk");
+    chk("bulk acima de max_bulk (4) e recusado", r3.status == -1);
+    redis_liberar(r3);
+    redis_fechar(c3);
+
+    // T11: N negativo diferente de -1 e erro
+    forge c4: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r4: RedisReply = cmd(c4, "GET", "cen_negativo");
+    chk("T11 $-5 (negativo invalido) e erro", r4.status == -1);
+    redis_liberar(r4);
+    redis_fechar(c4);
+
+    // T12: N que estoura o limite de 10 digitos (overflow em N+2)
+    forge c5: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r5: RedisReply = cmd(c5, "GET", "cen_overflow");
+    chk("T12 comprimento com 13 digitos e erro", r5.status == -1);
+    redis_liberar(r5);
+    redis_fechar(c5);
+
+    // T14: profundidade 9 com max_depth 8 e erro; com max_depth 9 e aceita
+    forge c6: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r6: RedisReply = cmd(c6, "MGET", "cen_prof");
+    chk("T14 profundidade 9 acima de max_depth 8 e erro", r6.status == -1);
+    redis_liberar(r6);
+    redis_fechar(c6);
+
+    forge l9: RedisLimites = redis_limites_padrao();
+    l9.max_depth = 9;
+    forge c7: RedisConn = redis_conectar("127.0.0.1", 19601, l9);
+    forge r7: RedisReply = cmd(c7, "MGET", "cen_prof");
+    chk("T14 profundidade 9 com max_depth 9 e aceita", r7.status == 0 && r7.tipo == REDIS_T_ARRAY);
+    redis_liberar(r7);
+    redis_fechar(c7);
+
+    // T15: array completo de 3 itens com max_items 2: se o check for removido, o array e aceito (status 0)
+    forge l15: RedisLimites = redis_limites_padrao();
+    l15.max_items = 2;
+    forge c8: RedisConn = redis_conectar("127.0.0.1", 19601, l15);
+    forge t15: stone = sock.mono_ms();
+    forge r8: RedisReply = cmd(c8, "MGET", "cen_lista3");
+    forge dt15: stone = sock.mono_ms() - t15;
+    chk("T15 array com mais de max_items e erro rapido", r8.status == -1 && dt15 < 1000);
+    redis_liberar(r8);
+    redis_fechar(c8);
+
+    // T15b: contagem 70000 acima de max_items padrao (65536) e erro
+    forge c8b: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r8b: RedisReply = cmd(c8b, "MGET", "cen_itens");
+    chk("T15b contagem 70000 acima do padrao e erro", r8b.status == -1);
+    redis_liberar(r8b);
+    redis_fechar(c8b);
+
+    // T23 max_total: 3 bulks de 100 bytes (303 com os terminadores) passam de 250: -1; com 400, aceita.
+    // Bulks pequenos de proposito: bulks de ~1 KB seguidos de uma falha crasham o ofs run (ver README)
+    forge lt: RedisLimites = redis_limites_padrao();
+    lt.max_total = 250;
+    forge c9: RedisConn = redis_conectar("127.0.0.1", 19601, lt);
+    forge r9: RedisReply = cmd(c9, "MGET", "cen_total");
+    chk("T23 max_total: array de bulks acima do total por resposta e -1", r9.status == -1);
+    redis_liberar(r9);
+    redis_fechar(c9);
+
+    forge lt2: RedisLimites = redis_limites_padrao();
+    lt2.max_total = 400;
+    forge c10: RedisConn = redis_conectar("127.0.0.1", 19601, lt2);
+    forge r10: RedisReply = cmd(c10, "MGET", "cen_total");
+    chk("T23 max_total: mesma resposta dentro do teto e aceita",
+        r10.status == 0 && r10.tipo == REDIS_T_ARRAY && ofs_array_len(r10.itens) == 3);
+    redis_liberar(r10);
+    redis_fechar(c10);
+
+    // Configuracao invalida: nenhum socket e aberto, status -1
+    forge bad: RedisLimites = redis_limites_padrao();
+    bad.max_bulk = 536870913;
+    chk("teto max_bulk 512 MiB + 1 e invalido", redis_limites_validos(bad) == 0);
+    bad = redis_limites_padrao();
+    bad.max_bulk = 536870912;
+    chk("max_bulk 512 MiB exato e valido", redis_limites_validos(bad) == 1);
+    bad = redis_limites_padrao();
+    bad.max_items = 1048577;
+    chk("teto max_items 1048576 + 1 e invalido", redis_limites_validos(bad) == 0);
+    bad = redis_limites_padrao();
+    bad.max_depth = 33;
+    chk("teto max_depth 32 + 1 e invalido", redis_limites_validos(bad) == 0);
+    bad = redis_limites_padrao();
+    bad.max_depth = -1;
+    chk("max_depth negativo e invalido", redis_limites_validos(bad) == 0);
+    bad = redis_limites_padrao();
+    bad.prazo_ms = 0;
+    chk("prazo_ms zero e invalido", redis_limites_validos(bad) == 0);
+    bad = redis_limites_padrao();
+    bad.max_total = 0;
+    chk("max_total zero e invalido", redis_limites_validos(bad) == 0);
+    forge cinv: RedisConn = redis_conectar("127.0.0.1", 19601, bad);
+    chk("redis_conectar com configuracao invalida devolve -1", cinv.status == -1);
+    redis_fechar(cinv);
+}

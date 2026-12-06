@@ -1,0 +1,89 @@
+// ws_client: cliente WebSocket (ADR 0001). Conexao TCP com net.tcp_connect_host,
+// handshake com chave aleatoria (random.secure_fill) e frames sempre mascarados.
+attach {net}
+attach {random}
+attach {F:ws_server.ofs}
+attach {F:ws_frame.ofs}
+attach {F:ws_sha1.ofs}
+attach {F:ws_base64.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// Conecta em host:port, faz o handshake em path e devolve o fd, ou -1.
+// Handshake com prazo total de 30 s (ws_prazo_handshake_ms).
+vein ws_connect(host: obsidian, port: stone, path: obsidian) -> stone {
+    return ws_connect_ate(host, port, path, sock.mono_ms() + ws_prazo_handshake_ms());
+}
+
+// Abre o TCP e fixa timeout explicito de 10 s (SO_RCVTIMEO e SO_SNDTIMEO) no fd.
+// Vale para envio e para leituras fora de ws_recv_ate; o handshake usa o prazo proprio.
+// Devolve o fd, ou -1.
+vein ws_abre_tcp(host: obsidian, port: stone) -> stone {
+    forge fd: stone = net.tcp_connect_host(host, port);
+    if (fd >= 0) { sock.set_recv_timeout(fd, 10); }
+    return fd;
+}
+
+// Como ws_connect, mas o handshake precisa terminar ate o instante prazo (sock.mono_ms).
+vein ws_connect_ate(host: obsidian, port: stone, path: obsidian, prazo: stone) -> stone {
+    forge fd: stone = ws_abre_tcp(host, port);
+    if (fd < 0) { return -1; }
+    forge kb: *stone = ofs_alloc(16) as *stone;
+    if (!random.secure_fill(kb, 16)) {
+        ofs_free(kb);
+        sock.tcp_close(fd);
+        return -1;
+    }
+    forge key: obsidian = ws_b64_encode(kb, 16);
+    ofs_free(kb);
+    forge req: obsidian = "GET " + path + " HTTP/1.1\r\nHost: " + host + ":" + port + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: " + key + "\r\nSec-WebSocket-Version: 13\r\n\r\n";
+    if (ws_send_texto(fd, req) < 0) {
+        sock.tcp_close(fd);
+        return -1;
+    }
+    // resposta lida um byte por vez, ate CRLF CRLF
+    forge cap: stone = ws_hdr_max();
+    forge buf: *stone = ofs_alloc(cap + 1) as *stone;
+    ws_zero(buf, cap + 1);
+    forge len: stone = 0;
+    forge fim: bool = false;
+    while (len < cap && !fim) {
+        if (ws_recv_ate(fd, ws_at(buf, len), 1, prazo) != 0) { break; }
+        len = len + 1;
+        fim = ws_has_fim(buf, len);
+    }
+    forge resp: obsidian = ws_obs(buf);
+    forge ok: bool = fim && ofs_str_substr(resp, 0, 12) == "HTTP/1.1 101";
+    if (ok) {
+        forge rq = ofsweb.parse(resp);
+        ok = ofsweb.header(rq, "Sec-WebSocket-Accept") == ws_accept_key(key);
+    }
+    ofs_free(buf);
+    if (!ok) {
+        sock.tcp_close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+// Envia um frame mascarado (chave aleatoria). 0 = ok, -1 = erro.
+vein ws_client_send(fd: stone, opcode: stone, payload: *stone, len: stone) -> stone {
+    forge kb: *stone = ofs_alloc(16) as *stone;
+    if (!random.secure_fill(kb, 4)) {
+        ofs_free(kb);
+        return -1;
+    }
+    forge key: stone = ws_get32be(kb, 0);
+    ofs_free(kb);
+    return ws_send_frame(fd, opcode, payload, len, 1, key);
+}
+
+// Fecha: envia close 1000 mascarado e fecha o socket.
+vein ws_client_close(fd: stone) -> void {
+    forge p: *stone = ofs_alloc(4) as *stone;
+    ws_put16be(p, 0, 1000);
+    ws_client_send(fd, 8, p, 2);
+    ofs_free(p);
+    sock.tcp_close(fd);
+}

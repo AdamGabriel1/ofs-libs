@@ -1,0 +1,99 @@
+attach {F:../lib/regex.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein casa(padrao: obsidian, s: obsidian) -> bool {
+    forge re: Re = re_compilar(padrao);
+    return re_casa(re, s);
+}
+
+vein busca_ini(padrao: obsidian, s: obsidian) -> stone {
+    forge re: Re = re_compilar(padrao);
+    forge m: ReMatch = re_busca(re, s, 0);
+    if (!m.ok) { return -1; }
+    return m.ini;
+}
+
+vein busca_fim(padrao: obsidian, s: obsidian) -> stone {
+    forge re: Re = re_compilar(padrao);
+    forge m: ReMatch = re_busca(re, s, 0);
+    if (!m.ok) { return -1; }
+    return m.fim;
+}
+
+vein erro_de(padrao: obsidian) -> stone {
+    forge re: Re = re_compilar(padrao);
+    return re.erro;
+}
+
+core main() {
+    // literais e casamento inteiro
+    chk("literal casa tudo", casa("abc", "abc"));
+    chk("literal nao casa prefixo", !casa("abc", "ab"));
+    chk("literal nao casa sobra", !casa("abc", "abcd"));
+    chk("literal busca no meio", busca_ini("abc", "xxabcxx") == 2 && busca_fim("abc", "xxabcxx") == 5);
+    chk("literal ausente", busca_ini("abc", "xyz") == -1);
+
+    // ponto
+    chk("ponto casa qualquer", casa("a.c", "abc") && casa("a.c", "a#c"));
+    chk("ponto nao casa vazio", !casa("a.c", "ac"));
+
+    // escape
+    chk("escape de ponto", casa("a\\.b", "a.b") && !casa("a\\.b", "axb"));
+
+    // quantificadores
+    chk("star aceita vazio", casa("a*", "") && casa("a*", "aaa") && !casa("a*", "ab"));
+    chk("plus exige um", !casa("a+", "") && casa("a+", "a") && casa("a+", "aaaa"));
+    chk("opt", casa("a?b", "b") && casa("a?b", "ab") && !casa("a?b", "aab"));
+    chk("star de grupo", casa("(ab)*c", "ababc") && casa("(ab)*c", "c") && !casa("(ab)*c", "abac"));
+    chk("plus de grupo", casa("(ab)+c", "ababc") && !casa("(ab)+c", "c"));
+
+    // alternativa
+    chk("alt", casa("a|bc", "a") && casa("a|bc", "bc") && !casa("a|bc", "ab"));
+    chk("alt com vazio", casa("a|", "") && casa("a|", "a"));
+    chk("alt em grupo", casa("(a|b)*c", "ababc") && !casa("(a|b)*c", "abcc"));
+
+    // classes
+    chk("classe intervalo", casa("[a-c]x", "bx") && !casa("[a-c]x", "dx"));
+    chk("classe negada", casa("[^0-9]+", "ab") && !casa("[^0-9]+", "a1"));
+    chk("classe negada busca", busca_ini("[^0-9]+", "12ab3") == 2 && busca_fim("[^0-9]+", "12ab3") == 4);
+    chk("classe com lista", casa("[abx]+", "xbaba"));
+    chk("classe com escape", casa("[\\d]+", "2026"));
+
+    // classes embutidas
+    chk("\\d", busca_ini("\\d+", "abc123x") == 3 && busca_fim("\\d+", "abc123x") == 6);
+    chk("\\w", casa("\\w+", "ola_2026") && !casa("\\w+", "ola!"));
+    chk("\\s", casa("a\\sb", "a b") && !casa("a\\sb", "ab"));
+
+    // leftmost-longest
+    chk("mais longo no mesmo inicio", busca_ini("a|ab", "xab") == 1 && busca_fim("a|ab", "xab") == 3);
+    chk("mais a esquerda vence", busca_ini("b+", "abbb") == 1 && busca_fim("b+", "abbb") == 4);
+
+    // busca a partir de posicao
+    forge re_a: Re = re_compilar("a");
+    forge m_a: ReMatch = re_busca(re_a, "aaa", 1);
+    chk("busca com inicio", m_a.ok && m_a.ini == 1 && m_a.fim == 2);
+
+    // padrao vazio
+    chk("padrao vazio casa vazio", casa("", ""));
+    chk("padrao vazio busca em 0", busca_ini("", "abc") == 0 && busca_fim("", "abc") == 0);
+
+    // erros de compilacao
+    chk("erro parenteses abertos", erro_de("(ab") == 2);
+    chk("erro parenteses sobrando", erro_de("ab)") == 3);
+    chk("erro classe sem fechar", erro_de("[ab") == 4);
+    chk("erro classe vazia", erro_de("[]") == 5);
+    chk("erro quantificador sem atomo", erro_de("*a") == 6);
+    chk("erro escape no fim", erro_de("a\\") == 1);
+    chk("erro intervalo invertido", erro_de("[z-a]") == 7);
+    chk("padrao valido nao tem erro", erro_de("(a|b)*[c-e]+\\d?") == 0);
+
+    // desempenho: sem retrocesso catastrofico
+    forge longo: obsidian = "";
+    forge k: stone = 0;
+    while (k < 2000) { longo = longo + "a"; k = k + 1; }
+    chk("sem retrocesso catastrofico", !casa("(a*)*b", longo + "c"));
+    chk("texto longo com grupo", casa("(a|b)*", longo));
+}

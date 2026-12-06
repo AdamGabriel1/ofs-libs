@@ -1,0 +1,51 @@
+// compressao/lib/somas.ofs: Adler-32 (RFC 1950) e CRC-32 (RFC 1952, polinomio 0xEDB88320).
+// Origem do crc32: Obsidian-Fault-Script/ofs/stdlib/sha256.ofs linhas 219-247 (_crc_init e
+// crc32_update), com o mesmo contrato: `anterior` e o valor devolvido na chamada anterior
+// (0 no inicio) e a inversao inicial/final fica dentro da funcao. Acrescentado: adler32 (novo).
+
+attach {F:bytes.ofs}
+
+namespace somas {
+    forge _crc_tab: stone = 0;
+
+    vein _crc_init() -> void {
+        if (_crc_tab != 0) { return; }
+        _crc_tab = bytes.alocar(256 * 8);
+        forge n = 0;
+        while (n < 256) {
+            forge c = n;
+            forge k = 0;
+            while (k < 8) {
+                if ((c & 1) != 0) { c = 3988292384 ^ (c >> 1); } else { c = c >> 1; }
+                k++;
+            }
+            bytes.escrever_stone(_crc_tab, n, c);
+            n++;
+        }
+    }
+
+    // CRC-32 encadeavel. Comeca com anterior = 0.
+    vein crc32(ptr: stone, n: stone, anterior: stone) -> stone {
+        _crc_init();
+        forge c = anterior ^ 4294967295;
+        forge i = 0;
+        while (i < n) {
+            c = bytes.ler_stone(_crc_tab, (c ^ bytes.ler(ptr, i)) & 255) ^ (c >> 8);
+            i++;
+        }
+        return c ^ 4294967295;
+    }
+
+    // Adler-32 (RFC 1950 / Wikipedia). Comeca com anterior = 1. Encadeavel.
+    vein adler32(ptr: stone, n: stone, anterior: stone) -> stone {
+        forge a = anterior & 65535;
+        forge b = (anterior >> 16) & 65535;
+        forge i = 0;
+        while (i < n) {
+            a = (a + bytes.ler(ptr, i)) % 65521;
+            b = (b + a) % 65521;
+            i++;
+        }
+        return (b << 16) | a;
+    }
+}

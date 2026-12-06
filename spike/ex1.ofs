@@ -1,0 +1,24 @@
+monolith PR { ok: bool  pos: stone }
+
+vein lit(c: stone) -> vein(obsidian, stone) -> PR {
+    return geode (s: obsidian, i: stone) -> PR {
+        forge r: PR;
+        if (ofs_str_char_at(s, i) == c) { r.ok = true; r.pos = i + 1; }
+        else { r.ok = false; r.pos = i; }
+        return r;
+    };
+}
+
+vein seq(a: vein(obsidian, stone) -> PR, b: vein(obsidian, stone) -> PR) -> vein(obsidian, stone) -> PR {
+    return geode (s: obsidian, i: stone) -> PR {
+        forge r1 = a(s, i);
+        if (!r1.ok) { return r1; }
+        return b(s, r1.pos);
+    };
+}
+
+core main() {
+    forge p = seq(lit(97), lit(98));
+    echo(p("ab", 0).ok);
+    echo(p("ac", 0).ok);
+}
