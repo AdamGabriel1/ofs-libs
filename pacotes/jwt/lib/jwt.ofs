@@ -1,0 +1,168 @@
+// jwt: JSON Web Token HS256 (RFC 7519 / RFC 7515): assina e verifica com HMAC-SHA256.
+// base64url sem '=' (RFC 4648 §5). Verificacao: alg deve ser HS256, assinatura em tempo
+// constante, e `exp` (se houver) deve ser maior que `agora`.
+// shortcut: so HS256; payload em texto ASCII (bytes >= 128 viram "?" na leitura); sem nbf/iss/aud.
+// Risco: segredo fraco quebra tudo. Use chave de pelo menos 32 bytes aleatorios.
+
+attach {hmac}
+
+monolith JwtRes { ok: bool  payload: obsidian }
+monolith UrlBytes { ok: bool  bytes: Array<stone> }
+
+vein jwt_tab() -> obsidian {
+    return "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+}
+
+// Bytes (0..255) para base64url, sem padding.
+vein jwt_b64u(b: Array<stone>) -> obsidian {
+    forge tab: obsidian = jwt_tab();
+    forge out: obsidian = "";
+    forge acc: stone = 0;
+    forge bits: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(b)) {
+        acc = ((acc << 8) | ofs_array_get(b, i)) & 65535;
+        bits = bits + 8;
+        while (bits >= 6) {
+            bits = bits - 6;
+            out = out + ofs_str_substr(tab, (acc >> bits) & 63, 1);
+        }
+        i = i + 1;
+    }
+    if (bits > 0) { out = out + ofs_str_substr(tab, (acc << (6 - bits)) & 63, 1); }
+    return out;
+}
+
+// Texto ASCII para array de bytes.
+vein jwt_bytes_de(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        ofs_array_push(r, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    return r;
+}
+
+// Hex minusculo (saida de hmac_sha256) para bytes.
+vein jwt_bytes_de_hex(h: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(h)) {
+        forge a: stone = ofs_str_char_at(h, i);
+        forge b: stone = ofs_str_char_at(h, i + 1);
+        forge va: stone = a - 48;
+        if (a >= 97) { va = a - 87; }
+        forge vb: stone = b - 48;
+        if (b >= 97) { vb = b - 87; }
+        ofs_array_push(r, va * 16 + vb);
+        i = i + 2;
+    }
+    return r;
+}
+
+// Valor 0..63 de um caractere base64url, ou -1.
+vein jwt_val(c: stone) -> stone {
+    if (c >= 65 && c <= 90) { return c - 65; }
+    if (c >= 97 && c <= 122) { return c - 71; }
+    if (c >= 48 && c <= 57) { return c + 4; }
+    if (c == 45) { return 62; }
+    if (c == 95) { return 63; }
+    return -1;
+}
+
+// base64url para bytes; ok=false se houver caractere invalido ou tamanho impossivel.
+vein jwt_b64u_dec(s: obsidian) -> UrlBytes {
+    forge r: UrlBytes;
+    r.ok = false; r.bytes = [];
+    if (ofs_str_len(s) % 4 == 1) { return r; }
+    forge acc: stone = 0;
+    forge bits: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge v: stone = jwt_val(ofs_str_char_at(s, i));
+        if (v < 0) { return r; }
+        acc = ((acc << 6) | v) & 65535;
+        bits = bits + 6;
+        if (bits >= 8) {
+            bits = bits - 8;
+            ofs_array_push(r.bytes, (acc >> bits) & 255);
+        }
+        i = i + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+// Bytes ASCII de volta para texto ("?" para o que nao e imprimivel).
+vein jwt_texto(b: Array<stone>) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(b)) {
+        forge c: stone = ofs_array_get(b, i);
+        if (c >= 32 && c <= 126) { out = out + ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", c - 32, 1); }
+        else { out = out + "?"; }
+        i = i + 1;
+    }
+    return out;
+}
+
+// Monta header.payload.assinatura. `claims_json` e o JSON do payload, ja em texto.
+vein jwt_assina(claims_json: obsidian, segredo: obsidian) -> obsidian {
+    forge cab: obsidian = jwt_b64u(jwt_bytes_de("{\"alg\":\"HS256\",\"typ\":\"JWT\"}"));
+    forge corpo: obsidian = jwt_b64u(jwt_bytes_de(claims_json));
+    forge entrada: obsidian = cab + "." + corpo;
+    forge sig: obsidian = jwt_b64u(jwt_bytes_de_hex(hmac_sha256(segredo, entrada)));
+    return entrada + "." + sig;
+}
+
+// Valor numerico de "exp" no JSON (ou -1 se ausente).
+vein jwt_exp(json: obsidian) -> stone {
+    forge chave: obsidian = "\"exp\":";
+    forge n: stone = ofs_str_len(json);
+    forge m: stone = ofs_str_len(chave);
+    forge i: stone = 0;
+    while (i + m <= n) {
+        if (ofs_str_eq(ofs_str_substr(json, i, m), chave)) {
+            forge v: stone = 0;
+            forge k: stone = i + m;
+            while (k < n && ofs_str_char_at(json, k) >= 48 && ofs_str_char_at(json, k) <= 57) {
+                v = v * 10 + (ofs_str_char_at(json, k) - 48);
+                k = k + 1;
+            }
+            return v;
+        }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Verifica o token. ok=true so com assinatura valida, alg HS256 e (sem exp ou exp > agora).
+vein jwt_verifica(token: obsidian, segredo: obsidian, agora: stone) -> JwtRes {
+    forge r: JwtRes;
+    r.ok = false; r.payload = "";
+    forge p1: stone = -1;
+    forge p2: stone = -1;
+    forge i: stone = 0;
+    while (i < ofs_str_len(token)) {
+        if (ofs_str_char_at(token, i) == 46) {
+            if (p1 < 0) { p1 = i; } else if (p2 < 0) { p2 = i; }
+        }
+        i = i + 1;
+    }
+    if (p1 < 0 || p2 < 0) { return r; }
+    forge entrada: obsidian = ofs_str_substr(token, 0, p2);
+    forge sig: obsidian = ofs_str_substr(token, p2 + 1, ofs_str_len(token) - p2 - 1);
+    forge cab: UrlBytes = jwt_b64u_dec(ofs_str_substr(token, 0, p1));
+    forge corpo: UrlBytes = jwt_b64u_dec(ofs_str_substr(token, p1 + 1, p2 - p1 - 1));
+    if (!cab.ok || !corpo.ok) { return r; }
+    if (!ofs_str_contains(jwt_texto(cab.bytes), "\"alg\":\"HS256\"")) { return r; }
+    forge esperado: obsidian = jwt_b64u(jwt_bytes_de_hex(hmac_sha256(segredo, entrada)));
+    if (!hmac_igual_ct(esperado, sig)) { return r; }
+    forge json: obsidian = jwt_texto(corpo.bytes);
+    forge exp: stone = jwt_exp(json);
+    if (exp >= 0 && exp <= agora) { return r; }
+    r.ok = true;
+    r.payload = json;
+    return r;
+}

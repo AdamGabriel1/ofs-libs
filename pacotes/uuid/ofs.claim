@@ -1,0 +1,9 @@
+name = uuid
+version = 0.1.0
+description = UUID v4 e v7 com validacao, sobre random.secure_bytes da stdlib
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/uuid.ofs
+channel = beta
+tags = uuid, id, random
+include = lib

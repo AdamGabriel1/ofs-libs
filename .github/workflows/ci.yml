@@ -36,12 +36,14 @@ jobs:
         # websocket faz `attach {ofsweb}` e `attach {codificacao}`, que procuram ~/.ofs/libs (ver quarry install).
         run: |
           libs="$HOME/.ofs/libs"
-          for pkg in ofsweb codificacao; do
+          for pkg in ofsweb codificacao hmac lru; do
             mkdir -p "$libs/$pkg"
             cp -r "pacotes/$pkg/lib" "pacotes/$pkg/ofs.claim" "pacotes/$pkg/LICENSE" "$libs/$pkg/"
           done
           printf 'attach {F:ofsweb/lib/ofsweb.ofs}\n' > "$libs/ofsweb.ofs"
           printf 'attach {F:codificacao/lib/codificacao.ofs}\n' > "$libs/codificacao.ofs"
+          printf 'attach {F:hmac/lib/hmac.ofs}\n' > "$libs/hmac.ofs"
+          printf 'attach {F:lru/lib/lru.ofs}\n' > "$libs/lru.ofs"
       - name: Suites dos pacotes
         run: bash tests/run_all.sh
       - name: Logs das suites (em caso de falha)

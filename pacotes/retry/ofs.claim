@@ -1,0 +1,9 @@
+name = retry
+version = 0.1.0
+description = Retry com backoff exponencial, jitter e prazo absoluto
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/retry.ofs
+channel = beta
+tags = retry, backoff, network
+include = lib

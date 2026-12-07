@@ -1,0 +1,11 @@
+name = ratelimit
+version = 0.1.0
+description = Token bucket por chave, com estado limitado (usa lru)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ratelimit.ofs
+channel = beta
+tags = ratelimit, throttle, rate
+include = lib
+[deps]
+lru = ^0.1.0

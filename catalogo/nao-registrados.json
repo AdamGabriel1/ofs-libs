@@ -2,5 +2,41 @@
   {
     "name": "compressao",
     "motivo": "Código portado do MOON (Samwns/M.O.O.N), que não tem licença. Fora do registro até o autor autorizar. Ver pacotes/compressao/README.md."
+  },
+  {
+    "name": "url",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "csv",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "log",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "retry",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "uuid",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "ratelimit",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "jwt",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "hmac",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
+  },
+  {
+    "name": "migra",
+    "motivo": "Novo, ainda não publicado no Quarry. Testes passam localmente; falta release assinada."
   }
 ]

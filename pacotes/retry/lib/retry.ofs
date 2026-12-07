@@ -1,0 +1,35 @@
+// retry: executa uma operacao ate dar certo, com backoff exponencial, jitter e prazo absoluto.
+// A operacao devolve true em sucesso. Espera: base * 2^k, mais jitter ate metade, cortada no prazo.
+// ATENCAO: so use com operacoes idempotentes (ex.: GET, SET com mesmo valor). INCR e envio
+// nao idempotente podem repetir o efeito.
+// shortcut: relogio de parede (chrono.mono_ms); sem limite de tentativas acima de `tentativas`.
+
+attach {chrono}
+attach {random}
+
+monolith RetryRes { ok: bool  feitas: stone }
+
+vein retry_executa(tentativas: stone, base_ms: stone, prazo_ms: stone, operacao: vein() -> bool) -> RetryRes {
+    forge r: RetryRes;
+    r.ok = false; r.feitas = 0;
+    forge inicio: stone = chrono.mono_ms();
+    forge k: stone = 0;
+    while (k < tentativas) {
+        r.feitas = r.feitas + 1;
+        if (operacao()) { r.ok = true; return r; }
+        if (k + 1 >= tentativas) { return r; }
+        forge espera: stone = base_ms;
+        forge m: stone = 0;
+        while (m < k) { espera = espera * 2; m = m + 1; }
+        forge metade: stone = espera / 2;
+        if (metade > 0) { espera = espera + random.int(0, metade); }
+        forge passou: stone = chrono.mono_ms() - inicio;
+        if (prazo_ms > 0 && passou + espera > prazo_ms) {
+            espera = prazo_ms - passou;
+            if (espera <= 0) { return r; }
+        }
+        chrono.sleep_ms(espera);
+        k = k + 1;
+    }
+    return r;
+}

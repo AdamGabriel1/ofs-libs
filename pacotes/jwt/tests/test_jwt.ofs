@@ -1,0 +1,22 @@
+attach {F:../lib/jwt.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge tok: obsidian = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+    chk("assina como referencia", jwt_assina("{\"sub\":\"1234567890\",\"name\":\"John Doe\",\"iat\":1516239022}", "your-256-bit-secret") == tok);
+    forge v: JwtRes = jwt_verifica(tok, "your-256-bit-secret", 0);
+    chk("verifica token de referencia", v.ok && ofs_str_contains(v.payload, "John Doe"));
+    chk("segredo errado rejeita", !jwt_verifica(tok, "outro", 0).ok);
+    chk("token adulterado rejeita", !jwt_verifica("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", "your-256-bit-secret", 0).ok);
+    forge ex: obsidian = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZXhwIjoxMDB9.JZIEECvedymHRi3R7XTL_-j41UXBgGFZqumYqGGjNe4";
+    chk("exp no futuro aceita", jwt_verifica(ex, "k", 50).ok);
+    chk("exp vencido rejeita", !jwt_verifica(ex, "k", 100).ok);
+    chk("alg none rejeita", !jwt_verifica("eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.", "k", 0).ok);
+    chk("token malformado rejeita", !jwt_verifica("so-um-pedaco", "k", 0).ok);
+    chk("base64url ida e volta", jwt_texto(jwt_b64u_dec("aGVsbG8").bytes) == "hello");
+    chk("base64url caractere invalido", !jwt_b64u_dec("ab+c").ok);
+    chk("exp ausente", jwt_exp("{\"sub\":1}") == -1);
+}
