@@ -93,7 +93,7 @@
       ],
       "channels": {
         "beta": "0.1.0",
-        "latest": "0.1.0"
+        "latest": "0.2.0"
       },
       "versions": {
         "0.1.0": {
@@ -104,6 +104,19 @@
           "sha256": "2f1e96dd3f4baf98d571fb2a9518697a342bd979c998868b05f7af66a846bb0c",
           "size": 13676,
           "deps": {
+            "ofsweb": "^0.1.0"
+          },
+          "date": "2026-12-07"
+        },
+        "0.2.0": {
+          "channel": "beta",
+          "main": "lib/ws_server.ofs",
+          "file": "websocket-0.2.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-websocket-0.2.0/websocket-0.2.0.tar.gz",
+          "sha256": "f012737e380217873decb6c59a4ac440e85d6c950b61503e69882644c1ca0887",
+          "size": 11697,
+          "deps": {
+            "codificacao": "^0.1.0",
             "ofsweb": "^0.1.0"
           },
           "date": "2026-12-07"
@@ -137,6 +150,33 @@
             "ofsweb": "^0.1.0"
           },
           "date": "2026-12-07"
+        }
+      }
+    },
+    {
+      "name": "codificacao",
+      "description": "Base64 (RFC 4648) e SHA-1 (FIPS 180-4) sobre bytes",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "base64",
+        "sha1",
+        "hash",
+        "encoding"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/codificacao.ofs",
+          "file": "codificacao-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-codificacao-0.1.0/codificacao-0.1.0.tar.gz",
+          "sha256": "371c95a54f16850fe866626dd71ffaa75561082b0419dc779afe75d5e4823b96",
+          "size": 7148
         }
       }
     }
