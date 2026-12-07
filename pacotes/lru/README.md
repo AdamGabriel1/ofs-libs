@@ -4,7 +4,7 @@ Cache LRU de tamanho limitado.
 
 - Código: `lib/`. Entrada: `lib/lru.ofs`.
 - Testes: `bash pacotes/lru/tests/run.sh`.
-- Estado: pronto no repositório, ainda não publicado no registro do Quarry.
+- Estado: publicado no registro do Quarry (beta).
 
 ## Uso
 
