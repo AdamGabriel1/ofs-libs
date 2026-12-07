@@ -12,6 +12,7 @@ Catálogo de bibliotecas da comunidade OFS. Cada biblioteca fica em `pacotes/<no
 
 | Pacote | Status | O que é | Pasta | Testes |
 |---|---|---|---|---|
+| `ofsweb` | registrado (beta 0.1.0) | Microframework HTTP para OFS. Fonte também em AdamGabriel1/ofsweb | `pacotes/ofsweb/` | (no projeto de origem) |
 | `pcombinator` | registrado (beta 0.1.0) | Parser combinators | `pacotes/pcombinator/` | `bash pacotes/pcombinator/tests/run.sh` |
 | `regex` | registrado (beta 0.1.0) | Expressões regulares sem retrocesso (Thompson + Pike) | `pacotes/regex/` | `bash pacotes/regex/tests/run.sh` |
 | `compressao` | não registrado | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
@@ -22,18 +23,19 @@ Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem po
 se alguma estiver ocupada, o teste correspondente falha.
 
 `compressao` não entra no registro porque deflate vem da stdlib, que veio do Moon (licença não verificada).
-`websocket` e `redis` dependem de `ofsweb`, que ainda não está no catálogo.
+`websocket` e `redis` dependem de `ofsweb`; `ofsweb` já está no catálogo, mas os dois ainda não foram registrados.
 
 ## Usar com o Quarry
 
 O registro deste repositório é o padrão de comparação. Para instalar um pacote de dentro de um projeto:
 
 ```bash
-OFS_SOURCE=/caminho/Obsidian-Fault-Script/ofs \
 OFS_QUARRY_REGISTRY=https://raw.githubusercontent.com/AdamGabriel1/ofs-libs/main/registry.json \
 OFS_QUARRY_ALLOWED_SIGNERS=/caminho/ofs-libs/keys/allowed_signers \
 ofs quarry add regex
 ```
+
+O `ofs quarry` precisa de um fonte do OFS (`ofs/tools/quarry.ofs`). Nesta máquina ele está ligado em `~/.local/lib/ofs/src`, e a chave confiável fica em `~/.config/ofs/allowed_signers`.
 
 Os pacotes são assinados (`ssh-keygen -Y sign -n ofs-quarry`). A chave pública está em `keys/allowed_signers`.
 A cópia do Quarry usada aqui está em `tools/quarry/` (ver lá a origem, o `OFS_SOURCE` e a licença).
