@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Funcoes comuns aos run.sh da fase 4 (regex, websocket, compressao, redis).
 # Uso, a partir do run.sh de cada projeto:
-#     source "$(cd "$(dirname "$0")/../.." && pwd)/tests/suite_lib.sh"
+#     source "$(cd "$(dirname "$0")/../../.." && pwd)/tests/suite_lib.sh"   # run.sh em pacotes/<nome>/tests/
 #
 # Criterio por arquivo de teste: exit 0, nenhuma linha "FAIL" e pelo menos MIN linhas "PASS".
 # Sem MIN explicito, o minimo e 1.
@@ -11,7 +11,7 @@
 
 export OFSCC_MAX_CPU_SECONDS="${OFSCC_MAX_CPU_SECONDS:-900}"
 # OFS_CRYSTALLIZE=0: desliga o cache de bibliotecas compiladas (~/.cache/ofs/quartz). Com o cache ligado,
-# `ofs run` do regex segfaulta em re_casa_op (ver regex/README.md, "Bug conhecido do runtime do ofs").
+# `ofs run` do regex segfaulta em re_casa_op (ver pacotes/regex/README.md, "Bug conhecido do runtime do ofs").
 export OFS_CRYSTALLIZE="${OFS_CRYSTALLIZE:-0}"
 
 # suite_run_test ARQUIVO [MIN] [DIR]

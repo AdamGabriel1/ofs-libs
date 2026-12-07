@@ -1,0 +1,100 @@
+// Prazos totais e timeouts (achados 2, 4 e 6 da T03). Loopback 127.0.0.1, portas 19401-19405.
+// Um cliente silencioso (envia alguns bytes e para) exercita o corte pelo prazo: sem o prazo
+// total, cada recv esperaria o timeout por byte e o servidor ficaria preso por horas.
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {F:../lib/ws_server.ofs}
+attach {F:../lib/ws_client.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Le SO_RCVTIMEO (segundos) de um fd via getsockopt.
+vein timeout_recv_seg(fd: stone) -> stone {
+    forge tv: *stone = ofs_alloc(16) as *stone;
+    forge ln: *stone = ofs_alloc(8) as *stone;
+    fracture {
+        *ln = 16;
+        getsockopt(fd as i32, 1, 20, tv, ln as *u32);
+    }
+    forge seg: stone = 0;
+    fracture {
+        seg = *tv;
+    }
+    ofs_free(ln);
+    ofs_free(tv);
+    return seg;
+}
+
+core main() {
+    forge buf: *stone = ofs_alloc(256) as *stone;
+    ws_zero(buf, 256);
+
+    // A. prazo ja vencido: retorna -1 sem bloquear
+    forge srvA: stone = sock.tcp_listen("127.0.0.1", 19401, 4);
+    forge cliA: stone = net.tcp_connect_host("127.0.0.1", 19401);
+    forge conA: stone = sock.tcp_accept(srvA);
+    chk("prazo vencido retorna -1 sem esperar", ws_recv_ate(conA, buf, 1, sock.mono_ms() - 1) == -1);
+
+    // B. um byte chega e depois silencio: o prazo corta a espera em ~2 s
+    ws_send_raw_bytes(cliA, buf, 1);
+    chk("le 1 byte antes do prazo", ws_recv_ate(conA, buf, 1, sock.mono_ms() + 5000) == 0);
+    forge t0: stone = sock.mono_ms();
+    forge rB: stone = ws_recv_ate(conA, buf, 1, sock.mono_ms() + 1500);
+    forge dtB: stone = sock.mono_ms() - t0;
+    chk("silencio corta no prazo do recv", rB == -1 && dtB < 6000);
+
+    // C. quadro com cabecalho parcial e silencio: ws_frame_read_ate devolve erro no prazo
+    forge srvC: stone = sock.tcp_listen("127.0.0.1", 19402, 4);
+    forge cliC: stone = net.tcp_connect_host("127.0.0.1", 19402);
+    forge conC: stone = sock.tcp_accept(srvC);
+    ws_put8(buf, 0, 129);
+    ws_send_raw_bytes(cliC, buf, 1);
+    forge t1: stone = sock.mono_ms();
+    forge fC: WsFrame = ws_frame_read_ate(conC, buf, 1048576, sock.mono_ms() + 1500);
+    forge dtC: stone = sock.mono_ms() - t1;
+    chk("quadro parado corta no prazo (status -1)", fC.status == -1 && dtC < 6000);
+
+    // D. handshake parcial e silencio: ws_handshake_ate devolve -1 no prazo
+    forge srvD: stone = sock.tcp_listen("127.0.0.1", 19403, 4);
+    forge cliD: stone = net.tcp_connect_host("127.0.0.1", 19403);
+    forge conD: stone = sock.tcp_accept(srvD);
+    sock.send_all(cliD, "GET / HTTP/1.1\r\nHost: x\r\n");
+    forge t2: stone = sock.mono_ms();
+    forge rD: stone = ws_handshake_ate(conD, sock.mono_ms() + 1500);
+    forge dtD: stone = sock.mono_ms() - t2;
+    chk("handshake parado corta no prazo", rD == -1 && dtD < 6000);
+
+    // E. cliente: servidor aceita TCP (backlog) mas nunca responde; ws_connect_ate corta no prazo
+    forge srvE: stone = sock.tcp_listen("127.0.0.1", 19404, 4);
+    chk("cliente listen silencioso", srvE >= 0);
+    forge t3: stone = sock.mono_ms();
+    forge fdE: stone = ws_connect_ate("127.0.0.1", 19404, "/", sock.mono_ms() + 1500);
+    forge dtE: stone = sock.mono_ms() - t3;
+    chk("ws_connect corta handshake silencioso", fdE == -1 && dtE < 6000);
+
+    // H. cliente: a conexao TCP sai com timeout explicito de 10 s (SO_RCVTIMEO lido de volta)
+    forge srvH: stone = sock.tcp_listen("127.0.0.1", 19406, 4);
+    forge fdH: stone = ws_abre_tcp("127.0.0.1", 19406);
+    chk("cliente abre tcp com timeout de 10 s", fdH >= 0 && timeout_recv_seg(fdH) == 10);
+    sock.tcp_close(fdH);
+    sock.tcp_close(srvH);
+
+    // F. ws_has_fim: detecta CRLF CRLF exatamente quando o buffer chega ao fim da sequencia
+    ws_put8(buf, 0, 97); ws_put8(buf, 1, 13); ws_put8(buf, 2, 10); ws_put8(buf, 3, 13); ws_put8(buf, 4, 10);
+    chk("fim de cabecalho nao antes de 5 bytes", !ws_has_fim(buf, 4));
+    chk("fim de cabecalho em 5 bytes", ws_has_fim(buf, 5));
+    // G. so os ultimos 4 bytes contam (a leitura e byte a byte, entao o fim aparece exatamente em n)
+    ws_put8(buf, 5, 98); ws_put8(buf, 6, 99); ws_put8(buf, 7, 100); ws_put8(buf, 8, 101);
+    chk("fim antigo nao conta quando ha bytes depois", !ws_has_fim(buf, 9));
+
+    sock.tcp_close(conA); sock.tcp_close(cliA); sock.tcp_close(srvA);
+    sock.tcp_close(conC); sock.tcp_close(cliC); sock.tcp_close(srvC);
+    sock.tcp_close(conD); sock.tcp_close(cliD); sock.tcp_close(srvD);
+    sock.tcp_close(srvE);
+}

@@ -1,0 +1,53 @@
+// Envio para conexao fechada pelo par (achado 3): sem MSG_NOSIGNAL, o send dispara SIGPIPE e
+// mata o processo do servidor. O teste so imprime o resultado se o processo sobreviver.
+// Portas 19501-19502 (loopback 127.0.0.1).
+attach {net}
+attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {F:../lib/ws_frame.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // A. quadros grandes depois que o par fechou: o envio retorna -1, o processo continua vivo
+    forge srv: stone = sock.tcp_listen("127.0.0.1", 19501, 4);
+    forge cli: stone = net.tcp_connect_host("127.0.0.1", 19501);
+    forge con: stone = sock.tcp_accept(srv);
+    sock.tcp_close(cli);
+    forge p: *stone = ofs_alloc(65536) as *stone;
+    ws_zero(p, 65536);
+    forge falhou: bool = false;
+    forge k: stone = 0;
+    while (k < 50 && !falhou) {
+        if (ws_send_frame(con, 2, p, 65536, 0, 0) != 0) { falhou = true; }
+        k = k + 1;
+    }
+    chk("envio apos fechamento retorna erro sem SIGPIPE", falhou);
+    sock.tcp_close(con);
+    sock.tcp_close(srv);
+
+    // B. texto (handshake 400/101 e requisicao do cliente) tambem sem SIGPIPE
+    forge srvB: stone = sock.tcp_listen("127.0.0.1", 19502, 4);
+    forge cliB: stone = net.tcp_connect_host("127.0.0.1", 19502);
+    forge conB: stone = sock.tcp_accept(srvB);
+    sock.tcp_close(cliB);
+    forge txt: obsidian = "";
+    forge j: stone = 0;
+    while (j < 1000) {
+        txt = txt + "x";
+        j = j + 1;
+    }
+    forge falhouB: bool = false;
+    forge m: stone = 0;
+    while (m < 200 && !falhouB) {
+        if (ws_send_texto(conB, txt) < 0) { falhouB = true; }
+        m = m + 1;
+    }
+    chk("envio de texto apos fechamento retorna erro sem SIGPIPE", falhouB);
+    sock.tcp_close(conB);
+    sock.tcp_close(srvB);
+}
