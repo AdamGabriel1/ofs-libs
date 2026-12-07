@@ -12,6 +12,10 @@ no comentário de cada arquivo:
   Origem: Obsidian-Fault-Script, ofs/stdlib/sha256.ofs (Apache 2.0).
 - compressao/lib/deflate.ofs
   Origem: Obsidian-Fault-Script, ofs/stdlib/zip.ofs, que por sua vez veio do
-  Moon core/image.ofs. A licença do Moon ainda não foi verificada.
+  Moon core/image.ofs (autor: Samwns, https://github.com/Samwns/M.O.O.N).
+  O Moon não tem arquivo de licença: o uso deste código aqui depende de
+  autorização do autor. Por isso compressao NÃO está no registro do Quarry
+  e não é distribuído sob a Apache 2.0 deste repositório, até que a licença
+  seja definida. Ver pacotes/compressao/README.md.
 
 Projeto de origem: https://github.com/Samwns/Obsidian-Fault-Script
