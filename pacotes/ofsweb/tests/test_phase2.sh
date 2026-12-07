@@ -197,17 +197,20 @@ else
   fail "HTTP/1.0 (eof=$h10_eof)"
 fi
 
-# pipelining (dois pedidos no mesmo envio) fecha a conexao apos a primeira resposta
+# pipelining (dois pedidos no mesmo envio). Depende de quantos bytes chegam numa leitura do servidor:
+# juntos -> 1 resposta com "Connection: close"; separados -> keep-alive e 2 respostas. Os dois sao validos.
 exec 3<>/dev/tcp/127.0.0.1/$port
 printf 'GET /hello HTTP/1.1\r\nHost: t\r\n\r\nGET /hello HTTP/1.1\r\nHost: t\r\n\r\n' >&3
-read_response
-pl1="$RESP"
-read -t 2 -r _ <&3; pl_eof=$?
+pl_all=$(timeout 3 cat <&3 2>/dev/null; printf '#')
+pl_all="${pl_all%#}"
 exec 3<&-
-if [[ "$pl1" == *"HTTP/1.1 200"* && "$pl1" == *"Connection: close"* && "$pl_eof" -eq 1 ]]; then
+pl_n=$(printf '%s' "$pl_all" | grep -c "HTTP/1.1 200")
+if [ "$pl_n" -eq 1 ] && [[ "$pl_all" == *"Connection: close"* ]]; then
   pass "pipelining: conexao fechada apos a primeira resposta"
+elif [ "$pl_n" -eq 2 ]; then
+  pass "pipelining: as duas requisicoes atendidas (keep-alive)"
 else
-  fail "pipelining (eof=$pl_eof, resposta: ${pl1:0:120})"
+  fail "pipelining (respostas 200: $pl_n, resposta: ${pl_all:0:120})"
 fi
 
 cleanup
