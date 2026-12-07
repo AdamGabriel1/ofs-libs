@@ -3,10 +3,47 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"   # semanal: confere as releases publicadas
+  workflow_dispatch:
 jobs:
   registro:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validar registry.json e caminhos dos pacotes
+      - name: Validar registry.json, ofs.claim e fora-do-registro
         run: python3 tools/valida_registro.py
+      - name: Testes do validador
+        run: |
+          pip install -q pytest
+          python3 -m pytest -q tools/test_valida_registro.py
+
+  suites:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      OFS_VERSAO: "3.0.11"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar e conferir o ofs da release do upstream
+        run: |
+          base="https://github.com/Samwns/Obsidian-Fault-Script/releases/download/v${OFS_VERSAO}"
+          curl -fsSL -o ofs.deb "$base/ofs-debian-ubuntu-x64-installer-v${OFS_VERSAO}.deb"
+          curl -fsSL -o CHECKSUMS.sha256 "$base/CHECKSUMS.sha256"
+          grep "ofs-debian-ubuntu-x64-installer-v${OFS_VERSAO}.deb" CHECKSUMS.sha256 | sed 's#  .*#  ofs.deb#' | sha256sum -c -
+          sudo apt-get install -y ./ofs.deb
+          command -v ofs
+      - name: Suites dos pacotes
+        run: bash tests/run_all.sh
+      - name: Logs das suites (em caso de falha)
+        if: failure()
+        run: cat "${TMPDIR:-/tmp}"/ofs-suite-*.log || true
+
+  releases:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir sha256, size e assinatura de cada release
+        run: python3 tools/verifica_releases.py
