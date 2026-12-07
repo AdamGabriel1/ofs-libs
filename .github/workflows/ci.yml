@@ -8,7 +8,6 @@ on:
   workflow_dispatch:
 jobs:
   registro:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +19,6 @@ jobs:
           python3 -m pytest -q tools/test_valida_registro.py
 
   suites:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     env:
       OFS_VERSAO: "3.0.11"
@@ -48,7 +46,7 @@ jobs:
         run: cat "${TMPDIR:-/tmp}"/ofs-suite-*.log || true
 
   releases:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Roda em PR, push, semanalmente e sob demanda: confere cada release publicada no registro.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
