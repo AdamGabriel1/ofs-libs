@@ -3,7 +3,7 @@
 // total, cada recv esperaria o timeout por byte e o servidor ficaria preso por horas.
 attach {net}
 attach {xenolith:sys/socket.h}
-attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {ofsweb}
 attach {F:../lib/ws_server.ofs}
 attach {F:../lib/ws_client.ofs}
 

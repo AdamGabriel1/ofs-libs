@@ -1,7 +1,7 @@
 // Frames WebSocket (etapa 4): codificacao exata, comprimentos 7/16/64, mascara,
 // leitura por loopback 127.0.0.1. Vetor de mascara: RFC 6455 secao 5.7.
 attach {net}
-attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {ofsweb}
 attach {F:../lib/ws_frame.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone

@@ -1,7 +1,6 @@
 // ws_server: servidor WebSocket sequencial (ADR 0001). Uma conexao por vez.
 // Handshake com ofsweb.parse e ofsweb.header; resposta 101 escrita a mao (ofsweb nao tem 101).
-attach {F:../../../../ofsweb/lib/ofsweb.ofs}
-attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {ofsweb}
 attach {F:ws_sha1.ofs}
 attach {F:ws_frame.ofs}
 

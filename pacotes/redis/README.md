@@ -71,7 +71,7 @@ mesmo prazo absoluto (`sock.mono_ms`). Ele **nao** cobre a conexao. `redis_conec
 `net.tcp_connect_host`, que tem limite de 15 s por operacao (`SO_RCVTIMEO`/`SO_SNDTIMEO`) e nao tem
 limite para `getaddrinfo` com nome de host. Esses 15 s ficam fora do prazo do comando.
 
-`sock.set_recv_timeout(fd, secs)` (`ofsweb/lib/ofsweb_sock.ofs`) ajusta **dois** campos de socket:
+`sock.set_recv_timeout(fd, secs)` (pacote `ofsweb`) ajusta **dois** campos de socket:
 `SO_RCVTIMEO` e `SO_SNDTIMEO`. O cliente o usa para aplicar o restante do prazo em cada `recv` e
 em cada `send`. A granularidade e de 1 s (valor em segundos, arredondado para cima).
 
@@ -110,5 +110,4 @@ Limitacoes conhecidas dos testes:
   (verificado sem liberar a resposta com falha). O binario nativo (`ofs build`) roda sem falha. Por isso o teste de `max_total`
   usa bulks de 100 bytes. Isso e um achado do runtime, nao do cliente, e fica aberto.
 
-Dependencia: `../../ofsweb/lib/ofsweb_sock.ofs` nao existe neste layout; o attach usa
-`../../../../ofsweb/lib/ofsweb_sock.ofs` (mesmo caminho do websocket).
+Dependencia: pacote `ofsweb` (`[deps]` em `ofs.claim`), carregado com `attach {ofsweb}`. Instale com `ofs quarry install`.
