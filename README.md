@@ -16,15 +16,15 @@ Catálogo de bibliotecas da comunidade OFS. Cada biblioteca fica em `pacotes/<no
 | `pcombinator` | registrado (beta 0.1.0) | Parser combinators | `pacotes/pcombinator/` | `bash pacotes/pcombinator/tests/run.sh` |
 | `regex` | registrado (beta 0.1.0) | Expressões regulares sem retrocesso (Thompson + Pike) | `pacotes/regex/` | `bash pacotes/regex/tests/run.sh` |
 | `compressao` | não registrado | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
-| `websocket` | registrado (beta 0.1.0) | Servidor e cliente WebSocket (RFC 6455) em loopback. Depende de `ofsweb` | `pacotes/websocket/` | `bash pacotes/websocket/tests/run.sh` |
+| `websocket` | registrado (beta 0.2.0) | Servidor e cliente WebSocket (RFC 6455) em loopback. Depende de `ofsweb` e `codificacao` | `pacotes/websocket/` | `bash pacotes/websocket/tests/run.sh` |
 | `redis` | registrado (beta 0.1.0) | Cliente Redis RESP2. Depende de `ofsweb`; testes usam servidor falso na porta 19601 | `pacotes/redis/` | `bash pacotes/redis/tests/run.sh` |
-| `semver` | pronto, não publicado | Versões e faixas semver (`^`, `~`, comparadores) | `pacotes/semver/` | `bash pacotes/semver/tests/run.sh` |
-| `toml` | pronto, não publicado | Subconjunto de TOML para ofs.claim e configs | `pacotes/toml/` | `bash pacotes/toml/tests/run.sh` |
-| `ofstest` | pronto, não publicado | Harness de testes com PASS/FAIL e resumo | `pacotes/ofstest/` | `bash pacotes/ofstest/tests/run.sh` |
-| `templates` | pronto, não publicado | Substituição de `{{campos}}` com escape HTML | `pacotes/templates/` | `bash pacotes/templates/tests/run.sh` |
-| `codificacao` | pronto, não publicado | Base64 e SHA-1 sobre bytes | `pacotes/codificacao/` | `bash pacotes/codificacao/tests/run.sh` |
-| `lru` | pronto, não publicado | Cache LRU de tamanho limitado | `pacotes/lru/` | `bash pacotes/lru/tests/run.sh` |
-| `cli` | pronto, não publicado | Leitura de argumentos (`--opcao=valor`, flags, posicionais) | `pacotes/cli/` | `bash pacotes/cli/tests/run.sh` |
+| `semver` | registrado (beta 0.1.0) | Versões e faixas semver (`^`, `~`, comparadores) | `pacotes/semver/` | `bash pacotes/semver/tests/run.sh` |
+| `toml` | registrado (beta 0.1.0) | Subconjunto de TOML para ofs.claim e configs | `pacotes/toml/` | `bash pacotes/toml/tests/run.sh` |
+| `ofstest` | registrado (beta 0.1.0) | Harness de testes com PASS/FAIL e resumo | `pacotes/ofstest/` | `bash pacotes/ofstest/tests/run.sh` |
+| `templates` | registrado (beta 0.1.0) | Substituição de `{{campos}}` com escape HTML | `pacotes/templates/` | `bash pacotes/templates/tests/run.sh` |
+| `codificacao` | registrado (beta 0.1.0) | Base64 e SHA-1 sobre bytes | `pacotes/codificacao/` | `bash pacotes/codificacao/tests/run.sh` |
+| `lru` | registrado (beta 0.1.0) | Cache LRU de tamanho limitado | `pacotes/lru/` | `bash pacotes/lru/tests/run.sh` |
+| `cli` | registrado (beta 0.1.0) | Leitura de argumentos (`--opcao=valor`, flags, posicionais) | `pacotes/cli/` | `bash pacotes/cli/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.

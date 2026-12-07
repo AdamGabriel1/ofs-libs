@@ -4,7 +4,7 @@ Base64 (RFC 4648) e SHA-1 (FIPS 180-4) sobre bytes.
 
 - Código: `lib/`. Entrada: `lib/codificacao.ofs` (anexa bytes, Base64 e SHA-1).
 - Testes: `bash pacotes/codificacao/tests/run.sh`.
-- Estado: pronto no repositório, ainda não publicado no registro do Quarry.
+- Estado: publicado no registro do Quarry (beta 0.1.0).
 
 ## Uso
 
