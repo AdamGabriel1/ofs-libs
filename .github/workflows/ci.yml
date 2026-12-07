@@ -34,6 +34,13 @@ jobs:
           grep "ofs-debian-ubuntu-x64-installer-v${OFS_VERSAO}.deb" CHECKSUMS.sha256 | sed 's#  .*#  ofs.deb#' | sha256sum -c -
           sudo apt-get install -y ./ofs.deb
           command -v ofs
+      - name: Instalar ofsweb do próprio repositório no layout do Quarry
+        # websocket e redis fazem `attach {ofsweb}`, que procura ~/.ofs/libs (ver quarry install).
+        run: |
+          libs="$HOME/.ofs/libs"
+          mkdir -p "$libs/ofsweb"
+          cp -r pacotes/ofsweb/lib pacotes/ofsweb/ofs.claim pacotes/ofsweb/LICENSE "$libs/ofsweb/"
+          printf 'attach {F:ofsweb/lib/ofsweb.ofs}\n' > "$libs/ofsweb.ofs"
       - name: Suites dos pacotes
         run: bash tests/run_all.sh
       - name: Logs das suites (em caso de falha)
