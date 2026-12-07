@@ -1,0 +1,203 @@
+claim rift
+// Servidor falso RESP2 usado pelos testes de redis (ADR 0001, secao 7). Porta 19601 (faixa 19601-19699).
+// Atende uma conexao por vez. Em cada conexao le um pedido por recv e escolhe a resposta pelo
+// marcador cen_* contido no pedido. Pedido sem marcador: responde bulk com o proprio pedido (eco),
+// o que deixa o teste conferir os bytes enviados (AUTH, SELECT, argumentos binarios).
+// Envio com MSG_NOSIGNAL: cliente que fecha cedo nao derruba o servidor.
+attach {xenolith:sys/socket.h}
+attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein usleep(us: u32) -> i32
+
+fracture vein srv_get8(base: *stone, i: stone) -> stone {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture {
+            v = *p;
+        }
+        return (v as stone) & 255;
+    }
+}
+
+fracture vein srv_put8(base: *stone, i: stone, v: stone) -> void {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge b: u8 = (v & 255) as u8;
+        fracture {
+            *p = b;
+        }
+    }
+}
+
+// Envia n bytes com MSG_NOSIGNAL (16384). Erro ou cliente fechado: para sem derrubar o processo.
+fracture vein srv_envia_bytes(fd: stone, p: *stone, n: stone) -> void {
+    forge off: stone = 0;
+    while (off < n) {
+        forge sent: stone = 0;
+        fracture {
+            sent = send(fd as i32, (((p as stone) + off) as obsidian), n - off, 16384 as i32) as stone;
+        }
+        if (sent <= 0) { return; }
+        off = off + sent;
+    }
+}
+
+fracture vein srv_envia_texto(fd: stone, s: obsidian) -> void {
+    forge n: stone = ofs_str_len(s);
+    forge p: *stone = ofs_alloc(n + 1);
+    forge k: stone = 0;
+    while (k < n) {
+        srv_put8(p, k, ofs_str_char_at(s, k));
+        k = k + 1;
+    }
+    srv_envia_bytes(fd, p, n);
+    ofs_free(p);
+}
+
+fracture vein srv_envia_repetido(fd: stone, byte: stone, n: stone) -> void {
+    forge p: *stone = ofs_alloc(n + 1);
+    forge k: stone = 0;
+    while (k < n) {
+        srv_put8(p, k, byte);
+        k = k + 1;
+    }
+    srv_envia_bytes(fd, p, n);
+    ofs_free(p);
+}
+
+// Marcador contido no pedido (bytes 0..n-1).
+fracture vein srv_contem(buf: *stone, n: stone, marca: obsidian) -> bool {
+    forge m: stone = ofs_str_len(marca);
+    forge i: stone = 0;
+    while (i + m <= n) {
+        forge k: stone = 0;
+        while (k < m && srv_get8(buf, i + k) == ofs_str_char_at(marca, k)) {
+            k = k + 1;
+        }
+        if (k == m) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+fracture vein srv_escreve_num(p: *stone, pos: stone, v: stone) -> stone {
+    forge q: stone = pos;
+    if (v >= 10) {
+        q = srv_escreve_num(p, pos, v / 10);
+    }
+    srv_put8(p, q, 48 + (v % 10));
+    return q + 1;
+}
+
+// Eco: $n CRLF pedido CRLF.
+fracture vein srv_envia_eco(fd: stone, buf: *stone, n: stone) -> void {
+    forge p: *stone = ofs_alloc(n + 32);
+    srv_put8(p, 0, 36);
+    forge q: stone = srv_escreve_num(p, 1, n);
+    srv_put8(p, q, 13);
+    srv_put8(p, q + 1, 10);
+    q = q + 2;
+    forge k: stone = 0;
+    while (k < n) {
+        srv_put8(p, q + k, srv_get8(buf, k));
+        k = k + 1;
+    }
+    q = q + n;
+    srv_put8(p, q, 13);
+    srv_put8(p, q + 1, 10);
+    srv_envia_bytes(fd, p, q + 2);
+    ofs_free(p);
+}
+
+// Escolhe a resposta pelo marcador. Devolve 1 para fechar a conexao depois da resposta.
+fracture vein srv_atende(fd: stone, buf: *stone, n: stone) -> stone {
+    if (srv_contem(buf, n, "cen_simples")) { srv_envia_texto(fd, "+OK\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_erro")) { srv_envia_texto(fd, "-ERR unknown\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_int")) { srv_envia_texto(fd, ":123\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_nulo")) { srv_envia_texto(fd, "$-1\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_bulk")) { srv_envia_texto(fd, "$5\r\nhello\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_nulbyte")) {
+        srv_envia_texto(fd, "$5\r\nhe");
+        srv_envia_repetido(fd, 0, 1);
+        srv_envia_texto(fd, "lo\r\n");
+        return 0;
+    }
+    if (srv_contem(buf, n, "cen_array")) { srv_envia_texto(fd, "*2\r\n$3\r\nabc\r\n*1\r\n:7\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_meio")) {
+        srv_envia_texto(fd, "*1\r\n$5\r\nhe");
+        srv_envia_texto(fd, "llo\r\n");
+        return 0;
+    }
+    if (srv_contem(buf, n, "cen_dois")) { srv_envia_texto(fd, "+A\r\n+B\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_trunc")) { srv_envia_texto(fd, "$10\r\nabc"); return 0; }
+    if (srv_contem(buf, n, "cen_fecha")) { srv_envia_texto(fd, "$10\r\nabc"); return 1; }
+    if (srv_contem(buf, n, "cen_grande")) { srv_envia_texto(fd, "$9000000\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_negativo")) { srv_envia_texto(fd, "$-5\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_overflow")) { srv_envia_texto(fd, "$9999999999999\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_nularr")) { srv_envia_texto(fd, "*-1\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_itens")) { srv_envia_texto(fd, "*70000\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_prof")) {
+        forge d: stone = 0;
+        while (d < 9) {
+            srv_envia_texto(fd, "*1\r\n");
+            d = d + 1;
+        }
+        srv_envia_texto(fd, ":1\r\n");
+        return 0;
+    }
+    if (srv_contem(buf, n, "cen_arrinv")) { srv_envia_texto(fd, "*2\r\n$3\r\nabc\r\n$-5\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_corpo9")) { srv_envia_texto(fd, "$9\r\n123456789\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_lista3")) { srv_envia_texto(fd, "*3\r\n:1\r\n:2\r\n:3\r\n"); return 0; }
+    if (srv_contem(buf, n, "cen_total")) {
+        // array de 3 bulks de 100 bytes (303 bytes contando o terminador de cada bulk)
+        srv_envia_texto(fd, "*3\r\n");
+        forge b: stone = 0;
+        while (b < 3) {
+            srv_envia_texto(fd, "$100\r\n");
+            srv_envia_repetido(fd, 120, 100);
+            srv_envia_texto(fd, "\r\n");
+            b = b + 1;
+        }
+        return 0;
+    }
+    if (srv_contem(buf, n, "cen_crlf")) {
+        // CR e LF em envios separados, com pausa, para forcar o parser a juntar em duas leituras
+        srv_envia_texto(fd, "+OK\r");
+        usleep(100000 as u32);
+        srv_envia_texto(fd, "\n");
+        return 0;
+    }
+    if (srv_contem(buf, n, "cen_linha")) {
+        // '+' + 70000 'a' + CRLF: linha acima de 64 KiB
+        srv_envia_texto(fd, "+");
+        srv_envia_repetido(fd, 97, 70000);
+        srv_envia_texto(fd, "\r\n");
+        return 0;
+    }
+    srv_envia_eco(fd, buf, n);
+    return 0;
+}
+
+core main() {
+    forge srv: stone = sock.tcp_listen("127.0.0.1", 19601, 8);
+    if (srv < 0) { return; }
+    forge buf: *stone = ofs_alloc(65536);
+    while (1 == 1) {
+        forge cli: stone = sock.tcp_accept(srv);
+        if (cli >= 0) {
+            forge fim: stone = 0;
+            while (fim == 0) {
+                forge n: stone = sock.recv_into(cli, buf, 0, 65536);
+                if (n <= 0) {
+                    fim = 1;
+                } else {
+                    if (srv_atende(cli, buf, n) == 1) { fim = 1; }
+                }
+            }
+            sock.tcp_close(cli);
+        }
+    }
+}

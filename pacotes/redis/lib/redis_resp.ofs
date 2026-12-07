@@ -1,0 +1,330 @@
+// redis_resp: tipos e leitura de respostas RESP2 (+, -, :, $, *) com prazo absoluto.
+// Bytes em *stone com comprimento explicito (nunca obsidian para dados binarios).
+// Buffer de leitura proprio de 4096 bytes por conexao; linha de protocolo ate 64 KiB.
+// Erros voltam por status (-1 = conexao quebrada); sem tremor/catch. Ver redis/docs/adr/0001.
+attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+const REDIS_T_SIMPLES: stone = 1;
+const REDIS_T_ERRO: stone = 2;
+const REDIS_T_INTEIRO: stone = 3;
+const REDIS_T_BULK: stone = 4;
+const REDIS_T_NULO: stone = 5;
+const REDIS_T_ARRAY: stone = 6;
+const REDIS_BLOCO: stone = 4096;
+const REDIS_LINHA_MAX: stone = 65536;
+
+monolith RedisLimites {
+    max_bulk: stone
+    max_items: stone
+    max_depth: stone
+    prazo_ms: stone
+    max_total: stone
+}
+
+monolith RedisConn {
+    fd: stone
+    status: stone
+    buf: *stone
+    buf_ini: stone
+    buf_fim: stone
+    buf_cap: stone
+    linha: *stone
+    usado: stone
+    lim: RedisLimites
+}
+
+monolith RedisReply {
+    tipo: stone
+    status: stone
+    texto: obsidian
+    bytes: *stone
+    len: stone
+    itens: Array<RedisReply>
+}
+
+monolith RedisNum {
+    ok: stone
+    valor: stone
+}
+
+vein redis_b_get8(base: *stone, i: stone) -> stone {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture {
+            v = *p;
+        }
+        return (v as stone) & 255;
+    }
+}
+
+vein redis_b_put8(base: *stone, i: stone, v: stone) -> void {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge b: u8 = (v & 255) as u8;
+        fracture {
+            *p = b;
+        }
+    }
+}
+
+// Resposta de falha de transporte ou protocolo (status -1).
+fracture vein redis_resposta_falha() -> RedisReply {
+    forge r: RedisReply;
+    r.tipo = 0;
+    r.status = -1;
+    r.texto = "";
+    r.bytes = 0 as *stone;
+    r.len = 0;
+    r.itens = [];
+    return r;
+}
+
+// Recarrega o buffer com um recv de ate 4096 bytes, respeitando o prazo absoluto.
+// 0 = ok; -1 = prazo vencido, erro ou fim de conexao.
+vein redis_recarrega(c: RedisConn, prazo: stone) -> stone {
+    forge resta: stone = prazo - sock.mono_ms();
+    if (resta <= 0) { return -1; }
+    sock.set_recv_timeout(c.fd, (resta + 999) / 1000);
+    forge got: stone = sock.recv_into(c.fd, c.buf, 0, c.buf_cap);
+    if (got <= 0) { return -1; }
+    c.buf_ini = 0;
+    c.buf_fim = got;
+    return 0;
+}
+
+// Proximo byte (0..255) do buffer, recarregando se preciso. -1 = erro ou prazo.
+vein redis_byte(c: RedisConn, prazo: stone) -> stone {
+    if (c.buf_ini >= c.buf_fim) {
+        if (redis_recarrega(c, prazo) != 0) { return -1; }
+    }
+    forge b: stone = redis_b_get8(c.buf, c.buf_ini);
+    c.buf_ini = c.buf_ini + 1;
+    return b;
+}
+
+// Le exatamente n bytes para dst. 0 = ok; -1 = erro ou prazo.
+vein redis_ler_ate(c: RedisConn, dst: *stone, n: stone, prazo: stone) -> stone {
+    forge off: stone = 0;
+    while (off < n) {
+        if (c.buf_ini >= c.buf_fim) {
+            if (redis_recarrega(c, prazo) != 0) { return -1; }
+        }
+        forge k: stone = c.buf_fim - c.buf_ini;
+        if (n - off < k) { k = n - off; }
+        forge j: stone = 0;
+        while (j < k) {
+            redis_b_put8(dst, off + j, redis_b_get8(c.buf, c.buf_ini + j));
+            j = j + 1;
+        }
+        c.buf_ini = c.buf_ini + k;
+        off = off + k;
+    }
+    return 0;
+}
+
+// Le uma linha terminada em CRLF para c.linha (sem o CRLF). Devolve o comprimento, ou -1
+// (erro, prazo, linha sem CR antes do LF ou acima de REDIS_LINHA_MAX).
+vein redis_linha(c: RedisConn, prazo: stone) -> stone {
+    forge cnt: stone = 0;
+    while (cnt <= REDIS_LINHA_MAX + 1) {
+        forge b: stone = redis_byte(c, prazo);
+        if (b < 0) { return -1; }
+        if (b == 10) {
+            if (cnt == 0) { return -1; }
+            if (redis_b_get8(c.linha, cnt - 1) != 13) { return -1; }
+            return cnt - 1;
+        }
+        redis_b_put8(c.linha, cnt, b);
+        cnt = cnt + 1;
+    }
+    return -1;
+}
+
+// Inteiro decimal a partir de p[0..n). sinal = 1 aceita '-' inicial. digs = maximo de digitos
+// (10 para comprimentos, 18 para inteiros: sem overflow em 64 bits). Parse manual de digitos.
+vein redis_numero(p: *stone, n: stone, sinal: stone, digs: stone) -> RedisNum {
+    forge r: RedisNum;
+    r.ok = 0;
+    r.valor = 0;
+    forge i: stone = 0;
+    forge neg: stone = 0;
+    if (n > 0) {
+        if (redis_b_get8(p, 0) == 45) {
+            if (sinal == 0) { return r; }
+            neg = 1;
+            i = 1;
+        }
+    }
+    if (n - i < 1 || n - i > digs) { return r; }
+    forge v: stone = 0;
+    while (i < n) {
+        forge d: stone = redis_b_get8(p, i);
+        if (d < 48 || d > 57) { return r; }
+        v = v * 10 + (d - 48);
+        i = i + 1;
+    }
+    if (neg == 1) { v = 0 - v; }
+    r.ok = 1;
+    r.valor = v;
+    return r;
+}
+
+// Copia c.linha[0..n) para um bloco novo com NUL final. Recusa NUL no meio (0 = erro).
+fracture vein redis_copia_linha(c: RedisConn, n: stone) -> *stone {
+    forge p: *stone = ofs_alloc(n + 1);
+    forge k: stone = 0;
+    while (k < n) {
+        forge b: stone = redis_b_get8(c.linha, k);
+        if (b == 0) {
+            ofs_free(p);
+            return 0 as *stone;
+        }
+        redis_b_put8(p, k, b);
+        k = k + 1;
+    }
+    redis_b_put8(p, n, 0);
+    return p;
+}
+
+// Soma nbytes ao total da resposta em curso (c.usado) se couber em max_total. 0 = ok; -1 = excede.
+// Chamada antes de cada alloc que compoe a resposta.
+vein redis_reserva(c: RedisConn, nbytes: stone) -> stone {
+    if (c.usado + nbytes > c.lim.max_total) { return -1; }
+    c.usado = c.usado + nbytes;
+    return 0;
+}
+
+// Libera os blocos da resposta (bytes de simples, erro e bulk; itens de array, recursivo).
+// Idempotente: depois de liberar, r fica com tipo 0 e sem ponteiros, entao uma segunda
+// chamada sobre o mesmo valor nao faz nada. Vale para o monolith (campos compartilhados).
+fracture vein redis_liberar(r: RedisReply) -> void {
+    if (r.tipo == REDIS_T_SIMPLES || r.tipo == REDIS_T_ERRO || r.tipo == REDIS_T_BULK) {
+        if ((r.bytes as stone) != 0) {
+            ofs_free(r.bytes);
+        }
+    }
+    if (r.tipo == REDIS_T_ARRAY) {
+        forge i: stone = 0;
+        while (i < ofs_array_len(r.itens)) {
+            forge filho: RedisReply = ofs_array_get(r.itens, i);
+            redis_liberar(filho);
+            i = i + 1;
+        }
+    }
+    r.tipo = 0;
+    r.bytes = 0 as *stone;
+    r.texto = "";
+    r.len = 0;
+    r.itens = [];
+}
+
+// Le uma resposta RESP2. prof = profundidade do no (1 no topo); acima de max_depth e erro.
+// status 0: resposta valida (inclui -ERR do servidor). status -1: protocolo, limite ou transporte.
+fracture vein redis_ler_resposta(c: RedisConn, prazo: stone, prof: stone) -> RedisReply {
+    forge r: RedisReply = redis_resposta_falha();
+    forge t: stone = redis_byte(c, prazo);
+    if (t < 0) { return r; }
+
+    if (t == 43 || t == 45) {
+        // '+' simples ou '-' erro: texto sem NUL, guardado no proprio bloco (texto aponta para bytes)
+        forge n: stone = redis_linha(c, prazo);
+        if (n < 0) { return r; }
+        if (redis_reserva(c, n + 1) != 0) { return r; }
+        forge p: *stone = redis_copia_linha(c, n);
+        if ((p as stone) == 0) { return r; }
+        if (t == 43) { r.tipo = REDIS_T_SIMPLES; } else { r.tipo = REDIS_T_ERRO; }
+        r.status = 0;
+        r.bytes = p;
+        r.len = n;
+        r.texto = p as obsidian;
+        return r;
+    }
+
+    if (t == 58) {
+        // ':' inteiro com sinal, ate 18 digitos
+        forge n: stone = redis_linha(c, prazo);
+        if (n < 0) { return r; }
+        forge num: RedisNum = redis_numero(c.linha, n, 1, 18);
+        if (num.ok == 0) { return r; }
+        r.tipo = REDIS_T_INTEIRO;
+        r.status = 0;
+        r.len = num.valor;
+        return r;
+    }
+
+    if (t == 36) {
+        // '$' bulk: -1 e nulo; qualquer outro negativo e erro; N acima de max_bulk e erro antes do alloc
+        forge n: stone = redis_linha(c, prazo);
+        if (n < 0) { return r; }
+        if (n == 2 && redis_b_get8(c.linha, 0) == 45 && redis_b_get8(c.linha, 1) == 49) {
+            r.tipo = REDIS_T_NULO;
+            r.status = 0;
+            return r;
+        }
+        forge num: RedisNum = redis_numero(c.linha, n, 0, 10);
+        if (num.ok == 0) { return r; }
+        if (num.valor > c.lim.max_bulk) { return r; }
+        forge tam: stone = num.valor;
+        if (redis_reserva(c, tam + 1) != 0) { return r; }
+        forge p: *stone = ofs_alloc(tam + 1);
+        if ((p as stone) == 0) { return r; }
+        redis_b_put8(p, tam, 0);
+        if (redis_ler_ate(c, p, tam, prazo) != 0) {
+            ofs_free(p);
+            return r;
+        }
+        forge cr: stone = redis_byte(c, prazo);
+        forge lf: stone = redis_byte(c, prazo);
+        if (cr != 13 || lf != 10) {
+            ofs_free(p);
+            return r;
+        }
+        r.tipo = REDIS_T_BULK;
+        r.status = 0;
+        r.bytes = p;
+        r.len = tam;
+        r.texto = p as obsidian;
+        return r;
+    }
+
+    if (t == 42) {
+        // '*' array: -1 e nulo; contagem acima de max_items e profundidade acima de max_depth
+        // sao erro antes de ler os elementos
+        forge n: stone = redis_linha(c, prazo);
+        if (n < 0) { return r; }
+        if (n == 2 && redis_b_get8(c.linha, 0) == 45 && redis_b_get8(c.linha, 1) == 49) {
+            r.tipo = REDIS_T_NULO;
+            r.status = 0;
+            return r;
+        }
+        forge num: RedisNum = redis_numero(c.linha, n, 0, 10);
+        if (num.ok == 0) { return r; }
+        if (num.valor > c.lim.max_items) { return r; }
+        if (prof > c.lim.max_depth) { return r; }
+        r.tipo = REDIS_T_ARRAY;
+        r.status = 0;
+        r.itens = [];
+        forge i: stone = 0;
+        while (i < num.valor) {
+            forge filho: RedisReply = redis_ler_resposta(c, prazo, prof + 1);
+            if (filho.status != 0) {
+                // libera os filhos ja lidos e zera r: o chamador nao pode liberar de novo
+                redis_liberar(r);
+                r.tipo = 0;
+                r.itens = [];
+                r.status = -1;
+                return r;
+            }
+            ofs_array_push(r.itens, filho);
+            i = i + 1;
+        }
+        return r;
+    }
+
+    // marcador desconhecido: fora de sincronia
+    return r;
+}

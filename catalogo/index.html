@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de bibliotecas OFS</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f6f4; color: #1d1d1b; }
+  header, main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  header h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  header p { margin: 0; color: #555; }
+  input[type=search] { width: 100%; box-sizing: border-box; padding: 10px; font-size: 1rem; border: 1px solid #aaa; border-radius: 6px; margin: 12px 0; }
+  .pacote { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+  .pacote h2 { margin: 0 0 4px; font-size: 1.2rem; font-family: ui-monospace, monospace; }
+  .pacote p { margin: 4px 0; }
+  .tag { display: inline-block; background: #eee; border-radius: 4px; padding: 1px 6px; margin-right: 4px; font-size: 0.85rem; }
+  .meta { color: #555; font-size: 0.9rem; }
+  details { margin-top: 8px; font-size: 0.9rem; }
+  code { word-break: break-all; }
+  #vazio { color: #777; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Catálogo de bibliotecas OFS</h1>
+  <p>Bibliotecas da comunidade publicadas no registro do Quarry (<code>registry.json</code>).</p>
+  <input type="search" id="busca" placeholder="Buscar por nome, descrição, tag ou autor" autofocus>
+</header>
+<main>
+  <div id="lista"></div>
+  <p id="vazio">Nenhuma biblioteca encontrada.</p>
+</main>
+<script>
+// Lê o registro do Quarry deste repositório (../registry.json). Sem build e sem dependências.
+const lista = document.getElementById('lista');
+const vazio = document.getElementById('vazio');
+const busca = document.getElementById('busca');
+let pacotes = [];
+
+// Monta o elemento com textContent: descrições vêm de PRs externos e não podem virar HTML.
+function el(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto !== undefined) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+
+function ultimaVersao(p) {
+  const versao = p.channels && p.channels.latest;
+  return { versao, info: (p.versions || {})[versao] || {} };
+}
+
+function desenha(filtro) {
+  const termo = filtro.trim().toLowerCase();
+  lista.replaceChildren();
+  const achados = pacotes.filter(p => {
+    const alvo = [p.name, p.description, p.author, ...(p.tags || [])].join(' ').toLowerCase();
+    return !termo || alvo.includes(termo);
+  });
+  vazio.style.display = achados.length ? 'none' : 'block';
+
+  for (const p of achados) {
+    const { versao, info } = ultimaVersao(p);
+    const card = el('article', undefined, 'pacote');
+    card.append(el('h2', p.name));
+    card.append(el('p', p.description || ''));
+
+    const tags = el('p');
+    for (const t of p.tags || []) tags.append(el('span', t, 'tag'));
+    card.append(tags);
+
+    card.append(el('p', `Versão ${versao || '?'} (canal ${info.channel || '?'}) · ${p.license || 'sem licença'} · autor ${p.author || '?'}`, 'meta'));
+
+    const det = el('details');
+    det.append(el('summary', 'Detalhes e download'));
+    const corpo = el('p');
+    corpo.append('Arquivo: ', el('code', info.file || '?'), document.createElement('br'));
+    corpo.append('SHA-256: ', el('code', info.sha256 || '?'), document.createElement('br'));
+    corpo.append('Tamanho: ', `${info.size ?? '?'} bytes`, document.createElement('br'));
+    if (info.url) {
+      const a = el('a', info.url);
+      a.href = info.url;
+      a.rel = 'noopener noreferrer';
+      corpo.append('URL: ', a);
+    }
+    det.append(corpo);
+    card.append(det);
+    lista.append(card);
+  }
+}
+
+fetch('../registry.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(reg => { pacotes = reg.packages || []; desenha(''); })
+  .catch(() => { vazio.textContent = 'Não foi possível ler registry.json.'; vazio.style.display = 'block'; });
+
+busca.addEventListener('input', () => desenha(busca.value));
+</script>
+</body>
+</html>

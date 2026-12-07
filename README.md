@@ -1,65 +1,57 @@
 # ofs-libs
 
-Projetos da fase 4 em OFS. Cada subprojeto tem seu README e seu ADR em `docs/adr/`.
-Licença: Apache 2.0 (`LICENSE`). Origens de código copiado estão em `NOTICE`.
-Todas as suítes usam o `ofs` do PATH (`/usr/bin/ofs`), sem carregar `ofs.env`.
+Catálogo de bibliotecas da comunidade OFS. Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
+`lib/` (código), `tests/run.sh` (suíte), `ofs.claim` (manifesto do Quarry), `README.md`, `docs/adr/` (decisões).
 
-## Subprojetos
+- Catálogo online: `catalogo/` (publicado com GitHub Pages, lê `registry.json`).
+- Registro do Quarry: `registry.json` (formato 2). Pacotes publicados como releases `quarry-<nome>-<versão>`.
+- Licença: Apache 2.0 (`LICENSE`). Origens de código copiado em `NOTICE`.
+- Problema de runtime aberto: issue #3 do repositório da linguagem ([Obsidian-Fault-Script](https://github.com/Samwns/Obsidian-Fault-Script/issues/3)).
 
-| Caminho | O que é | Como testar (a partir da raiz) |
-|---|---|---|
-| `.` (raiz: `lib/`, `tests/`, `docs/`) | `pcombinator`: biblioteca de parser combinators (ADR 0001) | `bash tests/run.sh` |
-| `regex/` | Motor de expressões regulares sem captura (`regex/lib/regex.ofs`). Ver `regex/README.md` | `bash regex/tests/run.sh` |
-| `compressao/` | DEFLATE (RFC 1951), zlib, gzip, Adler-32 e CRC-32 (`compressao/lib/`). Interop precisa de `python3` | `bash compressao/tests/run.sh` |
-| `websocket/` | Servidor e cliente WebSocket (RFC 6455) em loopback 127.0.0.1 (`websocket/lib/`) | `bash websocket/tests/run.sh` |
-| `redis/` | Cliente Redis RESP2 com comandos de alto nível (`redis/lib/`). Usa servidor falso na porta 19601 | `bash redis/tests/run.sh` |
+## Pacotes
 
-Os testes de `websocket/` e `redis/` abrem portas fixas em 127.0.0.1. Se alguma estiver ocupada, o teste correspondente falha.
+| Pacote | Status | O que é | Pasta | Testes |
+|---|---|---|---|---|
+| `pcombinator` | registrado (beta 0.1.0) | Parser combinators | `pacotes/pcombinator/` | `bash pacotes/pcombinator/tests/run.sh` |
+| `regex` | registrado (beta 0.1.0) | Expressões regulares sem retrocesso (Thompson + Pike) | `pacotes/regex/` | `bash pacotes/regex/tests/run.sh` |
+| `compressao` | não registrado | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
+| `websocket` | não registrado | Servidor e cliente WebSocket (RFC 6455) em loopback. Usa `ofsweb` | `pacotes/websocket/` | `bash pacotes/websocket/tests/run.sh` |
+| `redis` | não registrado | Cliente Redis RESP2. Usa servidor falso na porta 19601 | `pacotes/redis/` | `bash pacotes/redis/tests/run.sh` |
 
-Pastas compartilhadas: `tests/suite_lib.sh` (critério PASS/FAIL comum às suítes de regex, compressao, websocket e redis)
-e `docs/adr/` (ADR do pcombinator).
+Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
+se alguma estiver ocupada, o teste correspondente falha.
 
-## pcombinator (raiz)
+`compressao` não entra no registro porque deflate vem da stdlib, que veio do Moon (licença não verificada).
+`websocket` e `redis` dependem de `ofsweb`, que ainda não está no catálogo.
 
-Biblioteca de parser combinators em OFS (ADR 0001, `docs/adr/0001-desenho-pcombinator.md`).
+## Usar com o Quarry
 
-### Uso
+O registro deste repositório é o padrão de comparação. Para instalar um pacote de dentro de um projeto:
 
-```ofs
-attach {F:lib/pcombinator.ofs}
-
-core main() {
-    forge ab = pc_seq(pc_char(97), pc_char(98));
-    echo(ab("ab", 0).ok);            // true
-    echo(pc_run(ab, "abc").erro);    // 4 (sobra texto)
-}
+```bash
+OFS_SOURCE=/caminho/Obsidian-Fault-Script/ofs \
+OFS_QUARRY_REGISTRY=https://raw.githubusercontent.com/AdamGabriel1/ofs-libs/main/registry.json \
+OFS_QUARRY_ALLOWED_SIGNERS=/caminho/ofs-libs/keys/allowed_signers \
+ofs quarry add regex
 ```
 
-Todo parser tem a forma `vein(obsidian, stone) -> PcRes`, recebendo o texto e a posicao inicial.
-`PcRes` tem `ok`, `pos` (em sucesso, posicao apos o casamento; em falha, onde ocorreu o erro),
-`valor` (escalar) e `erro` (0 = sem erro, 1 = falha de casamento de `pc_char`, incluindo fim de texto, 3 = literal, 4 = sobra texto em `pc_run`). O codigo 2 e reservado e nao e emitido.
+Os pacotes são assinados (`ssh-keygen -Y sign -n ofs-quarry`). A chave pública está em `keys/allowed_signers`.
+A cópia do Quarry usada aqui está em `tools/quarry/` (ver lá a origem, o `OFS_SOURCE` e a licença).
 
-### API
+## Publicar um pacote novo
 
-| Funcao | Descricao |
-|---|---|
-| `pc_char(c)` | casa um byte |
-| `pc_literal(s)` | casa um texto |
-| `pc_seq(a, b)` | sequencia |
-| `pc_alt(a, b)` | alternativa com recuo |
-| `pc_many0(p)` / `pc_many1(p)` | repeticao |
-| `pc_opt(p)` | opcional |
-| `pc_map(p, f)` | transforma `valor` com `f: vein(stone) -> stone` |
-| `pc_look(p)` | lookahead, nao avanca `pos` |
-| `pc_run(p, s)` | executa do inicio e exige consumir todo o texto |
+1. Crie `pacotes/<nome>/` com `lib/`, `tests/run.sh`, `ofs.claim`, `README.md` e `LICENSE`.
+2. Rode a suíte do pacote e `bash tests/run_all.sh`.
+3. Gere o `.tar.gz` com `ofs quarry publish` (ele usa `ofs.claim` e o `include`) e assine o `.sig`.
+4. Publique o `.tar.gz` e o `.sig` como release `quarry-<nome>-<versão>`.
+5. Adicione a entrada em `registry.json` e rode `python3 tools/valida_registro.py`.
 
-Testes: `bash tests/run.sh` (a partir da raiz).
+O validador confere a estrutura do registro e também que `pacotes/<nome>/ofs.claim` e o arquivo `main` existem.
 
-### Limitacoes
+## Contribuir
 
-- Posicao e por byte, nao por caractere Unicode. A validacao cobre apenas entrada ASCII.
-- Texto termina em NUL: o byte 0 nao pode aparecer no conteudo. O fim do texto e `ofs_str_len`.
-- Sem arvore de valores: `valor` e escalar.
-- `pc_map` aceita somente `vein(stone) -> stone`.
-- Recursao exige um vein nomeado por nao-terminal; nao ha combinador de ponto fixo.
-- Mensagens de erro sao codigos numericos.
+Abra um pull request. A CI roda o validador do registro. A suíte de cada pacote deve passar localmente antes.
+
+## Licença
+
+Apache 2.0. Veja `LICENSE` e `NOTICE`.

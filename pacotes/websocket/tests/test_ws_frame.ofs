@@ -1,0 +1,164 @@
+// Frames WebSocket (etapa 4): codificacao exata, comprimentos 7/16/64, mascara,
+// leitura por loopback 127.0.0.1. Vetor de mascara: RFC 6455 secao 5.7.
+attach {net}
+attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {F:../lib/ws_frame.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein bytes_de(s: obsidian) -> *stone {
+    forge n: stone = ofs_str_len(s);
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    ws_zero(p, n + 1);
+    forge k: stone = 0;
+    while (k < n) {
+        ws_put8(p, k, ofs_str_char_at(s, k));
+        k = k + 1;
+    }
+    return p;
+}
+
+vein preenche(n: stone) -> *stone {
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    forge k: stone = 0;
+    while (k < n) {
+        ws_put8(p, k, (k * 7 + 3) & 255);
+        k = k + 1;
+    }
+    return p;
+}
+
+vein iguais(a: *stone, b: *stone, n: stone) -> bool {
+    forge k: stone = 0;
+    while (k < n) {
+        if (ws_get8(a, k) != ws_get8(b, k)) { return false; }
+        k = k + 1;
+    }
+    return true;
+}
+
+// Codificacao exata (sem mascara).
+vein codifica_ok(op: stone, payload: *stone, n: stone) -> *stone {
+    forge out: *stone = ofs_alloc(n + 14) as *stone;
+    ws_frame_encode(op, payload, n, 0, 0, out);
+    return out;
+}
+
+core main() {
+    // texto curto: 0x81 0x05 "hello"
+    forge p5: *stone = bytes_de("hello");
+    forge f5: *stone = codifica_ok(1, p5, 5);
+    chk("enc texto curto cabecalho", ws_get8(f5, 0) == 129 && ws_get8(f5, 1) == 5);
+    chk("enc texto curto payload", ws_get8(f5, 2) == 104 && ws_get8(f5, 6) == 111);
+
+    // 126 bytes: comprimento de 16 bits 0x007E
+    forge p126: *stone = preenche(126);
+    forge f126: *stone = codifica_ok(2, p126, 126);
+    chk("enc 126 bytes 16 bits", ws_get8(f126, 0) == 130 && ws_get8(f126, 1) == 126 && ws_get8(f126, 2) == 0 && ws_get8(f126, 3) == 126);
+    chk("enc 126 bytes payload", ws_get8(f126, 4) == ws_get8(p126, 0) && ws_get8(f126, 129) == ws_get8(p126, 125));
+
+    // 65536 bytes: comprimento de 64 bits 0x0000000000010000
+    forge p64k: *stone = preenche(65536);
+    forge f64k: *stone = codifica_ok(2, p64k, 65536);
+    chk("enc 65536 bytes 64 bits", ws_get8(f64k, 1) == 127 && ws_get8(f64k, 6) == 0 && ws_get8(f64k, 7) == 1 && ws_get8(f64k, 8) == 0 && ws_get8(f64k, 9) == 0);
+    chk("enc 65536 bytes payload", ws_get8(f64k, 10) == ws_get8(p64k, 0) && ws_get8(f64k, 10 + 65535) == ws_get8(p64k, 65535));
+
+    // controle: ping 9, pong 10, close 8 (FIN=1)
+    forge pp: *stone = bytes_de("x");
+    chk("enc ping", ws_get8(codifica_ok(9, pp, 1), 0) == 137);
+    chk("enc pong", ws_get8(codifica_ok(10, pp, 1), 0) == 138);
+    chk("enc close", ws_get8(codifica_ok(8, pp, 1), 0) == 136);
+    chk("enc binario", ws_get8(codifica_ok(2, pp, 1), 0) == 130);
+
+    // mascara RFC 6455 5.7: "Hello" com chave 0x37fa213d
+    forge ph: *stone = bytes_de("Hello");
+    forge fm: *stone = ofs_alloc(32) as *stone;
+    forge tam: stone = ws_frame_encode(1, ph, 5, 1, 939139389, fm);
+    chk("mascara tamanho", tam == 11);
+    chk("mascara bytes RFC", ws_get8(fm, 0) == 129 && ws_get8(fm, 1) == 133 && ws_get8(fm, 2) == 55 && ws_get8(fm, 3) == 250 && ws_get8(fm, 4) == 33 && ws_get8(fm, 5) == 61 && ws_get8(fm, 6) == 127 && ws_get8(fm, 7) == 159 && ws_get8(fm, 8) == 77 && ws_get8(fm, 9) == 81 && ws_get8(fm, 10) == 88);
+
+    // loopback 127.0.0.1: servidor aceita, cliente envia frames, servidor le
+    forge srv: stone = sock.tcp_listen("127.0.0.1", 19101, 4);
+    chk("loopback listen", srv >= 0);
+    forge cli: stone = net.tcp_connect_host("127.0.0.1", 19101);
+    chk("loopback connect", cli >= 0);
+    forge con: stone = sock.tcp_accept(srv);
+    chk("loopback accept", con >= 0);
+    // timeout no leitor de teste: bug de desincronia vira FAIL, nao travamento
+    sock.set_recv_timeout(con, 3);
+
+    // mascarado, 5 bytes: deve chegar desmascarado
+    ws_send_frame(cli, 1, ph, 5, 1, 939139389);
+    forge dst: *stone = ofs_alloc(1048576) as *stone;
+    forge r1: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le 5 bytes status", r1.status == 0 && r1.fin == 1 && r1.opcode == 1 && r1.masked == 1 && r1.len == 5);
+    chk("le 5 bytes payload", iguais(r1.payload, ph, 5));
+
+    // 126 e 65536 bytes mascarados
+    ws_send_frame(cli, 2, p126, 126, 1, 1234567);
+    forge r2: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le 126 bytes", r2.status == 0 && r2.len == 126 && iguais(r2.payload, p126, 126));
+    ws_send_frame(cli, 2, p64k, 65536, 1, 7654321);
+    forge r3: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le 65536 bytes", r3.status == 0 && r3.len == 65536 && iguais(r3.payload, p64k, 65536));
+
+    // 127 bytes: cabecalho 0x7E 0x00 0x7F (comprimento de 16 bits = 127); o frame seguinte
+    // de 5 bytes precisa chegar intacto (nao pode consumir bytes extras do cabecalho)
+    forge p127: *stone = preenche(127);
+    ws_send_frame(cli, 2, p127, 127, 1, 1357911);
+    ws_send_frame(cli, 1, ph, 5, 1, 939139389);
+    forge r127: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le 127 bytes (16 bits)", r127.status == 0 && r127.len == 127 && iguais(r127.payload, p127, 127));
+    forge r127b: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le frame de 5 bytes apos 127", r127b.status == 0 && r127b.len == 5 && r127b.opcode == 1 && iguais(r127b.payload, ph, 5));
+
+    // sem mascara: o leitor informa masked=0 (quem decide e o servidor)
+    forge pz: *stone = bytes_de("hi");
+    ws_send_frame(cli, 1, pz, 2, 0, 0);
+    forge r4: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le sem mascara", r4.status == 0 && r4.masked == 0 && r4.len == 2);
+
+    // FIN=0 e RSV1 sao visiveis ao chamador
+    forge q1: *stone = ofs_alloc(4) as *stone;
+    ws_put8(q1, 0, 1);
+    ws_put8(q1, 1, 0);
+    ws_send_raw_bytes(cli, q1, 2);
+    forge r5: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le FIN=0", r5.status == 0 && r5.fin == 0 && r5.len == 0);
+    forge q2: *stone = ofs_alloc(4) as *stone;
+    ws_put8(q2, 0, 65);
+    ws_put8(q2, 1, 0);
+    ws_send_raw_bytes(cli, q2, 2);
+    forge r6: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le RSV1", r6.status == 0 && r6.rsv == 4);
+
+    // acima de 1 MiB: header com len 2000000; nao le o payload
+    forge hb: *stone = ofs_alloc(16) as *stone;
+    ws_zero(hb, 16);
+    ws_put8(hb, 0, 130);
+    ws_put8(hb, 1, 127);
+    ws_put8(hb, 7, 30); ws_put8(hb, 8, 132); ws_put8(hb, 9, 128);
+    ws_send_raw_bytes(cli, hb, 10);
+    forge r7: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le acima de 1 MiB", r7.status == 1 && r7.len == 2000000);
+
+    // comprimento de 64 bits com bit alto ligado (negativo em stone): erro de protocolo,
+    // status 2 (o servidor responde 1002). Cabecalho mascarado: 0x82 0xFF + 8 bytes + chave.
+    forge hn: *stone = ofs_alloc(32) as *stone;
+    ws_zero(hn, 32);
+    ws_put8(hn, 0, 130); ws_put8(hn, 1, 255);
+    ws_put8(hn, 2, 128);
+    ws_put8(hn, 10, 1); ws_put8(hn, 11, 2); ws_put8(hn, 12, 3); ws_put8(hn, 13, 4);
+    ws_send_raw_bytes(cli, hn, 14);
+    forge r8: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le comprimento com bit alto e status 2", r8.status == 2);
+
+    sock.tcp_close(con);
+    sock.tcp_close(cli);
+    sock.tcp_close(srv);
+}
