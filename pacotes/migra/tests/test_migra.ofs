@@ -13,7 +13,7 @@ vein tabela_existe(db: *stone, nome: obsidian) -> bool {
 }
 
 core main() {
-    forge caminho: obsidian = "/tmp/ia-1000/migra_teste.db";
+    forge caminho: obsidian = ":memory:";
     forge db: *stone = sqlite.open(caminho);
     chk("abre banco", db != null);
     forge m: Array<obsidian> = [];
