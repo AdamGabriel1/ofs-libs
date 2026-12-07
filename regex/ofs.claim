@@ -1,0 +1,8 @@
+name = regex
+version = 0.1.0
+description = Motor de expressoes regulares sem retrocesso (Thompson + Pike)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/regex.ofs
+channel = beta
+tags = regex, text, parser

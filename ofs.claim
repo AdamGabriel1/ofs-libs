@@ -1,0 +1,9 @@
+name = pcombinator
+version = 0.1.0
+description = Biblioteca de parser combinators em OFS
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/pcombinator.ofs
+channel = beta
+tags = parser, combinator, text
+include = lib/pcombinator.ofs

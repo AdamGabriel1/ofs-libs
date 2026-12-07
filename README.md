@@ -1,6 +1,7 @@
 # ofs-libs
 
 Projetos da fase 4 em OFS. Cada subprojeto tem seu README e seu ADR em `docs/adr/`.
+Licença: Apache 2.0 (`LICENSE`). Origens de código copiado estão em `NOTICE`.
 Todas as suítes usam o `ofs` do PATH (`/usr/bin/ofs`), sem carregar `ofs.env`.
 
 ## Subprojetos
