@@ -1,0 +1,28 @@
+attach {F:../lib/lru.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge c: Lru = lru_nova(2);
+    lru_coloca(c, "a", "1");
+    lru_coloca(c, "b", "2");
+    chk("pega item", lru_pega(c, "a") == "1");
+    chk("tamanho dois", lru_tamanho(c) == 2);
+    lru_coloca(c, "c", "3");
+    chk("despeja o menos usado (b)", !lru_tem(c, "b"));
+    chk("mantem o recente (a)", lru_tem(c, "a") && lru_pega(c, "a") == "1");
+    chk("novo entrou (c)", lru_pega(c, "c") == "3");
+    chk("tamanho continua dois", lru_tamanho(c) == 2);
+    lru_coloca(c, "a", "11");
+    chk("atualiza valor existente", lru_pega(c, "a") == "11" && lru_tamanho(c) == 2);
+    chk("ausente vazio", lru_pega(c, "zz") == "");
+    forge d: Lru = lru_nova(0);
+    lru_coloca(d, "x", "1");
+    chk("capacidade zero nao guarda", lru_tamanho(d) == 0 && !lru_tem(d, "x"));
+    forge e: Lru = lru_nova(1);
+    lru_coloca(e, "p", "1");
+    lru_coloca(e, "q", "2");
+    chk("capacidade um troca", lru_tem(e, "q") && !lru_tem(e, "p"));
+}

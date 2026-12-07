@@ -1,0 +1,9 @@
+name = ofstest
+version = 0.1.0
+description = Harness de testes em OFS com PASS/FAIL e resumo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ofstest.ofs
+channel = beta
+tags = test, harness
+include = lib

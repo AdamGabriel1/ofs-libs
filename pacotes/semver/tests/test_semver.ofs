@@ -1,0 +1,37 @@
+attach {F:../lib/semver.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge p: Semver = semver_parse("1.2.3");
+    chk("parse basico", p.ok && p.major == 1 && p.minor == 2 && p.patch == 3 && p.pre == "");
+    forge q: Semver = semver_parse("0.1.0-beta.2+build.5");
+    chk("parse com pre e build", q.ok && q.major == 0 && q.minor == 1 && q.pre == "beta.2");
+    chk("rejeita 1.2", !semver_parse("1.2").ok);
+    chk("rejeita letra", !semver_parse("1.x.3").ok);
+    chk("rejeita pre vazio", !semver_parse("1.2.3-").ok);
+    chk("rejeita lixo depois", !semver_parse("1.2.3x").ok);
+    chk("cmp menor", semver_cmp(semver_parse("1.2.3"), semver_parse("1.10.0")) < 0);
+    chk("cmp maior patch", semver_cmp(semver_parse("1.2.10"), semver_parse("1.2.9")) > 0);
+    chk("cmp igual", semver_cmp(semver_parse("2.0.0"), semver_parse("2.0.0")) == 0);
+    chk("pre menor que release", semver_cmp(semver_parse("1.0.0-rc.1"), semver_parse("1.0.0")) < 0);
+    chk("pre ordem texto", semver_cmp(semver_parse("1.0.0-alfa"), semver_parse("1.0.0-beta")) < 0);
+    chk("caret 0.1.0 casa 0.1.9", semver_satisfaz("0.1.9", "^0.1.0"));
+    chk("caret 0.1.0 nao casa 0.2.0", !semver_satisfaz("0.2.0", "^0.1.0"));
+    chk("caret 1.2.3 casa 1.9.0", semver_satisfaz("1.9.0", "^1.2.3"));
+    chk("caret 1.2.3 nao casa 2.0.0", !semver_satisfaz("2.0.0", "^1.2.3"));
+    chk("caret 1.2.3 nao casa 1.2.2", !semver_satisfaz("1.2.2", "^1.2.3"));
+    chk("caret 0.0.3 so 0.0.3", semver_satisfaz("0.0.3", "^0.0.3") && !semver_satisfaz("0.0.4", "^0.0.3"));
+    chk("tilde 1.2.3 casa 1.2.9", semver_satisfaz("1.2.9", "~1.2.3"));
+    chk("tilde 1.2.3 nao casa 1.3.0", !semver_satisfaz("1.3.0", "~1.2.3"));
+    chk("exato igual", semver_satisfaz("1.2.3", "1.2.3") && semver_satisfaz("1.2.3", "=1.2.3"));
+    chk("exato diferente", !semver_satisfaz("1.2.4", "1.2.3"));
+    chk(">= e < em E", semver_satisfaz("1.5.0", ">=1.2.0 <2.0.0") && !semver_satisfaz("2.0.0", ">=1.2.0 <2.0.0"));
+    chk("> estrito", !semver_satisfaz("1.2.0", ">1.2.0") && semver_satisfaz("1.2.1", ">1.2.0"));
+    chk("<= estrito", semver_satisfaz("1.2.0", "<=1.2.0") && !semver_satisfaz("1.2.1", "<=1.2.0"));
+    chk("curinga", semver_satisfaz("9.9.9", "*") && semver_satisfaz("0.0.1", ""));
+    chk("versao invalida nunca casa", !semver_satisfaz("abc", "*"));
+    chk("faixa com espacos extras", semver_satisfaz("1.0.0", "  >=1.0.0   <2.0.0 "));
+}

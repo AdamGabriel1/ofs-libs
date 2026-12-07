@@ -1,0 +1,60 @@
+// cod_bytes: leitura e escrita de bytes em memoria crua (*stone) via *u8 em fracture.
+// Comprimentos sao explicitos: nao usar obsidian para dados binarios (NUL termina).
+
+vein cod_get8(base: *stone, i: stone) -> stone {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture {
+            v = *p;
+        }
+        return (v as stone) & 255;
+    }
+}
+
+vein cod_put8(base: *stone, i: stone, v: stone) -> void {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge b: u8 = (v & 255) as u8;
+        fracture {
+            *p = b;
+        }
+    }
+}
+
+vein cod_zero(base: *stone, n: stone) -> void {
+    forge k: stone = 0;
+    while (k < n) {
+        cod_put8(base, k, 0);
+        k = k + 1;
+    }
+}
+
+// Inteiros big-endian (ordem de rede).
+vein cod_get16be(base: *stone, i: stone) -> stone {
+    return (cod_get8(base, i) << 8) | cod_get8(base, i + 1);
+}
+
+vein cod_put16be(base: *stone, i: stone, v: stone) -> void {
+    cod_put8(base, i, (v >> 8) & 255);
+    cod_put8(base, i + 1, v & 255);
+}
+
+vein cod_get32be(base: *stone, i: stone) -> stone {
+    return (cod_get8(base, i) << 24) | (cod_get8(base, i + 1) << 16) | (cod_get8(base, i + 2) << 8) | cod_get8(base, i + 3);
+}
+
+vein cod_put32be(base: *stone, i: stone, v: stone) -> void {
+    cod_put8(base, i, (v >> 24) & 255);
+    cod_put8(base, i + 1, (v >> 16) & 255);
+    cod_put8(base, i + 2, (v >> 8) & 255);
+    cod_put8(base, i + 3, v & 255);
+}
+
+vein cod_put64be(base: *stone, i: stone, v: stone) -> void {
+    forge k: stone = 0;
+    while (k < 8) {
+        cod_put8(base, i + k, (v >> ((7 - k) * 8)) & 255);
+        k = k + 1;
+    }
+}

@@ -1,0 +1,9 @@
+name = semver
+version = 0.1.0
+description = Versoes e faixas semver (MAJOR.MINOR.PATCH, ^, ~, comparadores)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/semver.ofs
+channel = beta
+tags = semver, version, range
+include = lib

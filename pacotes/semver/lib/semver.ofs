@@ -1,0 +1,123 @@
+// semver: versoes e faixas MAJOR.MINOR.PATCH[-pre][+build] (semver.org), usadas pelo Quarry.
+// Faixas: "*", "=v", "v", ">v", ">=v", "<v", "<=v", "^v", "~v"; separadas por espaco (E logico).
+// shortcut: pre-release comparado por ordem de bytes, nao campo a campo; subir se faixas com pre forem necessarias.
+
+monolith Semver { ok: bool  major: stone  minor: stone  patch: stone  pre: obsidian }
+monolith SvNum { ok: bool  valor: stone  prox: stone }
+
+vein sv_num(s: obsidian, i: stone) -> SvNum {
+    forge r: SvNum;
+    forge n: stone = ofs_str_len(s);
+    forge v: stone = 0;
+    forge k: stone = i;
+    r.ok = false; r.valor = 0; r.prox = i;
+    while (k < n && ofs_str_char_at(s, k) >= 48 && ofs_str_char_at(s, k) <= 57) {
+        v = v * 10 + (ofs_str_char_at(s, k) - 48);
+        k = k + 1;
+    }
+    if (k > i) { r.ok = true; r.valor = v; r.prox = k; }
+    return r;
+}
+
+vein semver_parse(s: obsidian) -> Semver {
+    forge r: Semver;
+    forge n: stone = ofs_str_len(s);
+    r.ok = false; r.major = 0; r.minor = 0; r.patch = 0; r.pre = "";
+    forge a: SvNum = sv_num(s, 0);
+    if (!a.ok) { return r; }
+    forge b: SvNum = sv_num(s, a.prox + 1);
+    if (!b.ok || ofs_str_char_at(s, a.prox) != 46) { return r; }
+    forge c: SvNum = sv_num(s, b.prox + 1);
+    if (!c.ok || ofs_str_char_at(s, b.prox) != 46) { return r; }
+    r.major = a.valor; r.minor = b.valor; r.patch = c.valor; r.ok = true;
+    forge i: stone = c.prox;
+    if (i < n && ofs_str_char_at(s, i) == 45) {
+        forge ini: stone = i + 1;
+        forge fim: stone = ini;
+        while (fim < n && ofs_str_char_at(s, fim) != 43) { fim = fim + 1; }
+        if (fim == ini) { r.ok = false; return r; }
+        r.pre = ofs_str_substr(s, ini, fim - ini);
+        i = fim;
+    }
+    if (i < n && ofs_str_char_at(s, i) != 43) { r.ok = false; }
+    return r;
+}
+
+vein sv_sinal(x: stone) -> stone {
+    if (x < 0) { return -1; }
+    if (x > 0) { return 1; }
+    return 0;
+}
+
+vein sv_cmp_texto(a: obsidian, b: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_str_len(a) && i < ofs_str_len(b)) {
+        if (ofs_str_char_at(a, i) != ofs_str_char_at(b, i)) {
+            return sv_sinal(ofs_str_char_at(a, i) - ofs_str_char_at(b, i));
+        }
+        i = i + 1;
+    }
+    return sv_sinal(ofs_str_len(a) - ofs_str_len(b));
+}
+
+// -1, 0 ou 1. Versao com pre-release vem antes da de mesmo numero sem pre-release.
+vein semver_cmp(a: Semver, b: Semver) -> stone {
+    if (a.major != b.major) { return sv_sinal(a.major - b.major); }
+    if (a.minor != b.minor) { return sv_sinal(a.minor - b.minor); }
+    if (a.patch != b.patch) { return sv_sinal(a.patch - b.patch); }
+    if (ofs_str_len(a.pre) == 0 && ofs_str_len(b.pre) == 0) { return 0; }
+    if (ofs_str_len(a.pre) == 0) { return 1; }
+    if (ofs_str_len(b.pre) == 0) { return -1; }
+    return sv_cmp_texto(a.pre, b.pre);
+}
+
+vein sv_comparador(v: Semver, t: obsidian) -> bool {
+    if (t == "*") { return true; }
+    forge op: obsidian = "=";
+    forge resto: obsidian = t;
+    if (ofs_str_len(t) >= 2 && ofs_str_substr(t, 0, 2) == ">=") { op = ">="; resto = ofs_str_substr(t, 2, ofs_str_len(t) - 2); }
+    else if (ofs_str_len(t) >= 2 && ofs_str_substr(t, 0, 2) == "<=") { op = "<="; resto = ofs_str_substr(t, 2, ofs_str_len(t) - 2); }
+    else if (ofs_str_len(t) >= 1 && ofs_str_char_at(t, 0) == 62) { op = ">"; resto = ofs_str_substr(t, 1, ofs_str_len(t) - 1); }
+    else if (ofs_str_len(t) >= 1 && ofs_str_char_at(t, 0) == 60) { op = "<"; resto = ofs_str_substr(t, 1, ofs_str_len(t) - 1); }
+    else if (ofs_str_len(t) >= 1 && ofs_str_char_at(t, 0) == 61) { op = "="; resto = ofs_str_substr(t, 1, ofs_str_len(t) - 1); }
+    else if (ofs_str_len(t) >= 1 && ofs_str_char_at(t, 0) == 94) { op = "^"; resto = ofs_str_substr(t, 1, ofs_str_len(t) - 1); }
+    else if (ofs_str_len(t) >= 1 && ofs_str_char_at(t, 0) == 126) { op = "~"; resto = ofs_str_substr(t, 1, ofs_str_len(t) - 1); }
+    forge base: Semver = semver_parse(resto);
+    if (!base.ok) { return false; }
+    forge cmp: stone = semver_cmp(v, base);
+    if (op == "=") { return cmp == 0; }
+    if (op == ">=") { return cmp >= 0; }
+    if (op == ">") { return cmp > 0; }
+    if (op == "<=") { return cmp <= 0; }
+    if (op == "<") { return cmp < 0; }
+    // ^ e ~: limite superior exclusivo.
+    forge teto: Semver;
+    teto.ok = true; teto.pre = "";
+    if (op == "~") {
+        teto.major = base.major; teto.minor = base.minor + 1; teto.patch = 0;
+    } else if (base.major > 0) {
+        teto.major = base.major + 1; teto.minor = 0; teto.patch = 0;
+    } else if (base.minor > 0) {
+        teto.major = 0; teto.minor = base.minor + 1; teto.patch = 0;
+    } else {
+        teto.major = 0; teto.minor = 0; teto.patch = base.patch + 1;
+    }
+    return cmp >= 0 && semver_cmp(v, teto) < 0;
+}
+
+// Verdadeiro se `versao` (semver valido) casa com a faixa. Faixa vazia ou "*" casa com tudo.
+// Versao invalida nunca casa.
+vein semver_satisfaz(versao: obsidian, faixa: obsidian) -> bool {
+    forge v: Semver = semver_parse(versao);
+    if (!v.ok) { return false; }
+    forge n: stone = ofs_str_len(faixa);
+    forge i: stone = 0;
+    forge ok: bool = true;
+    while (i < n) {
+        while (i < n && ofs_str_char_at(faixa, i) == 32) { i = i + 1; }
+        forge ini: stone = i;
+        while (i < n && ofs_str_char_at(faixa, i) != 32) { i = i + 1; }
+        if (i > ini && !sv_comparador(v, ofs_str_substr(faixa, ini, i - ini))) { ok = false; }
+    }
+    return ok;
+}

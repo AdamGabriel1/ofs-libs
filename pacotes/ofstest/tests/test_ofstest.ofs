@@ -1,0 +1,11 @@
+attach {F:../lib/ofstest.ofs}
+
+core main() {
+    ofstest_iniciar();
+    ofstest_check("booleano verdadeiro", 1 == 1);
+    ofstest_igual("texto igual", "abc", "abc");
+    ofstest_igual_num("numero igual", 7, 7);
+    ofstest_igual("falha esperada aparece como FAIL", "x", "y");
+    ofstest_check("falha de booleano", false);
+    ofstest_resumo();
+}
