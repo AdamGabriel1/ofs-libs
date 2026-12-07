@@ -1,0 +1,17 @@
+ofs-libs
+Copyright 2026 ofs-libs contributors
+
+Este repositório é licenciado sob a Apache License 2.0 (ver LICENSE).
+
+Código copiado ou portado de outros projetos, com origem registrada também
+no comentário de cada arquivo:
+
+- compressao/lib/inflate.ofs, compressao/lib/bytes.ofs
+  Origem: Obsidian-Fault-Script, ofs/stdlib/png.ofs (Apache 2.0).
+- compressao/lib/somas.ofs (CRC-32)
+  Origem: Obsidian-Fault-Script, ofs/stdlib/sha256.ofs (Apache 2.0).
+- compressao/lib/deflate.ofs
+  Origem: Obsidian-Fault-Script, ofs/stdlib/zip.ofs, que por sua vez veio do
+  Moon core/image.ofs. A licença do Moon ainda não foi verificada.
+
+Projeto de origem: https://github.com/Samwns/Obsidian-Fault-Script
