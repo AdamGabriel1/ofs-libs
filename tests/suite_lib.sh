@@ -10,6 +10,9 @@
 # OFSCC_MAX_CPU_SECONDS: /usr/bin/ofs limita o CPU a 60 s; o padrao aqui e 900.
 
 export OFSCC_MAX_CPU_SECONDS="${OFSCC_MAX_CPU_SECONDS:-900}"
+# OFS_CRYSTALLIZE=0: desliga o cache de bibliotecas compiladas (~/.cache/ofs/quartz). Com o cache ligado,
+# `ofs run` do regex segfaulta em re_casa_op (ver regex/README.md, "Bug conhecido do runtime do ofs").
+export OFS_CRYSTALLIZE="${OFS_CRYSTALLIZE:-0}"
 
 # suite_run_test ARQUIVO [MIN] [DIR]
 # Roda `ofs run ARQUIVO` (dentro de DIR, se dado), imprime a saida e uma linha PASS/FAIL.

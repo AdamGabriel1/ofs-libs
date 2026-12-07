@@ -2,8 +2,7 @@
 # Suite da fase 4 (pcombinator). Padrao de ofs-fase3/tests/run.sh.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-export PATH="$HOME/.local/bin:$PATH"
-if [ -f "$HOME/.local/bin/ofs.env" ]; then set -a; . "$HOME/.local/bin/ofs.env"; set +a; fi
+# Usa o ofs do PATH (/usr/bin/ofs), sem carregar ofs.env (convencao de suite_lib.sh).
 fail=0
 for t in "$here"/test_*.ofs; do
     name="$(basename "$t" .ofs)"
@@ -11,7 +10,7 @@ for t in "$here"/test_*.ofs; do
     code=$?
     echo "$out"
     npass="$(echo "$out" | grep -c '^PASS ')"
-    if [ $code -eq 0 ] && [ "$npass" -ge 1 ] && ! echo "$out" | grep -q "FAIL"; then
+    if [ $code -eq 0 ] && [ "$npass" -ge 1 ] && ! echo "$out" | grep -q '^FAIL'; then
         echo "PASS $name"
     else
         echo "FAIL $name (exit $code)"

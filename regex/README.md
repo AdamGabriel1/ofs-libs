@@ -61,11 +61,35 @@ Isso difere do Perl/PCRE, que pega a primeira alternativa que casa (`a|ab` em `a
 ## Testes
 
 ```bash
-bash tests/run.sh      # com `ofs` no PATH
+bash regex/tests/run.sh   # a partir da raiz; usa `ofs` do PATH
 ```
 
-40 verificações em `tests/test_regex.ofs`, cobrindo casamento inteiro, busca, quantificadores, classes,
+39 verificações em `tests/test_regex.ofs`, cobrindo casamento inteiro, busca, quantificadores, classes,
 escapes, alternativas, erros de compilação e um caso de retrocesso catastrófico (`(a*)*b` sobre 2000 `a`).
+
+## Bug conhecido do runtime do ofs (não do regex)
+
+Caso mínimo observado (`ofs` em `/usr/bin/ofs`, `ofs-fase4` em 2026-12-06): o programa abaixo, rodado com
+`ofs run`, termina com SIGSEGV (exit 139, "Falha de segmentação", imagem do núcleo gravada) já no
+processo `ofscc`. Não chega a imprimir a saída.
+
+```ofs
+attach {F:lib/regex.ofs}
+core main() {
+    forge re: Re = re_compilar("(a*)*b");
+    forge longo: obsidian = "";
+    forge k: stone = 0;
+    while (k < 200) { longo = longo + "a"; k = k + 1; }
+    echo(re_casa(re, longo + "c"));   // esperado: false
+}
+```
+
+- Com 20, 50, 100 ou 150 `a`, não trava. Com 200, trava, de forma não estável entre execuções.
+- `ofs run` com `OFS_OPT=0` às vezes passa e às vezes trava; `ofs build` do mesmo fonte gera binário que roda e imprime `false`.
+- O motor de regex não é a causa provável: o mesmo código compila e executa via `ofs build`.
+  Não alterado no `ofs` (fora do escopo deste repositório).
+- `bash regex/tests/run.sh` reporta isso como `FAIL test_regex (exit 139)`. Com `OFSCC_MAX_CPU_SECONDS=900`
+  (padrão de `tests/suite_lib.sh`) o caso reproduz com mais frequência.
 
 ## Limitações
 
@@ -75,3 +99,9 @@ escapes, alternativas, erros de compilação e um caso de retrocesso catastrófi
 - **Por byte, não por caractere**: `.` e classes consomem um byte. Texto UTF-8 fora do ASCII casa byte a byte.
 - **Sem NUL no texto**: o texto termina em NUL, como nas outras bibliotecas da fase 4.
 - Não há cache de padrões compilados: `re_compilar` deve ser chamado uma vez por padrão e reutilizado.
+
+**Causa identificada (backtrace obtido com um handler de SIGSEGV via LD_PRELOAD):** o crash ocorre dentro da
+biblioteca compilada em cache, `~/.cache/ofs/quartz/*.so`, na função `re_casa_op`, chamada pela FFI do
+interpretador (`interpreter__ffi_invoke`). O endereço de falha é `0x3`. Com `OFS_CRYSTALLIZE=0` o programa
+mínimo e as suítes de regex e redis passam. Os runners de `tests/suite_lib.sh` agora definem
+`OFS_CRYSTALLIZE=0` por padrão; isso é um contorno até o runtime ser corrigido.
