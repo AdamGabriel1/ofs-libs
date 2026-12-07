@@ -76,9 +76,14 @@ namespace ofslog {
         return ts + " " + level_name(level) + " " + msg + fields;
     }
 
+    // a linha de nivel 'level' sai se ele alcanca o minimo
+    vein enabled(level: stone) -> bool {
+        return level >= min_level;
+    }
+
     // emite a linha se o nivel alcanca o minimo
     vein emit(level: stone, ts: obsidian, msg: obsidian, fields: obsidian) -> void {
-        if (level < min_level) { return; }
+        if (!enabled(level)) { return; }
         echo(line(level, ts, msg, fields));
     }
 

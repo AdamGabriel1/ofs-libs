@@ -1,4 +1,4 @@
-# ofs-fase1
+# ofs-logging
 
 Fase 1 do plano em `../IDEIAS-OFS.md`: utilitário real, logging estruturado e testes com propriedades, tudo em OFS.
 

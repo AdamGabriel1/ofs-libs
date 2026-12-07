@@ -30,6 +30,8 @@ core main() {
 
     // 5. filtro de nivel: minimo WARN nao emite INFO
     ofslog.set_level(ofslog.WARN);
+    ofsprop.check("INFO filtrado com min WARN", ofslog.enabled(ofslog.INFO) == false, "INFO");
+    ofsprop.check("WARN emitido com min WARN", ofslog.enabled(ofslog.WARN) == true, "WARN");
     ofslog.info("nao deve aparecer");
     ofslog.warn("deve aparecer");
     ofslog.set_level(ofslog.INFO);
