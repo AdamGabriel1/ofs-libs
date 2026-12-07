@@ -1,7 +1,7 @@
 // ws_frame: codificacao e leitura de frames WebSocket (RFC 6455 secao 5).
 // FIN, opcode, RSV, mascara, comprimentos 7/16/64 bits. Limite de payload: 1 MiB.
 // Nao valida UTF-8 nem fragmentacao: a politica (1002, 1009) fica no servidor/cliente.
-attach {F:ws_bytes.ofs}
+attach {codificacao}
 attach {xenolith:sys/socket.h}
 attach {ofsweb}
 
@@ -33,35 +33,35 @@ vein ws_at(p: *stone, off: stone) -> *stone {
 // Escreve o frame em out (capacidade len + 14). Devolve o total de bytes.
 // masked = 1 aplica a chave key (32 bits, big-endian) ao payload.
 vein ws_frame_encode(opcode: stone, payload: *stone, len: stone, masked: stone, key: stone, out: *stone) -> stone {
-    ws_put8(out, 0, 128 | (opcode & 15));
+    cod_put8(out, 0, 128 | (opcode & 15));
     forge mbit: stone = 0;
     if (masked == 1) { mbit = 128; }
     forge pos: stone = 2;
     if (len < 126) {
-        ws_put8(out, 1, mbit | len);
+        cod_put8(out, 1, mbit | len);
     } else {
         if (len <= 65535) {
-            ws_put8(out, 1, mbit | 126);
-            ws_put16be(out, 2, len);
+            cod_put8(out, 1, mbit | 126);
+            cod_put16be(out, 2, len);
             pos = 4;
         } else {
-            ws_put8(out, 1, mbit | 127);
-            ws_put64be(out, 2, len);
+            cod_put8(out, 1, mbit | 127);
+            cod_put64be(out, 2, len);
             pos = 10;
         }
     }
     forge k: stone = 0;
     if (masked == 1) {
-        ws_put32be(out, pos, key);
+        cod_put32be(out, pos, key);
         pos = pos + 4;
         while (k < len) {
             forge m: stone = (key >> ((3 - (k & 3)) * 8)) & 255;
-            ws_put8(out, pos + k, ws_get8(payload, k) ^ m);
+            cod_put8(out, pos + k, cod_get8(payload, k) ^ m);
             k = k + 1;
         }
     } else {
         while (k < len) {
-            ws_put8(out, pos + k, ws_get8(payload, k));
+            cod_put8(out, pos + k, cod_get8(payload, k));
             k = k + 1;
         }
     }
@@ -69,7 +69,7 @@ vein ws_frame_encode(opcode: stone, payload: *stone, len: stone, masked: stone, 
 }
 
 vein ws_get64be(base: *stone, i: stone) -> stone {
-    return (ws_get32be(base, i) << 32) | ws_get32be(base, i + 4);
+    return (cod_get32be(base, i) << 32) | cod_get32be(base, i + 4);
 }
 
 // Prazos totais (ms): handshake 30 s; quadro (cabecalho + payload) 60 s.
@@ -129,10 +129,10 @@ vein ws_send_raw_bytes(fd: stone, buf: *stone, n: stone) -> stone {
 vein ws_send_texto(fd: stone, s: obsidian) -> stone {
     forge n: stone = ofs_str_len(s);
     forge p: *stone = ofs_alloc(n + 1) as *stone;
-    ws_zero(p, n + 1);
+    cod_zero(p, n + 1);
     forge k: stone = 0;
     while (k < n) {
-        ws_put8(p, k, ofs_str_char_at(s, k));
+        cod_put8(p, k, ofs_str_char_at(s, k));
         k = k + 1;
     }
     forge rc: stone = ws_send_raw_bytes(fd, p, n);
@@ -156,10 +156,10 @@ vein ws_frame_read_ate(fd: stone, dst: *stone, cap: stone, prazo: stone) -> WsFr
     forge f: WsFrame;
     f.fin = 0; f.rsv = 0; f.opcode = 0; f.masked = 0; f.len = 0; f.payload = dst; f.status = -1;
     forge hd: *stone = ofs_alloc(16) as *stone;
-    ws_zero(hd, 16);
+    cod_zero(hd, 16);
     if (ws_recv_ate(fd, hd, 2, prazo) != 0) { ofs_free(hd); return f; }
-    forge b0: stone = ws_get8(hd, 0);
-    forge b1: stone = ws_get8(hd, 1);
+    forge b0: stone = cod_get8(hd, 0);
+    forge b1: stone = cod_get8(hd, 1);
     f.fin = b0 >> 7;
     f.rsv = (b0 >> 4) & 7;
     f.opcode = b0 & 15;
@@ -170,7 +170,7 @@ vein ws_frame_read_ate(fd: stone, dst: *stone, cap: stone, prazo: stone) -> WsFr
     // comprimento de 16 bits igual a 127 seja tratado como marcador de 64 bits.
     if (len == 126) {
         if (ws_recv_ate(fd, ws_at(hd, 2), 2, prazo) != 0) { ofs_free(hd); return f; }
-        len = ws_get16be(hd, 2);
+        len = cod_get16be(hd, 2);
         hl = 4;
     } else if (len == 127) {
         if (ws_recv_ate(fd, ws_at(hd, 2), 8, prazo) != 0) { ofs_free(hd); return f; }
@@ -181,7 +181,7 @@ vein ws_frame_read_ate(fd: stone, dst: *stone, cap: stone, prazo: stone) -> WsFr
     forge key: stone = 0;
     if (f.masked == 1) {
         if (ws_recv_ate(fd, ws_at(hd, hl), 4, prazo) != 0) { ofs_free(hd); return f; }
-        key = ws_get32be(hd, hl);
+        key = cod_get32be(hd, hl);
     }
     ofs_free(hd);
     // bit alto do comprimento de 64 bits ligado: erro de protocolo (RFC 6455 5.2), nao "grande demais"
@@ -200,7 +200,7 @@ vein ws_frame_read_ate(fd: stone, dst: *stone, cap: stone, prazo: stone) -> WsFr
         forge k: stone = 0;
         while (k < len) {
             forge m: stone = (key >> ((3 - (k & 3)) * 8)) & 255;
-            ws_put8(dst, k, ws_get8(dst, k) ^ m);
+            cod_put8(dst, k, cod_get8(dst, k) ^ m);
             k = k + 1;
         }
     }

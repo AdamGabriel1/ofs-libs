@@ -1,7 +1,7 @@
 // ws_server: servidor WebSocket sequencial (ADR 0001). Uma conexao por vez.
 // Handshake com ofsweb.parse e ofsweb.header; resposta 101 escrita a mao (ofsweb nao tem 101).
 attach {ofsweb}
-attach {F:ws_sha1.ofs}
+attach {F:ws_aceite.ofs}
 attach {F:ws_frame.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
@@ -22,7 +22,7 @@ vein ws_obs(buf: *stone) -> obsidian {
 // entao o fim do cabecalho e detectado exatamente quando n chega a ele (O(1) por byte).
 vein ws_has_fim(buf: *stone, n: stone) -> bool {
     if (n < 4) { return false; }
-    return ws_get8(buf, n - 4) == 13 && ws_get8(buf, n - 3) == 10 && ws_get8(buf, n - 2) == 13 && ws_get8(buf, n - 1) == 10;
+    return cod_get8(buf, n - 4) == 13 && cod_get8(buf, n - 3) == 10 && cod_get8(buf, n - 2) == 13 && cod_get8(buf, n - 1) == 10;
 }
 
 vein ws_lower(s: obsidian) -> obsidian {
@@ -55,8 +55,8 @@ vein ws_contem(hay: obsidian, needle: obsidian) -> bool {
 vein ws_chave_valida(key: obsidian) -> bool {
     if (ofs_str_len(key) != 24) { return false; }
     forge kb: *stone = ofs_alloc(32) as *stone;
-    ws_zero(kb, 32);
-    forge n: stone = ws_b64_decode(key, kb);
+    cod_zero(kb, 32);
+    forge n: stone = cod_b64_decode(key, kb);
     ofs_free(kb);
     return n == 16;
 }
@@ -74,7 +74,7 @@ vein ws_handshake(con: stone) -> stone {
 vein ws_handshake_ate(con: stone, prazo: stone) -> stone {
     forge cap: stone = ws_hdr_max();
     forge buf: *stone = ofs_alloc(cap + 1) as *stone;
-    ws_zero(buf, cap + 1);
+    cod_zero(buf, cap + 1);
     forge len: stone = 0;
     forge fim: bool = false;
     while (len < cap && !fim) {
@@ -110,7 +110,7 @@ vein ws_handshake_ate(con: stone, prazo: stone) -> stone {
 // Close com codigo (ex.: 1002, 1009).
 vein ws_send_close(fd: stone, code: stone) -> void {
     forge p: *stone = ofs_alloc(4) as *stone;
-    ws_put16be(p, 0, code);
+    cod_put16be(p, 0, code);
     ws_send_frame(fd, 8, p, 2, 0, 0);
     ofs_free(p);
 }

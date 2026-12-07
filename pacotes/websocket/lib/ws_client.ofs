@@ -4,8 +4,7 @@ attach {net}
 attach {random}
 attach {F:ws_server.ofs}
 attach {F:ws_frame.ofs}
-attach {F:ws_sha1.ofs}
-attach {F:ws_base64.ofs}
+attach {F:ws_aceite.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
@@ -35,7 +34,7 @@ vein ws_connect_ate(host: obsidian, port: stone, path: obsidian, prazo: stone) -
         sock.tcp_close(fd);
         return -1;
     }
-    forge key: obsidian = ws_b64_encode(kb, 16);
+    forge key: obsidian = cod_b64_encode(kb, 16);
     ofs_free(kb);
     forge req: obsidian = "GET " + path + " HTTP/1.1\r\nHost: " + host + ":" + port + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: " + key + "\r\nSec-WebSocket-Version: 13\r\n\r\n";
     if (ws_send_texto(fd, req) < 0) {
@@ -45,7 +44,7 @@ vein ws_connect_ate(host: obsidian, port: stone, path: obsidian, prazo: stone) -
     // resposta lida um byte por vez, ate CRLF CRLF
     forge cap: stone = ws_hdr_max();
     forge buf: *stone = ofs_alloc(cap + 1) as *stone;
-    ws_zero(buf, cap + 1);
+    cod_zero(buf, cap + 1);
     forge len: stone = 0;
     forge fim: bool = false;
     while (len < cap && !fim) {
@@ -74,7 +73,7 @@ vein ws_client_send(fd: stone, opcode: stone, payload: *stone, len: stone) -> st
         ofs_free(kb);
         return -1;
     }
-    forge key: stone = ws_get32be(kb, 0);
+    forge key: stone = cod_get32be(kb, 0);
     ofs_free(kb);
     return ws_send_frame(fd, opcode, payload, len, 1, key);
 }
@@ -82,7 +81,7 @@ vein ws_client_send(fd: stone, opcode: stone, payload: *stone, len: stone) -> st
 // Fecha: envia close 1000 mascarado e fecha o socket.
 vein ws_client_close(fd: stone) -> void {
     forge p: *stone = ofs_alloc(4) as *stone;
-    ws_put16be(p, 0, 1000);
+    cod_put16be(p, 0, 1000);
     ws_client_send(fd, 8, p, 2);
     ofs_free(p);
     sock.tcp_close(fd);

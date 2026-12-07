@@ -19,7 +19,7 @@ core main() {
     forge con: stone = sock.tcp_accept(srv);
     sock.tcp_close(cli);
     forge p: *stone = ofs_alloc(65536) as *stone;
-    ws_zero(p, 65536);
+    cod_zero(p, 65536);
     forge falhou: bool = false;
     forge k: stone = 0;
     while (k < 50 && !falhou) {

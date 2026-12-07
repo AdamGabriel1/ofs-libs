@@ -34,7 +34,7 @@ vein acha(buf: *stone, n: stone, pat: *stone, pn: stone) -> bool {
         forge k: stone = 0;
         forge ok: bool = true;
         while (k < pn) {
-            if (ws_get8(buf, i + k) != ws_get8(pat, k)) { ok = false; k = pn; }
+            if (cod_get8(buf, i + k) != cod_get8(pat, k)) { ok = false; k = pn; }
             else { k = k + 1; }
         }
         if (ok) { return true; }
@@ -48,7 +48,7 @@ vein pat_txt(s: obsidian) -> *stone {
     forge p: *stone = ofs_alloc(n + 1) as *stone;
     forge k: stone = 0;
     while (k < n) {
-        ws_put8(p, k, ofs_str_char_at(s, k));
+        cod_put8(p, k, ofs_str_char_at(s, k));
         k = k + 1;
     }
     return p;
@@ -56,17 +56,17 @@ vein pat_txt(s: obsidian) -> *stone {
 
 vein pat2(a: stone, b: stone) -> *stone {
     forge p: *stone = ofs_alloc(4) as *stone;
-    ws_put8(p, 0, a);
-    ws_put8(p, 1, b);
+    cod_put8(p, 0, a);
+    cod_put8(p, 1, b);
     return p;
 }
 
 vein pat4(a: stone, b: stone, c: stone, d: stone) -> *stone {
     forge p: *stone = ofs_alloc(4) as *stone;
-    ws_put8(p, 0, a);
-    ws_put8(p, 1, b);
-    ws_put8(p, 2, c);
-    ws_put8(p, 3, d);
+    cod_put8(p, 0, a);
+    cod_put8(p, 1, b);
+    cod_put8(p, 2, c);
+    cod_put8(p, 3, d);
     return p;
 }
 
@@ -125,10 +125,10 @@ core main() {
     forge srv5: stone = sock.tcp_listen("127.0.0.1", 19205, 4);
     forge cli5: stone = net.tcp_connect_host("127.0.0.1", 19205);
     sock.send_all(cli5, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
-    ws_put8(fb, 0, 130); ws_put8(fb, 1, 255);
-    ws_zero(ws_at(fb, 2), 8);
-    ws_put8(fb, 7, 30); ws_put8(fb, 8, 132); ws_put8(fb, 9, 128);
-    ws_put8(fb, 10, 0); ws_put8(fb, 11, 0); ws_put8(fb, 12, 0); ws_put8(fb, 13, 0);
+    cod_put8(fb, 0, 130); cod_put8(fb, 1, 255);
+    cod_zero(ws_at(fb, 2), 8);
+    cod_put8(fb, 7, 30); cod_put8(fb, 8, 132); cod_put8(fb, 9, 128);
+    cod_put8(fb, 10, 0); cod_put8(fb, 11, 0); cod_put8(fb, 12, 0); cod_put8(fb, 13, 0);
     ws_send_raw_bytes(cli5, fb, 14);
     forge con5: stone = sock.tcp_accept(srv5);
     ws_serve_conn(con5, eco);
@@ -162,9 +162,9 @@ core main() {
     forge srv8: stone = sock.tcp_listen("127.0.0.1", 19208, 4);
     forge cli8: stone = net.tcp_connect_host("127.0.0.1", 19208);
     sock.send_all(cli8, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
-    ws_zero(fb, 32);
-    ws_put8(fb, 0, 130); ws_put8(fb, 1, 255); ws_put8(fb, 2, 128);
-    ws_put8(fb, 10, 1); ws_put8(fb, 11, 2); ws_put8(fb, 12, 3); ws_put8(fb, 13, 4);
+    cod_zero(fb, 32);
+    cod_put8(fb, 0, 130); cod_put8(fb, 1, 255); cod_put8(fb, 2, 128);
+    cod_put8(fb, 10, 1); cod_put8(fb, 11, 2); cod_put8(fb, 12, 3); cod_put8(fb, 13, 4);
     ws_send_raw_bytes(cli8, fb, 14);
     forge con8: stone = sock.tcp_accept(srv8);
     ws_serve_conn(con8, eco);
@@ -175,9 +175,9 @@ core main() {
     forge srv9: stone = sock.tcp_listen("127.0.0.1", 19209, 4);
     forge cli9: stone = net.tcp_connect_host("127.0.0.1", 19209);
     sock.send_all(cli9, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
-    ws_zero(fb, 32);
-    ws_put8(fb, 0, 130); ws_put8(fb, 1, 127);
-    ws_put8(fb, 7, 30); ws_put8(fb, 8, 132); ws_put8(fb, 9, 128);
+    cod_zero(fb, 32);
+    cod_put8(fb, 0, 130); cod_put8(fb, 1, 127);
+    cod_put8(fb, 7, 30); cod_put8(fb, 8, 132); cod_put8(fb, 9, 128);
     ws_send_raw_bytes(cli9, fb, 10);
     forge con9: stone = sock.tcp_accept(srv9);
     ws_serve_conn(con9, eco);
@@ -206,9 +206,9 @@ core main() {
     forge srv12: stone = sock.tcp_listen("127.0.0.1", 19212, 4);
     forge cli12: stone = net.tcp_connect_host("127.0.0.1", 19212);
     forge big: *stone = ofs_alloc(8192) as *stone;
-    ws_zero(big, 8192);
+    cod_zero(big, 8192);
     forge q: stone = 0;
-    while (q < 8192) { ws_put8(big, q, 97); q = q + 1; }
+    while (q < 8192) { cod_put8(big, q, 97); q = q + 1; }
     ws_send_raw_bytes(cli12, big, 8192);
     forge con12: stone = sock.tcp_accept(srv12);
     ws_serve_conn(con12, eco);
@@ -230,7 +230,7 @@ core main() {
     forge cli14: stone = net.tcp_connect_host("127.0.0.1", 19214);
     sock.send_all(cli14, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
     forge p126: *stone = ofs_alloc(128) as *stone;
-    ws_zero(p126, 128);
+    cod_zero(p126, 128);
     ws_send_frame(cli14, 9, p126, 126, 1, 9999);
     forge con14: stone = sock.tcp_accept(srv14);
     ws_serve_conn(con14, eco);

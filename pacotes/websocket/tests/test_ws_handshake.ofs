@@ -1,5 +1,6 @@
 // Sec-WebSocket-Accept da RFC 6455 secao 1.3 (etapa 3).
-attach {F:../lib/ws_sha1.ofs}
+attach {codificacao}
+attach {F:../lib/ws_aceite.ofs}
 
 vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }

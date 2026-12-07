@@ -1,6 +1,5 @@
 // semver: versoes e faixas MAJOR.MINOR.PATCH[-pre][+build] (semver.org), usadas pelo Quarry.
 // Faixas: "*", "=v", "v", ">v", ">=v", "<v", "<=v", "^v", "~v"; separadas por espaco (E logico).
-// shortcut: pre-release comparado por ordem de bytes, nao campo a campo; subir se faixas com pre forem necessarias.
 
 monolith Semver { ok: bool  major: stone  minor: stone  patch: stone  pre: obsidian }
 monolith SvNum { ok: bool  valor: stone  prox: stone }
@@ -36,6 +35,12 @@ vein semver_parse(s: obsidian) -> Semver {
         forge fim: stone = ini;
         while (fim < n && ofs_str_char_at(s, fim) != 43) { fim = fim + 1; }
         if (fim == ini) { r.ok = false; return r; }
+        forge k: stone = ini;
+        while (k < fim) {
+            forge c: stone = ofs_str_char_at(s, k);
+            if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 46)) { r.ok = false; return r; }
+            k = k + 1;
+        }
         r.pre = ofs_str_substr(s, ini, fim - ini);
         i = fim;
     }
@@ -47,6 +52,57 @@ vein sv_sinal(x: stone) -> stone {
     if (x < 0) { return -1; }
     if (x > 0) { return 1; }
     return 0;
+}
+
+// Pre-release: identificadores separados por '.', comparados um a um. Numericos vem antes dos
+// alfanumericos e comparam por valor; alfanumericos comparam por bytes; prefixo vem antes.
+vein sv_so_digitos(s: obsidian) -> bool {
+    if (ofs_str_len(s) == 0) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein sv_partes(s: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= ofs_str_len(s)) {
+        if (i == ofs_str_len(s) || ofs_str_char_at(s, i) == 46) {
+            ofs_array_push(out, ofs_str_substr(s, ini, i - ini));
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+vein sv_cmp_identificador(a: obsidian, b: obsidian) -> stone {
+    forge na: bool = sv_so_digitos(a);
+    forge nb: bool = sv_so_digitos(b);
+    if (na && nb) {
+        if (ofs_str_len(a) != ofs_str_len(b)) { return sv_sinal(ofs_str_len(a) - ofs_str_len(b)); }
+        return sv_cmp_texto(a, b);
+    }
+    if (na) { return -1; }
+    if (nb) { return 1; }
+    return sv_cmp_texto(a, b);
+}
+
+vein sv_cmp_pre(a: obsidian, b: obsidian) -> stone {
+    forge pa: Array<obsidian> = sv_partes(a);
+    forge pb: Array<obsidian> = sv_partes(b);
+    forge i: stone = 0;
+    while (i < ofs_array_len(pa) && i < ofs_array_len(pb)) {
+        forge c: stone = sv_cmp_identificador(ofs_array_get(pa, i), ofs_array_get(pb, i));
+        if (c != 0) { return c; }
+        i = i + 1;
+    }
+    return sv_sinal(ofs_array_len(pa) - ofs_array_len(pb));
 }
 
 vein sv_cmp_texto(a: obsidian, b: obsidian) -> stone {
@@ -68,7 +124,7 @@ vein semver_cmp(a: Semver, b: Semver) -> stone {
     if (ofs_str_len(a.pre) == 0 && ofs_str_len(b.pre) == 0) { return 0; }
     if (ofs_str_len(a.pre) == 0) { return 1; }
     if (ofs_str_len(b.pre) == 0) { return -1; }
-    return sv_cmp_texto(a.pre, b.pre);
+    return sv_cmp_pre(a.pre, b.pre);
 }
 
 vein sv_comparador(v: Semver, t: obsidian) -> bool {

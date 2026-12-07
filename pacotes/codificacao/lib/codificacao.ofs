@@ -1,0 +1,4 @@
+// codificacao: ponto de entrada do pacote. Anexa os modulos de bytes, Base64 e SHA-1.
+attach {F:cod_bytes.ofs}
+attach {F:cod_base64.ofs}
+attach {F:cod_sha1.ofs}

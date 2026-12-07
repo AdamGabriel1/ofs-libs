@@ -17,6 +17,16 @@ core main() {
     chk("cmp maior patch", semver_cmp(semver_parse("1.2.10"), semver_parse("1.2.9")) > 0);
     chk("cmp igual", semver_cmp(semver_parse("2.0.0"), semver_parse("2.0.0")) == 0);
     chk("pre menor que release", semver_cmp(semver_parse("1.0.0-rc.1"), semver_parse("1.0.0")) < 0);
+    forge ordem: bool = true;
+    forge lista: Array<obsidian> = ["1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0"];
+    forge j: stone = 0;
+    while (j + 1 < ofs_array_len(lista)) {
+        if (semver_cmp(semver_parse(ofs_array_get(lista, j)), semver_parse(ofs_array_get(lista, j + 1))) >= 0) { ordem = false; }
+        j = j + 1;
+    }
+    chk("pre-release segue a especificacao (ordem oficial)", ordem);
+    chk("numerico vem antes de alfanumerico", semver_cmp(semver_parse("1.0.0-1"), semver_parse("1.0.0-alpha")) < 0);
+    chk("pre rejeita caractere invalido", !semver_parse("1.0.0-a_b").ok);
     chk("pre ordem texto", semver_cmp(semver_parse("1.0.0-alfa"), semver_parse("1.0.0-beta")) < 0);
     chk("caret 0.1.0 casa 0.1.9", semver_satisfaz("0.1.9", "^0.1.0"));
     chk("caret 0.1.0 nao casa 0.2.0", !semver_satisfaz("0.2.0", "^0.1.0"));
