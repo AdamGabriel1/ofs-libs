@@ -16,14 +16,14 @@ Catálogo de bibliotecas da comunidade OFS. Cada biblioteca fica em `pacotes/<no
 | `pcombinator` | registrado (beta 0.1.0) | Parser combinators | `pacotes/pcombinator/` | `bash pacotes/pcombinator/tests/run.sh` |
 | `regex` | registrado (beta 0.1.0) | Expressões regulares sem retrocesso (Thompson + Pike) | `pacotes/regex/` | `bash pacotes/regex/tests/run.sh` |
 | `compressao` | não registrado | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
-| `websocket` | não registrado | Servidor e cliente WebSocket (RFC 6455) em loopback. Usa `ofsweb` | `pacotes/websocket/` | `bash pacotes/websocket/tests/run.sh` |
-| `redis` | não registrado | Cliente Redis RESP2. Usa servidor falso na porta 19601 | `pacotes/redis/` | `bash pacotes/redis/tests/run.sh` |
+| `websocket` | registrado (beta 0.1.0) | Servidor e cliente WebSocket (RFC 6455) em loopback. Depende de `ofsweb` | `pacotes/websocket/` | `bash pacotes/websocket/tests/run.sh` |
+| `redis` | registrado (beta 0.1.0) | Cliente Redis RESP2. Depende de `ofsweb`; testes usam servidor falso na porta 19601 | `pacotes/redis/` | `bash pacotes/redis/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.
 
 `compressao` não entra no registro porque deflate vem da stdlib, que veio do Moon (licença não verificada).
-`websocket` e `redis` dependem de `ofsweb`; `ofsweb` já está no catálogo, mas os dois ainda não foram registrados.
+`websocket` e `redis` declaram `ofsweb` em `[deps]`, então `ofs quarry add` instala as duas dependências juntas.
 
 ## Usar com o Quarry
 

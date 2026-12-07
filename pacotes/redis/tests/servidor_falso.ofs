@@ -5,7 +5,7 @@ claim rift
 // o que deixa o teste conferir os bytes enviados (AUTH, SELECT, argumentos binarios).
 // Envio com MSG_NOSIGNAL: cliente que fecha cedo nao derruba o servidor.
 attach {xenolith:sys/socket.h}
-attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {ofsweb}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void

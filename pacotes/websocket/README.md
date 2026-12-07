@@ -48,7 +48,7 @@ core main() {
 
 Comprimento de 127 bytes: o cabecalho e `0x7E 0x00 0x7F` (marcador 126 e comprimento de 16 bits). Esse caso e coberto por teste, seguido de um frame de 5 bytes, porque o marcador 126 nao pode ser confundido com o marcador 127 de 64 bits.
 
-O servidor usa `ofsweb.parse` e `ofsweb.header` (pacote `../ofsweb`, via `attach`). Os modulos de socket vem de `ofsweb_sock.ofs`.
+O servidor usa `ofsweb.parse` e `ofsweb.header` (pacote `ofsweb`, via `attach {ofsweb}`; instalado pelo Quarry como dependência). Os modulos de socket vem de `ofsweb_sock.ofs`.
 
 ## Prazos e timeouts
 
@@ -60,7 +60,7 @@ O servidor usa `ofsweb.parse` e `ofsweb.header` (pacote `../ofsweb`, via `attach
 
 Os envios desta biblioteca usam `MSG_NOSIGNAL` (0x4000 no Linux) em `ws_send_raw_bytes` e `ws_send_texto`, inclusive no handshake. Envio a conexao fechada devolve -1, sem matar o processo.
 
-Limitacao: o `sock.send_all` do ofsweb (`../ofsweb/lib/ofsweb_sock.ofs`) nao usa `MSG_NOSIGNAL`. Esta biblioteca nao o usa, mas qualquer codigo que chame `send_all` no mesmo processo ainda pode receber SIGPIPE. Nao editamos o ofsweb: a correcao fica do lado de quem chama.
+Limitacao: o `sock.send_all` do ofsweb (pacote `ofsweb`) nao usa `MSG_NOSIGNAL`. Esta biblioteca nao o usa, mas qualquer codigo que chame `send_all` no mesmo processo ainda pode receber SIGPIPE. Nao editamos o ofsweb: a correcao fica do lado de quem chama.
 
 ## Validacao da chave
 

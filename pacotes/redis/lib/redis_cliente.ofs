@@ -3,7 +3,7 @@
 // MSG_NOSIGNAL (16384) em laco de envio parcial. Ver redis/docs/adr/0001-desenho-redis.md.
 attach {net}
 attach {xenolith:sys/socket.h}
-attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {ofsweb}
 attach {F:redis_resp.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone

@@ -2,7 +2,7 @@
 // Bytes em *stone com comprimento explicito (nunca obsidian para dados binarios).
 // Buffer de leitura proprio de 4096 bytes por conexao; linha de protocolo ate 64 KiB.
 // Erros voltam por status (-1 = conexao quebrada); sem tremor/catch. Ver redis/docs/adr/0001.
-attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {ofsweb}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void

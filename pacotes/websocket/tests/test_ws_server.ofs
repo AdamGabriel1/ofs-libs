@@ -2,7 +2,7 @@
 // Cada caso usa uma conexao 127.0.0.1 propria; o servidor atende a conexao no mesmo processo
 // (os bytes do cliente ficam no buffer do kernel antes do atendimento).
 attach {net}
-attach {F:../../../../ofsweb/lib/ofsweb_sock.ofs}
+attach {ofsweb}
 attach {F:../lib/ws_server.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone

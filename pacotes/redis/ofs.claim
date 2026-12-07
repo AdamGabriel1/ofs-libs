@@ -1,0 +1,12 @@
+name = redis
+version = 0.1.0
+description = Cliente Redis RESP2 com comandos de alto nivel
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/redis_cliente.ofs
+channel = beta
+tags = redis, database, resp, network
+include = lib, README.md, LICENSE
+
+[deps]
+ofsweb = ^0.1.0
