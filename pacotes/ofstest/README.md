@@ -4,7 +4,7 @@ Harness de testes em OFS com PASS/FAIL e resumo.
 
 - Código: `lib/`. Entrada: `lib/ofstest.ofs`.
 - Testes: `bash pacotes/ofstest/tests/run.sh`.
-- Estado: pronto no repositório, ainda não publicado no registro do Quarry.
+- Estado: publicado no registro do Quarry (beta).
 
 ## Uso
 

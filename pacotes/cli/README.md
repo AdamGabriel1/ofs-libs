@@ -4,7 +4,7 @@ Leitura de argumentos de linha de comando.
 
 - Código: `lib/`. Entrada: `lib/cli.ofs`.
 - Testes: `bash pacotes/cli/tests/run.sh`.
-- Estado: pronto no repositório, ainda não publicado no registro do Quarry.
+- Estado: publicado no registro do Quarry (beta).
 
 ## Uso
 

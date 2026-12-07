@@ -179,6 +179,161 @@
           "size": 7148
         }
       }
+    },
+    {
+      "name": "semver",
+      "description": "Versoes e faixas semver (MAJOR.MINOR.PATCH, ^, ~, comparadores)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "semver",
+        "version",
+        "range"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/semver.ofs",
+          "file": "semver-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-semver-0.1.0/semver-0.1.0.tar.gz",
+          "sha256": "6ea34a52b640c10bb83e35d2e033c1002ec72133830de658133ecf7b6af5b530",
+          "size": 6407
+        }
+      }
+    },
+    {
+      "name": "toml",
+      "description": "Subconjunto de TOML para ofs.claim e configs simples",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "toml",
+        "config",
+        "parser"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/toml.ofs",
+          "file": "toml-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-toml-0.1.0/toml-0.1.0.tar.gz",
+          "sha256": "7b5272a83d035badc1ff436b3e815b037cdd8b62fa4343e22520e2feab4f26e8",
+          "size": 6162
+        }
+      }
+    },
+    {
+      "name": "ofstest",
+      "description": "Harness de testes em OFS com PASS/FAIL e resumo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "test",
+        "harness"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/ofstest.ofs",
+          "file": "ofstest-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofstest-0.1.0/ofstest-0.1.0.tar.gz",
+          "sha256": "bc7967c7e853e50fdf7cd86b92e134f4fc842ff156fcef5690de492ae79efa84",
+          "size": 5011
+        }
+      }
+    },
+    {
+      "name": "templates",
+      "description": "Substituição de {{campos}} em texto, com escape HTML por padrão",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "template",
+        "html",
+        "text"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/templates.ofs",
+          "file": "templates-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-templates-0.1.0/templates-0.1.0.tar.gz",
+          "sha256": "0e445f3d9a81fc436ffd040ca8195ec3096fb1999df05e774b73f2dc72a192dc",
+          "size": 5283
+        }
+      }
+    },
+    {
+      "name": "lru",
+      "description": "Cache LRU de tamanho limitado",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cache",
+        "lru",
+        "data-structure"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/lru.ofs",
+          "file": "lru-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-lru-0.1.0/lru-0.1.0.tar.gz",
+          "sha256": "a4913be095daff9824daae079aa61107f14557f5ed990f45321dcd9c55e3af91",
+          "size": 5299
+        }
+      }
+    },
+    {
+      "name": "cli",
+      "description": "Leitura de argumentos de linha de comando",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cli",
+        "args",
+        "flags"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/cli.ofs",
+          "file": "cli-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cli-0.1.0/cli-0.1.0.tar.gz",
+          "sha256": "c8fd53fa7e16121cccd2b638fc5cea59d75b6bf27e0e035e0c33217f85a258b2",
+          "size": 5253
+        }
+      }
     }
   ]
 }
