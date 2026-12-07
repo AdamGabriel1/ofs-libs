@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Valida registry.json (formato 2 do Quarry) antes de aceitar um pacote novo.
+"""Valida registry.json (formato 2 do Quarry) e o que ele declara sobre cada pacote.
 
 Uso: python3 tools/valida_registro.py [caminho/registry.json]
-Sai com 1 se houver erro. Confere a estrutura e, para cada pacote, se pacotes/<nome>/ofs.claim e
-o arquivo `main` existem no repositório. Não baixa os tarballs nem recalcula o SHA-256.
+Sai com 1 se houver erro. Confere:
+  - estrutura do registro (campos, canais, sha256 em hex de 64 caracteres, URL https);
+  - pacotes/<nome>/ofs.claim existe e bate com o registro (name, version, main, license);
+  - o arquivo `main` existe em pacotes/<nome>/;
+  - dependências declaradas (versions[v].deps e [deps] do ofs.claim) apontam para pacotes do registro;
+  - catalogo/nao-registrados.json: pacotes fora do registro, que existem em pacotes/ e não estão no registro.
+Não baixa os tarballs nem recalcula o SHA-256 (isso é tools/verifica_releases.py).
 """
 import json
 import re
@@ -17,13 +22,33 @@ CAMPOS_VERSAO = ("date", "channel", "main", "file", "url", "sha256", "size")
 CANAIS = ("beta", "latest")
 
 
-def valida(reg):
-    erros = []
+def le_claim(caminho: Path) -> tuple[dict, dict]:
+    """Lê ofs.claim (chave = valor e seção [deps]). Devolve (campos, deps)."""
+    campos: dict = {}
+    deps: dict = {}
+    secao = ""
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        s = linha.strip()
+        if not s or s.startswith("#"):
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            secao = s[1:-1].strip()
+            continue
+        if "=" not in s:
+            continue
+        chave, valor = (x.strip() for x in s.split("=", 1))
+        (deps if secao == "deps" else campos)[chave] = valor
+    return campos, deps
+
+
+def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
+    erros: list[str] = []
     if reg.get("version") != "2":
         erros.append('version deve ser "2"')
-    nomes = set()
+    todos = {q.get("name") for q in reg.get("packages", [])}
+    nomes: set[str] = set()
     for p in reg.get("packages", []):
-        nome = p.get("name", "?")
+        nome = str(p.get("name", "?"))
         for c in CAMPOS_PACOTE:
             if c not in p:
                 erros.append(f"{nome}: falta o campo '{c}'")
@@ -31,9 +56,13 @@ def valida(reg):
             erros.append(f"{nome}: nome repetido")
         nomes.add(nome)
         versoes = p.get("versions", {})
-        pasta = RAIZ / "pacotes" / str(nome)
-        if not (pasta / "ofs.claim").is_file():
+        pasta = raiz / "pacotes" / nome
+        claim = pasta / "ofs.claim"
+        campos, deps_claim = {}, {}
+        if not claim.is_file():
             erros.append(f"{nome}: falta pacotes/{nome}/ofs.claim")
+        else:
+            campos, deps_claim = le_claim(claim)
         for canal in CANAIS:
             alvo = p.get("channels", {}).get(canal)
             if alvo is None:
@@ -52,17 +81,57 @@ def valida(reg):
                 erros.append(f"{nome} {ver}: size deve ser inteiro")
             if "main" in v and not (pasta / v["main"]).is_file():
                 erros.append(f"{nome} {ver}: main {v['main']} não existe em pacotes/{nome}/")
+            if "main" in v and campos and campos.get("main") != v["main"]:
+                erros.append(f"{nome} {ver}: main do registro ({v['main']}) difere do ofs.claim ({campos.get('main')})")
+            # ofs.claim traz uma versão só: ela precisa estar entre as versões do registro.
+            if campos and campos.get("version") == ver and campos.get("version") not in versoes:
+                erros.append(f"{nome}: versão {ver} ausente")
+            for dep in (v.get("deps") or {}):
+                if dep not in todos:
+                    erros.append(f"{nome} {ver}: dependência '{dep}' não existe no registro")
+        if campos:
+            for chave in ("name", "license"):
+                regv = p.get(chave)
+                if campos.get(chave) and campos[chave] != regv:
+                    erros.append(f"{nome}: {chave} do registro ({regv}) difere do ofs.claim ({campos[chave]})")
+            if campos.get("name") and campos["name"] != nome:
+                erros.append(f"{nome}: name do ofs.claim é {campos['name']}")
+            latest = p.get("channels", {}).get("latest")
+            if latest and campos.get("version") and campos["version"] != latest:
+                erros.append(f"{nome}: ofs.claim está em {campos['version']}, canal latest em {latest}")
+        for dep in deps_claim:
+            if dep not in todos:
+                erros.append(f"{nome}: [deps] '{dep}' não existe no registro")
     return erros
 
 
-def main():
+def valida_fora_do_registro(raiz: Path = RAIZ) -> list[str]:
+    """Confere catalogo/nao-registrados.json: cada entrada existe em pacotes/ e não está no registro."""
+    arq = raiz / "catalogo" / "nao-registrados.json"
+    if not arq.exists():
+        return []
+    reg = json.loads((raiz / "registry.json").read_text(encoding="utf-8"))
+    no_registro = {p["name"] for p in reg.get("packages", [])}
+    erros = []
+    for item in json.loads(arq.read_text(encoding="utf-8")):
+        nome = item.get("name", "?")
+        if nome in no_registro:
+            erros.append(f"fora-do-registro: {nome} já está no registro")
+        if not (raiz / "pacotes" / nome).is_dir():
+            erros.append(f"fora-do-registro: pacotes/{nome} não existe")
+        if not item.get("motivo"):
+            erros.append(f"fora-do-registro: {nome} sem 'motivo'")
+    return erros
+
+
+def main() -> int:
     caminho = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "registry.json"
     try:
         reg = json.loads(caminho.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
         print(f"ERRO ao ler {caminho}: {e}")
         return 1
-    erros = valida(reg)
+    erros = valida(reg) + valida_fora_do_registro()
     for e in erros:
         print("ERRO", e)
     if not erros:

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacote · Catálogo OFS</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <p><a href="./">← Catálogo</a></p>
+  <h1 id="nome">Carregando…</h1>
+  <p id="descricao"></p>
+</header>
+<main>
+  <p id="erro" hidden>Pacote não encontrado no registro.</p>
+  <section id="detalhe" hidden>
+    <h2>Instalar</h2>
+    <pre id="comando"></pre>
+    <p class="meta">Requer <code>OFS_QUARRY_REGISTRY</code> apontando para o <code>registry.json</code> deste repositório
+      (ver README). A assinatura é conferida com <code>~/.config/ofs/allowed_signers</code>.</p>
+    <h2>Dependências</h2>
+    <div id="deps"></div>
+    <h2>Versões</h2>
+    <table>
+      <thead><tr><th>Versão</th><th>Canal</th><th>Data</th><th>Tamanho</th><th>Arquivo</th></tr></thead>
+      <tbody id="versoes"></tbody>
+    </table>
+    <h2>Links</h2>
+    <p id="links"></p>
+  </section>
+</main>
+<script src="catalogo.js"></script>
+<script src="pacote.js"></script>
+</body>
+</html>

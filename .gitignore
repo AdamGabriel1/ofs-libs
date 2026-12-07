@@ -3,3 +3,4 @@
 team.toml
 .team/
 **/.team/
+__pycache__/
