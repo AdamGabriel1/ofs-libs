@@ -11,7 +11,7 @@ vein chk(nome: obsidian, passou: bool) {
 vein iguais(a: *stone, b: *stone, n: stone) -> bool {
     forge k: stone = 0;
     while (k < n) {
-        if (ws_get8(a, k) != ws_get8(b, k)) { return false; }
+        if (cod_get8(a, k) != cod_get8(b, k)) { return false; }
         k = k + 1;
     }
     return true;
@@ -21,7 +21,7 @@ vein preenche(n: stone, seed: stone) -> *stone {
     forge p: *stone = ofs_alloc(n + 1) as *stone;
     forge k: stone = 0;
     while (k < n) {
-        ws_put8(p, k, (k * 13 + seed) & 255);
+        cod_put8(p, k, (k * 13 + seed) & 255);
         k = k + 1;
     }
     return p;

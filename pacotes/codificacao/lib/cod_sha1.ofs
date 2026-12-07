@@ -1,17 +1,17 @@
-// ws_sha1: SHA-1 (FIPS 180-4) sobre bytes crus com comprimento explicito.
+// cod_sha1: SHA-1 (FIPS 180-4) sobre bytes crus com comprimento explicito.
 // stone tem 64 bits: toda soma e rotacao de 32 bits e mascarada com 4294967295.
-attach {F:ws_bytes.ofs}
-attach {F:ws_base64.ofs}
+attach {F:cod_bytes.ofs}
+attach {F:cod_base64.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
 
-vein ws_sha1_rotl(x: stone, n: stone) -> stone {
+vein cod_sha1_rotl(x: stone, n: stone) -> stone {
     return ((x << n) | (x >> (32 - n))) & 4294967295;
 }
 
 // Vetor de palavras de 64 bits (uma palavra de 32 bits por slot).
-vein ws_sha1_slot_get(p: *stone, i: stone) -> stone {
+vein cod_sha1_slot_get(p: *stone, i: stone) -> stone {
     fracture {
         forge q: *stone = ((p as stone) + i * 8) as *stone;
         forge v: stone = 0;
@@ -22,7 +22,7 @@ vein ws_sha1_slot_get(p: *stone, i: stone) -> stone {
     }
 }
 
-vein ws_sha1_slot_set(p: *stone, i: stone, v: stone) -> void {
+vein cod_sha1_slot_set(p: *stone, i: stone, v: stone) -> void {
     fracture {
         forge q: *stone = ((p as stone) + i * 8) as *stone;
         fracture {
@@ -32,19 +32,19 @@ vein ws_sha1_slot_set(p: *stone, i: stone, v: stone) -> void {
 }
 
 // Escreve os 20 bytes do digest em out (big-endian).
-vein ws_sha1(data: *stone, len: stone, out: *stone) -> void {
+vein cod_sha1(data: *stone, len: stone, out: *stone) -> void {
     forge nblk: stone = (len + 9 + 63) / 64;
     forge total: stone = nblk * 64;
     forge buf: *stone = ofs_alloc(total) as *stone;
     forge W: *stone = ofs_alloc(80 * 8) as *stone;
-    ws_zero(buf, total);
+    cod_zero(buf, total);
     forge i: stone = 0;
     while (i < len) {
-        ws_put8(buf, i, ws_get8(data, i));
+        cod_put8(buf, i, cod_get8(data, i));
         i = i + 1;
     }
-    ws_put8(buf, len, 128);
-    ws_put64be(buf, total - 8, len * 8);
+    cod_put8(buf, len, 128);
+    cod_put64be(buf, total - 8, len * 8);
 
     forge h0: stone = 1732584193;
     forge h1: stone = 4023233417;
@@ -56,12 +56,12 @@ vein ws_sha1(data: *stone, len: stone, out: *stone) -> void {
         forge base: stone = blk * 64;
         forge t: stone = 0;
         while (t < 16) {
-            ws_sha1_slot_set(W, t, ws_get32be(buf, base + t * 4));
+            cod_sha1_slot_set(W, t, cod_get32be(buf, base + t * 4));
             t = t + 1;
         }
         while (t < 80) {
-            forge x: stone = ws_sha1_slot_get(W, t - 3) ^ ws_sha1_slot_get(W, t - 8) ^ ws_sha1_slot_get(W, t - 14) ^ ws_sha1_slot_get(W, t - 16);
-            ws_sha1_slot_set(W, t, ws_sha1_rotl(x, 1));
+            forge x: stone = cod_sha1_slot_get(W, t - 3) ^ cod_sha1_slot_get(W, t - 8) ^ cod_sha1_slot_get(W, t - 14) ^ cod_sha1_slot_get(W, t - 16);
+            cod_sha1_slot_set(W, t, cod_sha1_rotl(x, 1));
             t = t + 1;
         }
         forge a: stone = h0;
@@ -90,10 +90,10 @@ vein ws_sha1(data: *stone, len: stone, out: *stone) -> void {
                     }
                 }
             }
-            forge temp: stone = (ws_sha1_rotl(a, 5) + f + e + k + ws_sha1_slot_get(W, t)) & 4294967295;
+            forge temp: stone = (cod_sha1_rotl(a, 5) + f + e + k + cod_sha1_slot_get(W, t)) & 4294967295;
             e = d;
             d = c;
-            c = ws_sha1_rotl(b, 30);
+            c = cod_sha1_rotl(b, 30);
             b = a;
             a = temp;
             t = t + 1;
@@ -105,56 +105,36 @@ vein ws_sha1(data: *stone, len: stone, out: *stone) -> void {
         h4 = (h4 + e) & 4294967295;
         blk = blk + 1;
     }
-    ws_put32be(out, 0, h0);
-    ws_put32be(out, 4, h1);
-    ws_put32be(out, 8, h2);
-    ws_put32be(out, 12, h3);
-    ws_put32be(out, 16, h4);
+    cod_put32be(out, 0, h0);
+    cod_put32be(out, 4, h1);
+    cod_put32be(out, 8, h2);
+    cod_put32be(out, 12, h3);
+    cod_put32be(out, 16, h4);
     ofs_free(buf);
     ofs_free(W);
 }
 
 // Digest em hex minusculo (apenas para testes e depuracao).
-vein ws_sha1_hex(s: obsidian) -> obsidian {
+vein cod_sha1_hex(s: obsidian) -> obsidian {
     forge n: stone = ofs_str_len(s);
     forge digits: obsidian = "0123456789abcdef";
     forge src: *stone = ofs_alloc(n + 1) as *stone;
     forge out: *stone = ofs_alloc(24) as *stone;
-    ws_zero(src, n + 1);
+    cod_zero(src, n + 1);
     forge k: stone = 0;
     while (k < n) {
-        ws_put8(src, k, ofs_str_char_at(s, k));
+        cod_put8(src, k, ofs_str_char_at(s, k));
         k = k + 1;
     }
-    ws_sha1(src, n, out);
+    cod_sha1(src, n, out);
     forge res: obsidian = "";
     k = 0;
     while (k < 20) {
-        forge byte: stone = ws_get8(out, k);
+        forge byte: stone = cod_get8(out, k);
         res = res + ofs_str_substr(digits, byte / 16, 1) + ofs_str_substr(digits, byte % 16, 1);
         k = k + 1;
     }
     ofs_free(src);
     ofs_free(out);
-    return res;
-}
-
-// Sec-WebSocket-Accept = Base64(SHA-1(key + GUID)), GUID da RFC 6455.
-vein ws_accept_key(key: obsidian) -> obsidian {
-    forge guid: obsidian = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
-    forge joined: obsidian = key + guid;
-    forge n: stone = ofs_str_len(joined);
-    forge src: *stone = ofs_alloc(n + 1) as *stone;
-    forge dig: *stone = ofs_alloc(24) as *stone;
-    ws_zero(src, n + 1);
-    forge k: stone = 0;
-    while (k < n) {
-        ws_put8(src, k, ofs_str_char_at(joined, k));
-        k = k + 1;
-    }
-    ws_sha1(src, n, dig);
-    forge res: obsidian = ws_b64_encode(dig, 20);
-    ofs_free(src);
-    ofs_free(dig);
     return res;
 }

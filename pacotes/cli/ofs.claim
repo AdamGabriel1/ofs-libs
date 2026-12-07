@@ -1,0 +1,9 @@
+name = cli
+version = 0.1.0
+description = Leitura de argumentos de linha de comando
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/cli.ofs
+channel = beta
+tags = cli, args, flags
+include = lib

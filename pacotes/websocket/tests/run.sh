@@ -17,15 +17,12 @@ source "$here/../../../tests/suite_lib.sh"
 
 # Checagens esperadas por arquivo (contadas nos chk(...) de cada teste).
 declare -A MIN=(
-    [test_ws_b64_decode]=10
-    [test_ws_base64]=6
     [test_ws_envio]=2
     [test_ws_frame]=26
     [test_ws_handshake]=2
     [test_ws_loopback]=7
     [test_ws_prazo]=11
     [test_ws_server]=16
-    [test_ws_sha1]=8
 )
 
 srv_pid=""

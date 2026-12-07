@@ -2,5 +2,33 @@
   {
     "name": "compressao",
     "motivo": "Código portado do MOON (Samwns/M.O.O.N), que não tem licença. Fora do registro até o autor autorizar. Ver pacotes/compressao/README.md."
+  },
+  {
+    "name": "semver",
+    "motivo": "Pronto no repositório, aguardando publicação (release assinada e entrada no registro)."
+  },
+  {
+    "name": "toml",
+    "motivo": "Pronto no repositório, aguardando publicação (release assinada e entrada no registro)."
+  },
+  {
+    "name": "ofstest",
+    "motivo": "Pronto no repositório, aguardando publicação (release assinada e entrada no registro)."
+  },
+  {
+    "name": "templates",
+    "motivo": "Pronto no repositório, aguardando publicação (release assinada e entrada no registro)."
+  },
+  {
+    "name": "codificacao",
+    "motivo": "Pronto no repositório, aguardando publicação (release assinada e entrada no registro)."
+  },
+  {
+    "name": "lru",
+    "motivo": "Pronto no repositório, aguardando publicação (release assinada e entrada no registro)."
+  },
+  {
+    "name": "cli",
+    "motivo": "Pronto no repositório, aguardando publicação (release assinada e entrada no registro)."
   }
 ]

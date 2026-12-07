@@ -1,0 +1,46 @@
+attach {F:../lib/cli.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge po: Array<obsidian> = [];
+    cli_parse(["build", "--alvo=linux", "-vq", "--release", "arq.ofs", "--", "--nao-opcao"], ch, va, po);
+    chk("posicional antes do --", ofs_array_get(po, 0) == "build");
+    chk("opcao com valor", cli_opcao(ch, va, "alvo", "x") == "linux");
+    chk("flags de letras", cli_tem(ch, "v") && cli_tem(ch, "q"));
+    chk("flag longa vira true", cli_opcao(ch, va, "release", "") == "true");
+    chk("depois de -- vira posicional", ofs_array_get(po, ofs_array_len(po) - 1) == "--nao-opcao");
+    chk("posicional do meio", ofs_array_get(po, 1) == "arq.ofs");
+    chk("padrao quando ausente", cli_opcao(ch, va, "nada", "dflt") == "dflt");
+    chk("ultimo valor vence", cli_opcao_teste() == "2");
+    chk("valor com igual dentro", cli_valor_com_igual() == "a=b");
+    chk("traco sozinho e posicional", ofs_array_len(lista_traco()) == 1);
+}
+
+vein cli_opcao_teste() -> obsidian {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge po: Array<obsidian> = [];
+    cli_parse(["--n=1", "--n=2"], ch, va, po);
+    return cli_opcao(ch, va, "n", "");
+}
+
+vein cli_valor_com_igual() -> obsidian {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge po: Array<obsidian> = [];
+    cli_parse(["--kv=a=b"], ch, va, po);
+    return cli_opcao(ch, va, "kv", "");
+}
+
+vein lista_traco() -> Array<obsidian> {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge po: Array<obsidian> = [];
+    cli_parse(["-"], ch, va, po);
+    return po;
+}

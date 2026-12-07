@@ -1,0 +1,9 @@
+name = codificacao
+version = 0.1.0
+description = Base64 (RFC 4648) e SHA-1 (FIPS 180-4) sobre bytes
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/codificacao.ofs
+channel = beta
+tags = base64, sha1, hash, encoding
+include = lib

@@ -1,0 +1,51 @@
+attach {F:../lib/toml.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge n: stone = toml_parse("name = \"regex\"\nversion = \"0.1.0\"\n# comentario\nmain = \"lib/regex.ofs\"  # fim\n", ch, va);
+    chk("pares de topo", n == 3);
+    chk("valor texto", toml_get(ch, va, "name") == "regex");
+    chk("comentario do fim removido", toml_get(ch, va, "main") == "lib/regex.ofs");
+
+    forge ch2: Array<obsidian> = [];
+    forge va2: Array<obsidian> = [];
+    forge n2: stone = toml_parse("name = \"ofsweb\"\n\n[deps]\nredis = \"^0.1.0\"\n[extra]\nok = true\nnum = 12\n", ch2, va2);
+    chk("secao vira prefixo", toml_get(ch2, va2, "deps.redis") == "^0.1.0");
+    chk("bool cru", toml_get(ch2, va2, "extra.ok") == "true");
+    chk("numero cru", toml_get(ch2, va2, "extra.num") == "12");
+    chk("ausente vazio", toml_get(ch2, va2, "nada") == "" && !toml_tem(ch2, "nada"));
+    chk("conta pares", n2 == 4);
+
+    forge ch3: Array<obsidian> = [];
+    forge va3: Array<obsidian> = [];
+    forge n3: stone = toml_parse("a = \"x # nao e comentario\"\n", ch3, va3);
+    chk("hash dentro de aspas", n3 == 1 && toml_get(ch3, va3, "a") == "x # nao e comentario");
+
+    forge ch4: Array<obsidian> = [];
+    forge va4: Array<obsidian> = [];
+    chk("linha sem = erra na linha 2", toml_parse("a = 1\nsem igual\n", ch4, va4) == -2);
+    forge ch5: Array<obsidian> = [];
+    forge va5: Array<obsidian> = [];
+    chk("chave repetida erra", toml_parse("a = 1\na = 2\n", ch5, va5) == -2);
+    forge ch6: Array<obsidian> = [];
+    forge va6: Array<obsidian> = [];
+    chk("aspas nao fechadas erram", toml_parse("a = \"abc\n", ch6, va6) == -1);
+    forge ch7: Array<obsidian> = [];
+    forge va7: Array<obsidian> = [];
+    chk("chave vazia erra", toml_parse(" = 1\n", ch7, va7) == -1);
+    chk("valor vazio erra", toml_parse("a =\n", [], []) == -1);
+
+    forge ch8: Array<obsidian> = [];
+    forge va8: Array<obsidian> = [];
+    toml_parse("include = [\"lib/a.ofs\", \"lib/b, c.ofs\"]\n", ch8, va8);
+    forge itens: Array<obsidian> = toml_lista(toml_get(ch8, va8, "include"));
+    chk("lista com virgula em aspas", ofs_array_len(itens) == 2 && ofs_array_get(itens, 0) == "lib/a.ofs" && ofs_array_get(itens, 1) == "lib/b, c.ofs");
+    chk("lista vazia", ofs_array_len(toml_lista("[]")) == 0);
+    chk("nao lista devolve vazio", ofs_array_len(toml_lista("abc")) == 0);
+    chk("documento vazio", toml_parse("", [], []) == 0);
+}

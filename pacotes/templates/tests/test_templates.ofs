@@ -1,0 +1,19 @@
+attach {F:../lib/templates.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge ch: Array<obsidian> = ["nome", "cor"];
+    forge va: Array<obsidian> = ["Ana", "azul"];
+    chk("substitui", tpl_render("Oi {{nome}}, cor {{cor}}.", ch, va) == "Oi Ana, cor azul.");
+    chk("escapa HTML", tpl_render("<p>{{nome}}</p>", ch, ["<b>&\"'</b>", "x"]) == "<p>&lt;b&gt;&amp;&quot;&#39;&lt;/b&gt;</p>");
+    chk("bruto nao escapa", tpl_render_bruto("{{nome}}", ch, ["<i>ok</i>", "x"]) == "<i>ok</i>");
+    chk("ausente vira vazio", tpl_render("[{{falta}}]", ch, va) == "[]");
+    chk("sem fechamento sai literal", tpl_render("a {{nome", ch, va) == "a {{nome");
+    chk("sem marcadores", tpl_render("texto puro", ch, va) == "texto puro");
+    chk("chave repetida no texto", tpl_render("{{cor}}{{cor}}", ch, va) == "azulazul");
+    chk("chaves vazias", tpl_render("x{{a}}y", [], []) == "xy");
+    chk("html_esc direto", tpl_html_esc("a<b") == "a&lt;b");
+}

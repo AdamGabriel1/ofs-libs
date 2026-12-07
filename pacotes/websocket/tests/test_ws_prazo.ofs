@@ -33,7 +33,7 @@ vein timeout_recv_seg(fd: stone) -> stone {
 
 core main() {
     forge buf: *stone = ofs_alloc(256) as *stone;
-    ws_zero(buf, 256);
+    cod_zero(buf, 256);
 
     // A. prazo ja vencido: retorna -1 sem bloquear
     forge srvA: stone = sock.tcp_listen("127.0.0.1", 19401, 4);
@@ -53,7 +53,7 @@ core main() {
     forge srvC: stone = sock.tcp_listen("127.0.0.1", 19402, 4);
     forge cliC: stone = net.tcp_connect_host("127.0.0.1", 19402);
     forge conC: stone = sock.tcp_accept(srvC);
-    ws_put8(buf, 0, 129);
+    cod_put8(buf, 0, 129);
     ws_send_raw_bytes(cliC, buf, 1);
     forge t1: stone = sock.mono_ms();
     forge fC: WsFrame = ws_frame_read_ate(conC, buf, 1048576, sock.mono_ms() + 1500);
@@ -86,11 +86,11 @@ core main() {
     sock.tcp_close(srvH);
 
     // F. ws_has_fim: detecta CRLF CRLF exatamente quando o buffer chega ao fim da sequencia
-    ws_put8(buf, 0, 97); ws_put8(buf, 1, 13); ws_put8(buf, 2, 10); ws_put8(buf, 3, 13); ws_put8(buf, 4, 10);
+    cod_put8(buf, 0, 97); cod_put8(buf, 1, 13); cod_put8(buf, 2, 10); cod_put8(buf, 3, 13); cod_put8(buf, 4, 10);
     chk("fim de cabecalho nao antes de 5 bytes", !ws_has_fim(buf, 4));
     chk("fim de cabecalho em 5 bytes", ws_has_fim(buf, 5));
     // G. so os ultimos 4 bytes contam (a leitura e byte a byte, entao o fim aparece exatamente em n)
-    ws_put8(buf, 5, 98); ws_put8(buf, 6, 99); ws_put8(buf, 7, 100); ws_put8(buf, 8, 101);
+    cod_put8(buf, 5, 98); cod_put8(buf, 6, 99); cod_put8(buf, 7, 100); cod_put8(buf, 8, 101);
     chk("fim antigo nao conta quando ha bytes depois", !ws_has_fim(buf, 9));
 
     sock.tcp_close(conA); sock.tcp_close(cliA); sock.tcp_close(srvA);
