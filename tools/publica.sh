@@ -129,7 +129,11 @@ if fora.exists():
         json.dump(lista, f, ensure_ascii=False, indent=2); f.write("\n")
 PY
 registro_ok=1
+echo "-- assinar registry.json (namespace ofs-quarry-registro)"
+rm -f "$RAIZ/registry.json.sig"
+ssh-keygen -Y sign -f "$CHAVE_PUB" -n ofs-quarry-registro "$RAIZ/registry.json" > /dev/null
+python3 "$RAIZ/tools/verifica_registro_assinado.py" > /dev/null || { echo "ERRO: assinatura do registro não confere"; exit 1; }
 python3 "$RAIZ/tools/valida_registro.py" > /dev/null
 python3 "$RAIZ/tools/verifica_releases.py" --pacote "$pacote"
-echo "Pronto. Agora: commit do registry.json e de catalogo/nao-registrados.json, e push."
+echo "Pronto. Agora: commit de registry.json, registry.json.sig e catalogo/nao-registrados.json, e push."
 echo "Ao terminar: ssh-add -d ${CHAVE_PUB%.pub}"
