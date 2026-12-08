@@ -2,17 +2,18 @@
 
 Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mudanças de cada pacote ficam em `pacotes/<nome>/CHANGELOG.md`.
 
+## Não lançado
+
+- Validador: `tools/valida_registro.py` confere que toda pasta em `pacotes/` tem `ofs.claim` e está no registro ou em `catalogo/nao-registrados.json`.
+- `compressao` passa a ter `ofs.claim` (licença `SEM-LICENCA`, fora do registro até a autorização do autor do MOON).
+- `tools/publica.sh <pacote>`: roda testes, empacota, assina e confere a assinatura. Sem `--confirmar` não envia nada; com `--confirmar` cria a release e atualiza `registry.json`.
+- `tools/verifica_releases.py`: `OFS_RELEASES_CACHE` reaproveita tarballs já baixados (sha256 e assinatura continuam conferidos). O job `releases` da CI usa esse cache.
+- `pacotes/redis/tests/run.sh`: porta 19601 ocupada mostra o processo dono.
+- `tools/gera_status.py` gera `catalogo/status.json`; a CI confere se está em dia. Nova página `catalogo/status.html` com a situação de cada pacote.
+- Novo pacote `datas` (parser e formatação ISO 8601, 26 testes), pronto e **não publicado**: listado em `catalogo/nao-registrados.json`.
+
 ## 2026-12-07
 
 - Publicados no Quarry, versão 0.1.0 (beta): `url`, `csv`, `log`, `retry`, `uuid`, `ratelimit`, `jwt`, `hmac`, `migra`. Cada release é assinada com a chave `ofs-libs release` e conferida por `tools/verifica_releases.py`.
 - `pacotes/url/ofs.claim` adicionado (faltava para o `ofs quarry publish`).
 - `compressao`: falta de memória na tabela CRC-32 vira erro 13 (antes não era tratada). Continua fora do registro até o autor do MOON autorizar o uso do código.
-
-## Não publicado
-
-- Validador: confere `ofs.claim` contra o registro (nome, licença, versão, `main`), dependências e a lista de pacotes fora do registro.
-- `tools/verifica_releases.py`: baixa cada release e confere sha256, tamanho e assinatura.
-- CI: job de testes do validador, job `suites` (instala o `ofs` da release v3.0.11 do upstream, conferindo sha256) e job `releases` semanal.
-- Catálogo: página de detalhe por pacote (`catalogo/pacote.html`), lista de pacotes fora do registro, busca.
-- Suíte do ofsweb copiada para `pacotes/ofsweb/tests/`.
-- Documentação: `docs/PROCESSO-DE-RELEASE.md`, `docs/CHAVES.md`, `docs/adr/INDICE.md`.

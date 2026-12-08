@@ -8,6 +8,8 @@ Usado pelo job `releases` da CI.
 import argparse
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,12 +25,34 @@ def baixa(url: str, destino: Path) -> None:
         f.write(r.read())
 
 
+def obtem(nome: str, ver: str, v: dict, tmp: Path) -> Path:
+    """Devolve o tarball. Com OFS_RELEASES_CACHE, reaproveita o arquivo já baixado se o sha256 bater.
+
+    O cache nunca dispensa conferir: sha256, size e assinatura são checados em seguida, de novo.
+    """
+    arq = tmp / f"{nome}-{ver}.tar.gz"
+    cache = os.environ.get("OFS_RELEASES_CACHE")
+    if cache:
+        cdir = Path(os.path.expanduser(cache))
+        cdir.mkdir(parents=True, exist_ok=True)
+        cached = cdir / arq.name
+        if cached.is_file() and (cdir / (arq.name + ".sig")).is_file():
+            if hashlib.sha256(cached.read_bytes()).hexdigest() == v["sha256"]:
+                shutil.copy(cached, arq)
+                shutil.copy(cdir / (arq.name + ".sig"), Path(str(arq) + ".sig"))
+                return arq
+    baixa(v["url"], arq)
+    baixa(v["url"] + ".sig", Path(str(arq) + ".sig"))
+    if cache:
+        shutil.copy(arq, cdir / arq.name)
+        shutil.copy(Path(str(arq) + ".sig"), cdir / (arq.name + ".sig"))
+    return arq
+
+
 def confere(nome: str, ver: str, v: dict, tmp: Path) -> list[str]:
     erros = []
-    arq = tmp / f"{nome}-{ver}.tar.gz"
     try:
-        baixa(v["url"], arq)
-        baixa(v["url"] + ".sig", Path(str(arq) + ".sig"))
+        arq = obtem(nome, ver, v, tmp)
     except Exception as e:  # rede ou release inexistente
         return [f"{nome} {ver}: falha ao baixar ({e})"]
     dados = arq.read_bytes()

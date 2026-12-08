@@ -37,7 +37,8 @@ fail=0
 srv_ok=0
 porta=19601
 if (exec 3<>/dev/tcp/127.0.0.1/$porta) 2>/dev/null; then
-    echo "FAIL porta $porta ja ocupada antes do servidor_falso (outro processo)"
+    quem="$(ss -ltnp 2>/dev/null | grep "127.0.0.1:$porta " | sed -n 's/.*users:((\(.*\))).*/\1/p')"
+    echo "FAIL porta $porta ja ocupada antes do servidor_falso (processo: ${quem:-desconhecido}). Encerre-o e rode de novo."
     fail=1
 else
     set -m

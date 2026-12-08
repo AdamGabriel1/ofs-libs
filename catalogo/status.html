@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Situação dos pacotes OFS</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>Situação dos pacotes</h1>
+  <p>Cada pasta de <code>pacotes/</code>: publicado, fora do registro e o motivo. Gerado por <code>tools/gera_status.py</code>.</p>
+  <p><a href="index.html">← voltar ao catálogo</a></p>
+</header>
+<main>
+  <table>
+    <thead><tr><th>Pacote</th><th>Situação</th><th>Versão (ofs.claim)</th><th>Canal latest</th><th>Licença</th><th>Motivo / observação</th></tr></thead>
+    <tbody id="corpo"></tbody>
+  </table>
+  <p id="erro" hidden>Não foi possível ler status.json.</p>
+</main>
+<script>
+// Monta a tabela com textContent: os campos vêm de arquivos do repositório, não viram HTML.
+const corpo = document.getElementById('corpo');
+const erro = document.getElementById('erro');
+
+function celula(texto) {
+  const td = document.createElement('td');
+  td.textContent = texto || '';
+  return td;
+}
+
+fetch('status.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(itens => {
+    for (const i of itens) {
+      const tr = document.createElement('tr');
+      tr.append(celula(i.name), celula(i.situacao), celula(i.versao_claim), celula(i.canal_latest), celula(i.licenca), celula(i.motivo));
+      corpo.append(tr);
+    }
+  })
+  .catch(() => { erro.hidden = false; });
+</script>
+</body>
+</html>

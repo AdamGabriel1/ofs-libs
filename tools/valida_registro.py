@@ -124,6 +124,24 @@ def valida_fora_do_registro(raiz: Path = RAIZ) -> list[str]:
     return erros
 
 
+def valida_pastas(raiz: Path = RAIZ) -> list[str]:
+    """Toda pasta em pacotes/ tem ofs.claim e está no registro ou em nao-registrados.json."""
+    reg = json.loads((raiz / "registry.json").read_text(encoding="utf-8"))
+    no_registro = {p["name"] for p in reg.get("packages", [])}
+    arq = raiz / "catalogo" / "nao-registrados.json"
+    fora = {i.get("name") for i in json.loads(arq.read_text(encoding="utf-8"))} if arq.exists() else set()
+    erros = []
+    for pasta in sorted((raiz / "pacotes").iterdir()):
+        if not pasta.is_dir() or pasta.name.startswith("."):
+            continue
+        nome = pasta.name
+        if not (pasta / "ofs.claim").is_file():
+            erros.append(f"pasta: pacotes/{nome} sem ofs.claim")
+        if nome not in no_registro and nome not in fora:
+            erros.append(f"pasta: pacotes/{nome} não está no registro nem em catalogo/nao-registrados.json")
+    return erros
+
+
 def main() -> int:
     caminho = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "registry.json"
     try:
@@ -131,7 +149,7 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as e:
         print(f"ERRO ao ler {caminho}: {e}")
         return 1
-    erros = valida(reg) + valida_fora_do_registro()
+    erros = valida(reg) + valida_fora_do_registro() + valida_pastas()
     for e in erros:
         print("ERRO", e)
     if not erros:
