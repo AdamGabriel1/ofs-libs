@@ -57,7 +57,7 @@ buffer é do chamador: libere com `saida_liberar(s)` (seguro chamar duas vezes).
 | `deflate.comprimir_cru(ptr, n) -> Saida` | DEFLATE cru, sem envelope |
 | `inflate.descomprimir_cru(ptr, n) -> Saida` | DEFLATE cru; bytes sobrando depois do fim do stream são erro 11 |
 | `somas.adler32(ptr, n, anterior) -> stone` | Adler-32; comece com `anterior = 1`; encadeável |
-| `somas.crc32(ptr, n, anterior) -> stone` | CRC-32 (0xEDB88320); comece com `anterior = 0`; mesma convenção de `sha256.crc32_update` |
+| `somas.crc32(ptr, n, anterior) -> stone` | CRC-32 (0xEDB88320); comece com `anterior = 0`; mesma convenção de `sha256.crc32_update`. Devolve 4294967296 se faltar memória para a tabela (fora de 32 bits; `gzip` converte em erro 13) |
 | `saida_liberar(s: Saida)` | libera o buffer e zera `ptr`/`len` |
 
 Os módulos internos `bytes` (acesso a memória crua, `bytes.ler`/`bytes.escrever` e afins) e `inflate.inflar`
