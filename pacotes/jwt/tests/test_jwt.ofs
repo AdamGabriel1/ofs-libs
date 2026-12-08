@@ -19,4 +19,8 @@ core main() {
     chk("base64url ida e volta", jwt_texto(jwt_b64u_dec("aGVsbG8").bytes) == "hello");
     chk("base64url caractere invalido", !jwt_b64u_dec("ab+c").ok);
     chk("exp ausente", jwt_exp("{\"sub\":1}") == -1);
+    chk("ponto extra no token rejeita", !jwt_verifica(tok + ".x", "your-256-bit-secret", 0).ok);
+    chk("assinatura truncada rejeita", !jwt_verifica(ofs_str_substr(tok, 0, ofs_str_len(tok) - 3), "your-256-bit-secret", 0).ok);
+    chk("segredo vazio nao aceita token de outro segredo", !jwt_verifica(tok, "", 0).ok);
+    chk("exp nao numerico rejeita (falha fechada)", !jwt_verifica(jwt_assina("{\"exp\":\"abc\"}", "k"), "k", 0).ok);
 }
