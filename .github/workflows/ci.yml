@@ -6,59 +6,95 @@ on:
   schedule:
     - cron: "0 6 * * 1"   # semanal: confere as releases publicadas
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   registro:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validar registry.json, ofs.claim e fora-do-registro
         run: python3 tools/valida_registro.py
       - name: Conferir catalogo/status.json
         run: python3 tools/gera_status.py --checar
-      - name: Testes do validador
+      - name: Testes dos scripts de tools/
         run: |
-          pip install -q pytest
-          python3 -m pytest -q tools/test_valida_registro.py
+          pip install -q pytest==9.2.0
+          python3 -m pytest -q tools/
 
   suites:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       OFS_VERSAO: "3.0.11"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Baixar e conferir o ofs da release do upstream
         run: |
           base="https://github.com/Samwns/Obsidian-Fault-Script/releases/download/v${OFS_VERSAO}"
-          curl -fsSL -o ofs.deb "$base/ofs-debian-ubuntu-x64-installer-v${OFS_VERSAO}.deb"
-          curl -fsSL -o CHECKSUMS.sha256 "$base/CHECKSUMS.sha256"
+          curl -fsSL --retry 3 -o ofs.deb "$base/ofs-debian-ubuntu-x64-installer-v${OFS_VERSAO}.deb"
+          curl -fsSL --retry 3 -o CHECKSUMS.sha256 "$base/CHECKSUMS.sha256"
           grep "ofs-debian-ubuntu-x64-installer-v${OFS_VERSAO}.deb" CHECKSUMS.sha256 | sed 's#  .*#  ofs.deb#' | sha256sum -c -
           sudo apt-get install -y ./ofs.deb
           command -v ofs
       - name: Instalar ofsweb e codificacao do próprio repositório no layout do Quarry
         # websocket faz `attach {ofsweb}` e `attach {codificacao}`, que procuram ~/.ofs/libs (ver quarry install).
-        run: |
-          libs="$HOME/.ofs/libs"
-          for pkg in ofsweb codificacao hmac lru; do
-            mkdir -p "$libs/$pkg"
-            cp -r "pacotes/$pkg/lib" "pacotes/$pkg/ofs.claim" "pacotes/$pkg/LICENSE" "$libs/$pkg/"
-          done
-          printf 'attach {F:ofsweb/lib/ofsweb.ofs}\n' > "$libs/ofsweb.ofs"
-          printf 'attach {F:codificacao/lib/codificacao.ofs}\n' > "$libs/codificacao.ofs"
-          printf 'attach {F:hmac/lib/hmac.ofs}\n' > "$libs/hmac.ofs"
-          printf 'attach {F:lru/lib/lru.ofs}\n' > "$libs/lru.ofs"
+        run: python3 tools/monta_libs.py "$GITHUB_WORKSPACE" "$HOME/.ofs/libs"
       - name: Suites dos pacotes
         run: bash tests/run_all.sh
       - name: Logs das suites (em caso de falha)
         if: failure()
         run: cat "${TMPDIR:-/tmp}"/ofs-suite-*.log || true
 
-  releases:
-    # Roda em PR, push, semanalmente e sob demanda: confere cada release publicada no registro.
+  changes:
+    # Decide se o job releases precisa rodar em push/PR (ele so roda sozinho em schedule/workflow_dispatch).
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      releases: ${{ steps.decide.outputs.releases }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES_PUSH: ${{ github.event.before }}
+        run: |
+          if [ "$EVENTO" = "schedule" ] || [ "$EVENTO" = "workflow_dispatch" ]; then
+            echo "releases=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          base="${BASE_PR:-$ANTES_PUSH}"
+          # Sem base conhecida (ex.: primeiro push de uma branch), roda por seguranca.
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            echo "releases=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --name-only "$base" "$GITHUB_SHA" -- registry.json tools/verifica_releases.py | grep -q .; then
+            echo "releases=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "releases=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  releases:
+    # Roda semanalmente, sob demanda, ou em PR/push que mude registry.json ou tools/verifica_releases.py.
+    needs: changes
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      needs.changes.outputs.releases == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Cache dos tarballs das releases
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ofs-releases
           key: releases-${{ hashFiles('registry.json') }}
