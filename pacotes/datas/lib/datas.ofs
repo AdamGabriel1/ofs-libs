@@ -1,0 +1,88 @@
+// datas: parser e formatacao de datas ISO 8601 ("AAAA-MM-DD", com "THH:MM:SS" ou " HH:MM:SS" e "Z" opcionais).
+// Valida o calendario inteiro (meses, dias, ano bissexto) e as horas (0-23, 0-59, 0-59).
+// shortcut: offsets como +03:00 sao erro e segundo bissexto (60) tambem; subir quando houver caso de uso.
+
+monolith DataRes { ok: bool  ano: stone  mes: stone  dia: stone  tem_hora: bool  hora: stone  minuto: stone  segundo: stone  utc: bool }
+
+// Le n digitos a partir de pos; -1 se algum nao for digito. O chamador garante que o texto e longo o bastante.
+vein datas_digitos(s: obsidian, pos: stone, n: stone) -> stone {
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, pos + i);
+        if (c < 48 || c > 57) { return -1; }
+        v = v * 10 + (c - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+vein datas_bissexto(a: stone) -> bool {
+    return (a % 4 == 0 && a % 100 != 0) || a % 400 == 0;
+}
+
+vein datas_dias_no_mes(a: stone, m: stone) -> stone {
+    if (m == 2) {
+        if (datas_bissexto(a)) { return 29; }
+        return 28;
+    }
+    if (m == 4 || m == 6 || m == 9 || m == 11) { return 30; }
+    return 31;
+}
+
+vein datas_valida(ano: stone, mes: stone, dia: stone) -> bool {
+    if (ano < 1 || mes < 1 || mes > 12) { return false; }
+    return dia >= 1 && dia <= datas_dias_no_mes(ano, mes);
+}
+
+// Interpreta o texto. Sempre devolve um DataRes; ok=false quando o formato ou o calendario estao errados.
+vein datas_parse(s: obsidian) -> DataRes {
+    forge r: DataRes;
+    r.ok = false;
+    forge n: stone = ofs_str_len(s);
+    if (n != 10 && n != 19 && n != 20) { return r; }
+    if (ofs_str_char_at(s, 4) != 45 || ofs_str_char_at(s, 7) != 45) { return r; }
+    forge ano: stone = datas_digitos(s, 0, 4);
+    forge mes: stone = datas_digitos(s, 5, 2);
+    forge dia: stone = datas_digitos(s, 8, 2);
+    if (ano < 0 || mes < 0 || dia < 0) { return r; }
+    if (!datas_valida(ano, mes, dia)) { return r; }
+    r.ano = ano; r.mes = mes; r.dia = dia;
+    if (n == 10) { r.ok = true; return r; }
+    forge sep: stone = ofs_str_char_at(s, 10);
+    if (sep != 84 && sep != 116 && sep != 32) { return r; }
+    if (ofs_str_char_at(s, 13) != 58 || ofs_str_char_at(s, 16) != 58) { return r; }
+    forge hora: stone = datas_digitos(s, 11, 2);
+    forge minuto: stone = datas_digitos(s, 14, 2);
+    forge segundo: stone = datas_digitos(s, 17, 2);
+    if (hora < 0 || minuto < 0 || segundo < 0) { return r; }
+    if (hora > 23 || minuto > 59 || segundo > 59) { return r; }
+    if (n == 20) {
+        if (ofs_str_char_at(s, 19) != 90 && ofs_str_char_at(s, 19) != 122) { return r; }
+        r.utc = true;
+    } else if (n != 19) {
+        return r;
+    }
+    r.tem_hora = true; r.hora = hora; r.minuto = minuto; r.segundo = segundo;
+    r.ok = true;
+    return r;
+}
+
+// Dois digitos com zero a esquerda (n entre 0 e 99).
+vein datas_2(n: stone) -> obsidian {
+    forge d: obsidian = "0123456789";
+    return ofs_str_substr(d, n / 10, 1) + ofs_str_substr(d, n % 10, 1);
+}
+
+// Formata de volta para ISO 8601: "AAAA-MM-DD" ou "AAAA-MM-DDTHH:MM:SS[Z]" quando ha hora.
+vein datas_formata(r: DataRes) -> obsidian {
+    forge d: obsidian = "0123456789";
+    forge ano: obsidian = ofs_str_substr(d, r.ano / 1000, 1) + ofs_str_substr(d, (r.ano / 100) % 10, 1)
+        + ofs_str_substr(d, (r.ano / 10) % 10, 1) + ofs_str_substr(d, r.ano % 10, 1);
+    forge out: obsidian = ano + "-" + datas_2(r.mes) + "-" + datas_2(r.dia);
+    if (r.tem_hora) {
+        out = out + "T" + datas_2(r.hora) + ":" + datas_2(r.minuto) + ":" + datas_2(r.segundo);
+        if (r.utc) { out = out + "Z"; }
+    }
+    return out;
+}
