@@ -34,7 +34,7 @@ espalhadas e acopladas:
 | Checagem de código de Huffman incompleto ou sobrescrito no inflate | Não encontrada | Busca por `incomplet`, `oversub`, `ENOUGH` em `png.ofs` não retornou nada. Deve ser confirmada na leitura linha a linha durante a extração (seção 6, risco R2). |
 | Strings `obsidian` terminam em NUL | Confirmado | `LANGUAGE_REFERENCE.md` (escapes, `\x00` é erro de compilação). Por isso a entrada binária vai por endereço (`stone`), nunca por `obsidian`. |
 | Acesso a memória crua exige `fracture` | Confirmado | `LANGUAGE_REFERENCE.md:300` e `:322`. `png.ofs` usa `fracture` nos helpers `_gb`, `_pb`, `_rw`, `_ww`. |
-| `python3` com zlib disponível | Confirmado | `/home/adam/.venvs/team/bin/python3`, zlib 1.3.1 (zlib-ng). |
+| `python3` com zlib disponível | Confirmado | `python3` do venv local, zlib 1.3.1 (zlib-ng). |
 | Binário `ofs` no PATH | Confirmado | `/home/adam/.local/bin/ofs`. Os `run.sh` de regex e redis carregam `~/.local/bin/ofs.env`. |
 
 ### 1.2 Restrições da linguagem que afetam o desenho

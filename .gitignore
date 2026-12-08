@@ -1,6 +1,2 @@
 
-# Arquivos locais do team (não versionar)
-team.toml
-.team/
-**/.team/
 __pycache__/

@@ -1,4 +1,4 @@
-// toml: subconjunto de TOML para ofs.claim, team.toml e configs simples.
+// toml: subconjunto de TOML para ofs.claim e configs simples.
 // Suporta: [secao], chave = "texto" | valor cru (true, 12, ["a", "b"]), comentarios com '#'.
 // Saida em arrays paralelos com chave completa "secao.chave" (ou so "chave" fora de secao).
 // Nao suporta: chaves com ponto, tabelas em array [[x]], escapes dentro de aspas, multiline.
