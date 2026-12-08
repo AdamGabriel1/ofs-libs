@@ -1,0 +1,34 @@
+attach {F:../lib/log.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Texto sem o carimbo de tempo (primeiro campo, ate o primeiro espaco).
+vein sem_ts(s: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s) && ofs_str_char_at(s, i) != 32) { i = i + 1; }
+    return ofs_str_substr(s, i + 1, ofs_str_len(s) - i - 1);
+}
+
+core main() {
+    forge c: Array<obsidian> = ["rota", "senha"];
+    forge v: Array<obsidian> = ["/x", "abc"];
+    log_sensivel("senha");
+    chk("texto exato", sem_ts(log_formata(1, "oi", c, v, false)) == "info oi rota=/x senha=***");
+    chk("texto sem campos", sem_ts(log_formata(3, "fim", [], [], false)) == "erro fim");
+    forge j: obsidian = log_formata(2, "a\"b", c, v, true);
+    chk("json comeca com ts e nivel", ofs_str_substr(j, 0, 6) == "{\"ts\":" && ofs_str_len(j) > 0 && ofs_str_char_at(j, ofs_str_len(j) - 1) == 125);
+    chk("json tem nivel e msg escapada", ofs_str_contains(j, "\"nivel\":\"warn\",\"msg\":\"a\\\"b\"") == true);
+    chk("json redige sensivel", ofs_str_contains(j, "\"senha\":\"***\"") == true && ofs_str_contains(j, "abc") == false);
+    chk("json campo normal", ofs_str_contains(j, "\"rota\":\"/x\"") == true);
+    log_define_nivel(2);
+    chk("abaixo do limite nao imprime", !log_info("nao"));
+    chk("no limite imprime", log_aviso("sim"));
+    chk("acima do limite imprime", log_erro("erro"));
+    log_define_nivel(0);
+    chk("debug imprime no nivel 0", log_debug("dbg"));
+    chk("escape json de aspa", log_json_escapa("a\"b") == "a\\\"b");
+    chk("escape json de barra", log_json_escapa("a\\b") == "a\\\\b");
+    chk("escape json de quebra", log_json_escapa("a\nb") == "a\\nb");
+}

@@ -1,0 +1,42 @@
+attach {F:../lib/url.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    chk("codifica espaco e barra", url_codifica("a b/c") == "a%20b%2Fc");
+    chk("codifica nao reservados intactos", url_codifica("AZaz09-._~") == "AZaz09-._~");
+    chk("codifica simbolos maiusculos", url_codifica("a+b=c&d") == "a%2Bb%3Dc%26d");
+    forge d: UrlRes = url_decodifica("a%20b%2Fc");
+    chk("decodifica %XX", d.ok && d.valor == "a b/c");
+    chk("mais fica mais no caminho", url_decodifica("a+b").valor == "a+b");
+    chk("%zz e erro", !url_decodifica("%zz").ok);
+    chk("% no fim e erro", !url_decodifica("abc%2").ok);
+    chk("%00 e erro", !url_decodifica("%00").ok);
+    chk("byte >= 128 e erro", !url_decodifica("%C3%A9").ok);
+    chk("codigo de controle cru e erro", !url_decodifica("a\tb").ok);
+    chk("roundtrip", url_decodifica(url_codifica("olá? nao; sim")).ok == false);
+    chk("roundtrip ascii", url_decodifica(url_codifica("a b&c=d/e?f")).valor == "a b&c=d/e?f");
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    chk("query basica", url_query("a=1&b=x+y", ch, va) && ofs_array_get(ch, 1) == "b" && ofs_array_get(va, 1) == "x y");
+    forge ch2: Array<obsidian> = [];
+    forge va2: Array<obsidian> = [];
+    chk("query com %20 e chave sem valor", url_query("nome=Ana%20Maria&flag", ch2, va2) && ofs_array_get(va2, 0) == "Ana Maria" && ofs_array_get(va2, 1) == "");
+    forge ch3: Array<obsidian> = [];
+    forge va3: Array<obsidian> = [];
+    chk("query invalida erra", !url_query("a=%zz", ch3, va3));
+    forge p: UrlPartes = url_divide("https://ex.com:8080/a/b?x=1&y=2#topo");
+    chk("divide esquema", p.ok && p.esquema == "https");
+    chk("divide host e porta", p.host == "ex.com" && p.porta == 8080);
+    chk("divide caminho", p.caminho == "/a/b");
+    chk("divide query", p.query == "x=1&y=2");
+    chk("divide fragmento", p.fragmento == "topo");
+    forge q: UrlPartes = url_divide("http://h");
+    chk("sem caminho vira /", q.ok && q.caminho == "/" && q.porta == 0);
+    chk("sem esquema erra", !url_divide("ex.com/a").ok);
+    chk("porta invalida erra", !url_divide("http://h:abc/").ok);
+    chk("host vazio erra", !url_divide("http:///x").ok);
+    chk("query antes de caminho", url_divide("http://h?q=1").query == "q=1");
+}

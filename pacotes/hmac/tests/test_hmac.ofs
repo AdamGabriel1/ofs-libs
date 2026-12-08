@@ -1,0 +1,23 @@
+attach {F:../lib/hmac.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein repete(c: obsidian, n: stone) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) { out = out + c; i = i + 1; }
+    return out;
+}
+
+core main() {
+    chk("RFC 4231 caso 2", hmac_sha256("Jefe", "what do ya want for nothing?") == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+    chk("fox (referencia)", hmac_sha256("key", "The quick brown fox jumps over the lazy dog") == "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8");
+    chk("chave longa (100 bytes) bate com referencia", hmac_sha256(repete("k", 100), "dados") == "1a4d7869ebaf0b2318e57d171cb8a8c37056e8b6839f42d183b9b33fae1226b2");
+    chk("chave de exatos 64 bytes bate com referencia", hmac_sha256(repete("k", 64), "dados") == "331ad34d29669906890e0e8854f4b782bc445ec4f2604ee17beff2991427a20a");
+    chk("mensagem vazia bate com referencia", hmac_sha256("key", "") == "5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0");
+    chk("comparacao constante igual", hmac_igual_ct("abc", "abc"));
+    chk("comparacao constante diferente", !hmac_igual_ct("abc", "abd"));
+    chk("comparacao tamanhos diferentes", !hmac_igual_ct("abc", "ab"));
+}

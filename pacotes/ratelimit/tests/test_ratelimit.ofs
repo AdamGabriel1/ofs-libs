@@ -1,0 +1,17 @@
+attach {F:../lib/ratelimit.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge r: RateLimit = rl_nova(2, 1, 10);
+    chk("primeiras duas passam", rl_permite(r, "a", 0) && rl_permite(r, "a", 0));
+    chk("terceira bloqueia", !rl_permite(r, "a", 0));
+    chk("nao afeta outra chave", rl_permite(r, "b", 0));
+    chk("recarrega 1 por segundo", rl_permite(r, "a", 1000));
+    chk("sem nova ficha antes do tempo", !rl_permite(r, "a", 1100));
+    chk("recarga limitada a capacidade", rl_permite(r, "a", 100000) && rl_permite(r, "a", 100000) && !rl_permite(r, "a", 100000));
+    forge q: RateLimit = rl_nova(1, 1, 1);
+    chk("lru descarta chave antiga e reinicia cheia", rl_permite(q, "x", 0) && rl_permite(q, "y", 0) && rl_permite(q, "x", 0));
+}

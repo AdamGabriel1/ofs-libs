@@ -1,0 +1,106 @@
+// hmac: HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib. Saida em hex minusculo.
+// Chave e mensagem sao texto (obsidian): nao podem ter byte 0.
+// Dependencias: codificacao (buffers de bytes) e sha256 (stdlib).
+
+attach {sha256}
+attach {codificacao}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein hmac_hexval(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 97 && c <= 102) { return c - 87; }
+    return -1;
+}
+
+// Copia o texto `s` para um buffer novo de bytes. Quem chama libera com ofs_free.
+fracture vein hmac_buf_de_texto(s: obsidian) -> *stone {
+    forge n: stone = ofs_str_len(s);
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    cod_zero(p, n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        cod_put8(p, i, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    return p;
+}
+
+// Converte hex (32 bytes = 64 digitos) para bytes em `dst`.
+fracture vein hmac_hex_para_bytes(hex: obsidian, dst: *stone) -> void {
+    forge i: stone = 0;
+    while (i < ofs_str_len(hex) / 2) {
+        forge a: stone = hmac_hexval(ofs_str_char_at(hex, 2 * i));
+        forge b: stone = hmac_hexval(ofs_str_char_at(hex, 2 * i + 1));
+        cod_put8(dst, i, a * 16 + b);
+        i = i + 1;
+    }
+}
+
+// HMAC-SHA256 de `msg` com `chave`, em hex.
+fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
+    forge bloco: stone = 64;
+    forge k: *stone = ofs_alloc(bloco) as *stone;
+    cod_zero(k, bloco);
+    if (ofs_str_len(chave) > bloco) {
+        forge kc: *stone = hmac_buf_de_texto(chave);
+        forge hk: obsidian = sha256.bytes(kc as stone, ofs_str_len(chave));
+        ofs_free(kc);
+        hmac_hex_para_bytes(hk, k);
+    } else {
+        forge i: stone = 0;
+        while (i < ofs_str_len(chave)) {
+            cod_put8(k, i, ofs_str_char_at(chave, i));
+            i = i + 1;
+        }
+    }
+    // inner = H((K ^ 0x36) || msg)
+    forge nm: stone = ofs_str_len(msg);
+    forge ib: *stone = ofs_alloc(bloco + nm + 1) as *stone;
+    cod_zero(ib, bloco + nm + 1);
+    forge j: stone = 0;
+    while (j < bloco) {
+        cod_put8(ib, j, cod_get8(k, j) ^ 54);
+        j = j + 1;
+    }
+    j = 0;
+    while (j < nm) {
+        cod_put8(ib, bloco + j, ofs_str_char_at(msg, j));
+        j = j + 1;
+    }
+    forge inner_hex: obsidian = sha256.bytes(ib as stone, bloco + nm);
+    ofs_free(ib);
+    // outer = H((K ^ 0x5c) || inner)
+    forge ob: *stone = ofs_alloc(bloco + 32 + 1) as *stone;
+    cod_zero(ob, bloco + 33);
+    j = 0;
+    while (j < bloco) {
+        cod_put8(ob, j, cod_get8(k, j) ^ 92);
+        j = j + 1;
+    }
+    forge tmp: *stone = ofs_alloc(32) as *stone;
+    hmac_hex_para_bytes(inner_hex, tmp);
+    j = 0;
+    while (j < 32) {
+        cod_put8(ob, bloco + j, cod_get8(tmp, j));
+        j = j + 1;
+    }
+    ofs_free(tmp);
+    forge res: obsidian = sha256.bytes(ob as stone, bloco + 32);
+    ofs_free(ob);
+    ofs_free(k);
+    return res;
+}
+
+// Comparacao em tempo constante de dois textos (tamanho pode vazar, conteudo nao).
+vein hmac_igual_ct(a: obsidian, b: obsidian) -> bool {
+    if (ofs_str_len(a) != ofs_str_len(b)) { return false; }
+    forge diff: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(a)) {
+        diff = diff | (ofs_str_char_at(a, i) ^ ofs_str_char_at(b, i));
+        i = i + 1;
+    }
+    return diff == 0;
+}

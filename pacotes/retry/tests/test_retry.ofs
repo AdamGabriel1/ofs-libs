@@ -1,0 +1,34 @@
+attach {F:../lib/retry.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+forge chamadas: stone = 0;
+forge acerta_em: stone = 3;
+
+vein tenta_depois() -> bool {
+    chamadas = chamadas + 1;
+    return chamadas >= acerta_em;
+}
+
+vein sempre_falha() -> bool {
+    chamadas = chamadas + 1;
+    return false;
+}
+
+core main() {
+    chamadas = 0;
+    forge r: RetryRes = retry_executa(5, 1, 0, tenta_depois);
+    chk("sucesso apos falhas", r.ok && r.feitas == 3 && chamadas == 3);
+    chamadas = 0;
+    forge f: RetryRes = retry_executa(3, 1, 0, sempre_falha);
+    chk("esgota tentativas", !f.ok && f.feitas == 3 && chamadas == 3);
+    chamadas = 0;
+    forge p: RetryRes = retry_executa(10, 50, 60, sempre_falha);
+    chk("prazo corta antes das tentativas", !p.ok && p.feitas < 10);
+    chamadas = 0;
+    acerta_em = 1;
+    forge u: RetryRes = retry_executa(1, 1, 0, tenta_depois);
+    chk("uma tentativa que da certo", u.ok && u.feitas == 1);
+}

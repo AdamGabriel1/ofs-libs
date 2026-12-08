@@ -1,0 +1,179 @@
+// url: percent-encoding, decodificacao estrita, query string e divisao de URL.
+// Diferente do url_decode do ofsweb: %XX invalido e erro (ok=false), e bytes >= 128 (UTF-8)
+// tambem dao erro, porque obsidian nao guarda byte 0 nem bytes soltos >= 128 nesta versao.
+// shortcut: %00 e bytes >= 128 falham; subir quando obsidian aceitar bytes brutos.
+
+monolith UrlRes { ok: bool  valor: obsidian }
+monolith UrlPartes { ok: bool  esquema: obsidian  host: obsidian  porta: stone  caminho: obsidian  query: obsidian  fragmento: obsidian }
+
+vein url_hex(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    if (c >= 97 && c <= 102) { return c - 87; }
+    return -1;
+}
+
+vein url_char(b: stone) -> obsidian {
+    return ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", b - 32, 1);
+}
+
+vein url_nao_reservado(c: stone) -> bool {
+    return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 46 || c == 95 || c == 126;
+}
+
+vein url_hexdig(v: stone) -> obsidian {
+    forge d: obsidian = "0123456789ABCDEF";
+    return ofs_str_substr(d, v, 1);
+}
+
+// Codifica um componente: tudo que nao e A-Za-z0-9 -._~ vira %XX em maiusculas.
+vein url_codifica(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (url_nao_reservado(c)) { out = out + ofs_str_substr(s, i, 1); }
+        else { out = out + "%" + url_hexdig(c / 16) + url_hexdig(c % 16); }
+        i = i + 1;
+    }
+    return out;
+}
+
+// Decodifica %XX. '+' fica '+' (caminho). Em `formulario`, '+' vira espaco.
+vein url_decodifica_com(s: obsidian, formulario: bool) -> UrlRes {
+    forge r: UrlRes;
+    r.ok = true; r.valor = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 37) {
+            if (i + 2 >= n || url_hex(ofs_str_char_at(s, i + 1)) < 0 || url_hex(ofs_str_char_at(s, i + 2)) < 0) {
+                r.ok = false; r.valor = ""; return r;
+            }
+            forge b: stone = url_hex(ofs_str_char_at(s, i + 1)) * 16 + url_hex(ofs_str_char_at(s, i + 2));
+            if (b == 0 || b >= 128) { r.ok = false; r.valor = ""; return r; }
+            r.valor = r.valor + url_char(b);
+            i = i + 3;
+        } else if (c == 43 && formulario) {
+            r.valor = r.valor + " ";
+            i = i + 1;
+        } else if (c < 32 || c == 127 || c >= 128) {
+            r.ok = false; r.valor = ""; return r;
+        } else {
+            r.valor = r.valor + ofs_str_substr(s, i, 1);
+            i = i + 1;
+        }
+    }
+    return r;
+}
+
+vein url_decodifica(s: obsidian) -> UrlRes {
+    return url_decodifica_com(s, false);
+}
+
+// Pares de uma query "a=1&b=x+y" (formulario: '+' vira espaco). Arrays paralelos preenchidos.
+// Devolve false se algum nome ou valor for invalido. Par sem '=' tem valor "".
+vein url_query(texto: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>) -> bool {
+    forge n: stone = ofs_str_len(texto);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(texto, i) == 38) {
+            forge par: obsidian = ofs_str_substr(texto, ini, i - ini);
+            if (ofs_str_len(par) > 0) {
+                forge eq: stone = -1;
+                forge k: stone = 0;
+                while (k < ofs_str_len(par) && eq < 0) {
+                    if (ofs_str_char_at(par, k) == 61) { eq = k; }
+                    k = k + 1;
+                }
+                forge nome: obsidian = par;
+                forge val: obsidian = "";
+                if (eq >= 0) {
+                    nome = ofs_str_substr(par, 0, eq);
+                    val = ofs_str_substr(par, eq + 1, ofs_str_len(par) - eq - 1);
+                }
+                forge rn: UrlRes = url_decodifica_com(nome, true);
+                forge rv: UrlRes = url_decodifica_com(val, true);
+                if (!rn.ok || !rv.ok) { return false; }
+                ofs_array_push(chaves, rn.valor);
+                ofs_array_push(valores, rv.valor);
+            }
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Divide esquema://host[:porta][/caminho][?query][#fragmento]. Sem esquema, ok=false.
+vein url_divide(u: obsidian) -> UrlPartes {
+    forge p: UrlPartes;
+    p.ok = false; p.esquema = ""; p.host = ""; p.porta = 0; p.caminho = "/"; p.query = ""; p.fragmento = "";
+    forge n: stone = ofs_str_len(u);
+    forge sep: stone = -1;
+    forge i: stone = 0;
+    while (i + 2 < n && sep < 0) {
+        if (ofs_str_char_at(u, i) == 58 && ofs_str_char_at(u, i + 1) == 47 && ofs_str_char_at(u, i + 2) == 47) { sep = i; }
+        i = i + 1;
+    }
+    if (sep <= 0) { return p; }
+    p.esquema = ofs_str_substr(u, 0, sep);
+    forge resto: obsidian = ofs_str_substr(u, sep + 3, n - sep - 3);
+    forge rn: stone = ofs_str_len(resto);
+    forge h: stone = rn;
+    forge j: stone = 0;
+    while (j < rn) {
+        forge c: stone = ofs_str_char_at(resto, j);
+        if (c == 47 || c == 63 || c == 35) { h = j; j = rn; }
+        else { j = j + 1; }
+    }
+    forge autoridade: obsidian = ofs_str_substr(resto, 0, h);
+    forge dp: stone = -1;
+    forge k: stone = 0;
+    while (k < ofs_str_len(autoridade)) {
+        if (ofs_str_char_at(autoridade, k) == 58) { dp = k; }
+        k = k + 1;
+    }
+    p.host = autoridade;
+    if (dp >= 0) {
+        p.host = ofs_str_substr(autoridade, 0, dp);
+        forge porta_txt: obsidian = ofs_str_substr(autoridade, dp + 1, ofs_str_len(autoridade) - dp - 1);
+        forge v: stone = 0;
+        forge q: stone = 0;
+        while (q < ofs_str_len(porta_txt)) {
+            forge d: stone = ofs_str_char_at(porta_txt, q);
+            if (d < 48 || d > 57) { return p; }
+            v = v * 10 + (d - 48);
+            q = q + 1;
+        }
+        if (ofs_str_len(porta_txt) == 0 || v > 65535) { return p; }
+        p.porta = v;
+    }
+    if (ofs_str_len(p.host) == 0) { return p; }
+    forge resto2: obsidian = ofs_str_substr(resto, h, rn - h);
+    forge f: stone = -1;
+    forge m: stone = 0;
+    while (m < ofs_str_len(resto2)) {
+        if (ofs_str_char_at(resto2, m) == 35 && f < 0) { f = m; }
+        m = m + 1;
+    }
+    if (f >= 0) {
+        p.fragmento = ofs_str_substr(resto2, f + 1, ofs_str_len(resto2) - f - 1);
+        resto2 = ofs_str_substr(resto2, 0, f);
+    }
+    forge qm: stone = -1;
+    forge t: stone = 0;
+    while (t < ofs_str_len(resto2)) {
+        if (ofs_str_char_at(resto2, t) == 63 && qm < 0) { qm = t; }
+        t = t + 1;
+    }
+    if (qm >= 0) {
+        p.query = ofs_str_substr(resto2, qm + 1, ofs_str_len(resto2) - qm - 1);
+        resto2 = ofs_str_substr(resto2, 0, qm);
+    }
+    if (ofs_str_len(resto2) > 0) { p.caminho = resto2; }
+    p.ok = true;
+    return p;
+}

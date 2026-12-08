@@ -1,0 +1,53 @@
+// migra: migracoes versionadas para sqlite. Versao N e o item N (1-based) do array.
+// Cada migracao roda numa transacao: erro faz ROLLBACK e nada dela fica. Versoes ja aplicadas
+// (tabela migra_historico) sao puladas, entao rodar de novo nao repete nada.
+// shortcut: sem migracao para baixo (down) e sem lock entre processos; use um processo por banco.
+
+attach {sqlite}
+
+monolith MigraRes { ok: bool  aplicadas: stone  erro: obsidian }
+
+// Maior versao ja registrada (0 se nenhuma).
+vein migra_atual(db: *stone) -> stone {
+    sqlite.exec(db, "CREATE TABLE IF NOT EXISTS migra_historico (versao INTEGER PRIMARY KEY)");
+    forge st: *stone = sqlite.prepare(db, "SELECT COALESCE(MAX(versao), 0) FROM migra_historico");
+    if (st == null) { return -1; }
+    forge v: stone = 0;
+    if (sqlite.step(st) == 100) { v = sqlite.col_int(st, 0); }
+    sqlite.finalize(st);
+    return v;
+}
+
+// Aplica em ordem as versoes depois da atual. Para na primeira que falhar.
+vein migra_aplica(db: *stone, migracoes: Array<obsidian>) -> MigraRes {
+    forge r: MigraRes;
+    r.ok = true; r.aplicadas = 0; r.erro = "";
+    forge atual: stone = migra_atual(db);
+    if (atual < 0) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+    forge i: stone = atual;
+    while (i < ofs_array_len(migracoes)) {
+        forge versao: stone = i + 1;
+        if (!sqlite.exec(db, "BEGIN")) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+        if (!sqlite.exec(db, ofs_array_get(migracoes, i))) {
+            r.erro = "versao " + ofs_stone_to_obsidian(versao) + ": " + sqlite.errmsg(db);
+            sqlite.exec(db, "ROLLBACK");
+            r.ok = false;
+            return r;
+        }
+        if (!sqlite.exec(db, "INSERT INTO migra_historico (versao) VALUES (" + ofs_stone_to_obsidian(versao) + ")")) {
+            r.erro = "versao " + ofs_stone_to_obsidian(versao) + ": " + sqlite.errmsg(db);
+            sqlite.exec(db, "ROLLBACK");
+            r.ok = false;
+            return r;
+        }
+        if (!sqlite.exec(db, "COMMIT")) {
+            r.erro = sqlite.errmsg(db);
+            sqlite.exec(db, "ROLLBACK");
+            r.ok = false;
+            return r;
+        }
+        r.aplicadas = r.aplicadas + 1;
+        i = i + 1;
+    }
+    return r;
+}

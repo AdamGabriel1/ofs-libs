@@ -24,6 +24,15 @@ Catálogo de bibliotecas da comunidade OFS. Cada biblioteca fica em `pacotes/<no
 | `templates` | registrado (beta 0.1.0) | Substituição de `{{campos}}` com escape HTML | `pacotes/templates/` | `bash pacotes/templates/tests/run.sh` |
 | `codificacao` | registrado (beta 0.1.0) | Base64 e SHA-1 sobre bytes | `pacotes/codificacao/` | `bash pacotes/codificacao/tests/run.sh` |
 | `lru` | registrado (beta 0.1.0) | Cache LRU de tamanho limitado | `pacotes/lru/` | `bash pacotes/lru/tests/run.sh` |
+| `url` | novo, não publicado | Percent-encoding, decodificação estrita e divisão de URL/query | `pacotes/url/` | `bash pacotes/url/tests/run.sh` |
+| `csv` | novo, não publicado | Leitura e escrita de CSV (RFC 4180) | `pacotes/csv/` | `bash pacotes/csv/tests/run.sh` |
+| `log` | novo, não publicado | Logger com níveis, texto ou JSON e redação de campos sensíveis | `pacotes/log/` | `bash pacotes/log/tests/run.sh` |
+| `retry` | novo, não publicado | Retry com backoff exponencial, jitter e prazo absoluto | `pacotes/retry/` | `bash pacotes/retry/tests/run.sh` |
+| `uuid` | novo, não publicado | UUID v4 e v7 com validação, sobre `random.secure_bytes` | `pacotes/uuid/` | `bash pacotes/uuid/tests/run.sh` |
+| `ratelimit` | novo, não publicado | Token bucket por chave, sobre `lru` | `pacotes/ratelimit/` | `bash pacotes/ratelimit/tests/run.sh` |
+| `hmac` | novo, não publicado | HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib | `pacotes/hmac/` | `bash pacotes/hmac/tests/run.sh` |
+| `jwt` | novo, não publicado | JWT HS256 com `exp` e comparação em tempo constante | `pacotes/jwt/` | `bash pacotes/jwt/tests/run.sh` |
+| `migra` | novo, não publicado | Migrações versionadas para sqlite, cada uma em transação | `pacotes/migra/` | `bash pacotes/migra/tests/run.sh` |
 | `cli` | registrado (beta 0.1.0) | Leitura de argumentos (`--opcao=valor`, flags, posicionais) | `pacotes/cli/` | `bash pacotes/cli/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;

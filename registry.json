@@ -334,6 +334,250 @@
           "size": 5253
         }
       }
+    },
+    {
+      "name": "url",
+      "description": "Percent-encoding, decodificacao estrita e divisao de URL e query",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "url",
+        "parser",
+        "web"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/url.ofs",
+          "file": "url-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-url-0.1.0/url-0.1.0.tar.gz",
+          "sha256": "cfdb404bf8e5811459f61a44f067138d1d2d7f7f240870a167e23ec14df706bc",
+          "size": 6553
+        }
+      }
+    },
+    {
+      "name": "csv",
+      "description": "Leitura e escrita de CSV (RFC 4180)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "csv",
+        "parser",
+        "data"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/csv.ofs",
+          "file": "csv-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-csv-0.1.0/csv-0.1.0.tar.gz",
+          "sha256": "372567c7cfe2d73d9b03b174b6741919efcf37f0e2c545552adf1b767175c6dc",
+          "size": 5590
+        }
+      }
+    },
+    {
+      "name": "log",
+      "description": "Logger com niveis, texto ou JSON, campos e redacao de sensiveis",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "log",
+        "logging",
+        "observability"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/log.ofs",
+          "file": "log-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-log-0.1.0/log-0.1.0.tar.gz",
+          "sha256": "f675f3553672b03fdea97b3ae94e953d06482f448e6e65c31b5c938b76bf3bea",
+          "size": 5535
+        }
+      }
+    },
+    {
+      "name": "retry",
+      "description": "Retry com backoff exponencial, jitter e prazo absoluto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "retry",
+        "backoff",
+        "network"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/retry.ofs",
+          "file": "retry-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-retry-0.1.0/retry-0.1.0.tar.gz",
+          "sha256": "556f543c2c4a9d827d682dbd150e4f108b247a4cd543f286e41c0f9cee156acb",
+          "size": 5054
+        }
+      }
+    },
+    {
+      "name": "uuid",
+      "description": "UUID v4 e v7 com validacao, sobre random.secure_bytes da stdlib",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "uuid",
+        "id",
+        "random"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/uuid.ofs",
+          "file": "uuid-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-uuid-0.1.0/uuid-0.1.0.tar.gz",
+          "sha256": "682593188fce62ec23a686ecb92c5d154404fe70827c7d4d88c83c81ae976ef8",
+          "size": 5349
+        }
+      }
+    },
+    {
+      "name": "ratelimit",
+      "description": "Token bucket por chave, com estado limitado (usa lru)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ratelimit",
+        "throttle",
+        "rate"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/ratelimit.ofs",
+          "file": "ratelimit-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ratelimit-0.1.0/ratelimit-0.1.0.tar.gz",
+          "sha256": "8ac22a99764ce6f57c0d0d011db469aea0f16732a45e56c40905763db1131e3a",
+          "size": 5293,
+          "deps": {
+            "lru": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "jwt",
+      "description": "JWT HS256: assina e verifica com HMAC-SHA256, exp e comparacao em tempo constante",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "jwt",
+        "auth",
+        "token",
+        "hmac"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/jwt.ofs",
+          "file": "jwt-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jwt-0.1.0/jwt-0.1.0.tar.gz",
+          "sha256": "7edd6d06e81ce492215b8d0852cfaa8b08eecf6e310dde727af3ce89e95445ac",
+          "size": 6436,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "hmac",
+      "description": "HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib, com comparacao em tempo constante",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "hmac",
+        "sha256",
+        "crypto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/hmac.ofs",
+          "file": "hmac-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hmac-0.1.0/hmac-0.1.0.tar.gz",
+          "sha256": "0f4ec183fe1b7f1b6ad601b4f130dc1f6e03e4ab34ff11b0bb29ab72e588e3bd",
+          "size": 5502,
+          "deps": {
+            "codificacao": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "migra",
+      "description": "Migracoes versionadas para sqlite, cada uma em transacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sqlite",
+        "migration",
+        "database"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/migra.ofs",
+          "file": "migra-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-migra-0.1.0/migra-0.1.0.tar.gz",
+          "sha256": "a53a7c727725dac64f88ab39b7488bf30f5f69a9de8912ec1362d2fd67be767b",
+          "size": 5266
+        }
+      }
     }
   ]
 }

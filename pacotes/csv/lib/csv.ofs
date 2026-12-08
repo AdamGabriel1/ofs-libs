@@ -1,0 +1,103 @@
+// csv: leitura e escrita de CSV (RFC 4180): campos entre aspas, aspas dobradas, quebras dentro de campos.
+// Saida: campos em um array plano e tamanhos[] por linha (sem Array de arrays).
+// shortcut: texto inteiro em memoria; sem leitura por partes. Separador: um caractere (codigo).
+
+vein csv_escapa(campo: obsidian, sep: stone) -> obsidian {
+    forge precisa: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_str_len(campo)) {
+        forge c: stone = ofs_str_char_at(campo, i);
+        if (c == sep || c == 34 || c == 10 || c == 13) { precisa = true; }
+        i = i + 1;
+    }
+    if (!precisa) { return campo; }
+    forge out: obsidian = "\"";
+    i = 0;
+    while (i < ofs_str_len(campo)) {
+        forge d: obsidian = ofs_str_substr(campo, i, 1);
+        if (ofs_str_char_at(campo, i) == 34) { out = out + "\"\""; }
+        else { out = out + d; }
+        i = i + 1;
+    }
+    return out + "\"";
+}
+
+// Uma linha de campos separados por `sep` (sem quebra final). Campos sao escapados.
+vein csv_linha(campos: Array<obsidian>, sep: stone) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(campos)) {
+        if (i > 0) { out = out + ofs_str_substr(",", 0, 1); }
+        out = out + csv_escapa(ofs_array_get(campos, i), sep);
+        i = i + 1;
+    }
+    return out;
+}
+
+monolith CsvRes { ok: bool  linhas: stone  erro_linha: stone }
+
+// Le `texto` em campos (array plano) e tamanhos (um por linha). Devolve ok=false com a linha do erro
+// (aspas nao fechadas ou texto depois de aspa de fechamento).
+vein csv_parse(texto: obsidian, sep: stone, campos: Array<obsidian>, tamanhos: Array<stone>) -> CsvRes {
+    forge r: CsvRes;
+    r.ok = true; r.linhas = 0; r.erro_linha = 0;
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    forge linha: stone = 1;
+    forge nos_campos: stone = 0;
+    forge atual: obsidian = "";
+    forge fechou: bool = false;
+    forge tem_coisa: bool = false;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(texto, i);
+        if (c == 34 && atual == "" && !tem_coisa) {
+            // campo entre aspas
+            i = i + 1;
+            forge linha_aspa: stone = linha;
+            forge fechado: bool = false;
+            while (i < n && !fechado) {
+                if (ofs_str_char_at(texto, i) == 34) {
+                    if (i + 1 < n && ofs_str_char_at(texto, i + 1) == 34) { atual = atual + "\""; i = i + 2; }
+                    else { fechado = true; i = i + 1; }
+                } else {
+                    if (ofs_str_char_at(texto, i) == 10) { linha = linha + 1; }
+                    atual = atual + ofs_str_substr(texto, i, 1);
+                    i = i + 1;
+                }
+            }
+            if (!fechado) { r.ok = false; r.erro_linha = linha_aspa; return r; }
+            tem_coisa = true;
+            // depois da aspa de fechamento: so separador ou fim de linha
+            if (i < n && ofs_str_char_at(texto, i) != sep && ofs_str_char_at(texto, i) != 10 && ofs_str_char_at(texto, i) != 13) {
+                r.ok = false; r.erro_linha = linha; return r;
+            }
+        } else if (c == sep) {
+            ofs_array_push(campos, atual);
+            nos_campos = nos_campos + 1;
+            atual = ""; tem_coisa = false;
+            i = i + 1;
+        } else if (c == 13 && i + 1 < n && ofs_str_char_at(texto, i + 1) == 10) {
+            i = i + 1;
+        } else if (c == 10) {
+            ofs_array_push(campos, atual);
+            nos_campos = nos_campos + 1;
+            ofs_array_push(tamanhos, nos_campos);
+            r.linhas = r.linhas + 1;
+            nos_campos = 0; atual = ""; tem_coisa = false;
+            linha = linha + 1;
+            i = i + 1;
+        } else {
+            atual = atual + ofs_str_substr(texto, i, 1);
+            tem_coisa = true;
+            i = i + 1;
+        }
+    }
+    // ultima linha sem quebra final
+    if (n > 0 && ofs_str_char_at(texto, n - 1) != 10) {
+        ofs_array_push(campos, atual);
+        nos_campos = nos_campos + 1;
+        ofs_array_push(tamanhos, nos_campos);
+        r.linhas = r.linhas + 1;
+    }
+    return r;
+}
