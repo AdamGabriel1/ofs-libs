@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validar registry.json, ofs.claim e fora-do-registro
         run: python3 tools/valida_registro.py
+      - name: Conferir catalogo/status.json
+        run: python3 tools/gera_status.py --checar
       - name: Testes do validador
         run: |
           pip install -q pytest
@@ -55,5 +57,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cache dos tarballs das releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ofs-releases
+          key: releases-${{ hashFiles('registry.json') }}
+          restore-keys: releases-
       - name: Conferir sha256, size e assinatura de cada release
-        run: python3 tools/verifica_releases.py
+        run: OFS_RELEASES_CACHE="$HOME/.cache/ofs-releases" python3 tools/verifica_releases.py
