@@ -6,7 +6,8 @@ Sai com 1 se houver erro. Confere:
   - estrutura do registro (campos, canais, sha256 em hex de 64 caracteres, URL https);
   - pacotes/<nome>/ofs.claim existe e bate com o registro (name, version, main, license);
   - o arquivo `main` existe em pacotes/<nome>/;
-  - dependências declaradas (versions[v].deps e [deps] do ofs.claim) apontam para pacotes do registro;
+  - dependências declaradas (versions[v].deps e [deps] do ofs.claim) apontam para pacotes do registro,
+    com ao menos uma versão compatível com a faixa (caret semver) e sem ciclos entre pacotes;
   - catalogo/nao-registrados.json: pacotes fora do registro, que existem em pacotes/ e não estão no registro.
 Não baixa os tarballs nem recalcula o SHA-256 (isso é tools/verifica_releases.py).
 """
@@ -20,6 +21,50 @@ RAIZ = Path(__file__).resolve().parent.parent
 CAMPOS_PACOTE = ("name", "description", "author", "license", "tags", "channels", "versions")
 CAMPOS_VERSAO = ("date", "channel", "main", "file", "url", "sha256", "size")
 CANAIS = ("beta", "latest")
+
+
+def compativel(faixa: str, ver: str) -> bool:
+    """Faixa caret (^X.Y.Z) segundo semver; sem '^', a faixa é uma versão exata."""
+    if not faixa.startswith("^"):
+        return faixa == ver
+    try:
+        base = tuple(int(x) for x in faixa[1:].split("."))
+        v = tuple(int(x) for x in ver.split("."))
+    except ValueError:
+        return False
+    if v < base:
+        return False
+    if base[0] > 0:
+        return v[0] == base[0]
+    if base[1] > 0:
+        return v[:2] == base[:2]
+    return v == base  # ^0.0.Z só aceita 0.0.Z
+
+
+def ciclos(reg: dict) -> list[str]:
+    """Detecta ciclos entre pacotes do registro, somando as deps de todas as versões."""
+    grafo = {p.get("name"): {d for v in p.get("versions", {}).values() for d in (v.get("deps") or {})}
+             for p in reg.get("packages", [])}
+    erros: list[str] = []
+    estado: dict = {}  # 1 = na pilha, 2 = concluído
+
+    def visita(n, pilha):
+        estado[n] = 1
+        pilha.append(n)
+        for m in sorted(grafo.get(n, ())):
+            if m not in grafo:
+                continue
+            if estado.get(m) == 1:
+                erros.append("ciclo de dependência: " + " -> ".join(pilha[pilha.index(m):] + [m]))
+            elif m not in estado:
+                visita(m, pilha)
+        pilha.pop()
+        estado[n] = 2
+
+    for n in grafo:
+        if n not in estado:
+            visita(n, [])
+    return erros
 
 
 def le_claim(caminho: Path) -> tuple[dict, dict]:
@@ -46,6 +91,7 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
     if reg.get("version") != "2":
         erros.append('version deve ser "2"')
     todos = {q.get("name") for q in reg.get("packages", [])}
+    versoes_de = {q.get("name"): list(q.get("versions", {})) for q in reg.get("packages", [])}
     nomes: set[str] = set()
     for p in reg.get("packages", []):
         nome = str(p.get("name", "?"))
@@ -86,9 +132,11 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
             # ofs.claim traz uma versão só: ela precisa estar entre as versões do registro.
             if campos and campos.get("version") == ver and campos.get("version") not in versoes:
                 erros.append(f"{nome}: versão {ver} ausente")
-            for dep in (v.get("deps") or {}):
+            for dep, faixa in (v.get("deps") or {}).items():
                 if dep not in todos:
                     erros.append(f"{nome} {ver}: dependência '{dep}' não existe no registro")
+                elif not any(compativel(str(faixa), x) for x in versoes_de[dep]):
+                    erros.append(f"{nome} {ver}: dependência '{dep}' {faixa} sem versão compatível no registro")
         if campos:
             for chave in ("name", "license"):
                 regv = p.get(chave)
@@ -102,7 +150,7 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
         for dep in deps_claim:
             if dep not in todos:
                 erros.append(f"{nome}: [deps] '{dep}' não existe no registro")
-    return erros
+    return erros + ciclos(reg)
 
 
 def valida_fora_do_registro(raiz: Path = RAIZ) -> list[str]:

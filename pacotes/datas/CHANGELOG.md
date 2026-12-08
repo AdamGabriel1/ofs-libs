@@ -1,5 +1,6 @@
 # Changelog
 
-## 0.1.0 (não lançado)
+## 0.1.0 (publicado em 2026-12-07, canal beta)
 
 - Primeira versão: parser de datas ISO 8601, validação de calendário e formatação.
+- Publicado no Quarry como `quarry-datas-0.1.0` (registrado em `registry.json`).

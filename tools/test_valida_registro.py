@@ -69,3 +69,32 @@ def test_pasta_fora_do_registro_e_pega(tmp_path):
 
 def test_registro_real_tem_todas_as_pastas():
     assert v.valida_pastas(RAIZ) == []
+
+
+def test_dependencia_sem_versao_compativel_e_pega():
+    reg = copy.deepcopy(REG)
+    reg["packages"][0]["versions"]["0.1.0"]["deps"] = {"ofsweb": "^1.0.0"}
+    assert any("sem versão compatível" in e for e in _erros(reg))
+
+
+def test_faixa_caret_segue_semver_para_0_x():
+    assert v.compativel("^0.1.0", "0.1.5")
+    assert not v.compativel("^0.1.0", "0.2.0")  # 0.x: minor muda o significado
+    assert not v.compativel("^0.1.5", "0.1.0")  # abaixo do mínimo
+    assert v.compativel("^1.2.0", "1.9.0")
+    assert not v.compativel("^1.2.0", "2.0.0")
+    assert v.compativel("^0.0.3", "0.0.3") and not v.compativel("^0.0.3", "0.0.4")
+
+
+def test_ciclo_de_dependencia_e_pego():
+    reg = {"version": "2", "packages": [
+        {"name": "a", "versions": {"1.0.0": {"deps": {"b": "^1.0.0"}}}},
+        {"name": "b", "versions": {"1.0.0": {"deps": {"a": "^1.0.0"}}}},
+    ]}
+    erros = v.ciclos(reg)
+    assert len(erros) == 1 and "a -> b -> a" in erros[0]
+    assert any("ciclo" in e for e in _erros(reg))
+
+
+def test_sem_ciclo_no_registro_real():
+    assert v.ciclos(REG) == []

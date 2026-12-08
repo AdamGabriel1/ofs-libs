@@ -26,10 +26,12 @@ pacote="$1"; confirmar=0
 pasta="$RAIZ/pacotes/$pacote"
 [ -f "$pasta/ofs.claim" ] || { echo "ERRO: $pasta/ofs.claim não existe"; exit 1; }
 [ -n "${OFS_SOURCE:-}" ] || { echo "ERRO: defina OFS_SOURCE=<repo do ofs>"; exit 1; }
-[ -n "${SSH_AUTH_SOCK:-}" ] || { echo "ERRO: ssh-agent não está acessível (SSH_AUTH_SOCK vazio)"; exit 1; }
+[ -n "${SSH_AUTH_SOCK:-}" ] || { echo "ERRO: ssh-agent não está acessível (SSH_AUTH_SOCK vazio); rode: ssh-add -c ${CHAVE_PUB%.pub}"; exit 1; }
 
 versao="$(sed -n 's/^version *= *//p' "$pasta/ofs.claim" | tr -d '[:space:]')"
 echo "== $pacote $versao"
+existe="$(python3 -c 'import json,sys; print(any(p["name"] == sys.argv[2] for p in json.load(open(sys.argv[1], encoding="utf-8"))["packages"]))' "$RAIZ/registry.json" "$pacote")"
+[ "$existe" = False ] || { echo "ERRO: $pacote já está no registro; adicione só a nova versão manualmente"; exit 1; }
 
 if [ -n "$(git -C "$RAIZ" status --porcelain -- "pacotes/$pacote" registry.json)" ]; then
     echo "ERRO: há alterações não commitadas em pacotes/$pacote ou registry.json"; exit 1
@@ -41,7 +43,15 @@ echo "-- validador do registro"
 python3 "$RAIZ/tools/valida_registro.py" > /dev/null || { python3 "$RAIZ/tools/valida_registro.py"; exit 1; }
 
 dist="$(mktemp -d)"
-trap 'rm -rf "$dist"' EXIT
+release_criada=0; registro_ok=0
+limpa() {
+    rm -rf "$dist"
+    if [ "$release_criada" -eq 1 ] && [ "$registro_ok" -eq 0 ]; then
+        echo "ERRO: registro não atualizado; removendo a release $tag"
+        gh release delete "$tag" --repo "$REPO" --yes --cleanup-tag > /dev/null 2>&1 || echo "ATENÇÃO: remova a release $tag manualmente"
+    fi
+}
+trap limpa EXIT
 echo "-- empacotar (ofs quarry publish)"
 (cd "$pasta" && ofs quarry publish --out "$dist" > "$dist/publish.log" 2>&1) || { cat "$dist/publish.log"; exit 1; }
 tar="$dist/$pacote-$versao.tar.gz"
@@ -60,24 +70,36 @@ echo "   assinatura OK"
 if [ "$confirmar" -ne 1 ]; then
     echo
     echo "Dry-run: nada foi enviado. Arquivos prontos em $dist (apagados ao sair)."
-    echo "Para publicar de verdade, faça o commit e o push do pacote e rode:"
+    echo "Para publicar de verdade, faça o commit e o push do pacote, carregue a chave"
+    echo "com confirmação por uso (ssh-add -c ${CHAVE_PUB%.pub}) e rode:"
     echo "  tools/publica.sh $pacote --confirmar"
+    echo "Ao terminar: ssh-add -d ${CHAVE_PUB%.pub}"
     exit 0
 fi
 
 commit="$(git -C "$RAIZ" rev-parse HEAD)"
+git -C "$RAIZ" fetch origin --quiet
 if ! git -C "$RAIZ" branch -r --contains "$commit" 2>/dev/null | grep -q .; then
     echo "ERRO: o commit $commit ainda não está no remoto. Faça push antes."; exit 1
 fi
 tag="quarry-$pacote-$versao"
+if gh release view "$tag" --repo "$REPO" > /dev/null 2>&1; then
+    echo "ERRO: a release $tag já existe no GitHub"; exit 1
+fi
 echo "-- release $tag em $commit"
-gh release create "$tag" "$tar" "$sig" --repo "$REPO" --target "$commit" \
-    --title "$tag" --notes "Publicação do pacote $pacote $versao no Quarry (assinada com ofs-libs release)." > /dev/null
+if gh release create "$tag" "$tar" "$sig" --repo "$REPO" --target "$commit" \
+    --title "$tag" --notes "Publicação do pacote $pacote $versao no Quarry (assinada com ofs-libs release)." > /dev/null; then
+    release_criada=1
+else
+    # Pode ter criado a release antes de falhar (ex.: erro de rede no fim): se existir, o trap a remove.
+    if gh release view "$tag" --repo "$REPO" > /dev/null 2>&1; then release_criada=1; fi
+    echo "ERRO: falha ao criar a release $tag"; exit 1
+fi
 
 echo "-- atualizar registry.json"
-python3 - "$RAIZ" "$pacote" "$versao" "$sha" "$tamanho" <<'PY'
+python3 - "$RAIZ" "$pacote" "$versao" "$sha" "$tamanho" "$REPO" <<'PY'
 import json, sys, datetime, pathlib
-raiz, nome, ver, sha, size = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+raiz, nome, ver, sha, size, repo = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]), sys.argv[6]
 claim = {}
 for linha in (raiz / "pacotes" / nome / "ofs.claim").read_text(encoding="utf-8").splitlines():
     if "=" in linha:
@@ -93,7 +115,7 @@ entrada = {
     "channels": {"beta": ver, "latest": ver},
     "versions": {ver: {
         "date": datetime.date.today().isoformat(), "channel": canal, "main": claim["main"], "file": arq,
-        "url": f"https://github.com/{'AdamGabriel1/ofs-libs'}/releases/download/quarry-{nome}-{ver}/{arq}",
+        "url": f"https://github.com/{repo}/releases/download/quarry-{nome}-{ver}/{arq}",
         "sha256": sha, "size": size}},
 }
 reg["packages"].append(entrada)
@@ -106,6 +128,8 @@ if fora.exists():
     with open(fora, "w", encoding="utf-8") as f:
         json.dump(lista, f, ensure_ascii=False, indent=2); f.write("\n")
 PY
+registro_ok=1
 python3 "$RAIZ/tools/valida_registro.py" > /dev/null
 python3 "$RAIZ/tools/verifica_releases.py" --pacote "$pacote"
 echo "Pronto. Agora: commit do registry.json e de catalogo/nao-registrados.json, e push."
+echo "Ao terminar: ssh-add -d ${CHAVE_PUB%.pub}"
