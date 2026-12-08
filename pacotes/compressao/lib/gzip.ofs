@@ -14,6 +14,11 @@ namespace gzip {
         if (bytes.argumento_invalido(ptr, n)) { return saida_falha(14); }
         forge bruto: Saida = deflate.comprimir_cru(ptr, n);
         if (!bruto.ok) { return bruto; }
+        forge crc: stone = somas.crc32(ptr, n, 0);
+        if (crc > 4294967295) {
+            saida_liberar(bruto);
+            return saida_falha(13);
+        }
         forge total: stone = bruto.len + 18;
         forge buf: stone = bytes.alocar(total);
         if (buf == 0) {
@@ -28,7 +33,7 @@ namespace gzip {
         bytes.escrever(buf, 8, 0);
         bytes.escrever(buf, 9, 255);
         bytes.copiar(buf + 10, bruto.ptr, bruto.len);
-        bytes.escrever_le32(buf, 10 + bruto.len, somas.crc32(ptr, n, 0));
+        bytes.escrever_le32(buf, 10 + bruto.len, crc);
         bytes.escrever_le32(buf, 14 + bruto.len, n);
         saida_liberar(bruto);
         return saida_ok(buf, total);
@@ -79,7 +84,12 @@ namespace gzip {
             bytes.liberar(inf.saida);
             return saida_falha(5);
         }
-        if (somas.crc32(inf.saida, inf.saida_len, 0) != bytes.ler_le32(ptr, fim)) {
+        forge crc: stone = somas.crc32(inf.saida, inf.saida_len, 0);
+        if (crc > 4294967295) {
+            bytes.liberar(inf.saida);
+            return saida_falha(13);
+        }
+        if (crc != bytes.ler_le32(ptr, fim)) {
             bytes.liberar(inf.saida);
             return saida_falha(9);
         }

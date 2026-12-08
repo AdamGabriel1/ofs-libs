@@ -8,9 +8,10 @@ attach {F:bytes.ofs}
 namespace somas {
     forge _crc_tab: stone = 0;
 
-    vein _crc_init() -> void {
-        if (_crc_tab != 0) { return; }
+    vein _crc_init() -> bool {
+        if (_crc_tab != 0) { return true; }
         _crc_tab = bytes.alocar(256 * 8);
+        if (_crc_tab == 0) { return false; }
         forge n = 0;
         while (n < 256) {
             forge c = n;
@@ -22,11 +23,13 @@ namespace somas {
             bytes.escrever_stone(_crc_tab, n, c);
             n++;
         }
+        return true;
     }
 
-    // CRC-32 encadeavel. Comeca com anterior = 0.
+    // CRC-32 encadeavel. Comeca com anterior = 0. Devolve 4294967296 (fora de 32 bits, nunca e um CRC)
+    // se nao houver memoria para a tabela: quem chama converte em erro 13.
     vein crc32(ptr: stone, n: stone, anterior: stone) -> stone {
-        _crc_init();
+        if (!_crc_init()) { return 4294967296; }
         forge c = anterior ^ 4294967295;
         forge i = 0;
         while (i < n) {

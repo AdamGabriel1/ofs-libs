@@ -102,8 +102,9 @@ Adler-32 (8), sobra (11).
 - **Sem I/O.** A biblioteca recebe endereço e tamanho. Quem lê ou grava arquivos é o chamador.
 - **Não thread-safe** em um detalhe: a tabela CRC-32 é criada no primeiro uso (estado global de módulo,
   constante depois de criada).
-- **Falta de memória só parcialmente tratada:** falhas de `ofs_alloc` viram erro 13 nos caminhos
-  principais, mas a tabela CRC-32 (criada uma vez) não tem tratamento de falha.
+- **Falta de memória:** falhas de `ofs_alloc` viram erro 13 em todos os caminhos, inclusive na tabela
+  CRC-32 (criada uma vez no primeiro uso; se a criação falhar, `gzip` devolve 13). O caminho do erro 13
+  da tabela não é provocável nos testes, como os códigos 12 e 13 acima.
 - **Desempenho:** a biblioteca roda no interpretador `ofs run`. Uma ida e volta de 64 KiB leva alguns
   segundos. Testes de entrada grande ficam pequenos de propósito.
 
