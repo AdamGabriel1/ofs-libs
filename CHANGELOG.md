@@ -10,7 +10,7 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 - `tools/verifica_releases.py`: `OFS_RELEASES_CACHE` reaproveita tarballs já baixados (sha256 e assinatura continuam conferidos). O job `releases` da CI usa esse cache.
 - `pacotes/redis/tests/run.sh`: porta 19601 ocupada mostra o processo dono.
 - `tools/gera_status.py` gera `catalogo/status.json`; a CI confere se está em dia. Nova página `catalogo/status.html` com a situação de cada pacote.
-- Novo pacote `datas` (parser e formatação ISO 8601, 26 testes), pronto e **não publicado**: listado em `catalogo/nao-registrados.json`.
+- Novo pacote `datas` (parser e formatação ISO 8601, 26 testes), publicado no Quarry em 0.1.0 (beta).
 
 ## 2026-12-07
 

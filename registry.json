@@ -578,6 +578,33 @@
           "size": 5266
         }
       }
+    },
+    {
+      "name": "datas",
+      "description": "Parser e formatacao de datas ISO 8601 (AAAA-MM-DD, com hora HH:MM:SS e Z), com ano bissexto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "data",
+        "iso8601",
+        "parser",
+        "tempo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-07",
+          "channel": "beta",
+          "main": "lib/datas.ofs",
+          "file": "datas-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-datas-0.1.0/datas-0.1.0.tar.gz",
+          "sha256": "3f38b84fa4cd3a853eada6ed20298ad85a5487482cbdb9f2aea63d392ada3dd9",
+          "size": 5821
+        }
+      }
     }
   ]
 }
