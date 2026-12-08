@@ -1,0 +1,9 @@
+name = url
+version = 0.1.0
+description = Percent-encoding, decodificacao estrita e divisao de URL e query
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/url.ofs
+channel = beta
+tags = url, parser, web
+include = lib
