@@ -55,6 +55,7 @@ class ClassificadorTest(unittest.TestCase):
 
 
 class CoberturaTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which(os.environ.get("OFS_BIN", "ofs")), "precisa do binario ofs")
     def test_linha_de_ramo_nao_executado_aparece_como_nao_tocada(self):
         antes = _hash_pasta(FIXTURE)
         tests = os.path.join(FIXTURE, "tests")

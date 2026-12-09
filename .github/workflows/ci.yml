@@ -58,6 +58,10 @@ jobs:
         run: python3 tools/monta_libs.py "$GITHUB_WORKSPACE" "$HOME/.ofs/libs"
       - name: Suites dos pacotes
         run: bash tests/run_all.sh
+      - name: Testes do cobertura que precisam do ofs
+        run: |
+          pip install -q pytest==9.2.0
+          python3 -m pytest -q tools/cobertura/tests
       - name: Logs das suites (em caso de falha)
         if: failure()
         run: cat "${TMPDIR:-/tmp}"/ofs-suite-*.log || true
