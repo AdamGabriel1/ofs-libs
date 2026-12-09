@@ -1,0 +1,77 @@
+attach {F:../lib/cron.ofs}
+attach {chrono}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// instante UTC (segundos); segundos fixos em zero
+vein at(y: stone, mo: stone, d: stone, h: stone, mi: stone) -> stone {
+    return chrono.make_utc(y, mo, d, h, mi, 0);
+}
+
+// proximo disparo, ou -1 se erro
+vein prox(expr: obsidian, t: stone) -> stone {
+    forge r: CronRes = cron_proximo(expr, t);
+    if (!r.ok) { return -1; }
+    return r.instante;
+}
+
+core main() {
+    // */15: passo sobre o minuto
+    chk("*/15 do minuto 01 vai para 15", prox("*/15 * * * *", at(2026, 1, 1, 0, 1)) == at(2026, 1, 1, 0, 15));
+    chk("*/15 e estrito: em 15 vai para 30", prox("*/15 * * * *", at(2026, 1, 1, 0, 15)) == at(2026, 1, 1, 0, 30));
+    chk("*/15 com segundos no minuto 14 vai para 15", prox("*/15 * * * *", at(2026, 1, 1, 0, 14) + 59) == at(2026, 1, 1, 0, 15));
+    chk("*/15 virada de dia 23:50 -> 00:00", prox("*/15 * * * *", at(2026, 1, 1, 23, 50)) == at(2026, 1, 2, 0, 0));
+
+    // 0 9 * * 1-5: dias uteis as 09:00
+    chk("dia util: sabado 10h -> segunda 09h", prox("0 9 * * 1-5", at(2026, 1, 3, 10, 0)) == at(2026, 1, 5, 9, 0));
+    chk("dia util: sexta 09h exata -> segunda 09h", prox("0 9 * * 1-5", at(2026, 1, 2, 9, 0)) == at(2026, 1, 5, 9, 0));
+    chk("dia util: sexta 08h59 -> sexta 09h", prox("0 9 * * 1-5", at(2026, 1, 2, 8, 59)) == at(2026, 1, 2, 9, 0));
+    chk("dia util: domingo 23h -> segunda 09h", prox("0 9 * * 1-5", at(2026, 1, 4, 23, 0)) == at(2026, 1, 5, 9, 0));
+
+    // virada de mes e de ano
+    chk("virada de mes: 31/01 12h -> 01/02 00h", prox("0 0 1 * *", at(2026, 1, 31, 12, 0)) == at(2026, 2, 1, 0, 0));
+    chk("virada de mes: 30/04 23h59 -> 01/05 00h", prox("0 0 1 * *", at(2026, 4, 30, 23, 59)) == at(2026, 5, 1, 0, 0));
+    chk("virada de ano: 31/12 23h59 -> 31/12 do ano seguinte", prox("59 23 31 12 *", at(2026, 12, 31, 23, 59)) == at(2027, 12, 31, 23, 59));
+    chk("virada de ano: mes 1 dia 1 a partir de 31/12", prox("0 0 1 1 *", at(2026, 12, 31, 23, 59)) == at(2027, 1, 1, 0, 0));
+
+    // 29 de fevereiro
+    chk("29/02 a partir de 01/03/2026 -> 29/02/2028", prox("0 12 29 2 *", at(2026, 3, 1, 0, 0)) == at(2028, 2, 29, 12, 0));
+    chk("29/02 pula 2100 (nao bissexto) -> 2104", prox("0 0 29 2 *", at(2097, 3, 1, 0, 0)) == at(2104, 2, 29, 0, 0));
+    chk("31/02 nunca dispara: erro", !cron_proximo("0 0 31 2 *", at(2026, 1, 1, 0, 0)).ok);
+
+    // dia-do-mes OU dia-da-semana (ambos restritos)
+    chk("OR: dia 13 ou sexta, a partir de 02/01 -> sexta 09/01", prox("0 0 13 * 5", at(2026, 1, 2, 0, 0)) == at(2026, 1, 9, 0, 0));
+    chk("OR: dia 13 ou sexta, a partir de 10/01 -> dia 13 (terca)", prox("0 0 13 * 5", at(2026, 1, 10, 0, 0)) == at(2026, 1, 13, 0, 0));
+
+    // dia-da-semana 7 = domingo
+    chk("dsem 7 = domingo: sabado -> domingo", prox("0 0 * * 7", at(2026, 1, 3, 0, 0)) == at(2026, 1, 4, 0, 0));
+
+    // listas e intervalos com passo
+    chk("lista 0,30: 08h00 -> 08h30", prox("0,30 8 * * *", at(2026, 1, 1, 8, 0)) == at(2026, 1, 1, 8, 30));
+    chk("a-b/n: 10-30/10 de 00h30 -> 01h10", prox("10-30/10 * * * *", at(2026, 1, 1, 0, 30)) == at(2026, 1, 1, 1, 10));
+    chk("a-b/n: 10-30/10 de 00h00 -> 00h10", prox("10-30/10 * * * *", at(2026, 1, 1, 0, 0)) == at(2026, 1, 1, 0, 10));
+
+    // expressoes invalidas: devolvem erro
+    chk("minuto 60 invalido", !cron_proximo("60 * * * *", 0).ok);
+    chk("hora 24 invalida", !cron_proximo("* 24 * * *", 0).ok);
+    chk("passo zero invalido", !cron_proximo("*/0 * * * *", 0).ok);
+    chk("passo sem intervalo invalido", !cron_proximo("5/10 * * * *", 0).ok);
+    chk("intervalo invertido invalido", !cron_proximo("10-5 * * * *", 0).ok);
+    chk("intervalo malformado invalido", !cron_proximo("1-2-3 * * * *", 0).ok);
+    chk("4 campos invalido", !cron_proximo("* * * *", 0).ok);
+    chk("6 campos invalido", !cron_proximo("* * * * * *", 0).ok);
+    chk("vazia invalida", !cron_proximo("", 0).ok);
+    chk("letra invalida", !cron_proximo("a * * * *", 0).ok);
+    chk("mes 0 invalido", !cron_proximo("* * * 0 *", 0).ok);
+    chk("mes 13 invalido", !cron_proximo("* * * 13 *", 0).ok);
+    chk("dia-do-mes 0 invalido", !cron_proximo("* * 0 * *", 0).ok);
+    chk("dsem 8 invalido", !cron_proximo("* * * * 8", 0).ok);
+    chk("item vazio (virgula dupla) invalido", !cron_proximo("0,,5 * * * *", 0).ok);
+    chk("virgula final invalida", !cron_proximo("0,5, * * * *", 0).ok);
+    chk("intervalo fora da faixa invalido", !cron_proximo("1-60 * * * *", 0).ok);
+    chk("passo sem numero invalido", !cron_proximo("*/ * * * *", 0).ok);
+    chk("instante negativo: erro", !cron_proximo("* * * * *", -1).ok);
+    chk("erro traz mensagem", cron_proximo("60 * * * *", 0).erro != "");
+}

@@ -1,0 +1,82 @@
+attach {F:../lib/ini.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // secoes, chaves sem secao, comentarios ; e #, espacos, CRLF
+    forge s1: Array<obsidian> = [];
+    forge c1: Array<obsidian> = [];
+    forge v1: Array<obsidian> = [];
+    forge n1: stone = ini_parse("topo = 1\n; comentario\n[db]\nhost = localhost  # fim\nporta=5432\r\n\n[app]\nnome = Quarry ; app\n", s1, c1, v1);
+    chk("conta pares com secoes", n1 == 4);
+    chk("chave sem secao", ini_get(s1, c1, v1, "", "topo") == "1");
+    chk("secao db", ini_get(s1, c1, v1, "db", "host") == "localhost");
+    chk("sem espaco e CRLF", ini_get(s1, c1, v1, "db", "porta") == "5432");
+    chk("secao app", ini_get(s1, c1, v1, "app", "nome") == "Quarry");
+    chk("mesma chave em secao diferente", !ini_tem(s1, c1, "db", "nome") && ini_tem(s1, c1, "app", "nome"));
+
+    // aspas simples e duplas; # e ; dentro de aspas nao cortam
+    forge s2: Array<obsidian> = [];
+    forge c2: Array<obsidian> = [];
+    forge v2: Array<obsidian> = [];
+    forge n2: stone = ini_parse("a = \"dois pares ; # ok\"\nb = 'simples # ok'\nc = \"\"\nd = ''\n", s2, c2, v2);
+    chk("aspa dupla preserva ; e #", ini_get(s2, c2, v2, "", "a") == "dois pares ; # ok");
+    chk("aspa simples preserva #", ini_get(s2, c2, v2, "", "b") == "simples # ok");
+    chk("aspas vazias sao valor vazio presente", n2 == 4 && ini_tem(s2, c2, "", "c") && ini_get(s2, c2, v2, "", "c") == "");
+    chk("aspa simples vazia", ini_get(s2, c2, v2, "", "d") == "");
+
+    // linhas invalidas devolvem -N com a linha
+    forge s3: Array<obsidian> = [];
+    forge c3: Array<obsidian> = [];
+    forge v3: Array<obsidian> = [];
+    chk("linha sem igual e erro", ini_parse("ok = 1\nlixo\n", s3, c3, v3) == -2);
+    forge s4: Array<obsidian> = [];
+    forge c4: Array<obsidian> = [];
+    forge v4: Array<obsidian> = [];
+    chk("chave vazia e erro", ini_parse("= valor\n", s4, c4, v4) == -1);
+    forge s5: Array<obsidian> = [];
+    forge c5: Array<obsidian> = [];
+    forge v5: Array<obsidian> = [];
+    chk("chave com espaco e erro", ini_parse("a b = 1\n", s5, c5, v5) == -1);
+    forge s6: Array<obsidian> = [];
+    forge c6: Array<obsidian> = [];
+    forge v6: Array<obsidian> = [];
+    chk("secao sem fechamento e erro", ini_parse("[db\nx = 1\n", s6, c6, v6) == -1);
+    forge s7: Array<obsidian> = [];
+    forge c7: Array<obsidian> = [];
+    forge v7: Array<obsidian> = [];
+    chk("secao vazia e erro", ini_parse("[]\n", s7, c7, v7) == -1);
+    forge s8: Array<obsidian> = [];
+    forge c8: Array<obsidian> = [];
+    forge v8: Array<obsidian> = [];
+    chk("aspa sem fechamento e erro", ini_parse("a = \"abc\n", s8, c8, v8) == -1);
+    forge s9: Array<obsidian> = [];
+    forge c9: Array<obsidian> = [];
+    forge v9: Array<obsidian> = [];
+    chk("lixo depois da aspa e erro", ini_parse("a = \"x\" y\n", s9, c9, v9) == -1);
+    forge s10: Array<obsidian> = [];
+    forge c10: Array<obsidian> = [];
+    forge v10: Array<obsidian> = [];
+    chk("aspa unica e erro", ini_parse("a = \"\n", s10, c10, v10) == -1);
+    forge s11: Array<obsidian> = [];
+    forge c11: Array<obsidian> = [];
+    forge v11: Array<obsidian> = [];
+    chk("chave repetida na secao e erro", ini_parse("a = 1\na = 2\n", s11, c11, v11) == -2);
+
+    // chave ausente
+    chk("chave ausente vazia", ini_get(s1, c1, v1, "db", "nada") == "" && !ini_tem(s1, c1, "db", "nada"));
+    chk("secao ausente vazia", ini_get(s1, c1, v1, "nao", "host") == "");
+
+    // .env: mesma sintaxe
+    forge s12: Array<obsidian> = [];
+    forge c12: Array<obsidian> = [];
+    forge v12: Array<obsidian> = [];
+    forge n12: stone = ini_parse("# .env\nDB_URL=\"postgres://x\"\nTOKEN='abc'\n", s12, c12, v12);
+    chk("env com aspas", n12 == 2 && ini_get(s12, c12, v12, "", "DB_URL") == "postgres://x" && ini_get(s12, c12, v12, "", "TOKEN") == "abc");
+    forge s13: Array<obsidian> = [];
+    forge c13: Array<obsidian> = [];
+    forge v13: Array<obsidian> = [];
+    chk("texto vazio sem pares", ini_parse("", s13, c13, v13) == 0 && !ini_tem(s13, c13, "", ""));
+}

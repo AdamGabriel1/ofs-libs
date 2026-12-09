@@ -1,0 +1,9 @@
+name = sha512
+version = 0.1.0
+description = SHA-512 (FIPS 180-4) sobre bytes e strings, saida em hex minusculo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/sha512.ofs
+channel = beta
+tags = sha512, hash, crypto, fips
+include = lib

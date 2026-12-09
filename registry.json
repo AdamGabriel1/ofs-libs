@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-07",
+  "updated": "2026-12-09",
   "packages": [
     {
       "name": "regex",
@@ -603,6 +603,248 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-datas-0.1.0/datas-0.1.0.tar.gz",
           "sha256": "3f38b84fa4cd3a853eada6ed20298ad85a5487482cbdb9f2aea63d392ada3dd9",
           "size": 5821
+        }
+      }
+    },
+    {
+      "name": "glob",
+      "description": "Casamento de caminho com padrao glob (*, **, ?) e listagem de arquivos por padrao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "glob",
+        "path",
+        "match",
+        "files"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/glob.ofs",
+          "file": "glob-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-glob-0.1.0/glob-0.1.0.tar.gz",
+          "sha256": "36f9f162f904ea56221aec8375bc653ae4681f1b3c9da1385e2e00f82f2bd848",
+          "size": 5600
+        }
+      }
+    },
+    {
+      "name": "slug",
+      "description": "Texto para slug de URL: minusculas, sem acentos, separadores em um unico traco",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "slug",
+        "url",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/slug.ofs",
+          "file": "slug-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-slug-0.1.0/slug-0.1.0.tar.gz",
+          "sha256": "ae383c60e37cba2b21697119f4e92a1800130ece4a86d2eaa246eab285971166",
+          "size": 5819
+        }
+      }
+    },
+    {
+      "name": "heap",
+      "description": "Fila de prioridade binaria minima (min-heap) para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "heap",
+        "priority-queue",
+        "min-heap"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/heap.ofs",
+          "file": "heap-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-heap-0.1.0/heap-0.1.0.tar.gz",
+          "sha256": "2eaf5b141929a898cd8a66e288cf2d64a74d5abe75ac4774841c3a546140883e",
+          "size": 5775
+        }
+      }
+    },
+    {
+      "name": "ini",
+      "description": "Leitura de arquivos INI e .env (secoes, chave = valor, comentarios, aspas)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ini",
+        "env",
+        "config",
+        "parser"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/ini.ofs",
+          "file": "ini-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ini-0.1.0/ini-0.1.0.tar.gz",
+          "sha256": "92535a7974a3b146ec95f16e5fc217cc9a342bfe0d1fda7e953a78686483093b",
+          "size": 6244
+        }
+      }
+    },
+    {
+      "name": "sha512",
+      "description": "SHA-512 (FIPS 180-4) sobre bytes e strings, saida em hex minusculo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sha512",
+        "hash",
+        "crypto",
+        "fips"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/sha512.ofs",
+          "file": "sha512-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sha512-0.1.0/sha512-0.1.0.tar.gz",
+          "sha256": "cc12569b24fbb0cb3c60bd07acdfb71724f318e3589d5a038a026cc9bc42231e",
+          "size": 7477
+        }
+      }
+    },
+    {
+      "name": "markdown",
+      "description": "Subconjunto de Markdown para HTML (titulos, listas, codigo, enfase, links seguros)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "markdown",
+        "html",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/markdown.ofs",
+          "file": "markdown-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markdown-0.1.0/markdown-0.1.0.tar.gz",
+          "sha256": "06190954ce107e9659604d758a8dca803991b480cfda35924edeeb40176df749",
+          "size": 7739
+        }
+      }
+    },
+    {
+      "name": "cron",
+      "description": "Expressoes cron de 5 campos e proximo disparo em UTC (sem fusos)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cron",
+        "agendamento",
+        "tempo",
+        "utc"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/cron.ofs",
+          "file": "cron-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cron-0.1.0/cron-0.1.0.tar.gz",
+          "sha256": "a750ebf46699f03fa2e9bf500a90541798efc72fbfc612c3b6375a88395dc3b1",
+          "size": 7519
+        }
+      }
+    },
+    {
+      "name": "oop",
+      "description": "Padroes de POO para OFS: classes, heranca por composicao, habit, decorators com geode e geradores como maquina de estados",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "oop",
+        "classes",
+        "habit",
+        "interface",
+        "decorator",
+        "generator"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/oop.ofs",
+          "file": "oop-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-oop-0.1.0/oop-0.1.0.tar.gz",
+          "sha256": "ab5a3b4f552d0d6b2b5e08b9c6f1fe062a571a06501ad07af41cdd8c1cfabc9a",
+          "size": 7393
+        }
+      }
+    },
+    {
+      "name": "compressao",
+      "description": "Compressao e descompressao: zlib, gzip e deflate cru (RFC 1950/1951/1952)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "compressao",
+        "zlib",
+        "gzip",
+        "deflate"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/compressao.ofs",
+          "file": "compressao-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-compressao-0.1.0/compressao-0.1.0.tar.gz",
+          "sha256": "99999b64fceed8b8e4503fb89739cbf618664d56eb230127e939036a1351582f",
+          "size": 11341
         }
       }
     }

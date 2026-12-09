@@ -1,0 +1,91 @@
+// oop: padroes de POO sobre monolith + impl + habit + geode.
+// Biblioteca: sem core main. Nomes com prefixo de exemplo (Ponto, Animal, Cao, Forma, Gerador) podem colidir com os seus.
+
+// 1. Classe: campos em monolith, construtor vein new, metodos em impl.
+monolith Ponto { x: stone  y: stone }
+impl Ponto {
+    vein new(x: stone, y: stone) -> Ponto {
+        forge p: Ponto;
+        p.x = x;
+        p.y = y;
+        return p;
+    }
+    vein soma(self, outro: Ponto) -> Ponto {
+        return Ponto.new(self.x + outro.x, self.y + outro.y);
+    }
+    vein desloca(self, dx: stone) {
+        self.x = self.x + dx;
+    }
+}
+
+// 2. Heranca por composicao: campo base + metodos que delegam. NAO e heranca real.
+monolith Animal { nome: obsidian }
+impl Animal {
+    vein new(nome: obsidian) -> Animal {
+        forge a: Animal;
+        a.nome = nome;
+        return a;
+    }
+    vein falar(self) -> obsidian { return self.nome + " faz som"; }
+}
+
+monolith Cao { base: Animal  raca: obsidian }
+impl Cao {
+    vein new(nome: obsidian, raca: obsidian) -> Cao {
+        forge c: Cao;
+        c.base = Animal.new(nome);
+        c.raca = raca;
+        return c;
+    }
+    vein nome(self) -> obsidian { return self.base.nome; }
+    vein falar(self) -> obsidian { return self.base.falar() + " (latido)"; }
+}
+
+// 3. Interface: habit. Despacho estatico por <T: Forma>; habit como tipo de parametro nao compila.
+habit Forma {
+    vein nome(self) -> obsidian
+    vein area(self) -> stone
+}
+
+monolith Retangulo { w: stone  h: stone }
+impl Forma for Retangulo {
+    vein nome(self) -> obsidian { return "retangulo"; }
+    vein area(self) -> stone { return self.w * self.h; }
+}
+
+monolith Quadrado { lado: stone }
+impl Forma for Quadrado {
+    vein nome(self) -> obsidian { return "quadrado"; }
+    vein area(self) -> stone { return self.lado * self.lado; }
+}
+
+vein descreve<T: Forma>(f: T) -> obsidian {
+    return f.nome() + " " + f.area();
+}
+
+// 4. Decorators: funcao recebe e devolve geode (vein(stone) -> stone). Captura por valor.
+vein decora_dobro(f: vein(stone) -> stone) -> vein(stone) -> stone {
+    return geode (x: stone) -> stone { return f(x) * 2; };
+}
+
+vein decora_soma(f: vein(stone) -> stone, k: stone) -> vein(stone) -> stone {
+    return geode (x: stone) -> stone { return f(x) + k; };
+}
+
+// 5. Gerador: maquina de estados explicita (sem yield).
+monolith Gerador { atual: stone  fim: stone  passo: stone }
+impl Gerador {
+    vein new(inicio: stone, fim: stone, passo: stone) -> Gerador {
+        forge g: Gerador;
+        g.atual = inicio;
+        g.fim = fim;
+        g.passo = passo;
+        return g;
+    }
+    vein tem_mais(self) -> bool { return self.atual < self.fim; }
+    vein proximo(self) -> stone {
+        forge v = self.atual;
+        self.atual = self.atual + self.passo;
+        return v;
+    }
+}

@@ -1,0 +1,69 @@
+// slug: transforma texto em slug de URL. Minusculas, sem acentos, sequencias de
+// nao alfanumericos viram um unico '-', sem '-' no inicio ou fim.
+//
+//   slug("Olá, Mundo!")                 // "ola-mundo"
+//   slug_max("ola mundo cruel", 12)     // "ola-mundo"
+//
+// Remocao de acentos: tabela _DE/_PARA abaixo, so letras latinas comuns em portugues
+// (vogais agudas, graves, circunflexas, til e cedilha, em maiusculas e minusculas).
+// Qualquer outro caractere nao ASCII vira '-'.
+
+attach {utf8}
+
+vein _de() -> obsidian { return "áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ"; }
+vein _para() -> obsidian { return "aaaaeeiooouc" + "aaaaeeiooouc"; }
+
+vein _indice(lista: Array<obsidian>, c: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(lista)) {
+        if (ofs_array_get(lista, i) == c) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Converte o texto (ja sem acentos) em slug, sem limite de tamanho.
+vein _slug_base(s: obsidian) -> obsidian {
+    forge de: Array<obsidian> = utf8.chars(_de());
+    forge para: Array<obsidian> = utf8.chars(_para());
+    forge chars: Array<obsidian> = utf8.chars(s);
+    forge out: obsidian = "";
+    forge pendente: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_array_len(chars)) {
+        forge c: obsidian = ofs_array_get(chars, i);
+        forge j: stone = _indice(de, c);
+        if (j >= 0) { c = ofs_array_get(para, j); }
+        forge b: stone = ofs_str_char_at(c, 0);
+        forge alnum: bool = ofs_str_len(c) == 1 && ((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122));
+        if (alnum) {
+            if (pendente && ofs_str_len(out) > 0) { out = out + "-"; }
+            out = out + utf8.lower(c);
+            pendente = false;
+        } else {
+            pendente = true;
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+vein slug(s: obsidian) -> obsidian {
+    return _slug_base(s);
+}
+
+// Igual a slug, mas com no maximo `tamanho` bytes (o slug e ASCII, entao bytes = caracteres).
+// Corta no ultimo '-' que cabe no limite. Se a primeira palavra ja passa do limite,
+// corta no meio da palavra. tamanho <= 0 significa sem limite.
+vein slug_max(s: obsidian, tamanho: stone) -> obsidian {
+    forge out: obsidian = _slug_base(s);
+    if (tamanho <= 0 || ofs_str_len(out) <= tamanho) { return out; }
+    forge k: stone = tamanho;
+    while (k > 0 && ofs_str_char_at(out, k) != 45) { k = k - 1; }
+    if (k > 0) { return ofs_str_substr(out, 0, k); }
+    out = ofs_str_substr(out, 0, tamanho);
+    while (ofs_str_len(out) > 0 && ofs_str_char_at(out, ofs_str_len(out) - 1) == 45) {
+        out = ofs_str_substr(out, 0, ofs_str_len(out) - 1);
+    }
+    return out;
+}

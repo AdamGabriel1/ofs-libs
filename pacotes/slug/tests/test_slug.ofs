@@ -1,0 +1,26 @@
+attach {F:../lib/slug.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    chk("exemplo do enunciado: Ola, Mundo!", slug("Olá, Mundo!") == "ola-mundo");
+    chk("espacos, traços e acentos", slug("  --Açúcar & café--  ") == "acucar-cafe");
+    chk("entrada vazia", slug("") == "");
+    chk("so simbolos", slug("!!! --- ???") == "");
+    chk("maiusculas com acento", slug("ÁÉÍÓÚ ÂÊÔ ÃÕ Ç") == "aeiou-aeo-ao-c");
+    chk("minusculas com acento", slug("ação é função") == "acao-e-funcao");
+    chk("todas as vogais acentuadas", slug("áàâãéêíóôõú") == "aaaaeeiooou");
+    chk("nao alfanumerico vira um traco", slug("a+b/c__d") == "a-b-c-d");
+    chk("caractere sem equivalente vira traco", slug("x€y") == "x-y");
+    chk("sem traco no inicio e fim", slug("..abc..") == "abc");
+    chk("numeros mantidos", slug("Versão 2.0") == "versao-2-0");
+    chk("max 0 nao corta", slug_max("ola mundo cruel", 0) == "ola-mundo-cruel");
+    chk("max corta no traco anterior", slug_max("ola mundo cruel", 12) == "ola-mundo");
+    chk("max exato no traco", slug_max("ola mundo cruel", 9) == "ola-mundo");
+    chk("max corta ate a palavra inteira", slug_max("ola mundo cruel", 8) == "ola");
+    chk("max maior que o slug", slug_max("ola", 10) == "ola");
+    chk("max sem traco corta no meio", slug_max("abcdefghij", 4) == "abcd");
+    chk("max nao termina em traco", slug_max("abc defghij", 4) == "abc");
+}

@@ -1,0 +1,57 @@
+// Teste do glob: casamento puro e listagem numa pasta temporaria criada aqui (apagada ao final).
+// Rode a partir de pacotes/glob/: ofs run tests/test_glob.ofs (ou tests/run.sh).
+attach {fs}
+attach {F:../lib/glob.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// junta os itens com "|" na frente de cada um: "" se vazio
+vein junta(lista: Array<obsidian>) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(lista)) {
+        out = out + "|" + ofs_array_get(lista, i);
+        i++;
+    }
+    return out;
+}
+
+core main() {
+    chk("literal casa igual", glob_match("a.txt", "a.txt"));
+    chk("literal nao casa outro", !glob_match("a.txt", "b.txt"));
+    chk("sem curinga nao casa prefixo", !glob_match("a", "a/b") && !glob_match("a/b", "a"));
+    chk("* casa nome", glob_match("*.txt", "abc.txt"));
+    chk("* nao cruza barra", !glob_match("*.txt", "dir/abc.txt"));
+    chk("* casa vazio", glob_match("a*", "a"));
+    chk("* com barra no padrao", glob_match("dir/*.txt", "dir/x.txt") && !glob_match("dir/*.txt", "dir/s/x.txt"));
+    chk("* nao casa caminho com barra inicial", !glob_match("*", "/a"));
+    chk("*.ofs nao casa .ofsx", !glob_match("*.ofs", "a.ofsx"));
+    chk("? casa um caractere", glob_match("a?c", "abc") && !glob_match("a?c", "ac") && !glob_match("a?c", "abbc"));
+    chk("? nao casa barra", !glob_match("a?c", "a/c"));
+    chk("** cruza pastas", glob_match("src/**", "src/a/b/c.ofs") && glob_match("**/*.ofs", "a/b/c.ofs"));
+    chk("**/ casa zero pastas", glob_match("**/*.ofs", "c.ofs") && glob_match("a/**/b.ofs", "a/b.ofs"));
+    chk("** no meio do caminho", glob_match("a/**/b.ofs", "a/x/y/b.ofs") && !glob_match("a/**/b.ofs", "c/x/b.ofs"));
+    chk("** sozinho casa tudo e vazio", glob_match("**", "a/b/c") && glob_match("**", ""));
+    chk("a/** exige a barra", glob_match("a/**", "a/x/y") && !glob_match("a/**", "a"));
+    chk("padrao vazio so casa vazio", glob_match("", "") && !glob_match("", "a"));
+
+    forge base: obsidian = fs.temp_dir("glob-test");
+    chk("cria pasta temporaria", base != "");
+    if (base != "") {
+        fs.mkdir_all(fs.join(base, "a/b"));
+        fs.write(fs.join(base, "x.txt"), "x");
+        fs.write(fs.join(base, "a/y.txt"), "y");
+        fs.write(fs.join(base, "a/b/c.txt"), "c");
+        fs.write(fs.join(base, "a/b/d.md"), "d");
+        chk("lista *.txt so da raiz", junta(glob_list(base, "*.txt")) == "|x.txt");
+        chk("lista **/*.txt entra nas subpastas", junta(glob_list(base, "**/*.txt")) == "|a/b/c.txt|a/y.txt|x.txt");
+        chk("lista a/*.txt", junta(glob_list(base, "a/*.txt")) == "|a/y.txt");
+        chk("lista a/**", junta(glob_list(base, "a/**")) == "|a/b/c.txt|a/b/d.md|a/y.txt");
+        chk("lista ? na raiz", junta(glob_list(base, "?.txt")) == "|x.txt");
+        chk("lista sem casamento", junta(glob_list(base, "*.zip")) == "");
+        chk("pasta inexistente lista vazia", junta(glob_list(fs.join(base, "nao"), "*")) == "");
+        chk("apaga pasta temporaria", fs.remove_all(base) && !fs.exists(base));
+    }
+}

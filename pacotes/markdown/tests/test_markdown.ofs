@@ -1,0 +1,44 @@
+attach {F:../lib/markdown.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // Escape de HTML no texto.
+    chk("escapa & < > \" '", markdown_html("a <b> & \"c\" 'd'") == "<p>a &lt;b&gt; &amp; &quot;c&quot; &#39;d&#39;</p>\n");
+    chk("tag de script vira texto", markdown_html("<script>alert(1)</script>") == "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n");
+
+    // Links: esquemas perigosos viram texto simples.
+    chk("javascript: vira texto", markdown_html("[x](javascript:alert(1))") == "<p>[x](javascript:alert(1))</p>\n");
+    chk("JavaScript: maiusculo vira texto", markdown_html("[x](JaVaScRiPt:alert(1))") == "<p>[x](JaVaScRiPt:alert(1))</p>\n");
+    chk("data: vira texto", markdown_html("[x](data:text/html,hi)") == "<p>[x](data:text/html,hi)</p>\n");
+    chk("https gera link escapado", markdown_html("[a](https://ex.com/p?q=1&r=\"2\")") == "<p><a href=\"https://ex.com/p?q=1&amp;r=&quot;2&quot;\">a</a></p>\n");
+    chk("http maiusculo aceito", markdown_html("[a](HTTP://ex.com)") == "<p><a href=\"HTTP://ex.com\">a</a></p>\n");
+    chk("caminho relativo aceito", markdown_html("[a](docs/x.md)") == "<p><a href=\"docs/x.md\">a</a></p>\n");
+    chk("ftp vira texto", markdown_html("[a](ftp://ex.com)") == "<p>[a](ftp://ex.com)</p>\n");
+
+    // Bloco de codigo: marcacao dentro nao e interpretada.
+    chk("bloco de codigo sem marcacao", markdown_html("```\n<b>**x**</b> [a](javascript:x)\n```") == "<pre><code>&lt;b&gt;**x**&lt;/b&gt; [a](javascript:x)</code></pre>\n");
+    chk("bloco de codigo com 2 linhas", markdown_html("```\n# nao\n- nao\n```") == "<pre><code># nao\n- nao</code></pre>\n");
+    chk("codigo inline sem enfase", markdown_html("use `a*b*`") == "<p>use <code>a*b*</code></p>\n");
+
+    // Titulos.
+    chk("titulo h1", markdown_html("# Topo") == "<h1>Topo</h1>\n");
+    chk("titulo h6", markdown_html("###### Fundo") == "<h6>Fundo</h6>\n");
+    chk("sete # nao e titulo", markdown_html("####### x") == "<p>####### x</p>\n");
+    chk("hash sem espaco nao e titulo", markdown_html("#x") == "<p>#x</p>\n");
+
+    // Listas.
+    chk("lista nao ordenada", markdown_html("- a\n- b") == "<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n");
+    chk("lista ordenada", markdown_html("1. x\n2. y") == "<ol>\n<li>x</li>\n<li>y</li>\n</ol>\n");
+    chk("listas trocam de tipo", markdown_html("- a\n\n1. x") == "<ul>\n<li>a</li>\n</ul>\n<ol>\n<li>x</li>\n</ol>\n");
+    chk("item de lista com enfase", markdown_html("- **n**") == "<ul>\n<li><strong>n</strong></li>\n</ul>\n");
+
+    // Paragrafos e enfase.
+    chk("paragrafo com quebra de linha", markdown_html("a\nb") == "<p>a\nb</p>\n");
+    chk("paragrafos separados por linha vazia", markdown_html("a\n\nb") == "<p>a</p>\n<p>b</p>\n");
+    chk("negrito e italico", markdown_html("**n** e *i*") == "<p><strong>n</strong> e <em>i</em></p>\n");
+    chk("asterisco sem fechamento e texto", markdown_html("a * b") == "<p>a * b</p>\n");
+    chk("vazio", markdown_html("") == "");
+}

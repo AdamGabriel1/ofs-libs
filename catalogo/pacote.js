@@ -20,9 +20,8 @@ fetch('../registry.json')
     document.getElementById('nome').textContent = p.name;
     document.getElementById('descricao').textContent = p.description || '';
 
-    const registro = new URL('../registry.json', location.href).href;
     document.getElementById('comando').textContent =
-      `OFS_QUARRY_REGISTRY=${registro} \\\nofs quarry add ${p.name}`;
+      `ofs quarry add ${p.name}`;
 
     const deps = document.getElementById('deps');
     const d = Object.entries(v.deps || {});

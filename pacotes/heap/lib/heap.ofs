@@ -1,0 +1,95 @@
+// OFS heap: fila de prioridade binaria minima (min-heap) sobre Array<stone>.
+//
+// Sem genericos ainda: uma familia de funcoes por tipo, como em sort.ofs.
+// Hoje so existe a familia `stone` (inteiro). Para outro tipo, copie o bloco
+// `stone` e troque o tipo e o operador de comparacao (ver README.md).
+//
+//   attach {F:lib/heap.ofs}
+//   forge h: Array<stone> = heap.new_stone();
+//   heap.push_stone(h, 5);
+//   forge t: HeapTopo = heap.pop_stone(h);   // t.ok == false se vazia
+//
+// O array e a propria heap: passado por referencia, mutado no lugar.
+// Sem dependencias.
+
+claim rift
+
+// Resultado de pop/peek: `ok` false = heap vazia (erro explicito, sem valor).
+monolith HeapTopo { ok: bool  valor: stone }
+
+namespace heap {
+
+    // ---- stone ----
+    vein new_stone() -> Array<stone> {
+        forge h: Array<stone> = [];
+        return h;
+    }
+
+    vein len_stone(h: Array<stone>) -> stone {
+        return ofs_array_len(h);
+    }
+
+    vein _troca_stone(h: Array<stone>, i: stone, j: stone) -> void {
+        forge t: stone = ofs_array_get(h, i);
+        ofs_array_set(h, i, ofs_array_get(h, j));
+        ofs_array_set(h, j, t);
+    }
+
+    // Empurra o elemento em `i` para cima enquanto for menor que o pai.
+    vein _sobe_stone(h: Array<stone>, i: stone) -> void {
+        forge k = i;
+        while (k > 0) {
+            forge p = (k - 1) / 2;
+            if (ofs_array_get(h, p) <= ofs_array_get(h, k)) { return; }
+            _troca_stone(h, k, p);
+            k = p;
+        }
+    }
+
+    // Empurra o elemento em `i` para baixo ate que nenhum filho seja menor.
+    vein _desce_stone(h: Array<stone>, i: stone) -> void {
+        forge n = ofs_array_len(h);
+        forge k = i;
+        while (true) {
+            forge l = 2 * k + 1;
+            forge r = l + 1;
+            forge m = k;
+            if (l < n && ofs_array_get(h, l) < ofs_array_get(h, m)) { m = l; }
+            if (r < n && ofs_array_get(h, r) < ofs_array_get(h, m)) { m = r; }
+            if (m == k) { return; }
+            _troca_stone(h, k, m);
+            k = m;
+        }
+    }
+
+    vein push_stone(h: Array<stone>, v: stone) -> void {
+        ofs_array_push(h, v);
+        _sobe_stone(h, ofs_array_len(h) - 1);
+    }
+
+    vein peek_stone(h: Array<stone>) -> HeapTopo {
+        forge r: HeapTopo;
+        r.ok = false;
+        r.valor = 0;
+        if (ofs_array_len(h) == 0) { return r; }
+        r.ok = true;
+        r.valor = ofs_array_get(h, 0);
+        return r;
+    }
+
+    vein pop_stone(h: Array<stone>) -> HeapTopo {
+        forge r: HeapTopo;
+        r.ok = false;
+        r.valor = 0;
+        if (ofs_array_len(h) == 0) { return r; }
+        forge topo: stone = ofs_array_get(h, 0);
+        forge ultimo: stone = ofs_array_pop(h);
+        r.ok = true;
+        r.valor = topo;
+        if (ofs_array_len(h) > 0) {
+            ofs_array_set(h, 0, ultimo);
+            _desce_stone(h, 0);
+        }
+        return r;
+    }
+}
