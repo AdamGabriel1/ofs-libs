@@ -74,12 +74,14 @@
   {
     "name": "docsite",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry."
+    "motivo": ""
   },
   {
     "name": "glob",

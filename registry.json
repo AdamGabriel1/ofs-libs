@@ -873,6 +873,32 @@
           "size": 3590
         }
       }
+    },
+    {
+      "name": "docsite",
+      "description": "Gera um site estático com índice e página por pacote a partir dos README",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "docs",
+        "site",
+        "markdown"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/docsite.ofs",
+          "file": "docsite-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docsite-0.1.0/docsite-0.1.0.tar.gz",
+          "sha256": "546f895172e0710844f396b8df0afcdd187a3624f5d38813cb59fea9b7800731",
+          "size": 3722
+        }
+      }
     }
   ]
 }
