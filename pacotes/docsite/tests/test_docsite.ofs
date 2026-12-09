@@ -1,0 +1,43 @@
+// Teste: gera o site a partir de 2 pacotes (sqlcli e migra) copiados para uma pasta temporaria e confere indice e paginas.
+// Sai com exit 1 se algum confere falhar.
+// Rode a partir de docsite/: ofs run tests/test_docsite.ofs <pasta_temporaria>
+attach {process}
+attach {fs}
+attach {F:../lib/docsite.ofs}
+
+// Conta 1 se `trecho` nao estiver em `html`.
+vein confere(nome: obsidian, html: obsidian, trecho: obsidian) -> stone {
+    forge n = ofs_str_len(trecho);
+    forge i = 0;
+    while (i + n <= ofs_str_len(html)) {
+        if (ofs_str_substr(html, i, n) == trecho) { echo("ok " + nome + ": " + trecho); return 0; }
+        i++;
+    }
+    echo("FALHOU " + nome + ": nao achei " + trecho);
+    return 1;
+}
+
+core main() {
+    forge todos: Array<obsidian> = process.args();
+    forge tmp: obsidian = ofs_array_get(todos, 1);
+    forge entrada = fs.join(tmp, "pacotes");
+    forge saida = fs.join(tmp, "site");
+    fs.mkdir_all(fs.join(entrada, "sqlcli"));
+    fs.mkdir_all(fs.join(entrada, "migra"));
+    fs.write(fs.join(entrada, "sqlcli/README.md"), fs.read("/home/adam/adam/github/ofs-libs/pacotes/sqlcli/README.md"));
+    fs.write(fs.join(entrada, "migra/README.md"), fs.read("/home/adam/adam/github/ofs-libs/pacotes/migra/README.md"));
+    fs.write(fs.join(entrada, "migra/ofs.claim"), fs.read("/home/adam/adam/github/ofs-libs/pacotes/migra/ofs.claim"));
+    forge erros = 0;
+    forge n = docsite_gera(entrada, saida);
+    if (n != 2) { echo("FALHOU: esperava 2 pacotes, gerou " + ofs_stone_to_obsidian(n)); erros++; }
+    forge idx = fs.read(fs.join(saida, "index.html"));
+    erros = erros + confere("index.html", idx, "<a href=\"sqlcli.html\">sqlcli</a> - CLI m");
+    erros = erros + confere("index.html", idx, "<a href=\"migra.html\">migra</a> - Migracoes versionadas para sqlite");
+    forge sq = fs.read(fs.join(saida, "sqlcli.html"));
+    erros = erros + confere("sqlcli.html", sq, "<title>sqlcli</title>");
+    forge mg = fs.read(fs.join(saida, "migra.html"));
+    erros = erros + confere("migra.html", mg, "<title>migra</title>");
+    erros = erros + confere("migra.html", mg, "<h1>migra</h1>");
+    if (erros > 0) { echo("FALHARAM " + ofs_stone_to_obsidian(erros) + " conferencias"); ofs_exit(1); }
+    echo("todas as conferencias passaram");
+}

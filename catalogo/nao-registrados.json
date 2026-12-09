@@ -2,5 +2,13 @@
   {
     "name": "compressao",
     "motivo": "Código portado do MOON (Samwns/M.O.O.N), que não tem licença. Fora do registro até o autor autorizar. Ver pacotes/compressao/README.md."
+  },
+  {
+    "name": "sqlcli",
+    "motivo": "Pacote novo, ainda não publicado no Quarry. Depende de migra (publicado)."
+  },
+  {
+    "name": "docsite",
+    "motivo": "Pacote novo, ainda não publicado no Quarry."
   }
 ]

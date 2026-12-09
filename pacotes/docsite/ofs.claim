@@ -1,0 +1,9 @@
+name = docsite
+version = 0.1.0
+description = Gera um site estático com índice e página por pacote a partir dos README
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/docsite.ofs
+channel = beta
+tags = docs, site, markdown
+include = lib
