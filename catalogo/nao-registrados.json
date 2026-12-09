@@ -1,9 +1,5 @@
 [
   {
-    "name": "sqlcli",
-    "motivo": "Pacote novo, ainda não publicado no Quarry. Depende de migra (publicado)."
-  },
-  {
     "name": "docsite",
     "motivo": "Pacote novo, ainda não publicado no Quarry."
   }
