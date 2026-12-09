@@ -820,6 +820,33 @@
           "size": 7393
         }
       }
+    },
+    {
+      "name": "compressao",
+      "description": "Compressao e descompressao: zlib, gzip e deflate cru (RFC 1950/1951/1952)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "compressao",
+        "zlib",
+        "gzip",
+        "deflate"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/compressao.ofs",
+          "file": "compressao-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-compressao-0.1.0/compressao-0.1.0.tar.gz",
+          "sha256": "99999b64fceed8b8e4503fb89739cbf618664d56eb230127e939036a1351582f",
+          "size": 11341
+        }
+      }
     }
   ]
 }

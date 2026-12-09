@@ -26,22 +26,26 @@
   {
     "name": "compressao",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "SEM-LICENCA",
-    "motivo": "Código portado do MOON (Samwns/M.O.O.N), que não tem licença. Fora do registro até o autor autorizar. Ver pacotes/compressao/README.md."
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
+    "licenca": "Apache-2.0",
+    "motivo": ""
   },
   {
     "name": "cron",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+    "motivo": ""
   },
   {
     "name": "csv",
@@ -80,22 +84,26 @@
   {
     "name": "glob",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+    "motivo": ""
   },
   {
     "name": "heap",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+    "motivo": ""
   },
   {
     "name": "hmac",
@@ -112,12 +120,14 @@
   {
     "name": "ini",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+    "motivo": ""
   },
   {
     "name": "jwt",
@@ -158,12 +168,14 @@
   {
     "name": "markdown",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+    "motivo": ""
   },
   {
     "name": "migra",
@@ -204,10 +216,12 @@
   {
     "name": "oop",
     "versao_claim": "0.1.0",
-    "situacao": "sem situação",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
     "motivo": ""
   },
@@ -286,22 +300,26 @@
   {
     "name": "sha512",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+    "motivo": ""
   },
   {
     "name": "slug",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+    "motivo": ""
   },
   {
     "name": "sqlcli",
