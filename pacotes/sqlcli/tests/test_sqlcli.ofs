@@ -14,6 +14,9 @@ core main() {
     echo("rc ponto e virgula em string: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 'a;b' AS x")));
     echo("rc ponto e virgula fora de string: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1; DELETE FROM pessoas")));
     echo("rc aspa escapada com ponto e virgula: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 'it''s;ok' AS x")));
+    echo("rc aspa em comentario --: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1 -- it's fine")));
+    echo("rc ponto e virgula em comentario /* */: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1 /* ; */")));
+    echo("rc ponto e virgula depois de comentario --: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1 -- x\n; DELETE FROM pessoas")));
     // Escrita que passa na checagem textual (sem ";" e comeca com SELECT) nao existe: prepare so compila a 1a instrucao
     // e SELECT nao escreve. Aqui a escrita vem direto de sqlcli_imprime, pulando a checagem, para provar o query_only.
     forge db: *stone = sqlite.open(caminho);

@@ -15,6 +15,12 @@ ERRO so SELECT de uma instrucao; mudancas de esquema vao em migracoes
 rc ponto e virgula fora de string: 1
 it's;ok
 rc aspa escapada com ponto e virgula: 0
+1
+rc aspa em comentario --: 0
+1
+rc ponto e virgula em comentario /* */: 0
+ERRO so SELECT de uma instrucao; mudancas de esquema vao em migracoes
+rc ponto e virgula depois de comentario --: 1
 ERRO attempt to write a readonly database
 rc insert com query_only (0 = recusado): 0
 ERRO attempt to write a readonly database

@@ -38,7 +38,8 @@ INSERT INTO pessoas (nome) VALUES ('carla');
 - Mudança de esquema (CREATE, ALTER, DROP, INSERT, UPDATE, DELETE, PRAGMA...) só entra por migração. Quem quer mudar o esquema escreve um bloco em `--migracoes`.
 - Camada 2: depois das migrações, a conexão recebe `PRAGMA query_only = ON` antes de rodar o SELECT. Com isso o sqlite recusa qualquer escrita (`attempt to write a readonly database`), mesmo que a checagem textual deixasse passar. Não há como montar um SELECT que escreva por essa API (`prepare` compila só a primeira instrução e SELECT não escreve), então o teste de `query_only` chama `sqlcli_imprime` direto com INSERT e DROP, pulando a checagem textual.
 - Não há modo somente leitura por arquivo no sqlite; `query_only` é o modo somente leitura desta ferramenta, ativo só durante a consulta (as migrações escrevem antes).
-- A checagem textual é uma barreira a mais, não a garantia: a garantia é o `query_only`. Comentários SQL (`--`, `/* */`) não são tratados pela checagem; um `'` dentro de comentário muda o estado de aspas, então um `;` depois dele passa na checagem. Não é exploração útil: `prepare` ignora o resto após a primeira instrução e o `query_only` impede escrita.
+- - A checagem textual é uma barreira a mais, não a garantia: a garantia é o `query_only`.
+- Comentários SQL são ignorados pela checagem de `;`: `--` até o fim da linha e `/* ... */`. Aspas e `;` dentro deles não contam. Assim `SELECT 1 -- it's fine` e `SELECT 1 /* ; */` rodam, e `SELECT 1 -- x` seguido de `; DELETE ...` em outra linha é recusado.
 
 ## Limitações
 
