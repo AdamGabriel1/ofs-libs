@@ -658,6 +658,32 @@
           "size": 5819
         }
       }
+    },
+    {
+      "name": "heap",
+      "description": "Fila de prioridade binaria minima (min-heap) para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "heap",
+        "priority-queue",
+        "min-heap"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/heap.ofs",
+          "file": "heap-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-heap-0.1.0/heap-0.1.0.tar.gz",
+          "sha256": "2eaf5b141929a898cd8a66e288cf2d64a74d5abe75ac4774841c3a546140883e",
+          "size": 5775
+        }
+      }
     }
   ]
 }
