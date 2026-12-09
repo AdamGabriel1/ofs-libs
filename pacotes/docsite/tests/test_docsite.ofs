@@ -24,9 +24,9 @@ core main() {
     forge saida = fs.join(tmp, "site");
     fs.mkdir_all(fs.join(entrada, "sqlcli"));
     fs.mkdir_all(fs.join(entrada, "migra"));
-    fs.write(fs.join(entrada, "sqlcli/README.md"), fs.read("/home/adam/adam/github/ofs-libs/pacotes/sqlcli/README.md"));
-    fs.write(fs.join(entrada, "migra/README.md"), fs.read("/home/adam/adam/github/ofs-libs/pacotes/migra/README.md"));
-    fs.write(fs.join(entrada, "migra/ofs.claim"), fs.read("/home/adam/adam/github/ofs-libs/pacotes/migra/ofs.claim"));
+    fs.write(fs.join(entrada, "sqlcli/README.md"), fs.read("../sqlcli/README.md"));
+    fs.write(fs.join(entrada, "migra/README.md"), fs.read("../migra/README.md"));
+    fs.write(fs.join(entrada, "migra/ofs.claim"), fs.read("../migra/ofs.claim"));
     forge erros = 0;
     forge n = docsite_gera(entrada, saida);
     if (n != 2) { echo("FALHOU: esperava 2 pacotes, gerou " + ofs_stone_to_obsidian(n)); erros++; }

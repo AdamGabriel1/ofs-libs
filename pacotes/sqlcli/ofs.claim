@@ -7,3 +7,7 @@ main = lib/sqlcli.ofs
 channel = beta
 tags = sqlite, cli, database
 include = lib
+
+[deps]
+migra = ^0.1.0
+cli = ^0.1.0

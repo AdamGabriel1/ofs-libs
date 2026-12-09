@@ -72,4 +72,4 @@ def test_main_sucesso(tmp_path):
 
 def test_repo_real_lista_as_libs_das_suites():
     # Mesma lista que o job suites montava a mao antes do script.
-    assert m.dependencias(m.pacotes_da_raiz(RAIZ)) == ["codificacao", "hmac", "lru", "ofsweb"]
+    assert m.dependencias(m.pacotes_da_raiz(RAIZ)) == ["cli", "codificacao", "hmac", "lru", "migra", "ofsweb"]
