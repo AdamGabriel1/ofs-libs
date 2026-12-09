@@ -3,7 +3,7 @@
 CLI mínimo para rodar uma consulta SELECT em um banco sqlite, aplicando antes as migrações (pacote `migra`).
 
 - Código: `lib/sqlcli.ofs` (biblioteca) e `sqlcli.ofs` (entrada da linha de comando).
-- Testes: `bash pacotes/sqlcli/tests/run.sh` (usa `ofs test`, que compara a saída com `tests/test_sqlcli.expected`).
+- Testes: `bash pacotes/sqlcli/tests/run.sh` roda cada `test_*.ofs` e compara a saída com o `.expected` ao lado. Diferença falha com exit 1 e imprime o diff.
 - Dependências: `pacotes/migra/lib/migra.ofs` e `pacotes/cli/lib/cli.ofs`, por `attach {F:...}`.
 
 ## Uso
@@ -34,13 +34,14 @@ INSERT INTO pessoas (nome) VALUES ('carla');
 
 ## Decisão: validação da consulta
 
-- Aceita só uma instrução que comece com `SELECT` (sem diferença de maiúsculas), e recusa qualquer `;`.
+- Aceita só uma instrução que comece com `SELECT` (sem diferença de maiúsculas). Um `;` fora de literal entre aspas simples é recusado; dentro de aspas (`SELECT 'a;b'`) é aceito. `''` dentro de string é tratado como aspa escapada.
 - Mudança de esquema (CREATE, ALTER, DROP, INSERT, UPDATE, DELETE, PRAGMA...) só entra por migração. Quem quer mudar o esquema escreve um bloco em `--migracoes`.
-- A verificação é textual. Não é um modo somente leitura do sqlite. Um `SELECT` que chame uma função com efeito colateral não é bloqueado.
+- Camada 2: depois das migrações, a conexão recebe `PRAGMA query_only = ON` antes de rodar o SELECT. Com isso o sqlite recusa qualquer escrita (`attempt to write a readonly database`), mesmo que a checagem textual deixasse passar. Não há como montar um SELECT que escreva por essa API (`prepare` compila só a primeira instrução e SELECT não escreve), então o teste de `query_only` chama `sqlcli_imprime` direto com INSERT e DROP, pulando a checagem textual.
+- Não há modo somente leitura por arquivo no sqlite; `query_only` é o modo somente leitura desta ferramenta, ativo só durante a consulta (as migrações escrevem antes).
+- A checagem textual é uma barreira a mais, não a garantia: a garantia é o `query_only`. Comentários SQL (`--`, `/* */`) não são tratados pela checagem; um `'` dentro de comentário muda o estado de aspas, então um `;` depois dele passa na checagem. Não é exploração útil: `prepare` ignora o resto após a primeira instrução e o `query_only` impede escrita.
 
 ## Limitações
 
-- Sem `;` mesmo dentro de string literal: `SELECT ';'` é recusado.
 - Sem leitura de SELECT com espaço antes da palavra (`"  SELECT ..."` é recusado).
 - Só uma consulta por execução, sem parâmetros.
 - Sem lock entre processos (herdado do `migra`): use um processo por banco.

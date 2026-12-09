@@ -1,4 +1,5 @@
 attach {fs}
+attach {sqlite}
 attach {F:../lib/sqlcli.ofs}
 
 core main() {
@@ -10,5 +11,16 @@ core main() {
     echo("rc repetida: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT COUNT(*) FROM pessoas")));
     echo("rc escrita: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "DELETE FROM pessoas")));
     echo("rc erro sql: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT x FROM nao_existe")));
+    echo("rc ponto e virgula em string: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 'a;b' AS x")));
+    echo("rc ponto e virgula fora de string: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1; DELETE FROM pessoas")));
+    echo("rc aspa escapada com ponto e virgula: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 'it''s;ok' AS x")));
+    // Escrita que passa na checagem textual (sem ";" e comeca com SELECT) nao existe: prepare so compila a 1a instrucao
+    // e SELECT nao escreve. Aqui a escrita vem direto de sqlcli_imprime, pulando a checagem, para provar o query_only.
+    forge db: *stone = sqlite.open(caminho);
+    sqlite.exec(db, "PRAGMA query_only = ON");
+    echo("rc insert com query_only (0 = recusado): " + ofs_stone_to_obsidian(sqlcli_imprime(db, "INSERT INTO pessoas (nome) VALUES ('eve')")));
+    echo("rc drop com query_only (0 = recusado): " + ofs_stone_to_obsidian(sqlcli_imprime(db, "DROP TABLE pessoas")));
+    sqlite.close(db);
+    echo("rc conta apos bloqueios: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT COUNT(*) FROM pessoas")));
     fs.remove_all(dir);
 }

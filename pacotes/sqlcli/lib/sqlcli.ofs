@@ -1,6 +1,7 @@
 // sqlcli: roda uma consulta SELECT sobre sqlite, depois de aplicar migracoes (via migra).
 // Migracoes chegam como texto: blocos separados por uma linha "---" (cada bloco = uma versao).
-// Esquema so muda por migracao: a consulta aceita apenas um SELECT, sem ";" (ver README).
+// Esquema so muda por migracao: a consulta aceita apenas um SELECT de uma instrucao (ver README).
+// A conexao da consulta fica com PRAGMA query_only = ON: escrita e recusada pelo sqlite mesmo se a checagem textual falhar.
 // shortcut: sem leitura de migracoes em arquivo aqui (o entry sqlcli.ofs le o arquivo), sem transacao de leitura.
 
 attach {sqlite}
@@ -25,11 +26,25 @@ vein sqlcli_migracoes(texto: obsidian) -> Array<obsidian> {
     return out;
 }
 
-// Aceita so "SELECT ..." de uma instrucao (sem ";"). Qualquer outra coisa e recusada.
+// Procura ";" fora de literais entre aspas simples. Um "''" dentro de string fecha e reabre o literal, entao o alternar de estado funciona.
+vein sqlcli_tem_ponto_e_virgula(sql: obsidian) -> bool {
+    forge n: stone = ofs_str_len(sql);
+    forge dentro: bool = false;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(sql, i);
+        if (c == 39) { dentro = !dentro; }
+        if (c == 59 && !dentro) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Aceita so "SELECT ..." de uma instrucao. Qualquer outra coisa e recusada.
 // shortcut: compara letra a letra, porque ofs_str_lower devolve valor invalido no interpretador ofs 3.0.11.
 vein sqlcli_consulta_valida(sql: obsidian) -> bool {
     if (ofs_str_len(sql) < 6) { return false; }
-    if (ofs_str_contains(sql, ";")) { return false; }
+    if (sqlcli_tem_ponto_e_virgula(sql)) { return false; }
     forge alvo: obsidian = "select";
     forge k: stone = 0;
     while (k < 6) {
@@ -75,6 +90,12 @@ vein sqlcli_executa(caminho: obsidian, migracoes: obsidian, sql: obsidian) -> st
     forge r: MigraRes = migra_aplica(db, sqlcli_migracoes(migracoes));
     if (!r.ok) {
         echo("ERRO migracao " + r.erro);
+        sqlite.close(db);
+        return 1;
+    }
+    // Depois das migracoes (que escrevem): a consulta roda so em leitura.
+    if (!sqlite.exec(db, "PRAGMA query_only = ON")) {
+        echo("ERRO " + sqlite.errmsg(db));
         sqlite.close(db);
         return 1;
     }
