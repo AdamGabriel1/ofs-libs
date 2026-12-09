@@ -1,0 +1,11 @@
+blocos: 2
+1|ana
+2|bruno
+3|carla
+rc consulta: 0
+3
+rc repetida: 0
+ERRO so SELECT de uma instrucao; mudancas de esquema vao em migracoes
+rc escrita: 1
+ERRO no such table: nao_existe
+rc erro sql: 1

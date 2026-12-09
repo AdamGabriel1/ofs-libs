@@ -1,0 +1,85 @@
+// sqlcli: roda uma consulta SELECT sobre sqlite, depois de aplicar migracoes (via migra).
+// Migracoes chegam como texto: blocos separados por uma linha "---" (cada bloco = uma versao).
+// Esquema so muda por migracao: a consulta aceita apenas um SELECT, sem ";" (ver README).
+// shortcut: sem leitura de migracoes em arquivo aqui (o entry sqlcli.ofs le o arquivo), sem transacao de leitura.
+
+attach {sqlite}
+attach {F:../../migra/lib/migra.ofs}
+
+// Divide o texto de migracoes nos blocos separados por "\n---\n". Blocos vazios sao ignorados.
+vein sqlcli_migracoes(texto: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(texto);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i + 5 <= n) {
+        if (ofs_str_substr(texto, i, 5) == "\n---\n") {
+            if (i > ini) { ofs_array_push(out, ofs_str_substr(texto, ini, i - ini)); }
+            i = i + 5;
+            ini = i;
+        } else {
+            i = i + 1;
+        }
+    }
+    if (n > ini) { ofs_array_push(out, ofs_str_substr(texto, ini, n - ini)); }
+    return out;
+}
+
+// Aceita so "SELECT ..." de uma instrucao (sem ";"). Qualquer outra coisa e recusada.
+// shortcut: compara letra a letra, porque ofs_str_lower devolve valor invalido no interpretador ofs 3.0.11.
+vein sqlcli_consulta_valida(sql: obsidian) -> bool {
+    if (ofs_str_len(sql) < 6) { return false; }
+    if (ofs_str_contains(sql, ";")) { return false; }
+    forge alvo: obsidian = "select";
+    forge k: stone = 0;
+    while (k < 6) {
+        forge c: stone = ofs_str_char_at(sql, k);
+        if (c >= 65 && c <= 90) { c = c + 32; }
+        if (c != ofs_str_char_at(alvo, k)) { return false; }
+        k = k + 1;
+    }
+    return true;
+}
+
+// Executa a consulta e imprime cada linha com colunas separadas por "|". Falha de SQL vai para "ERRO ...".
+vein sqlcli_imprime(db: *stone, sql: obsidian) -> bool {
+    forge st: *stone = sqlite.prepare(db, sql);
+    if (st == null) { echo("ERRO " + sqlite.errmsg(db)); return false; }
+    forge colunas: stone = sqlite.col_count(st);
+    forge rc: stone = sqlite.step(st);
+    while (rc == 100) {
+        forge linha: obsidian = "";
+        forge c: stone = 0;
+        while (c < colunas) {
+            if (c > 0) { linha = linha + "|"; }
+            linha = linha + sqlite.col_text(st, c);
+            c = c + 1;
+        }
+        echo(linha);
+        rc = sqlite.step(st);
+    }
+    sqlite.finalize(st);
+    if (rc != 101) { echo("ERRO " + sqlite.errmsg(db)); return false; }
+    return true;
+}
+
+// Ponto de entrada da biblioteca: abre o banco, aplica migracoes, roda a consulta. 0 = ok, 1 = erro.
+vein sqlcli_executa(caminho: obsidian, migracoes: obsidian, sql: obsidian) -> stone {
+    if (!sqlite.available()) { echo("ERRO libsqlite3 nao encontrada"); return 1; }
+    if (!sqlcli_consulta_valida(sql)) {
+        echo("ERRO so SELECT de uma instrucao; mudancas de esquema vao em migracoes");
+        return 1;
+    }
+    forge db: *stone = sqlite.open(caminho);
+    if (db == null) { echo("ERRO nao abriu o banco: " + caminho); return 1; }
+    forge r: MigraRes = migra_aplica(db, sqlcli_migracoes(migracoes));
+    if (!r.ok) {
+        echo("ERRO migracao " + r.erro);
+        sqlite.close(db);
+        return 1;
+    }
+    forge ok: bool = sqlcli_imprime(db, sql);
+    sqlite.close(db);
+    if (ok) { return 0; }
+    return 1;
+}

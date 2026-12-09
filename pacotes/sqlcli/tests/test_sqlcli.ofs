@@ -1,0 +1,14 @@
+attach {fs}
+attach {F:../lib/sqlcli.ofs}
+
+core main() {
+    forge dir: obsidian = fs.temp_dir("sqlcli");
+    forge caminho: obsidian = fs.join(dir, "teste.db");
+    forge mig: obsidian = "CREATE TABLE pessoas (id INTEGER PRIMARY KEY, nome TEXT);\nINSERT INTO pessoas (nome) VALUES ('ana'), ('bruno');\n---\nINSERT INTO pessoas (nome) VALUES ('carla');\n";
+    echo("blocos: " + ofs_stone_to_obsidian(ofs_array_len(sqlcli_migracoes(mig))));
+    echo("rc consulta: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT id, nome FROM pessoas ORDER BY id")));
+    echo("rc repetida: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT COUNT(*) FROM pessoas")));
+    echo("rc escrita: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "DELETE FROM pessoas")));
+    echo("rc erro sql: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT x FROM nao_existe")));
+    fs.remove_all(dir);
+}
