@@ -711,6 +711,33 @@
           "size": 6244
         }
       }
+    },
+    {
+      "name": "sha512",
+      "description": "SHA-512 (FIPS 180-4) sobre bytes e strings, saida em hex minusculo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sha512",
+        "hash",
+        "crypto",
+        "fips"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/sha512.ofs",
+          "file": "sha512-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sha512-0.1.0/sha512-0.1.0.tar.gz",
+          "sha256": "cc12569b24fbb0cb3c60bd07acdfb71724f318e3589d5a038a026cc9bc42231e",
+          "size": 7477
+        }
+      }
     }
   ]
 }
