@@ -58,6 +58,16 @@
     "motivo": ""
   },
   {
+    "name": "docsite",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry."
+  },
+  {
     "name": "hmac",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -212,6 +222,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "sqlcli",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry. Depende de migra (publicado)."
   },
   {
     "name": "templates",
