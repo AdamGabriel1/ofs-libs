@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-  <p><a href="./">← Catálogo</a></p>
+  <nav aria-label="Catálogo"><a href="./">← Catálogo</a></nav>
   <h1 id="nome">Carregando…</h1>
   <p id="descricao"></p>
 </header>
@@ -17,15 +17,14 @@
   <section id="detalhe" hidden>
     <h2>Instalar</h2>
     <pre id="comando"></pre>
-    <p class="meta">Requer <code>OFS_QUARRY_REGISTRY</code> apontando para o <code>registry.json</code> deste repositório
-      (ver README). A assinatura é conferida com <code>~/.config/ofs/allowed_signers</code>.</p>
+    <p class="meta">Execute na pasta do projeto. O Quarry usa o catálogo OFS Libs por padrão.</p>
     <h2>Dependências</h2>
     <div id="deps"></div>
     <h2>Versões</h2>
-    <table>
+    <div class="table-scroll"><table>
       <thead><tr><th>Versão</th><th>Canal</th><th>Data</th><th>Tamanho</th><th>Arquivo</th></tr></thead>
       <tbody id="versoes"></tbody>
-    </table>
+    </table></div>
     <h2>Links</h2>
     <p id="links"></p>
   </section>
