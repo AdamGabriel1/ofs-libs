@@ -738,6 +738,32 @@
           "size": 7477
         }
       }
+    },
+    {
+      "name": "markdown",
+      "description": "Subconjunto de Markdown para HTML (titulos, listas, codigo, enfase, links seguros)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "markdown",
+        "html",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/markdown.ofs",
+          "file": "markdown-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markdown-0.1.0/markdown-0.1.0.tar.gz",
+          "sha256": "06190954ce107e9659604d758a8dca803991b480cfda35924edeeb40176df749",
+          "size": 7739
+        }
+      }
     }
   ]
 }
