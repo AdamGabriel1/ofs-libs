@@ -1,12 +1,10 @@
 # compressao
 
-> **Status: fora do registro, sem licença definida para redistribuição.**
+> **Licença:** Apache 2.0, como o resto do repositório.
 > O DEFLATE (`lib/deflate.ofs`) foi portado de `core/image.ofs` do projeto MOON, de Samwns
-> (https://github.com/Samwns/M.O.O.N). O repositório do MOON não tem arquivo de licença, então
-> não podemos publicar este código no Quarry nem sob Apache 2.0 sem autorização do autor.
-> Crédito: o código original de DEFLATE é de Samwns (MOON), e a origem de cada parte está no
-> comentário de cada arquivo e em `NOTICE`.
-> Para liberar: o autor do MOON adiciona uma licença (ou autoriza por escrito) e este pacote entra no registro.
+> (https://github.com/Samwns/M.O.O.N), que autoriza a redistribuição deste trecho sob a Apache 2.0
+> (ver Samwns/Obsidian-Fault-Script#3). A origem de cada parte está no comentário de cada arquivo
+> e em `NOTICE`.
 
 Biblioteca de compressão em OFS (fase 4): DEFLATE cru (RFC 1951), zlib (RFC 1950), gzip (RFC 1952),
 Adler-32 e CRC-32. Desenho e decisões em `docs/adr/0001-desenho-compressao.md`.

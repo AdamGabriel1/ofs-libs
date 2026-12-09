@@ -8,15 +8,16 @@
 </head>
 <body>
 <header>
+  <nav aria-label="Catálogo"><a href="index.html">← Catálogo</a></nav>
   <h1>Situação dos pacotes</h1>
   <p>Cada pasta de <code>pacotes/</code>: publicado, fora do registro e o motivo. Gerado por <code>tools/gera_status.py</code>.</p>
   <p><a href="index.html">← voltar ao catálogo</a></p>
 </header>
 <main>
-  <table>
+  <div class="table-scroll"><table>
     <thead><tr><th>Pacote</th><th>Situação</th><th>Versão (ofs.claim)</th><th>Canal latest</th><th>Licença</th><th>Motivo / observação</th></tr></thead>
     <tbody id="corpo"></tbody>
-  </table>
+  </table></div>
   <p id="erro" hidden>Não foi possível ler status.json.</p>
 </main>
 <script>
