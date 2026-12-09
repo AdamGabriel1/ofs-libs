@@ -632,6 +632,32 @@
           "size": 5600
         }
       }
+    },
+    {
+      "name": "slug",
+      "description": "Texto para slug de URL: minusculas, sem acentos, separadores em um unico traco",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "slug",
+        "url",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/slug.ofs",
+          "file": "slug-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-slug-0.1.0/slug-0.1.0.tar.gz",
+          "sha256": "ae383c60e37cba2b21697119f4e92a1800130ece4a86d2eaa246eab285971166",
+          "size": 5819
+        }
+      }
     }
   ]
 }
