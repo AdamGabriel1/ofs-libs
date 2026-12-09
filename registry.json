@@ -764,6 +764,33 @@
           "size": 7739
         }
       }
+    },
+    {
+      "name": "cron",
+      "description": "Expressoes cron de 5 campos e proximo disparo em UTC (sem fusos)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cron",
+        "agendamento",
+        "tempo",
+        "utc"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/cron.ofs",
+          "file": "cron-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cron-0.1.0/cron-0.1.0.tar.gz",
+          "sha256": "a750ebf46699f03fa2e9bf500a90541798efc72fbfc612c3b6375a88395dc3b1",
+          "size": 7519
+        }
+      }
     }
   ]
 }
