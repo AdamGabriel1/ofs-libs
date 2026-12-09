@@ -1,7 +1,7 @@
 [
   {
     "name": "compressao",
-    "motivo": "Código portado do MOON (Samwns/M.O.O.N), que não tem licença. Fora do registro até o autor autorizar. Ver pacotes/compressao/README.md."
+    "motivo": "Código do DEFLATE portado do MOON (Samwns/M.O.O.N); licença Apache 2.0 autorizada pelo autor (Samwns/Obsidian-Fault-Script#3). Falta a assinatura do mantenedor para publicar no Quarry."
   },
   {
     "name": "sqlcli",
