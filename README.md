@@ -57,13 +57,13 @@ se alguma estiver ocupada, o teste correspondente falha.
 
 ## Usar com o Quarry
 
-O registro deste repositório é o padrão de comparação. Para instalar um pacote de dentro de um projeto:
+Este repositório é o registro padrão do Quarry. Para instalar um pacote de dentro de um projeto:
 
 ```bash
-OFS_QUARRY_REGISTRY=https://raw.githubusercontent.com/AdamGabriel1/ofs-libs/main/registry.json \
-OFS_QUARRY_ALLOWED_SIGNERS=/caminho/ofs-libs/keys/allowed_signers \
 ofs quarry add regex
 ```
+
+O Quarry confere a assinatura do `registry.json` e dos pacotes. O registro antigo continua disponível com `--registry ofs-core`.
 
 O `ofs quarry` precisa de um fonte do OFS (`ofs/tools/quarry.ofs`). Nesta máquina ele está ligado em `~/.local/lib/ofs/src`. A raiz de confiança é `keys/allowed_signers` deste repositório; `~/.config/ofs/allowed_signers` é só uma cópia local dela.
 
