@@ -1,0 +1,5 @@
+# Changelog — glob
+
+## 0.1.0 — 2026-12-09 (beta)
+
+- Primeira versão: `glob_match` (`*`, `**`, `?`) e `glob_list` (arquivos de uma pasta que casam, via `fs.walk`).

@@ -1,0 +1,9 @@
+name = heap
+version = 0.1.0
+description = Fila de prioridade binaria minima (min-heap) para stone
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/heap.ofs
+channel = beta
+tags = heap, priority-queue, min-heap
+include = lib

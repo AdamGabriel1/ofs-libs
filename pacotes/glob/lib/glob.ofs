@@ -1,0 +1,67 @@
+// glob: casa caminho com padrao glob e lista os arquivos de uma pasta que casam.
+// `*` nao cruza "/", `**` cruza pastas ("**/" tambem casa zero pastas), `?` casa um caractere que nao e "/".
+// Caminho e padrao usam "/". Sem classes [..] nem alternativas {a,b}.
+// shortcut: casamento por backtracking sem memoizacao, padroes com muitos "**" podem ser lentos, upgrade se virar gargalo.
+
+attach {fs}
+
+vein glob_casa(p: obsidian, i: stone, s: obsidian, j: stone) -> bool {
+    forge np: stone = ofs_str_len(p);
+    forge ns: stone = ofs_str_len(s);
+    if (i == np) { return j == ns; }
+    forge c: stone = ofs_str_char_at(p, i);
+    if (c == 42) {
+        if (i + 1 < np && ofs_str_char_at(p, i + 1) == 42) {
+            forge k: stone = i + 2;
+            if (k < np && ofs_str_char_at(p, k) == 47) {
+                if (glob_casa(p, k + 1, s, j)) { return true; }
+                forge t: stone = j;
+                while (t < ns) {
+                    if (ofs_str_char_at(s, t) == 47 && glob_casa(p, k + 1, s, t + 1)) { return true; }
+                    t = t + 1;
+                }
+                return false;
+            }
+            forge t2: stone = j;
+            while (t2 <= ns) {
+                if (glob_casa(p, k, s, t2)) { return true; }
+                t2 = t2 + 1;
+            }
+            return false;
+        }
+        forge t3: stone = j;
+        while (true) {
+            if (glob_casa(p, i + 1, s, t3)) { return true; }
+            if (t3 >= ns || ofs_str_char_at(s, t3) == 47) { return false; }
+            t3 = t3 + 1;
+        }
+    }
+    if (c == 63) {
+        if (j < ns && ofs_str_char_at(s, j) != 47) { return glob_casa(p, i + 1, s, j + 1); }
+        return false;
+    }
+    if (j < ns && ofs_str_char_at(s, j) == c) { return glob_casa(p, i + 1, s, j + 1); }
+    return false;
+}
+
+// Casa o caminho inteiro com o padrao. Ex.: glob_match("src/**/*.ofs", "src/a/b.ofs") -> true.
+vein glob_match(padrao: obsidian, caminho: obsidian) -> bool {
+    return glob_casa(padrao, 0, caminho, 0);
+}
+
+// Caminhos relativos a `pasta` (com "/") dos arquivos que casam com o padrao, em ordem.
+// Pasta inexistente: []. Nao entra em pastas com link simbolico (ver fs.walk).
+vein glob_list(pasta: obsidian, padrao: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge pre: obsidian = fs.join(pasta, "");
+    forge tam: stone = ofs_str_len(pre);
+    forge arquivos: Array<obsidian> = fs.walk(pasta);
+    forge i: stone = 0;
+    while (i < ofs_array_len(arquivos)) {
+        forge cam: obsidian = ofs_array_get(arquivos, i);
+        forge rel: obsidian = ofs_str_substr(cam, tam, ofs_str_len(cam) - tam);
+        if (glob_match(padrao, rel)) { ofs_array_push(out, rel); }
+        i++;
+    }
+    return out;
+}

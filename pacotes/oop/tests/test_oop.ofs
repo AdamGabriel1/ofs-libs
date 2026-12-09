@@ -1,0 +1,48 @@
+attach {F:../lib/oop.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // classe: construtor e metodos
+    forge p = Ponto.new(1, 2);
+    forge q = Ponto.new(10, 20);
+    forge s = p.soma(q);
+    chk("construtor grava campos", p.x == 1 && p.y == 2);
+    chk("metodo retorna novo objeto", s.x == 11 && s.y == 22);
+    p.desloca(5);
+    chk("metodo muta self", p.x == 6);
+
+    // heranca por composicao: delegacao e override
+    forge c = Cao.new("Rex", "vira-lata");
+    chk("delegacao de campo", c.nome() == "Rex");
+    chk("override repassa ao base", c.falar() == "Rex faz som (latido)");
+    chk("base independente", c.base.falar() == "Rex faz som");
+
+    // interface: generico com habit
+    forge r: Retangulo;
+    r.w = 2;
+    r.h = 3;
+    forge k: Quadrado;
+    k.lado = 4;
+    chk("habit Retangulo", descreve(r) == "retangulo 6");
+    chk("habit Quadrado", descreve(k) == "quadrado 16");
+
+    // decorators com geode
+    forge base = geode (x: stone) -> stone { return x + 1; };
+    forge dobrado = decora_dobro(base);
+    chk("decorator dobro", dobrado(4) == 10);
+    forge somado = decora_soma(dobrado, 100);
+    chk("decorator encadeado", somado(4) == 110);
+
+    // gerador como maquina de estados
+    forge g = Gerador.new(0, 10, 3);
+    forge total: stone = 0;
+    forge n: stone = 0;
+    while (g.tem_mais()) {
+        total = total + g.proximo();
+        n = n + 1;
+    }
+    chk("gerador produz 0,3,6,9", total == 18 && n == 4);
+}

@@ -1,0 +1,9 @@
+name = cron
+version = 0.1.0
+description = Expressoes cron de 5 campos e proximo disparo em UTC (sem fusos)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/cron.ofs
+channel = beta
+tags = cron, agendamento, tempo, utc
+include = lib

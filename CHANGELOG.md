@@ -14,6 +14,7 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 - `tools/test_valida_registro.py`: testes do validador.
 - `README.md`: tabela de pacotes atualizada a partir de `catalogo/status.json` (situação e versão), com a linha de `datas`. Procedimento de publicação aponta para `tools/publica.sh`.
 - `docs/PROCESSO-DE-RELEASE.md`: passos de assinatura, release e registro passam a ser feitos por `tools/publica.sh`. A raiz de confiança é `keys/allowed_signers` do repositório.
+- `README.md`: descrição do projeto como catálogo comunitário de bibliotecas para OFS; linhas de `sqlcli` e `docsite` (fora do registro); seção "Como propor uma nova biblioteca". Nota de pesquisa T01 em `docs/pesquisa/novas-bibliotecas.md`.
 
 ## 2026-12-07
 

@@ -1,0 +1,9 @@
+name = slug
+version = 0.1.0
+description = Texto para slug de URL: minusculas, sem acentos, separadores em um unico traco
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/slug.ofs
+channel = beta
+tags = slug, url, texto
+include = lib

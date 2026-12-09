@@ -1,0 +1,9 @@
+name = oop
+version = 0.1.0
+description = Padroes de POO para OFS: classes, heranca por composicao, habit, decorators com geode e geradores como maquina de estados
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/oop.ofs
+channel = beta
+tags = oop, classes, habit, interface, decorator, generator
+include = lib

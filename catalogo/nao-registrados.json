@@ -10,5 +10,37 @@
   {
     "name": "docsite",
     "motivo": "Pacote novo, ainda não publicado no Quarry."
+  },
+  {
+    "name": "glob",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "slug",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "heap",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "ini",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "sha512",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "markdown",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "cron",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "oop",
+    "motivo": "Pacote novo em andamento, ainda não publicado no Quarry."
   }
 ]

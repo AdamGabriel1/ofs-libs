@@ -34,6 +34,16 @@
     "motivo": "Código portado do MOON (Samwns/M.O.O.N), que não tem licença. Fora do registro até o autor autorizar. Ver pacotes/compressao/README.md."
   },
   {
+    "name": "cron",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
     "name": "csv",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -68,6 +78,26 @@
     "motivo": "Pacote novo, ainda não publicado no Quarry."
   },
   {
+    "name": "glob",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "heap",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
     "name": "hmac",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -78,6 +108,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "ini",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
   },
   {
     "name": "jwt",
@@ -116,6 +156,16 @@
     "motivo": ""
   },
   {
+    "name": "markdown",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
     "name": "migra",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -148,6 +198,16 @@
     "versoes_publicadas": [
       "0.1.0"
     ],
+    "licenca": "Apache-2.0",
+    "motivo": ""
+  },
+  {
+    "name": "oop",
+    "versao_claim": "0.1.0",
+    "situacao": "sem situação",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
     "licenca": "Apache-2.0",
     "motivo": ""
   },
@@ -222,6 +282,26 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "sha512",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
+  },
+  {
+    "name": "slug",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (0.1.0 beta, suíte passando)."
   },
   {
     "name": "sqlcli",

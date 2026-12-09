@@ -1,6 +1,8 @@
 # ofs-libs
 
-Catálogo de bibliotecas da comunidade OFS. Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
+Projeto comunitário de bibliotecas para a linguagem [OFS](https://github.com/Samwns/Obsidian-Fault-Script). Reúne pacotes de uso geral (HTTP, parsers, formatos de dados, criptografia, testes e outros) e os distribui pelo gerenciador de pacotes Quarry.
+
+Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
 `lib/` (código), `tests/run.sh` (suíte), `ofs.claim` (manifesto do Quarry), `README.md`, `docs/adr/` (decisões).
 
 - Catálogo online: `catalogo/` (GitHub Pages, branch `main`, raiz do repositório; a página fica em `https://adamgabriel1.github.io/ofs-libs/catalogo/`). A página lê `../registry.json` (o registro na raiz do site, `/ofs-libs/registry.json`). Isso funciona porque o Pages serve a raiz do repositório; se o Pages passar a publicar só `catalogo/`, esse caminho quebra.
@@ -35,11 +37,22 @@ Catálogo de bibliotecas da comunidade OFS. Cada biblioteca fica em `pacotes/<no
 | `migra` | publicado, 0.1.0 (beta) | Migrações versionadas para sqlite, cada uma em transação | `pacotes/migra/` | `bash pacotes/migra/tests/run.sh` |
 | `cli` | publicado, 0.1.0 (beta) | Leitura de argumentos (`--opcao=valor`, flags, posicionais) | `pacotes/cli/` | `bash pacotes/cli/tests/run.sh` |
 | `datas` | publicado, 0.1.0 (beta) | Parser e formatação de datas ISO 8601, com ano bissexto | `pacotes/datas/` | `bash pacotes/datas/tests/run.sh` |
+| `sqlcli` | fora do registro | CLI de consultas SELECT em sqlite, com migrações via `migra` (publicado) | `pacotes/sqlcli/` | `bash pacotes/sqlcli/tests/run.sh` |
+| `docsite` | fora do registro | Gera um site estático com índice e página por pacote, a partir dos README | `pacotes/docsite/` | `bash pacotes/docsite/tests/run.sh` |
+| `glob` | fora do registro, 0.1.0 (beta) | Casamento de caminhos com `*`, `**` e `?` | `pacotes/glob/` | `bash pacotes/glob/tests/run.sh` |
+| `slug` | fora do registro, 0.1.0 (beta) | Texto para slug de URL, com remoção de acentos (alfabeto latino) | `pacotes/slug/` | `bash pacotes/slug/tests/run.sh` |
+| `heap` | fora do registro, 0.1.0 (beta) | Min-heap de `stone` (outros tipos: copiar o bloco) | `pacotes/heap/` | `bash pacotes/heap/tests/run.sh` |
+| `ini` | fora do registro, 0.1.0 (beta) | Leitura de INI e `.env` (seções, comentários, aspas) | `pacotes/ini/` | `bash pacotes/ini/tests/run.sh` |
+| `sha512` | fora do registro, 0.1.0 (beta) | SHA-512 (FIPS 180-4) | `pacotes/sha512/` | `bash pacotes/sha512/tests/run.sh` |
+| `markdown` | fora do registro, 0.1.0 (beta) | Subconjunto de Markdown para HTML, com escape e links seguros | `pacotes/markdown/` | `bash pacotes/markdown/tests/run.sh` |
+| `cron` | fora do registro, 0.1.0 (beta) | Expressões cron de 5 campos e próximo disparo (só UTC) | `pacotes/cron/` | `bash pacotes/cron/tests/run.sh` |
+| `oop` | fora do registro, 0.1.0 (beta) | Padrões de POO sobre OFS: classes, herança por composição, interfaces, decorators e geradores | `pacotes/oop/` | `bash pacotes/oop/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.
 
-`compressao` não entra no registro porque deflate vem da stdlib, que veio do Moon (licença não verificada).
+`compressao` está fora do registro porque o código foi portado do MOON, que não tem licença (ver `catalogo/status.json`).
+`sqlcli` e `docsite` têm `ofs.claim` mas ainda não foram publicados no Quarry (ver `catalogo/nao-registrados.json`).
 `websocket` e `redis` declaram `ofsweb` em `[deps]`, então `ofs quarry add` instala as duas dependências juntas.
 
 ## Usar com o Quarry
@@ -70,6 +83,13 @@ O passo a passo completo, com o que conferir em cada etapa, está em `docs/PROCE
 ## Contribuir
 
 Abra um pull request. A CI roda o validador do registro. A suíte de cada pacote deve passar localmente antes.
+
+### Como propor uma nova biblioteca
+
+1. Confira antes se a função já existe. A nota `docs/pesquisa/novas-bibliotecas.md` lista o que o catálogo e a stdlib do OFS já cobrem, os candidatos avaliados e os descartados.
+2. Proponha o pacote pelo repositório, com nome, o que ele faz, dependências previstas e licença.
+3. Crie `pacotes/<nome>/` seguindo "Publicar um pacote novo" acima.
+4. Para a release e o registro, siga `docs/PROCESSO-DE-RELEASE.md`.
 
 ## Licença
 
