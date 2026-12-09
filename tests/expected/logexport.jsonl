@@ -1,0 +1,5 @@
+{"nivel":"INFO","mensagem":"iniciado","ts":"2026-12-04T10:00:00","porta":"8080"}
+{"nivel":"WARN","mensagem":"disco quase cheio","ts":"2026-12-04T10:00:01","uso":"91"}
+{"nivel":"ERROR","mensagem":"falhou","ts":"2026-12-04T10:00:02","caminho":"C:\\dados\\x","motivo":"arquivo ausente"}
+{"nivel":"DEBUG","mensagem":"lido C:\\tmp\\a.txt de \"origem\"","ts":"2026-12-04T10:00:03","n":"3"}
+{"nivel":"INFO","mensagem":"fim","ts":"2026-12-04T10:00:04"}

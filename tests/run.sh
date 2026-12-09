@@ -17,4 +17,5 @@ else
 fi
 
 bash "$here/test_logsum.sh" || fail=1
+bash "$here/test_logexport.sh" || fail=1
 exit $fail

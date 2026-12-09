@@ -1,0 +1,101 @@
+// logexport: converte linhas no formato do ofslog (stdin) em JSON Lines (stdout).
+//
+//   ofs run tools/logexport.ofs < app.log > app.jsonl
+//
+// Uma linha JSON por evento, com "nivel", "mensagem", "ts" e os campos chave=valor.
+// Todos os valores saem como texto. Linhas sem nivel valido sao descartadas
+// (use logsum para contar as invalidas).
+// Mensagem: texto livre ate o primeiro campo chave=valor, ou entre aspas se comecar com ".
+
+attach {F:../lib/ofslog.ofs}
+attach {io}
+
+// escapa aspas e barras para uso dentro de uma string JSON
+vein _esc(s: obsidian) -> obsidian {
+    forge n = ofs_str_len(s);
+    forge out = "";
+    forge i = 0;
+    while (i < n) {
+        forge c = ofs_str_char_at(s, i);
+        if (c == 34) { out = out + "\\\""; }
+        else if (c == 92) { out = out + "\\\\"; }
+        else { out = out + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return out;
+}
+
+// true se a palavra que comeca em i tem formato chave=... (chave nao vazia)
+vein _is_field(line: obsidian, i: stone) -> bool {
+    forge n = ofs_str_len(line);
+    if (i >= n) { return false; }
+    forge j = i;
+    while (j < n && ofs_str_char_at(line, j) != 32 && ofs_str_char_at(line, j) != 61) { j = j + 1; }
+    return j > i && j < n && ofs_str_char_at(line, j) == 61;
+}
+
+vein _json(line: obsidian) -> obsidian {
+    forge n = ofs_str_len(line);
+    forge nivel = ofslog.level_of_line(line);
+    if (nivel == 0) { return ""; }
+    forge i = 0;
+    while (i < n && ofs_str_char_at(line, i) != 32) { i = i + 1; }
+    forge ts = ofs_str_substr(line, 0, i);
+    i = i + 1;
+    while (i < n && ofs_str_char_at(line, i) != 32) { i = i + 1; }
+    i = i + 1;
+
+    forge msg = "";
+    if (i < n && ofs_str_char_at(line, i) == 34) {
+        i = i + 1;
+        forge start = i;
+        while (i < n && ofs_str_char_at(line, i) != 34) { i = i + 1; }
+        msg = ofs_str_substr(line, start, i - start);
+        i = i + 2;
+    } else {
+        forge start = i;
+        forge fim = i;
+        forge parar = false;
+        while (i < n && !parar) {
+            if (_is_field(line, i)) { parar = true; }
+            else {
+                while (i < n && ofs_str_char_at(line, i) != 32) { i = i + 1; }
+                fim = i;
+                i = i + 1;
+            }
+        }
+        msg = ofs_str_substr(line, start, fim - start);
+    }
+
+    forge out = "{\"nivel\":\"" + ofslog.level_name(nivel) + "\",\"mensagem\":\"" + _esc(msg) + "\",\"ts\":\"" + _esc(ts) + "\"";
+    while (i < n) {
+        forge j = i;
+        while (j < n && ofs_str_char_at(line, j) != 61) { j = j + 1; }
+        forge chave = ofs_str_substr(line, i, j - i);
+        i = j + 1;
+        forge valor = "";
+        if (i < n && ofs_str_char_at(line, i) == 34) {
+            i = i + 1;
+            forge vstart = i;
+            while (i < n && ofs_str_char_at(line, i) != 34) { i = i + 1; }
+            valor = ofs_str_substr(line, vstart, i - vstart);
+            i = i + 1;
+        } else {
+            forge vstart = i;
+            while (i < n && ofs_str_char_at(line, i) != 32) { i = i + 1; }
+            valor = ofs_str_substr(line, vstart, i - vstart);
+        }
+        out = out + ",\"" + _esc(chave) + "\":\"" + _esc(valor) + "\"";
+        i = i + 1;
+    }
+    return out + "}";
+}
+
+core main() {
+    while (true) {
+        forge line = etch_raw();
+        if (etch_eof() && ofs_str_len(line) == 0) { break; }
+        forge json = _json(line);
+        if (ofs_str_len(json) > 0) { echo(json); }
+    }
+}
