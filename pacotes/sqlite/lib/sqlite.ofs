@@ -1,0 +1,75 @@
+// sqlite: cliente sobre o modulo embutido "sqlite" (libsqlite3 do sistema), o mesmo que migra e sqlcli usam.
+// Uma instrucao por chamada. Valores entram por parametros "?" (vinculo, nunca concatenados no SQL).
+// Todo valor vinculado e texto. Coluna NULL volta como "".
+// shortcut: parametros so texto (sem bind de inteiro/real/null), sem contagem de "?" (o modulo nao expoe bind_parameter_count), sem NULL distinto de "".
+
+attach {sqlite}
+attach {map}
+
+monolith SqliteRes { ok: bool  erro: obsidian  linhas: Array<Map<obsidian, obsidian>> }
+
+// true se a libsqlite3 esta disponivel.
+vein sqlite_disponivel() -> bool {
+    return sqlite.available();
+}
+
+// Abre (ou cria) o arquivo; ":memory:" abre banco na memoria. Devolve null se falhar.
+vein sqlite_abre(caminho: obsidian) -> *stone {
+    if (!sqlite.available()) { return null; }
+    return sqlite.open(caminho);
+}
+
+vein sqlite_fecha(db: *stone) -> void {
+    sqlite.close(db);
+}
+
+// Mensagem do ultimo erro da conexao.
+vein sqlite_erro(db: *stone) -> obsidian {
+    return sqlite.errmsg(db);
+}
+
+// Roda uma instrucao. colhe = true guarda cada linha como Map<coluna, valor>.
+vein sqlite_roda(db: *stone, sql: obsidian, params: Array<obsidian>, colhe: bool) -> SqliteRes {
+    forge r: SqliteRes;
+    r.ok = false; r.erro = ""; r.linhas = [];
+    forge st: *stone = sqlite.prepare(db, sql);
+    if (st == null) { r.erro = sqlite.errmsg(db); return r; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(params)) {
+        if (sqlite.bind_text(st, i + 1, ofs_array_get(params, i)) != 1) {
+            r.erro = "parametro " + ofs_stone_to_obsidian(i + 1) + ": " + sqlite.errmsg(db);
+            sqlite.finalize(st);
+            return r;
+        }
+        i = i + 1;
+    }
+    forge n: stone = sqlite.col_count(st);
+    forge rc: stone = sqlite.step(st);
+    while (rc == 100) {
+        if (colhe) {
+            forge linha: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+            forge c: stone = 0;
+            while (c < n) {
+                // copia ja: o texto do sqlite some no finalize, e o mapa guardaria o ponteiro
+                linha.set("" + sqlite.col_name(st, c), "" + sqlite.col_text(st, c));
+                c = c + 1;
+            }
+            ofs_array_push(r.linhas, linha);
+        }
+        rc = sqlite.step(st);
+    }
+    if (rc != 101) { r.erro = sqlite.errmsg(db); sqlite.finalize(st); return r; }
+    sqlite.finalize(st);
+    r.ok = true;
+    return r;
+}
+
+// Executa sem devolver linhas (INSERT, UPDATE, CREATE...). Linhas de um SELECT sao descartadas.
+vein sqlite_executa(db: *stone, sql: obsidian, params: Array<obsidian>) -> SqliteRes {
+    return sqlite_roda(db, sql, params, false);
+}
+
+// Consulta: devolve as linhas em r.linhas, uma Map<coluna, valor> por linha.
+vein sqlite_consulta(db: *stone, sql: obsidian, params: Array<obsidian>) -> SqliteRes {
+    return sqlite_roda(db, sql, params, true);
+}

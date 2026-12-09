@@ -1,0 +1,59 @@
+attach {F:../lib/static.ofs}
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {process}
+
+// Cria fixtures num diretorio temporario (STATIC_TMP, criado por tests/run.sh) e checa o contrato.
+
+core main() {
+    ofstest_iniciar();
+    forge tmp = env__get("STATIC_TMP");
+    ofstest_check("STATIC_TMP definido", ofs_str_len(tmp) > 0);
+    // run.sh cria $STATIC_TMP/pub/sub (fs.write nao cria diretorios)
+    forge dir = tmp + "/pub";
+    ofstest_check("fixture index.html", fs__write(dir + "/index.html", "<h1>ola</h1>"));
+    ofstest_check("fixture app.css", fs__write(dir + "/app.css", "body{}"));
+    ofstest_check("fixture sub/x.txt", fs__write(dir + "/sub/x.txt", "texto"));
+    ofstest_check("fixture .env", fs__write(dir + "/.env", "SEGREDO=1"));
+
+    // Tipo MIME por extensao
+    ofstest_igual("mime html", static__mime_of("a.html"), "text/html; charset=utf-8");
+    ofstest_igual("mime css", static__mime_of("a.css"), "text/css; charset=utf-8");
+    ofstest_igual("mime png", static__mime_of("a.png"), "image/png");
+    ofstest_igual("mime desconhecido", static__mime_of("a.xyz"), "application/octet-stream");
+
+    // Raiz e pasta viram index.html
+    forge r = static__resolve(dir, "", "");
+    ofstest_igual_num("raiz status 200", r.status, 200);
+    ofstest_igual("raiz corpo", r.body, "<h1>ola</h1>");
+    ofstest_igual("raiz mime", r.mime, "text/html; charset=utf-8");
+    ofstest_igual("cache no-cache", r.cache, "no-cache");
+    ofstest_check("etag com aspas", ofs_str_char_at(r.etag, 0) == 34);
+
+    // Arquivo existente
+    forge c = static__resolve(dir, "app.css", "");
+    ofstest_igual_num("css status 200", c.status, 200);
+    ofstest_igual("css corpo", c.body, "body{}");
+
+    // ETag estavel e 304 com If-None-Match igual
+    forge c2 = static__resolve(dir, "app.css", "");
+    ofstest_igual("etag estavel", c2.etag, c.etag);
+    forge nm = static__resolve(dir, "app.css", c.etag);
+    ofstest_igual_num("304 com etag igual", nm.status, 304);
+    ofstest_igual("304 sem corpo", nm.body, "");
+
+    // Ausente, diretorio e dotfile
+    ofstest_igual_num("ausente 404", static__resolve(dir, "nada.css", "").status, 404);
+    ofstest_igual_num("diretorio 404", static__resolve(dir, "sub", "").status, 404);
+    ofstest_igual_num("dotfile 404", static__resolve(dir, ".env", "").status, 404);
+    ofstest_igual_num("dotdir 404", static__resolve(dir, "sub/.git/x", "").status, 404);
+
+    // Traversal
+    ofstest_igual_num("../ 400", static__resolve(dir, "../pub/app.css", "").status, 400);
+    ofstest_igual_num("meio .. 400", static__resolve(dir, "sub/../app.css", "").status, 400);
+    ofstest_igual_num(".. isolado 400", static__resolve(dir, "..", "").status, 400);
+
+    // Arquivo em subpasta
+    ofstest_igual_num("sub/x.txt 200", static__resolve(dir, "sub/x.txt", "").status, 200);
+
+    ofstest_resumo();
+}

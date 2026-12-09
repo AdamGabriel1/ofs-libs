@@ -1,0 +1,9 @@
+name = tabela
+version = 0.1.0
+description = Impressao de tabelas alinhadas em texto (grade ASCII, alinhamento por coluna) para stone
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/tabela.ofs
+channel = beta
+tags = tabela, tabela-texto, terminal, alinhamento
+include = lib

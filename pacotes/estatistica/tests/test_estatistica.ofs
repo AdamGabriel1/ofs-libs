@@ -1,0 +1,117 @@
+attach {F:../lib/estatistica.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Igualdade de ponto flutuante com tolerancia.
+vein perto(a: f64, b: f64) -> bool {
+    forge d: f64 = a - b;
+    if (d < 0.0) { d = 0.0 - d; }
+    return d < 0.000000001;
+}
+
+core main() {
+    // Referencia usada em varios testes: v = [2, 4, 4, 4, 5, 5, 7, 9]
+    // n = 8, soma = 40, media = 5
+    // desvios ao quadrado: 9, 1, 1, 1, 0, 0, 4, 16 -> soma = 32
+    // variancia populacional = 32 / 8 = 4, desvio = 2
+    // variancia amostral = 32 / 7 = 4.571428571428571, desvio = sqrt(32/7)
+    // ordenado: 2, 4, 4, 4, 5, 5, 7, 9 -> mediana = (4 + 5) / 2 = 4.5
+    forge v: Array<f64> = [];
+    ofs_array_push(v, 2.0);
+    ofs_array_push(v, 4.0);
+    ofs_array_push(v, 4.0);
+    ofs_array_push(v, 4.0);
+    ofs_array_push(v, 5.0);
+    ofs_array_push(v, 5.0);
+    ofs_array_push(v, 7.0);
+    ofs_array_push(v, 9.0);
+
+    // lista vazia: todas as funcoes devolvem ok false
+    forge e: Array<f64> = [];
+    chk("vazia: media sem valor", !estatistica.media(e).ok);
+    chk("vazia: variancia populacional sem valor", !estatistica.variancia_populacional(e).ok);
+    chk("vazia: variancia amostral sem valor", !estatistica.variancia_amostral(e).ok);
+    chk("vazia: desvio populacional sem valor", !estatistica.desvio_populacional(e).ok);
+    chk("vazia: desvio amostral sem valor", !estatistica.desvio_amostral(e).ok);
+    chk("vazia: minimo sem valor", !estatistica.minimo(e).ok);
+    chk("vazia: maximo sem valor", !estatistica.maximo(e).ok);
+    chk("vazia: mediana sem valor", !estatistica.mediana(e).ok);
+    chk("vazia: percentil sem valor", !estatistica.percentil(e, 50.0).ok);
+
+    // media
+    forge m: EstResultado = estatistica.media(v);
+    chk("media da referencia e 5", m.ok && perto(m.valor, 5.0));
+
+    // variancia e desvio populacional
+    forge vp: EstResultado = estatistica.variancia_populacional(v);
+    chk("variancia populacional e 4", vp.ok && perto(vp.valor, 4.0));
+    forge dp: EstResultado = estatistica.desvio_populacional(v);
+    chk("desvio populacional e 2", dp.ok && perto(dp.valor, 2.0));
+
+    // variancia e desvio amostral
+    forge va: EstResultado = estatistica.variancia_amostral(v);
+    chk("variancia amostral e 32/7", va.ok && perto(va.valor, 32.0 / 7.0));
+    forge da: EstResultado = estatistica.desvio_amostral(v);
+    chk("desvio amostral e 2.13808993529939", da.ok && perto(da.valor, 2.13808993529939));
+
+    // minimo e maximo
+    chk("minimo e 2", estatistica.minimo(v).ok && perto(estatistica.minimo(v).valor, 2.0));
+    chk("maximo e 9", estatistica.maximo(v).ok && perto(estatistica.maximo(v).valor, 9.0));
+
+    // mediana com n par
+    forge md: EstResultado = estatistica.mediana(v);
+    chk("mediana com n par e 4.5", md.ok && perto(md.valor, 4.5));
+
+    // percentis com interpolacao linear (posicao = p/100 * 7)
+    chk("p0 e o minimo 2", perto(estatistica.percentil(v, 0.0).valor, 2.0));
+    chk("p100 e o maximo 9", perto(estatistica.percentil(v, 100.0).valor, 9.0));
+    chk("p25 e 4 (posicao 1.75)", perto(estatistica.percentil(v, 25.0).valor, 4.0));
+    chk("p75 e 5.5 (posicao 5.25)", perto(estatistica.percentil(v, 75.0).valor, 5.5));
+    chk("p90 e 7.6 (posicao 6.3)", perto(estatistica.percentil(v, 90.0).valor, 7.6));
+
+    // a entrada nao e alterada pela mediana e pelos percentis
+    chk("entrada preservada apos percentis", ofs_array_get(v, 0) == 2.0 && ofs_array_get(v, 7) == 9.0 && ofs_array_len(v) == 8);
+
+    // ordem de insercao nao muda o resultado
+    forge w: Array<f64> = [];
+    ofs_array_push(w, 9.0);
+    ofs_array_push(w, 2.0);
+    ofs_array_push(w, 7.0);
+    ofs_array_push(w, 4.0);
+    ofs_array_push(w, 5.0);
+    ofs_array_push(w, 4.0);
+    ofs_array_push(w, 5.0);
+    ofs_array_push(w, 4.0);
+    chk("mediana independe da ordem de entrada", perto(estatistica.mediana(w).valor, 4.5));
+
+    // n impar: [1, 3, 2] -> ordenado [1, 2, 3], mediana 2
+    forge o: Array<f64> = [];
+    ofs_array_push(o, 1.0);
+    ofs_array_push(o, 3.0);
+    ofs_array_push(o, 2.0);
+    chk("mediana com n impar e 2", perto(estatistica.mediana(o).valor, 2.0));
+    chk("p50 de n impar e 2", perto(estatistica.percentil(o, 50.0).valor, 2.0));
+
+    // amostra unitaria: media e percentis existem, variancia amostral nao
+    forge u: Array<f64> = [];
+    ofs_array_push(u, 7.0);
+    chk("unitaria: media e 7", perto(estatistica.media(u).valor, 7.0));
+    chk("unitaria: variancia populacional e 0", estatistica.variancia_populacional(u).ok && perto(estatistica.variancia_populacional(u).valor, 0.0));
+    chk("unitaria: variancia amostral sem valor", !estatistica.variancia_amostral(u).ok);
+    chk("unitaria: desvio amostral sem valor", !estatistica.desvio_amostral(u).ok);
+    chk("unitaria: percentil 30 e 7", perto(estatistica.percentil(u, 30.0).valor, 7.0));
+
+    // p fora de 0..100 e erro explicito
+    chk("p negativo sem valor", !estatistica.percentil(v, -1.0).ok);
+    chk("p acima de 100 sem valor", !estatistica.percentil(v, 100.5).ok);
+
+    // valores negativos e fracionarios
+    forge n2: Array<f64> = [];
+    ofs_array_push(n2, -1.5);
+    ofs_array_push(n2, 0.5);
+    chk("media com negativos: -0.5", perto(estatistica.media(n2).valor, -0.5));
+    chk("minimo com negativos: -1.5", perto(estatistica.minimo(n2).valor, -1.5));
+    chk("p50 com dois valores: -0.5", perto(estatistica.percentil(n2, 50.0).valor, -0.5));
+}

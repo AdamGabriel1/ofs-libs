@@ -1,0 +1,8 @@
+name = caminho
+version = 0.1.0
+description = Manipulacao de caminhos com "/" para stone: juntar, normalizar, diretorio, nome e extensao
+license = Apache-2.0
+main = lib/caminho.ofs
+channel = beta
+tags = caminho, path, arquivo, extensao
+include = lib

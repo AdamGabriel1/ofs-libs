@@ -1,0 +1,9 @@
+name = http-cliente
+version = 0.1.0
+description = Cliente HTTP/1.1 em texto (sem TLS) com GET, POST, cabecalhos, prazo e redirecionamento
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/http_cliente.ofs
+channel = beta
+tags = http, client, network, redirect, timeout
+include = lib, README.md, LICENSE

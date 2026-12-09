@@ -1,0 +1,12 @@
+gem primario "#a978ff"
+gem superficie "#120d1f"
+
+paint .botao
+  fill "$primario"
+  ink "#13071f"
+  curve "8px"
+  transition "transform .2s ease"
+
+veil "(max-width: 700px)"
+  paint .grade
+    grid-cols "1fr"

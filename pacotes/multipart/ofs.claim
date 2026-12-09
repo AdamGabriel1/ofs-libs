@@ -1,0 +1,9 @@
+name = multipart
+version = 0.1.0
+description = Parser de multipart/form-data (upload de arquivos) sobre bytes, para o ofsweb
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/multipart.ofs
+channel = beta
+tags = http, multipart, form-data, upload
+include = lib, README.md, LICENSE

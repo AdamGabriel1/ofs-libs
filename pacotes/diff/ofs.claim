@@ -1,0 +1,9 @@
+name = diff
+version = 0.1.0
+description = Diferenca entre textos e linhas pelo algoritmo de Myers, com operacoes igual/inserir/remover e formato unificado simples
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/diff.ofs
+channel = beta
+tags = diff, myers, texto, linhas, unificado
+include = lib

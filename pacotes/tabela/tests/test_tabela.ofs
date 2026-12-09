@@ -1,0 +1,34 @@
+attach {F:../lib/tabela.ofs}
+
+vein chk(nome: obsidian, obtido: obsidian, esperado: obsidian) {
+    if (obtido == esperado) { echo("PASS " + nome); } else { echo("FAIL " + nome + " obtido=[" + obtido + "] esperado=[" + esperado + "]"); }
+}
+
+core main() {
+    // colunas vazias: zero colunas nao gera nada
+    chk("zero colunas devolve vazio", tabela_renderiza([], [], 0, []), "");
+
+    // colunas vazias: celulas em branco ainda geram a grade
+    chk("celulas vazias mantem grade", tabela_renderiza([], ["", ""], 2, []), "+--+--+\n|  |  |\n+--+--+");
+
+    // largura diferente: a coluna cresce para a maior celula
+    chk("largura pela maior celula", tabela_renderiza(["a"], ["longo"], 1, [0]), "+-------+\n| a     |\n+-------+\n| longo |\n+-------+");
+
+    // cabecalho ausente: sem linha separadora
+    chk("sem cabecalho sem separador", tabela_renderiza([], ["x"], 1, [0]), "+---+\n| x |\n+---+");
+
+    // alinhamento: direita por coluna, esquerda por padrao
+    chk("alinhamento direita e esquerda", tabela_renderiza([], ["1", "2", "33", "4"], 2, [1, 0]), "+----+---+\n|  1 | 2 |\n| 33 | 4 |\n+----+---+");
+
+    // largura por caracteres: acento conta como um caractere
+    chk("acento conta como um caractere", tabela_renderiza([], ["é"], 1, [0]), "+---+\n| é |\n+---+");
+
+    // cabecalho presente: separador sob o cabecalho e alinhamento por coluna
+    chk("cabecalho com separador", tabela_renderiza(["nome", "qtd"], ["ana", "1", "bruno", "12"], 2, [0, 1]), "+-------+-----+\n| nome  | qtd |\n+-------+-----+\n| ana   |   1 |\n| bruno |  12 |\n+-------+-----+");
+
+    // entrada invalida: celulas que nao fecham linhas
+    chk("celulas sobrando devolve vazio", tabela_renderiza([], ["a", "b", "c"], 2, []), "");
+
+    // entrada invalida: cabecalho com outro numero de colunas
+    chk("cabecalho incompatível devolve vazio", tabela_renderiza(["a"], ["x", "y"], 2, []), "");
+}

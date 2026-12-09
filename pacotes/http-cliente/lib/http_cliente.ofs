@@ -1,0 +1,353 @@
+// http_cliente: cliente HTTP/1.1 em texto (sem TLS): GET e POST, cabecalhos, prazo e redirecionamento.
+// Conexao com net.tcp_connect_host (connect tem prazo fixo de 15 s do net). Envio e recebimento
+// com SO_RCVTIMEO/SO_SNDTIMEO em milissegundos. Ver docs/adr/0001-escopo.md.
+claim rift
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {xenolith:string.h}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+monolith HttpResposta {
+    ok: bool
+    status: stone
+    cabecalhos: Array<obsidian>
+    corpo: obsidian
+    erro: obsidian
+}
+
+monolith HttpUrl {
+    ok: bool
+    host: obsidian
+    porta: stone
+    caminho: obsidian
+}
+
+monolith HttpBuf {
+    ok: bool
+    p: *stone
+    n: stone
+}
+
+namespace http {
+    // Tamanho maximo da resposta (16 MiB). Acima disso, erro "resposta_grande".
+    forge max_resposta: stone = 16777216;
+
+    vein erro(msg: obsidian) -> HttpResposta {
+        forge r: HttpResposta;
+        r.ok = false;
+        r.status = 0;
+        r.cabecalhos = [];
+        r.corpo = "";
+        r.erro = msg;
+        return r;
+    }
+
+    // Primeiro indice de ch a partir de `desde`, ou -1.
+    vein indice(s: obsidian, desde: stone, ch: stone) -> stone {
+        forge i: stone = desde;
+        forge n: stone = ofs_str_len(s);
+        while (i < n) {
+            if (ofs_str_char_at(s, i) == ch) { return i; }
+            i = i + 1;
+        }
+        return -1;
+    }
+
+    // Valor decimal de s (so digitos, ate 65535). -1 se vazio ou invalido.
+    vein digitos(s: obsidian) -> stone {
+        forge n: stone = ofs_str_len(s);
+        if (n == 0) { return -1; }
+        forge v: stone = 0;
+        forge i: stone = 0;
+        while (i < n) {
+            forge c: stone = ofs_str_char_at(s, i);
+            if (c < 48 || c > 57) { return -1; }
+            v = v * 10 + (c - 48);
+            if (v > 65535) { return -1; }
+            i = i + 1;
+        }
+        return v;
+    }
+
+    // Converte "http://host[:porta][/caminho]" (so http). ok = false se invalida.
+    vein url(s: obsidian) -> HttpUrl {
+        forge u: HttpUrl;
+        u.ok = false;
+        u.host = "";
+        u.porta = 80;
+        u.caminho = "/";
+        forge n: stone = ofs_str_len(s);
+        if (n < 7) { return u; }
+        if (!ofs_str_eq(ofs_str_substr(s, 0, 7), "http://")) { return u; }
+        forge resto: obsidian = ofs_str_substr(s, 7, n - 7);
+        forge m: stone = ofs_str_len(resto);
+        forge barra: stone = indice(resto, 0, 47);
+        forge auth: obsidian = resto;
+        if (barra >= 0) {
+            auth = ofs_str_substr(resto, 0, barra);
+            u.caminho = ofs_str_substr(resto, barra, m - barra);
+        }
+        if (ofs_str_contains(auth, "@")) { return u; }
+        forge dp: stone = indice(auth, 0, 58);
+        if (dp >= 0) {
+            forge la: stone = ofs_str_len(auth);
+            u.porta = digitos(ofs_str_substr(auth, dp + 1, la - dp - 1));
+            if (u.porta <= 0) { return u; }
+            u.host = ofs_str_substr(auth, 0, dp);
+        } else {
+            u.host = auth;
+        }
+        if (ofs_str_len(u.host) == 0) { return u; }
+        u.ok = true;
+        return u;
+    }
+
+    // Aplica o mesmo prazo a envio e recebimento (ms).
+    fracture vein prazo(fd: stone, ms: stone) -> void {
+        forge tv: *stone = ofs_alloc(16);
+        *tv = ms / 1000;
+        *(fault_step(tv, 1)) = (ms % 1000) * 1000;
+        setsockopt(fd as i32, 1, 20, tv, 16);
+        setsockopt(fd as i32, 1, 21, tv, 16);
+        ofs_free(tv);
+    }
+
+    // Envia todo o texto (laco sobre send parcial, MSG_NOSIGNAL). 0 = ok; -1 = erro.
+    fracture vein envia_tudo(fd: stone, s: obsidian) -> stone {
+        forge total: stone = ofs_str_len(s);
+        forge enviado: stone = 0;
+        while (enviado < total) {
+            forge n: stone = send(fd as i32, (((s as stone) + enviado) as obsidian), total - enviado, 16384 as i32) as stone;
+            if (n <= 0) { return -1; }
+            enviado = enviado + n;
+        }
+        return 0;
+    }
+
+    // Le ate o fim da conexao. ok = false se o recv falhar (inclui prazo vencido) ou a resposta passar do limite.
+    fracture vein le_tudo(fd: stone) -> HttpBuf {
+        forge r: HttpBuf;
+        forge cap: stone = 65536;
+        forge buf: *stone = ofs_alloc(cap + 1);
+        memset(buf, 0, cap + 1);
+        forge len: stone = 0;
+        while (true) {
+            if (cap - len < 16384) {
+                if (cap >= max_resposta) {
+                    ofs_free(buf);
+                    r.ok = false;
+                    r.p = null;
+                    r.n = 0;
+                    return r;
+                }
+                forge ncap: stone = cap * 2;
+                forge nb: *stone = ofs_alloc(ncap + 1);
+                memset(nb, 0, ncap + 1);
+                memcpy(nb, buf, len);
+                ofs_free(buf);
+                buf = nb;
+                cap = ncap;
+            }
+            forge n: stone = recv(fd as i32, (((buf as stone) + len) as obsidian), cap - len, 0) as stone;
+            if (n < 0) {
+                ofs_free(buf);
+                r.ok = false;
+                r.p = null;
+                r.n = 0;
+                return r;
+            }
+            if (n == 0) { break; }
+            len = len + n;
+        }
+        r.ok = true;
+        r.p = buf;
+        r.n = len;
+        return r;
+    }
+
+    // Lista de linhas separadas por LF, sem o CR final de cada uma.
+    vein separa_lf(s: obsidian) -> Array<obsidian> {
+        forge partes: Array<obsidian> = [];
+        forge n: stone = ofs_str_len(s);
+        forge ini: stone = 0;
+        forge i: stone = 0;
+        while (i <= n) {
+            if (i == n || ofs_str_char_at(s, i) == 10) {
+                forge l: obsidian = ofs_str_substr(s, ini, i - ini);
+                forge ll: stone = ofs_str_len(l);
+                if (ll > 0 && ofs_str_char_at(l, ll - 1) == 13) {
+                    l = ofs_str_substr(l, 0, ll - 1);
+                }
+                ofs_array_push(partes, l);
+                ini = i + 1;
+            }
+            i = i + 1;
+        }
+        return partes;
+    }
+
+    // Minuscula de um byte ASCII.
+    vein minusc(c: stone) -> stone {
+        if (c >= 65 && c <= 90) { return c + 32; }
+        return c;
+    }
+
+    vein ci_eq(a: obsidian, b: obsidian) -> bool {
+        forge n: stone = ofs_str_len(a);
+        if (n != ofs_str_len(b)) { return false; }
+        forge i: stone = 0;
+        while (i < n) {
+            if (minusc(ofs_str_char_at(a, i)) != minusc(ofs_str_char_at(b, i))) { return false; }
+            i = i + 1;
+        }
+        return true;
+    }
+
+    // Valor do primeiro cabecalho `nome` (sem espacos iniciais), ou "" se ausente.
+    vein cab_valor(cabs: Array<obsidian>, nome: obsidian) -> obsidian {
+        forge k: stone = ofs_str_len(nome);
+        forge i: stone = 0;
+        while (i < ofs_array_len(cabs)) {
+            forge l: obsidian = ofs_array_get(cabs, i);
+            if (ofs_str_len(l) > k && ofs_str_char_at(l, k) == 58 && ci_eq(ofs_str_substr(l, 0, k), nome)) {
+                forge v: obsidian = ofs_str_substr(l, k + 1, ofs_str_len(l) - k - 1);
+                forge j: stone = 0;
+                while (j < ofs_str_len(v) && ofs_str_char_at(v, j) == 32) { j = j + 1; }
+                return ofs_str_substr(v, j, ofs_str_len(v) - j);
+            }
+            i = i + 1;
+        }
+        return "";
+    }
+
+    // Interpreta a resposta crua (texto terminado em NUL). Corpo com NUL e cortado no NUL.
+    vein interpreta(txt: obsidian) -> HttpResposta {
+        forge n: stone = ofs_str_len(txt);
+        if (n < 7 || !ofs_str_eq(ofs_str_substr(txt, 0, 7), "HTTP/1.")) { return erro("resposta_invalida"); }
+        forge fim: stone = -1;
+        forge i: stone = 0;
+        while (fim < 0 && i + 4 <= n) {
+            if (ofs_str_char_at(txt, i) == 13 && ofs_str_char_at(txt, i + 1) == 10
+                && ofs_str_char_at(txt, i + 2) == 13 && ofs_str_char_at(txt, i + 3) == 10) {
+                fim = i;
+            }
+            i = i + 1;
+        }
+        if (fim < 0) { return erro("resposta_invalida"); }
+        forge linhas: Array<obsidian> = separa_lf(ofs_str_substr(txt, 0, fim));
+        forge linha0: obsidian = ofs_array_get(linhas, 0);
+        if (ofs_str_len(linha0) < 12 || ofs_str_char_at(linha0, 8) != 32) { return erro("resposta_invalida"); }
+        forge st: stone = digitos(ofs_str_substr(linha0, 9, 3));
+        if (st < 100 || st > 599) { return erro("resposta_invalida"); }
+        forge cabs: Array<obsidian> = [];
+        forge j: stone = 1;
+        while (j < ofs_array_len(linhas)) {
+            ofs_array_push(cabs, ofs_array_get(linhas, j));
+            j = j + 1;
+        }
+        if (ofs_str_len(cab_valor(cabs, "Transfer-Encoding")) > 0) { return erro("chunked_nao_suportado"); }
+        forge r: HttpResposta;
+        r.ok = true;
+        r.status = st;
+        r.cabecalhos = cabs;
+        r.corpo = ofs_str_substr(txt, fim + 4, n - fim - 4);
+        r.erro = "";
+        return r;
+    }
+
+    fracture vein txt_de(p: *stone) -> obsidian {
+        return (p as stone) as obsidian;
+    }
+
+    vein sock_fecha(fd: stone) -> void {
+        fracture {
+            close(fd as i32);
+        }
+    }
+
+    // Um pedido, sem seguir redirecionamento. Conexao fechada ao fim (Connection: close).
+    vein uma(metodo: obsidian, alvo: obsidian, corpo: obsidian, cabs: Array<obsidian>, ms: stone) -> HttpResposta {
+        forge u: HttpUrl = url(alvo);
+        if (!u.ok) { return erro("url_invalida"); }
+        forge fd: stone = net.tcp_connect_host(u.host, u.porta);
+        if (fd < 0) { return erro("conexao"); }
+        prazo(fd, ms);
+        forge host_cab: obsidian = u.host;
+        if (u.porta != 80) { host_cab = host_cab + ":" + ofs_stone_to_obsidian(u.porta); }
+        forge req: obsidian = metodo + " " + u.caminho + " HTTP/1.1\r\nHost: " + host_cab + "\r\n";
+        forge i: stone = 0;
+        while (i < ofs_array_len(cabs)) {
+            req = req + ofs_array_get(cabs, i) + "\r\n";
+            i = i + 1;
+        }
+        if (ofs_str_eq(metodo, "POST")) {
+            req = req + "Content-Length: " + ofs_stone_to_obsidian(ofs_str_len(corpo)) + "\r\n";
+        }
+        req = req + "Connection: close\r\n\r\n" + corpo;
+        if (envia_tudo(fd, req) < 0) {
+            sock_fecha(fd);
+            return erro("envio");
+        }
+        forge hb: HttpBuf = le_tudo(fd);
+        sock_fecha(fd);
+        if (!hb.ok) { return erro("leitura_ou_prazo"); }
+        forge r: HttpResposta = interpreta(txt_de(hb.p));
+        ofs_free(hb.p);
+        return r;
+    }
+
+    // Monta a URL de Location: absoluta (http://...) ou de caminho (/...), relativa a `base`.
+    vein resolve(base: obsidian, loc: obsidian) -> obsidian {
+        if (ofs_str_len(loc) >= 7 && ofs_str_eq(ofs_str_substr(loc, 0, 7), "http://")) { return loc; }
+        if (ofs_str_len(loc) == 0 || ofs_str_char_at(loc, 0) != 47) { return ""; }
+        forge u: HttpUrl = url(base);
+        forge h: obsidian = "http://" + u.host;
+        if (u.porta != 80) { h = h + ":" + ofs_stone_to_obsidian(u.porta); }
+        return h + loc;
+    }
+
+    // Pedido com redirecionamento (301, 302, 303, 307, 308), ate max_redir saltos.
+    // 301/302 com POST, e 303, viram GET sem corpo; 307/308 repetem metodo e corpo.
+    vein pedido(metodo: obsidian, alvo: obsidian, corpo: obsidian, cabs: Array<obsidian>, ms: stone, max_redir: stone) -> HttpResposta {
+        if (ms <= 0) { return erro("timeout_invalido"); }
+        if (max_redir < 0) { return erro("redirecionamento_invalido"); }
+        forge i: stone = 0;
+        while (i < ofs_array_len(cabs)) {
+            if (ofs_str_contains(ofs_array_get(cabs, i), "\r") || ofs_str_contains(ofs_array_get(cabs, i), "\n")) {
+                return erro("cabecalho_invalido");
+            }
+            i = i + 1;
+        }
+        forge atual: obsidian = alvo;
+        forge met: obsidian = metodo;
+        forge cor: obsidian = corpo;
+        forge salto: stone = 0;
+        forge r: HttpResposta = uma(met, atual, cor, cabs, ms);
+        while (r.ok && (r.status == 301 || r.status == 302 || r.status == 303 || r.status == 307 || r.status == 308)
+               && ofs_str_len(cab_valor(r.cabecalhos, "Location")) > 0) {
+            if (salto >= max_redir) { return erro("redirecionamento_excedido"); }
+            forge prox: obsidian = resolve(atual, cab_valor(r.cabecalhos, "Location"));
+            if (ofs_str_len(prox) == 0) { return erro("redirecionamento_invalido"); }
+            salto = salto + 1;
+            atual = prox;
+            if (r.status == 303 || ((r.status == 301 || r.status == 302) && ofs_str_eq(met, "POST"))) {
+                met = "GET";
+                cor = "";
+            }
+            r = uma(met, atual, cor, cabs, ms);
+        }
+        return r;
+    }
+
+    // GET de `url`. cabs: linhas "Nome: valor". ms: prazo por operacao em milissegundos.
+    vein obter(url_alvo: obsidian, cabs: Array<obsidian>, ms: stone, max_redir: stone) -> HttpResposta {
+        return pedido("GET", url_alvo, "", cabs, ms, max_redir);
+    }
+
+    // POST de `corpo` (sem codificacao de formulario; o chamador define Content-Type em cabs).
+    vein enviar(url_alvo: obsidian, corpo: obsidian, cabs: Array<obsidian>, ms: stone, max_redir: stone) -> HttpResposta {
+        return pedido("POST", url_alvo, corpo, cabs, ms, max_redir);
+    }
+}

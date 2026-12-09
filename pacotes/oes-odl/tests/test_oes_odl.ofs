@@ -1,0 +1,61 @@
+// Testes do pacote oes-odl: compila os exemplos e confere a saida real.
+attach {F:../lib/oes_odl.ofs}
+attach {fs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Substring simples: ofs_str_* sao os unicos helpers de string que o pacote usa.
+vein contem(s: obsidian, sub: obsidian) -> bool {
+    forge n = ofs_str_len(s);
+    forge m = ofs_str_len(sub);
+    forge i = 0;
+    while (i + m <= n) {
+        if (ofs_str_eq(ofs_str_substr(s, i, m), sub)) { return true; }
+        i++;
+    }
+    return false;
+}
+
+core main() {
+    forge tmp: obsidian = fs.temp_dir("oes_odl_teste");
+    fs.mkdir_all(tmp);
+
+    // compila tema.oes -> CSS
+    forge css: obsidian = fs.join(tmp, "tema.css");
+    forge r1 = oes_odl.compila("../exemplos/tema.oes", css);
+    chk("oes: compila tema.oes com ok", r1.ok);
+    forge c1: obsidian = fs.read(css);
+    chk("oes: CSS tem a regra .botao com o token", contem(c1, ".botao{background:var(--primario);"));
+    chk("oes: CSS define o token --primario", contem(c1, "--primario:#a978ff;"));
+    chk("oes: CSS tem a media query de max-width", contem(c1, "@media (max-width: 700px){.grade{grid-template-columns:1fr;}}"));
+
+    // compila documento.odl -> HTML5
+    forge html: obsidian = fs.join(tmp, "documento.html");
+    forge r2 = oes_odl.compila("../exemplos/documento.odl", html);
+    chk("odl: compila documento.odl com ok", r2.ok);
+    forge c2: obsidian = fs.read(html);
+    chk("odl: HTML tem doctype e lang pt", contem(c2, "<!doctype html><html lang=\"pt\">"));
+    chk("odl: HTML tem o titulo da pagina", contem(c2, "<title>Documentação</title>"));
+    chk("odl: HTML tem o nav com classe topbar", contem(c2, "<nav class=\"topbar\"><h1>Documentação</h1>"));
+    chk("odl: HTML tem o link com a classe botao", contem(c2, "<a class=\"botao\" href=\"#inicio\">Começar</a>"));
+    chk("odl: HTML liga a folha tema.css", contem(c2, "<link rel=\"stylesheet\" href=\"tema.css\">"));
+
+    // erros: arquivo inexistente
+    forge r3 = oes_odl.compila("../exemplos/nao_existe.oes", fs.join(tmp, "x.css"));
+    chk("erro: arquivo inexistente falha", !r3.ok);
+    chk("erro: mensagem cita arquivo nao encontrado", contem(r3.erro, "nao encontrado"));
+
+    // erros: extensao errada
+    forge r4 = oes_odl.compila("../exemplos/tema.css", fs.join(tmp, "x.css"));
+    chk("erro: extensao .css falha", !r4.ok);
+    chk("erro: mensagem cita extensao", contem(r4.erro, "extensao"));
+
+    // erros: saida em diretorio inexistente (o ofs nao falha sozinho)
+    forge r5 = oes_odl.compila("../exemplos/tema.oes", fs.join(tmp, "nao/existe/x.css"));
+    chk("erro: saida impossivel falha", !r5.ok);
+    chk("erro: mensagem de falha de compilacao", contem(r5.erro, "falha ao compilar"));
+
+    fs.remove_all(tmp);
+}

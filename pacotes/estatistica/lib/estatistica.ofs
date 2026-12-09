@@ -1,0 +1,162 @@
+// OFS estatistica: media, variancia, desvio padrao, minimo, maximo, mediana e
+// percentis sobre Array<f64>.
+//
+// A entrada nunca e alterada: mediana e percentis trabalham em uma copia ordenada.
+// Toda funcao devolve EstResultado. `ok` false significa que nao ha resultado
+// valido (lista vazia, amostra com menos de 2 elementos ou p fora de 0..100) e
+// `valor` vale 0.0 nesse caso.
+//
+//   attach {F:lib/estatistica.ofs}
+//   forge v: Array<f64> = [];
+//   ofs_array_push(v, 2.0);
+//   forge r: EstResultado = estatistica.media(v);   // r.ok == false se vazia
+//
+// Percentil: interpolacao linear entre as posicoes ordenadas, com
+// posicao = p / 100 * (n - 1) (mesmo criterio de numpy `linear`).
+// Sem dependencias alem de ofs_sqrt.
+
+claim rift
+
+monolith EstResultado { ok: bool  valor: f64 }
+
+namespace estatistica {
+
+    vein _nulo() -> EstResultado {
+        forge r: EstResultado;
+        r.ok = false;
+        r.valor = 0.0;
+        return r;
+    }
+
+    vein _valido(x: f64) -> EstResultado {
+        forge r: EstResultado;
+        r.ok = true;
+        r.valor = x;
+        return r;
+    }
+
+    vein _copia(v: Array<f64>) -> Array<f64> {
+        forge c: Array<f64> = [];
+        forge i = 0;
+        while (i < ofs_array_len(v)) {
+            ofs_array_push(c, ofs_array_get(v, i));
+            i = i + 1;
+        }
+        return c;
+    }
+
+    vein _soma(v: Array<f64>) -> f64 {
+        forge s: f64 = 0.0;
+        forge i = 0;
+        while (i < ofs_array_len(v)) {
+            s = s + ofs_array_get(v, i);
+            i = i + 1;
+        }
+        return s;
+    }
+
+    // Ordenacao por insercao, in place. Suficiente para listas de metricas pequenas.
+    vein _ordena(v: Array<f64>) -> void {
+        forge n = ofs_array_len(v);
+        forge i = 1;
+        while (i < n) {
+            forge x: f64 = ofs_array_get(v, i);
+            forge j = i - 1;
+            while (j >= 0 && ofs_array_get(v, j) > x) {
+                ofs_array_set(v, j + 1, ofs_array_get(v, j));
+                j = j - 1;
+            }
+            ofs_array_set(v, j + 1, x);
+            i = i + 1;
+        }
+    }
+
+    vein media(v: Array<f64>) -> EstResultado {
+        forge n = ofs_array_len(v);
+        if (n == 0) { return _nulo(); }
+        return _valido(_soma(v) / n);
+    }
+
+    // Soma dos quadrados dos desvios dividida por n (populacao) ou por n - 1 (amostra).
+    vein _soma_quadrados(v: Array<f64>) -> f64 {
+        forge n = ofs_array_len(v);
+        forge m: f64 = _soma(v) / n;
+        forge acc: f64 = 0.0;
+        forge i = 0;
+        while (i < n) {
+            forge d: f64 = ofs_array_get(v, i) - m;
+            acc = acc + d * d;
+            i = i + 1;
+        }
+        return acc;
+    }
+
+    vein variancia_populacional(v: Array<f64>) -> EstResultado {
+        forge n = ofs_array_len(v);
+        if (n == 0) { return _nulo(); }
+        return _valido(_soma_quadrados(v) / n);
+    }
+
+    vein variancia_amostral(v: Array<f64>) -> EstResultado {
+        forge n = ofs_array_len(v);
+        if (n < 2) { return _nulo(); }
+        return _valido(_soma_quadrados(v) / (n - 1));
+    }
+
+    vein desvio_populacional(v: Array<f64>) -> EstResultado {
+        forge r: EstResultado = variancia_populacional(v);
+        if (!r.ok) { return r; }
+        return _valido(ofs_sqrt(r.valor));
+    }
+
+    vein desvio_amostral(v: Array<f64>) -> EstResultado {
+        forge r: EstResultado = variancia_amostral(v);
+        if (!r.ok) { return r; }
+        return _valido(ofs_sqrt(r.valor));
+    }
+
+    vein minimo(v: Array<f64>) -> EstResultado {
+        forge n = ofs_array_len(v);
+        if (n == 0) { return _nulo(); }
+        forge m: f64 = ofs_array_get(v, 0);
+        forge i = 1;
+        while (i < n) {
+            if (ofs_array_get(v, i) < m) { m = ofs_array_get(v, i); }
+            i = i + 1;
+        }
+        return _valido(m);
+    }
+
+    vein maximo(v: Array<f64>) -> EstResultado {
+        forge n = ofs_array_len(v);
+        if (n == 0) { return _nulo(); }
+        forge m: f64 = ofs_array_get(v, 0);
+        forge i = 1;
+        while (i < n) {
+            if (ofs_array_get(v, i) > m) { m = ofs_array_get(v, i); }
+            i = i + 1;
+        }
+        return _valido(m);
+    }
+
+    // p em 0..100. p = 0 devolve o minimo e p = 100 devolve o maximo.
+    vein percentil(v: Array<f64>, p: f64) -> EstResultado {
+        forge n = ofs_array_len(v);
+        if (n == 0) { return _nulo(); }
+        if (p < 0.0 || p > 100.0) { return _nulo(); }
+        forge c: Array<f64> = _copia(v);
+        _ordena(c);
+        if (n == 1) { return _valido(ofs_array_get(c, 0)); }
+        forge pos: f64 = p / 100.0 * (n - 1);
+        forge lo: stone = pos;
+        if (lo >= n - 1) { return _valido(ofs_array_get(c, n - 1)); }
+        forge frac: f64 = pos - lo;
+        forge a: f64 = ofs_array_get(c, lo);
+        forge b: f64 = ofs_array_get(c, lo + 1);
+        return _valido(a + (b - a) * frac);
+    }
+
+    vein mediana(v: Array<f64>) -> EstResultado {
+        return percentil(v, 50.0);
+    }
+}

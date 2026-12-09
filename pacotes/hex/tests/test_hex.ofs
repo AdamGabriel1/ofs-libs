@@ -1,0 +1,93 @@
+// Testes do hex (base16): encode, decode em minusculas e maiusculas, erros e ida e volta.
+attach {F:../lib/hex.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Codifica o texto s (comprimento explicito) em hex.
+vein hex_de_texto(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge buf: *stone = ofs_alloc(n + 1) as *stone;
+    forge k: stone = 0;
+    while (k < n) {
+        hex_put8(buf, k, ofs_str_char_at(s, k));
+        k = k + 1;
+    }
+    forge r: obsidian = hex_encode(buf, n);
+    ofs_free(buf);
+    return r;
+}
+
+// Decodifica s em um buffer de 64 bytes e devolve o numero de bytes (ou -1).
+vein decodifica(s: obsidian) -> stone {
+    forge buf: *stone = ofs_alloc(64) as *stone;
+    forge r: stone = hex_decode(s, buf);
+    ofs_free(buf);
+    return r;
+}
+
+// Decodifica s e compara o resultado byte a byte com esperado (n bytes).
+vein decodifica_eq(s: obsidian, esperado: *stone, n: stone) -> bool {
+    forge buf: *stone = ofs_alloc(64) as *stone;
+    forge r: stone = hex_decode(s, buf);
+    forge ok: bool = r == n;
+    forge k: stone = 0;
+    while (ok && k < n) {
+        if (hex_get8(buf, k) != hex_get8(esperado, k)) { ok = false; }
+        k = k + 1;
+    }
+    ofs_free(buf);
+    return ok;
+}
+
+// Decodifica s e compara com o texto esperado (sem NUL).
+vein decodifica_texto_eq(s: obsidian, esperado: obsidian) -> bool {
+    forge n: stone = ofs_str_len(esperado);
+    forge ref: *stone = ofs_alloc(n + 1) as *stone;
+    forge k: stone = 0;
+    while (k < n) {
+        hex_put8(ref, k, ofs_str_char_at(esperado, k));
+        k = k + 1;
+    }
+    forge ok: bool = decodifica_eq(s, ref, n);
+    ofs_free(ref);
+    return ok;
+}
+
+core main() {
+    chk("hex encode vazio", hex_de_texto("") == "");
+    chk("hex encode f", hex_de_texto("f") == "66");
+    chk("hex encode foobar", hex_de_texto("foobar") == "666f6f626172");
+    forge bb: *stone = ofs_alloc(4) as *stone;
+    hex_put8(bb, 0, 255);
+    hex_put8(bb, 1, 0);
+    hex_put8(bb, 2, 16);
+    hex_put8(bb, 3, 171);
+    chk("hex encode bytes FF 00 10 AB", hex_encode(bb, 4) == "ff0010ab");
+    ofs_free(bb);
+
+    forge ref: *stone = ofs_alloc(4) as *stone;
+    hex_put8(ref, 0, 255);
+    hex_put8(ref, 1, 0);
+    hex_put8(ref, 2, 16);
+    hex_put8(ref, 3, 171);
+    chk("hex decode minusculas", decodifica_eq("ff0010ab", ref, 4));
+    chk("hex decode maiusculas", decodifica_eq("FF0010AB", ref, 4));
+    chk("hex decode mistura de caixa", decodifica_eq("Ff0010aB", ref, 4));
+    ofs_free(ref);
+    chk("hex decode vazio", decodifica("") == 0);
+    chk("hex decode devolve 3 bytes", decodifica("666f6f") == 3);
+
+    chk("hex decode erro tamanho impar", decodifica("abc") == -1);
+    chk("hex decode erro um caractere", decodifica("a") == -1);
+    chk("hex decode erro digito g", decodifica("0g") == -1);
+    chk("hex decode erro espaco", decodifica("00 1") == -1);
+    chk("hex decode erro digito no inicio", decodifica("zz") == -1);
+
+    chk("hex ida e volta", hex_de_texto("hello") == "68656c6c6f");
+    chk("hex volta decodifica", decodifica_texto_eq(hex_de_texto("hello"), "hello"));
+}

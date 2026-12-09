@@ -1,0 +1,66 @@
+attach {F:../lib/random.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein so_hex(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102))) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein so_urlsafe(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge ok: bool = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95;
+        if (!ok) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein erro_em(n: stone) -> bool {
+    seismic {
+        token_hex(n);
+    } catch (e: obsidian) {
+        return true;
+    }
+    return false;
+}
+
+core main() {
+    chk("secure_bytes(16) tem 32 hex", ofs_str_len(secure_bytes(16)) == 32 && so_hex(secure_bytes(16)));
+    chk("token_hex(8) tem 16 caracteres", ofs_str_len(token_hex(8)) == 16);
+    chk("token_hex so hex minusculo", so_hex(token_hex(32)));
+    chk("token_urlsafe(20) tem 20 caracteres", ofs_str_len(token_urlsafe(20)) == 20);
+    chk("token_urlsafe so alfabeto urlsafe", so_urlsafe(token_urlsafe(64)));
+    chk("token_urlsafe(1) tem 1 caractere", ofs_str_len(token_urlsafe(1)) == 1);
+
+    forge a: obsidian = token_hex(32);
+    forge b: obsidian = token_hex(32);
+    chk("token_hex nao repete (par)", a != b);
+    forge vistos: Array<obsidian> = [];
+    forge i: stone = 0;
+    forge repetiu: bool = false;
+    while (i < 500) {
+        forge t: obsidian = token_urlsafe(16);
+        forge j: stone = 0;
+        while (j < ofs_array_len(vistos)) {
+            if (vistos[j] == t) { repetiu = true; }
+            j = j + 1;
+        }
+        ofs_array_push(vistos, t);
+        i = i + 1;
+    }
+    chk("500 tokens urlsafe sem repeticao", !repetiu);
+    chk("erro para n = 0", erro_em(0));
+    chk("erro para n negativo", erro_em(-1));
+    chk("erro para n acima de 1024", erro_em(1025));
+    chk("aceita n = 1024", ofs_str_len(token_hex(1024)) == 2048);
+}

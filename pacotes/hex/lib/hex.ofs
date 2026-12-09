@@ -1,0 +1,70 @@
+// hex: codificacao e decodificacao hexadecimal (base16) sobre bytes em memoria crua (*stone).
+// Encode gera minusculas. Decode aceita minusculas e maiusculas.
+// Sem dependencia de outros pacotes: o acesso a bytes e local (mesmo padrao de codificacao/cod_bytes).
+
+// Le o byte i (0..255) de base.
+vein hex_get8(base: *stone, i: stone) -> stone {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture {
+            v = *p;
+        }
+        return (v as stone) & 255;
+    }
+}
+
+// Grava o byte v (0..255) em base[i].
+vein hex_put8(base: *stone, i: stone, v: stone) -> void {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge b: u8 = (v & 255) as u8;
+        fracture {
+            *p = b;
+        }
+    }
+}
+
+// Valor 0..15 de um digito hexadecimal (0-9, a-f, A-F), ou -1.
+vein hex_val(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 97 && c <= 102) { return c - 97 + 10; }
+    if (c >= 65 && c <= 70) { return c - 65 + 10; }
+    return -1;
+}
+
+// Codifica n bytes de data em hexadecimal minusculo. Devolve texto com 2 * n caracteres.
+vein hex_encode(data: *stone, n: stone) -> obsidian {
+    forge tab: obsidian = "0123456789abcdef";
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        forge b: stone = hex_get8(data, i);
+        out = out + ofs_str_substr(tab, b >> 4, 1) + ofs_str_substr(tab, b & 15, 1);
+        i = i + 1;
+    }
+    return out;
+}
+
+// Decodifica o texto s (hexadecimal) em out. Devolve o numero de bytes escritos, ou -1 se s
+// tiver comprimento impar ou um caractere que nao e digito hexadecimal (nada e escrito nesse caso).
+// out precisa de pelo menos ofs_str_len(s) / 2 bytes.
+vein hex_decode(s: obsidian, out: *stone) -> stone {
+    forge n: stone = ofs_str_len(s);
+    if ((n & 1) != 0) { return -1; }
+    forge i: stone = 0;
+    while (i < n) {
+        if (hex_val(ofs_str_char_at(s, i)) < 0 || hex_val(ofs_str_char_at(s, i + 1)) < 0) { return -1; }
+        i = i + 2;
+    }
+    forge o: stone = 0;
+    i = 0;
+    while (i < n) {
+        forge hi: stone = hex_val(ofs_str_char_at(s, i));
+        forge lo: stone = hex_val(ofs_str_char_at(s, i + 1));
+        hex_put8(out, o, (hi << 4) | lo);
+        o = o + 1;
+        i = i + 2;
+    }
+    return o;
+}

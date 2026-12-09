@@ -1,0 +1,254 @@
+// OFS multipart: parser de multipart/form-data sobre bytes.
+//
+// Entrada: o Content-Type (string) e o corpo como Array<stone> de bytes 0..255.
+// O ofsweb entrega o corpo por ofsweb.body_byte(req, i); ver README.md.
+// Sem dependencias. Nomes e cabecalhos viram texto ASCII; bytes fora de 32..126
+// (exceto quebra de linha) viram "?" nos cabecalhos. O conteudo de cada parte
+// e sempre bytes, sem conversao.
+//
+//   attach {F:lib/multipart.ofs}
+//   forge r: MultipartResultado = multipart.parse(ct, corpo, 1048576, 4194304);
+//   if (r.ok) { ... r.partes ... } else { ... r.erro ... }
+
+claim rift
+
+// Uma parte: `nome` do campo, `filename` (so se `tem_filename`), `content_type`
+// da parte ("" se ausente) e o conteudo em bytes.
+monolith MultipartParte {
+    nome: obsidian
+    filename: obsidian
+    tem_filename: bool
+    content_type: obsidian
+    conteudo: Array<stone>
+}
+
+// `ok` false = erro; `erro` traz a mensagem, `partes` fica vazio.
+monolith MultipartResultado {
+    ok: bool
+    erro: obsidian
+    partes: Array<MultipartParte>
+}
+
+monolith _MultipartParam { ok: bool  valor: obsidian }
+
+namespace multipart {
+
+    // Caracteres ASCII imprimiveis: o byte b (32..126) esta no indice b - 32.
+    vein _tabela() -> obsidian {
+        return " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+    }
+
+    vein _baixa(s: obsidian) -> obsidian {
+        forge out = "";
+        forge i = 0;
+        while (i < ofs_str_len(s)) {
+            forge c = ofs_str_char_at(s, i);
+            // A..Z (65..90): a minuscula (c + 32) esta no indice c da tabela
+            if (c >= 65 && c <= 90) { out = out + ofs_str_substr(_tabela(), c, 1); }
+            else { out = out + ofs_str_substr(s, i, 1); }
+            i = i + 1;
+        }
+        return out;
+    }
+
+    // Cabecalho em texto: quebra de linha vira "\n", CR some, outros nao imprimiveis viram "?".
+    vein _texto(c: Array<stone>, ini: stone, fim: stone) -> obsidian {
+        forge out = "";
+        forge i = ini;
+        while (i < fim) {
+            forge b = ofs_array_get(c, i);
+            if (b >= 32 && b <= 126) { out = out + ofs_str_substr(_tabela(), b - 32, 1); }
+            else if (b == 10) { out = out + "\n"; }
+            else if (b != 13) { out = out + "?"; }
+            i = i + 1;
+        }
+        return out;
+    }
+
+    vein _bytes(s: obsidian) -> Array<stone> {
+        forge out: Array<stone> = [];
+        forge i = 0;
+        while (i < ofs_str_len(s)) {
+            ofs_array_push(out, ofs_str_char_at(s, i));
+            i = i + 1;
+        }
+        return out;
+    }
+
+    vein _sub(c: Array<stone>, ini: stone, fim: stone) -> Array<stone> {
+        forge out: Array<stone> = [];
+        forge i = ini;
+        while (i < fim) {
+            ofs_array_push(out, ofs_array_get(c, i));
+            i = i + 1;
+        }
+        return out;
+    }
+
+    // Primeira posicao >= ini onde `pat` aparece em `c`, ou -1.
+    vein _acha(c: Array<stone>, pat: Array<stone>, ini: stone) -> stone {
+        forge m = ofs_array_len(pat);
+        forge i = ini;
+        while (i + m <= ofs_array_len(c)) {
+            forge j = 0;
+            while (j < m && ofs_array_get(c, i + j) == ofs_array_get(pat, j)) { j = j + 1; }
+            if (j == m) { return i; }
+            i = i + 1;
+        }
+        return -1;
+    }
+
+    vein _acha_str(s: obsidian, sub: obsidian, ini: stone) -> stone {
+        forge m = ofs_str_len(sub);
+        forge i = ini;
+        while (i + m <= ofs_str_len(s)) {
+            if (ofs_str_eq(ofs_str_substr(s, i, m), sub)) { return i; }
+            i = i + 1;
+        }
+        return -1;
+    }
+
+    vein _comeca(s: obsidian, pre: obsidian, ini: stone) -> bool {
+        if (ini + ofs_str_len(pre) > ofs_str_len(s)) { return false; }
+        return ofs_str_eq(ofs_str_substr(s, ini, ofs_str_len(pre)), pre);
+    }
+
+    // Valor do parametro `chave` em uma linha de cabecalho (ex.: name="x"; filename="y").
+    // `ll` e `ol` tem o mesmo tamanho: `ll` em minusculas (para achar), `ol` original (para o valor).
+    vein _param(ol: obsidian, ll: obsidian, chave: obsidian) -> _MultipartParam {
+        forge r: _MultipartParam;
+        r.ok = false;
+        r.valor = "";
+        forge n = ofs_str_len(ll);
+        forge ini = 0;
+        while (ini <= n) {
+            forge fim = _acha_str(ll, ";", ini);
+            if (fim < 0) { fim = n; }
+            forge seg = ini;
+            while (seg < fim && ofs_str_char_at(ll, seg) == 32) { seg = seg + 1; }
+            if (_comeca(ll, chave + "=", seg)) {
+                forge v_ini = seg + ofs_str_len(chave) + 1;
+                forge v_fim = fim;
+                if (v_ini < fim && ofs_str_char_at(ol, v_ini) == 34) {
+                    v_ini = v_ini + 1;
+                    forge aspas = _acha_str(ol, "\"", v_ini);
+                    if (aspas >= 0 && aspas < fim) { v_fim = aspas; }
+                }
+                r.ok = true;
+                r.valor = ofs_str_substr(ol, v_ini, v_fim - v_ini);
+                return r;
+            }
+            ini = fim + 1;
+        }
+        return r;
+    }
+
+    // Valor da primeira linha de cabecalho que comeca com `pref` (minusculas, com ":").
+    vein _linha(ol: obsidian, ll: obsidian, pref: obsidian) -> _MultipartParam {
+        forge r: _MultipartParam;
+        r.ok = false;
+        r.valor = "";
+        forge n = ofs_str_len(ll);
+        forge ini = 0;
+        while (ini < n) {
+            forge fim = _acha_str(ll, "\n", ini);
+            if (fim < 0) { fim = n; }
+            if (_comeca(ll, pref, ini)) {
+                forge v = ini + ofs_str_len(pref);
+                while (v < fim && ofs_str_char_at(ll, v) == 32) { v = v + 1; }
+                r.ok = true;
+                r.valor = ofs_str_substr(ol, v, fim - v);
+                return r;
+            }
+            ini = fim + 1;
+        }
+        return r;
+    }
+
+    // boundary= do Content-Type; "" se ausente. Aceita aspas.
+    vein boundary(content_type: obsidian) -> obsidian {
+        forge i = _acha_str(_baixa(content_type), "boundary=", 0);
+        if (i < 0) { return ""; }
+        forge ini = i + 9;
+        forge fim = _acha_str(content_type, ";", ini);
+        if (fim < 0) { fim = ofs_str_len(content_type); }
+        forge v = ofs_str_substr(content_type, ini, fim - ini);
+        if (ofs_str_len(v) >= 2 && ofs_str_char_at(v, 0) == 34 && ofs_str_char_at(v, ofs_str_len(v) - 1) == 34) {
+            v = ofs_str_substr(v, 1, ofs_str_len(v) - 2);
+        }
+        return v;
+    }
+
+    vein _falha(msg: obsidian) -> MultipartResultado {
+        forge r: MultipartResultado;
+        forge vazio: Array<MultipartParte> = [];
+        r.ok = false;
+        r.erro = msg;
+        r.partes = vazio;
+        return r;
+    }
+
+    // Parte o corpo. `max_parte` e `max_total` (bytes) limitam o conteudo das partes.
+    vein parse(content_type: obsidian, corpo: Array<stone>, max_parte: stone, max_total: stone) -> MultipartResultado {
+        forge b = boundary(content_type);
+        if (ofs_str_len(b) == 0) { return _falha("boundary ausente"); }
+        forge dl = _bytes("--" + b);
+        forge sep_cab = _bytes("\r\n\r\n");
+        forge sep_prox = _bytes("\r\n--" + b);
+        forge n = ofs_array_len(corpo);
+
+        forge pos = _acha(corpo, dl, 0);
+        if (pos < 0) { return _falha("corpo truncado: delimitador ausente"); }
+        pos = pos + ofs_array_len(dl);
+
+        forge partes: Array<MultipartParte> = [];
+        forge total = 0;
+        forge fechou: bool = false;
+        while (!fechou) {
+            if (pos + 1 >= n) { return _falha("corpo truncado"); }
+            if (ofs_array_get(corpo, pos) == 45 && ofs_array_get(corpo, pos + 1) == 45) {
+                fechou = true;
+            } else {
+                if (ofs_array_get(corpo, pos) != 13 || ofs_array_get(corpo, pos + 1) != 10) {
+                    return _falha("formato invalido apos o delimitador");
+                }
+                forge fim_cab = _acha(corpo, sep_cab, pos);
+                if (fim_cab < 0) { return _falha("corpo truncado: cabecalhos da parte"); }
+                forge hs = _texto(corpo, pos + 2, fim_cab);
+                forge hl = _baixa(hs);
+                forge ini = fim_cab + 4;
+                forge prox = _acha(corpo, sep_prox, ini);
+                if (prox < 0) { return _falha("corpo truncado: parte sem fim"); }
+
+                forge tam = prox - ini;
+                if (tam > max_parte) { return _falha("parte acima do limite"); }
+                total = total + tam;
+                if (total > max_total) { return _falha("corpo acima do limite total"); }
+
+                forge disp = _linha(hs, hl, "content-disposition:");
+                if (!disp.ok) { return _falha("Content-Disposition ausente"); }
+                forge dl_txt = _baixa(disp.valor);
+                forge nome = _param(disp.valor, dl_txt, "name");
+                if (!nome.ok) { return _falha("campo name ausente"); }
+                forge fn = _param(disp.valor, dl_txt, "filename");
+                forge tipo = _linha(hs, hl, "content-type:");
+
+                forge p: MultipartParte;
+                p.nome = nome.valor;
+                p.filename = fn.valor;
+                p.tem_filename = fn.ok;
+                p.content_type = tipo.valor;
+                p.conteudo = _sub(corpo, ini, prox);
+                ofs_array_push(partes, p);
+
+                // sep_prox = CRLF + "--" + boundary; o proximo passo comeca logo apos ele
+                pos = prox + ofs_array_len(sep_prox);
+            }
+        }
+        forge r: MultipartResultado;
+        r.ok = true;
+        r.erro = "";
+        r.partes = partes;
+        return r;
+    }
+}

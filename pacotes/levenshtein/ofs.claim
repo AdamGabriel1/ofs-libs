@@ -1,0 +1,9 @@
+name = levenshtein
+version = 0.1.0
+description = Distancia de edicao (Levenshtein) por caractere Unicode, com limite maximo e busca de candidatos proximos
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/levenshtein.ofs
+channel = beta
+tags = levenshtein, distancia-de-edicao, busca-aproximada, fuzzy
+include = lib

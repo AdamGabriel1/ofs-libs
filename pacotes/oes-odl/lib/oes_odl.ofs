@@ -1,0 +1,78 @@
+// oes-odl: compila arquivos .oes para CSS e .odl para HTML5 pelas ferramentas
+// oesc.ofs e odlc.ofs do ofs. Ferramentas em OES_ODL_FERRAMENTAS (padrao /usr/share/ofs/tools).
+//
+//   attach {F:lib/oes_odl.ofs}
+//   forge r: OdlResultado = oes_odl.compila("tema.oes", "tema.css");   // r.ok, r.erro
+
+claim rift
+
+attach {fs}
+attach {process}
+
+// erro vazio quando ok; senao a mensagem que explica a falha
+monolith OdlResultado { ok: bool  erro: obsidian }
+
+namespace oes_odl {
+
+    vein _falha(msg: obsidian) -> OdlResultado {
+        forge r: OdlResultado;
+        r.ok = false;
+        r.erro = msg;
+        return r;
+    }
+
+    // Devolve ".oes", ".odl" ou "" conforme o sufixo do caminho.
+    vein _extensao(caminho: obsidian) -> obsidian {
+        forge n = ofs_str_len(caminho);
+        if (n < 4) { return ""; }
+        forge sufixo = ofs_str_substr(caminho, n - 4, 4);
+        if (ofs_str_eq(sufixo, ".oes")) { return ".oes"; }
+        if (ofs_str_eq(sufixo, ".odl")) { return ".odl"; }
+        return "";
+    }
+
+    vein _ferramentas() -> obsidian {
+        forge dir = env.get("OES_ODL_FERRAMENTAS");
+        if (ofs_str_len(dir) == 0) { return "/usr/share/ofs/tools"; }
+        return dir;
+    }
+
+    vein _compila(entrada: obsidian, saida: obsidian, ferramenta: obsidian, var_in: obsidian, var_out: obsidian) -> OdlResultado {
+        forge caminho_ferramenta = fs.join(_ferramentas(), ferramenta);
+        if (!fs.is_file(caminho_ferramenta)) { return _falha("ferramenta nao encontrada: " + caminho_ferramenta); }
+
+        // remove a saida antiga: senao uma falha silenciosa pareceria sucesso
+        fs.remove(saida);
+        env.set(var_in, entrada);
+        env.set(var_out, saida);
+        forge argv: Array<obsidian> = [];
+        ofs_array_push(argv, "run");
+        ofs_array_push(argv, caminho_ferramenta);
+        forge p: ProcResult = process.run("ofs", argv);
+        env.unset(var_in);
+        env.unset(var_out);
+
+        if (p.exit_code != 0) { return _falha("falha ao compilar " + entrada + ": " + p.stdout + p.stderr); }
+        // as ferramentas saem com 0 mesmo quando nao gravam a saida (ex.: diretorio inexistente)
+        if (!fs.is_file(saida) || fs.size(saida) == 0) { return _falha("falha ao compilar " + entrada + ": saida nao foi gerada em " + saida); }
+
+        forge ok: OdlResultado;
+        ok.ok = true;
+        ok.erro = "";
+        return ok;
+    }
+
+    // Compila entrada (.oes ou .odl) para saida. Escolhe a ferramenta pela extensao.
+    vein compila(entrada: obsidian, saida: obsidian) -> OdlResultado {
+        forge ext = _extensao(entrada);
+        if (ofs_str_eq(ext, ".oes")) {
+            if (!fs.is_file(entrada)) { return _falha("arquivo nao encontrado: " + entrada); }
+            return _compila(entrada, saida, "oesc.ofs", "OESC_INPUT", "OESC_OUTPUT");
+        }
+        if (ofs_str_eq(ext, ".odl")) {
+            if (!fs.is_file(entrada)) { return _falha("arquivo nao encontrado: " + entrada); }
+            return _compila(entrada, saida, "odlc.ofs", "ODLC_INPUT", "ODLC_OUTPUT");
+        }
+        return _falha("extensao nao suportada (use .oes ou .odl): " + entrada);
+    }
+}

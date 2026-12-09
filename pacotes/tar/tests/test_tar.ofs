@@ -1,0 +1,101 @@
+attach {F:../lib/tar.ofs}
+
+extern vein ofs_str_len(s: obsidian) -> stone
+extern vein ofs_str_char_at(s: obsidian, idx: stone) -> stone
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// buffer novo com os caracteres de s (ASCII, sem NUL)
+vein de_texto(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    forge p: stone = tar.alocar(n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        tar.escrever_b(p, i, ofs_str_char_at(s, i));
+        i++;
+    }
+    return p;
+}
+
+// n bytes a partir de p (endereco absoluto) iguais ao texto s
+vein iguais_texto(p: stone, n: stone, s: obsidian) -> bool {
+    if (n != ofs_str_len(s)) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        if (tar.ler_b(p, i) != ofs_str_char_at(s, i)) { return false; }
+        i++;
+    }
+    return true;
+}
+
+core main() {
+    forge cap: stone = 4096;
+    forge out: stone = tar.alocar(cap);
+    forge conteudo: stone = de_texto("ola");
+    forge nome_a: stone = de_texto("a.txt");
+    forge nome_d: stone = de_texto("pasta/");
+
+    // ida e volta: um arquivo, um diretorio e o fim do arquivo
+    forge p: stone = tar.escrever_entrada(out, cap, 0, nome_a, 5, conteudo, 3, 48);
+    chk("escrever arquivo devolve posicao 1024", p == 1024);
+    p = tar.escrever_entrada(out, cap, p, nome_d, 6, conteudo, 0, 53);
+    chk("escrever diretorio devolve posicao 1536", p == 1536);
+    p = tar.escrever_fim(out, cap, p);
+    chk("fim devolve posicao 2560", p == 2560);
+
+    forge e1: TarEntrada = tar.ler_entrada(out, p, 0);
+    chk("le primeira entrada sem erro", e1.ok && e1.erro == 0 && !e1.fim);
+    chk("primeira entrada tem nome a.txt", iguais_texto(out + e1.nome_pos, e1.nome_len, "a.txt"));
+    chk("primeira entrada tem tamanho 3", e1.tamanho == 3);
+    chk("primeira entrada e arquivo (48)", e1.tipo == 48);
+    chk("conteudo da primeira entrada e ola", iguais_texto(out + e1.dados, e1.tamanho, "ola"));
+    chk("proxima entrada comeca em 1024", e1.prox == 1024);
+
+    forge e2: TarEntrada = tar.ler_entrada(out, p, e1.prox);
+    chk("le diretorio sem erro", e2.ok && e2.erro == 0);
+    chk("diretorio tem nome pasta/", iguais_texto(out + e2.nome_pos, e2.nome_len, "pasta/"));
+    chk("diretorio e tipo 53 e tamanho 0", e2.tipo == 53 && e2.tamanho == 0);
+
+    forge e3: TarEntrada = tar.ler_entrada(out, p, e2.prox);
+    chk("bloco zero marca fim", e3.ok && e3.fim);
+    chk("fim vai ate o tamanho do buffer", e3.prox == 2048);
+
+    // checksum: byte alterado no cabecalho e recusado
+    forge alterado: stone = tar.alocar(2560);
+    tar.copiar(alterado, out, 2560);
+    tar.escrever_b(alterado, 1, 98);
+    forge e4: TarEntrada = tar.ler_entrada(alterado, 2560, 0);
+    chk("checksum invalido e recusado (erro 2)", !e4.ok && e4.erro == 2);
+
+    // caminhos perigosos: o escritor recusa e o leitor tambem recusa um cabecalho forjado
+    chk("escritor recusa ../x", tar.escrever_entrada(out, cap, 0, de_texto("../x"), 4, conteudo, 3, 48) == -1);
+    chk("escritor recusa caminho absoluto", tar.escrever_entrada(out, cap, 0, de_texto("/etc/x"), 6, conteudo, 3, 48) == -1);
+    chk("escritor recusa x/../../y", tar.escrever_entrada(out, cap, 0, de_texto("x/../../y"), 9, conteudo, 3, 48) == -1);
+
+    forge forjado: stone = tar.alocar(1024);
+    tar.escrever_entrada(forjado, 1024, 0, de_texto("xy/z"), 4, conteudo, 3, 48);
+    tar.escrever_b(forjado, 0, 46);
+    tar.escrever_b(forjado, 1, 46);
+    tar.escrever_b(forjado, 2, 47);
+    tar.atualizar_checksum(forjado, 0);
+    forge e5: TarEntrada = tar.ler_entrada(forjado, 1024, 0);
+    chk("leitor recusa ../ no cabecalho (erro 5)", !e5.ok && e5.erro == 5);
+
+    // entrada vazia: arquivo de zero bytes
+    forge vazio: stone = tar.alocar(2048);
+    forge pv: stone = tar.escrever_entrada(vazio, 2048, 0, de_texto("vazio"), 5, conteudo, 0, 48);
+    chk("entrada vazia ocupa so o cabecalho", pv == 512);
+    forge e6: TarEntrada = tar.ler_entrada(vazio, pv, 0);
+    chk("entrada vazia le sem erro com tamanho 0", e6.ok && e6.tamanho == 0 && e6.prox == 512);
+
+    // buffer truncado: cabecalho ou dados alem do fim sao recusados
+    forge e7: TarEntrada = tar.ler_entrada(out, 300, 0);
+    chk("cabecalho truncado e recusado (erro 1)", !e7.ok && e7.erro == 1);
+    forge e8: TarEntrada = tar.ler_entrada(out, 514, 0);
+    chk("dados alem do fim sao recusados (erro 6)", !e8.ok && e8.erro == 6);
+
+    // escritor recusa buffer pequeno demais
+    chk("escritor recusa buffer cheio", tar.escrever_entrada(out, 100, 0, nome_a, 5, conteudo, 3, 48) == -1);
+}

@@ -1,0 +1,9 @@
+name = static
+version = 0.1.0
+description = Resolve arquivos estaticos de uma pasta com Content-Type, ETag e Cache-Control, bloqueando path traversal
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/static.ofs
+channel = beta
+tags = static, http, files, mime, etag
+include = lib, README.md, LICENSE

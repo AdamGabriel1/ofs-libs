@@ -1,0 +1,88 @@
+attach {F:../lib/yaml.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge c1: Array<obsidian> = [];
+    forge v1: Array<obsidian> = [];
+    forge n1: stone = yaml_parse("name: regex\nversion: 0.1.0\n", c1, v1);
+    chk("mapa plano conta pares", n1 == 2);
+    chk("escalar plano", yaml_get(c1, v1, "name") == "regex");
+
+    forge c2: Array<obsidian> = [];
+    forge v2: Array<obsidian> = [];
+    forge n2: stone = yaml_parse("a:\n  b: 1\n  c: x\nd: 2\n", c2, v2);
+    chk("aninhado por indentacao", n2 == 3 && yaml_get(c2, v2, "a.b") == "1" && yaml_get(c2, v2, "a.c") == "x");
+    chk("volta ao nivel raiz", yaml_get(c2, v2, "d") == "2");
+
+    forge c3: Array<obsidian> = [];
+    forge v3: Array<obsidian> = [];
+    forge n3: stone = yaml_parse("deps:\n  - alpha\n  - beta\n", c3, v3);
+    chk("lista vira indices", n3 == 2 && yaml_get(c3, v3, "deps.0") == "alpha" && yaml_get(c3, v3, "deps.1") == "beta");
+
+    forge c4: Array<obsidian> = [];
+    forge v4: Array<obsidian> = [];
+    chk("lista na raiz", yaml_parse("- x\n- y\n", c4, v4) == 2 && yaml_get(c4, v4, "1") == "y");
+
+    forge c5: Array<obsidian> = [];
+    forge v5: Array<obsidian> = [];
+    chk("comentarios e linhas vazias", yaml_parse("# topo\n\nkey: valor # fim\n", c5, v5) == 1 && yaml_get(c5, v5, "key") == "valor");
+
+    forge c6: Array<obsidian> = [];
+    forge v6: Array<obsidian> = [];
+    chk("hash dentro de aspas", yaml_parse("a: \"x # nao e comentario\"\n", c6, v6) == 1 && yaml_get(c6, v6, "a") == "x # nao e comentario");
+
+    forge c7: Array<obsidian> = [];
+    forge v7: Array<obsidian> = [];
+    chk("aspas removidas", yaml_parse("a: \"abc\"\n", c7, v7) == 1 && yaml_get(c7, v7, "a") == "abc");
+
+    forge c8: Array<obsidian> = [];
+    forge v8: Array<obsidian> = [];
+    chk("linha sem dois pontos erra na linha 2", yaml_parse("a: 1\nsem dois pontos\n", c8, v8) == -2);
+
+    forge c9: Array<obsidian> = [];
+    forge v9: Array<obsidian> = [];
+    chk("indentacao sem pai erra na linha 3", yaml_parse("a:\n    b: 1\n  c: 2\n", c9, v9) == -3);
+
+    forge c10: Array<obsidian> = [];
+    forge v10: Array<obsidian> = [];
+    chk("chave repetida erra", yaml_parse("a: 1\na: 2\n", c10, v10) == -2);
+
+    forge c11: Array<obsidian> = [];
+    forge v11: Array<obsidian> = [];
+    chk("aspas nao fechadas erram", yaml_parse("a: \"abc\n", c11, v11) == -1);
+
+    forge c12: Array<obsidian> = [];
+    forge v12: Array<obsidian> = [];
+    chk("estilo de fluxo e recusado", yaml_parse("a: [1, 2]\n", c12, v12) == -1);
+
+    forge c13: Array<obsidian> = [];
+    forge v13: Array<obsidian> = [];
+    chk("tab na indentacao erra", yaml_parse("a:\n\tb: 1\n", c13, v13) == -2);
+
+    forge c14: Array<obsidian> = [];
+    forge v14: Array<obsidian> = [];
+    chk("mapa dentro de lista e recusado", yaml_parse("l:\n  - a: 1\n", c14, v14) == -2);
+
+    forge c15: Array<obsidian> = [];
+    forge v15: Array<obsidian> = [];
+    chk("item de lista vazio erra", yaml_parse("a:\n  -\n", c15, v15) == -2);
+
+    forge c16: Array<obsidian> = [];
+    forge v16: Array<obsidian> = [];
+    chk("chave com ponto e recusada", yaml_parse("a.b: 1\n", c16, v16) == -1);
+
+    forge c17: Array<obsidian> = [];
+    forge v17: Array<obsidian> = [];
+    chk("chave sem valor e sem filhos erra", yaml_parse("a:\nb: 1\n", c17, v17) == -2);
+
+    forge c18: Array<obsidian> = [];
+    forge v18: Array<obsidian> = [];
+    chk("documento vazio", yaml_parse("", c18, v18) == 0 && !yaml_tem(c18, "x"));
+
+    forge c19: Array<obsidian> = [];
+    forge v19: Array<obsidian> = [];
+    chk("ausente vazio", yaml_parse("a: 1\n", c19, v19) == 1 && yaml_get(c19, v19, "nada") == "" && !yaml_tem(c19, "nada"));
+}

@@ -1,0 +1,9 @@
+name = yaml
+version = 0.1.0
+description = Subconjunto de YAML (mapas, listas e escalares) para stone
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/yaml.ofs
+channel = beta
+tags = yaml, config, parser
+include = lib

@@ -1,0 +1,79 @@
+claim rift
+// Testes do http_cliente contra o servidor_falso (porta em HTTP_CLIENTE_PORTA, em 127.0.0.1).
+attach {F:../lib/http_cliente.ofs}
+
+extern vein getenv(name: obsidian) -> obsidian
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein sem_cab() -> Array<obsidian> {
+    forge v: Array<obsidian> = [];
+    return v;
+}
+
+core main() {
+    forge porta: obsidian = getenv("HTTP_CLIENTE_PORTA");
+    forge base: obsidian = "http://127.0.0.1:" + porta;
+
+    // URL: validacao e partes
+    forge u: HttpUrl = http.url("http://127.0.0.1:8080/a/b?x=1");
+    chk("url com porta e caminho", u.ok && u.porta == 8080 && ofs_str_eq(u.caminho, "/a/b?x=1") && ofs_str_eq(u.host, "127.0.0.1"));
+    forge u2: HttpUrl = http.url("http://exemplo.test");
+    chk("url sem caminho usa / e porta 80", u2.ok && u2.porta == 80 && ofs_str_eq(u2.caminho, "/"));
+    chk("url https recusada", !http.url("https://exemplo.test/").ok);
+    chk("url sem host recusada", !http.url("http:///x").ok);
+    chk("url com porta invalida recusada", !http.url("http://h:99999/").ok && !http.url("http://h:/").ok);
+    chk("url com userinfo recusada", !http.url("http://u@h/").ok);
+
+    // GET simples
+    forge r1: HttpResposta = http.obter(base + "/ok", sem_cab(), 2000, 5);
+    chk("GET 200 com corpo", r1.ok && r1.status == 200 && ofs_str_eq(r1.corpo, "ola"));
+    forge r2: HttpResposta = http.obter(base + "/nao_existe", sem_cab(), 2000, 5);
+    chk("404 volta como resposta ok com status", r2.ok && r2.status == 404);
+
+    // Cabecalhos enviados
+    forge cabs: Array<obsidian> = [];
+    ofs_array_push(cabs, "X-Teste: sim");
+    forge r3: HttpResposta = http.obter(base + "/eco", cabs, 2000, 5);
+    chk("GET envia cabecalho extra", r3.ok && ofs_str_contains(r3.corpo, "GET /eco HTTP/1.1") && ofs_str_contains(r3.corpo, "X-Teste: sim"));
+    chk("GET envia Host e Connection: close", ofs_str_contains(r3.corpo, "Host: 127.0.0.1:" + porta) && ofs_str_contains(r3.corpo, "Connection: close"));
+
+    // POST com corpo
+    forge r4: HttpResposta = http.enviar(base + "/eco", "dados", sem_cab(), 2000, 5);
+    chk("POST envia metodo, Content-Length e corpo", r4.ok && ofs_str_contains(r4.corpo, "POST /eco HTTP/1.1")
+        && ofs_str_contains(r4.corpo, "Content-Length: 5") && ofs_str_eq(ofs_str_substr(r4.corpo, ofs_str_len(r4.corpo) - 5, 5), "dados"));
+
+    // Redirecionamentos
+    forge r5: HttpResposta = http.obter(base + "/redir", sem_cab(), 2000, 5);
+    chk("302 relativo e seguido", r5.ok && r5.status == 200 && ofs_str_eq(r5.corpo, "ola"));
+    forge r6: HttpResposta = http.obter(base + "/abs", sem_cab(), 2000, 5);
+    chk("301 com URL absoluta e seguido", r6.ok && r6.status == 200 && ofs_str_eq(r6.corpo, "ola"));
+    forge r7: HttpResposta = http.enviar(base + "/redir303", "dados", sem_cab(), 2000, 5);
+    chk("303 vira GET sem corpo", r7.ok && ofs_str_contains(r7.corpo, "GET /eco HTTP/1.1") && !ofs_str_contains(r7.corpo, "dados"));
+    forge r8: HttpResposta = http.enviar(base + "/r307", "dados", sem_cab(), 2000, 5);
+    chk("307 repete POST com corpo", r8.ok && ofs_str_contains(r8.corpo, "POST /eco HTTP/1.1") && ofs_str_contains(r8.corpo, "dados"));
+    forge r9: HttpResposta = http.obter(base + "/loop", sem_cab(), 2000, 3);
+    chk("loop para em redirecionamento_excedido", !r9.ok && ofs_str_eq(r9.erro, "redirecionamento_excedido"));
+    forge r10: HttpResposta = http.obter(base + "/redir", sem_cab(), 2000, 0);
+    chk("max_redir 0 nao segue redirecionamento", !r10.ok && ofs_str_eq(r10.erro, "redirecionamento_excedido"));
+
+    // Prazo, chunked, conexao recusada
+    forge r11: HttpResposta = http.obter(base + "/lento", sem_cab(), 200, 5);
+    chk("prazo de 200 ms estoura em /lento", !r11.ok);
+    forge r12: HttpResposta = http.obter(base + "/chunked", sem_cab(), 2000, 5);
+    chk("chunked recusado com erro explicito", !r12.ok && ofs_str_eq(r12.erro, "chunked_nao_suportado"));
+    forge r13: HttpResposta = http.obter("http://127.0.0.1:1/", sem_cab(), 2000, 5);
+    chk("conexao recusada devolve erro conexao", !r13.ok && ofs_str_eq(r13.erro, "conexao"));
+
+    // Entradas invalidas
+    forge r14: HttpResposta = http.obter("https://exemplo.test/", sem_cab(), 2000, 5);
+    chk("https devolve url_invalida", !r14.ok && ofs_str_eq(r14.erro, "url_invalida"));
+    forge ruim: Array<obsidian> = [];
+    ofs_array_push(ruim, "X-A: 1\r\nX-B: 2");
+    forge r15: HttpResposta = http.obter(base + "/ok", ruim, 2000, 5);
+    chk("cabecalho com CRLF recusado", !r15.ok && ofs_str_eq(r15.erro, "cabecalho_invalido"));
+    forge r16: HttpResposta = http.obter(base + "/ok", sem_cab(), 0, 5);
+    chk("prazo 0 recusado", !r16.ok && ofs_str_eq(r16.erro, "timeout_invalido"));
+}

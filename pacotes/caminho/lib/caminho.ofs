@@ -1,0 +1,104 @@
+// caminho: manipulacao de caminhos como texto. O separador e sempre "/".
+// Fora de escopo: caminhos Windows (letra de unidade "C:\", barras invertidas e UNC). Nao sao tratados.
+// Nao consulta o disco: nao resolve links simbolicos nem verifica se o caminho existe.
+// shortcut: separacao so por "/", sem tratar Windows, upgrade se a equipe precisar de caminhos do Windows.
+
+// Posicao da ultima "/" em p, ou o tamanho de p se nao houver.
+vein caminho_ultima_barra(p: obsidian) -> stone {
+    forge i: stone = ofs_str_len(p);
+    while (i > 0) {
+        i = i - 1;
+        if (ofs_str_char_at(p, i) == 47) { return i; }
+    }
+    return ofs_str_len(p);
+}
+
+// Posicao do ultimo "." em p, ou o tamanho de p se nao houver.
+vein caminho_ultimo_ponto(p: obsidian) -> stone {
+    forge i: stone = ofs_str_len(p);
+    while (i > 0) {
+        i = i - 1;
+        if (ofs_str_char_at(p, i) == 46) { return i; }
+    }
+    return ofs_str_len(p);
+}
+
+// Verdadeiro se o caminho comeca com "/".
+vein caminho_eh_absoluto(p: obsidian) -> bool {
+    return ofs_str_len(p) > 0 && ofs_str_char_at(p, 0) == 47;
+}
+
+// Remove "." e segmentos vazios (barras duplicadas e barra final), resolve "..".
+// ".." em caminho absoluto some na raiz; em relativo sem o que desfazer, fica.
+// Vazio relativo vira "."; so "/" fica "/".
+vein caminho_normaliza(p: obsidian) -> obsidian {
+    forge absoluto: bool = caminho_eh_absoluto(p);
+    forge segs: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(p);
+    forge i: stone = 0;
+    while (i <= n) {
+        forge j: stone = i;
+        while (j < n && ofs_str_char_at(p, j) != 47) { j = j + 1; }
+        forge seg: obsidian = ofs_str_substr(p, i, j - i);
+        forge tam: stone = ofs_array_len(segs);
+        if (ofs_str_eq(seg, "..")) {
+            if (tam > 0 && !ofs_str_eq(ofs_array_get(segs, tam - 1), "..")) {
+                ofs_array_pop(segs);
+            } else if (!absoluto) {
+                ofs_array_push(segs, seg);
+            }
+        } else if (!ofs_str_eq(seg, "") && !ofs_str_eq(seg, ".")) {
+            ofs_array_push(segs, seg);
+        }
+        i = j + 1;
+    }
+    forge out: obsidian = "";
+    forge k: stone = 0;
+    while (k < ofs_array_len(segs)) {
+        if (k > 0) { out = out + "/"; }
+        out = out + ofs_array_get(segs, k);
+        k = k + 1;
+    }
+    if (absoluto) { return "/" + out; }
+    if (ofs_str_len(out) == 0) { return "."; }
+    return out;
+}
+
+// Junta dois trechos com um "/" e normaliza. Se a e vazio, devolve b normalizado.
+// b absoluto nao substitui a: "a" + "/b" vira "a/b", como qualquer trecho.
+vein caminho_junta(a: obsidian, b: obsidian) -> obsidian {
+    if (ofs_str_len(a) == 0) { return caminho_normaliza(b); }
+    return caminho_normaliza(a + "/" + b);
+}
+
+// Diretorio: tudo antes da ultima "/". "/x" -> "/", "x" -> ".".
+vein caminho_dir(p: obsidian) -> obsidian {
+    forge pos: stone = caminho_ultima_barra(p);
+    if (pos == ofs_str_len(p)) { return "."; }
+    if (pos == 0) { return "/"; }
+    return ofs_str_substr(p, 0, pos);
+}
+
+// Ultimo componente com extensao: "a/b.txt" -> "b.txt".
+vein caminho_arquivo(p: obsidian) -> obsidian {
+    forge pos: stone = caminho_ultima_barra(p);
+    if (pos == ofs_str_len(p)) { return p; }
+    return ofs_str_substr(p, pos + 1, ofs_str_len(p) - pos - 1);
+}
+
+// Nome sem extensao: "a/b.tar.gz" -> "b.tar". Arquivo oculto ".bashrc" fica inteiro.
+vein caminho_nome(p: obsidian) -> obsidian {
+    forge arq: obsidian = caminho_arquivo(p);
+    forge pt: stone = caminho_ultimo_ponto(arq);
+    if (pt == 0 || pt == ofs_str_len(arq)) { return arq; }
+    return ofs_str_substr(arq, 0, pt);
+}
+
+// Extensao sem o ponto: "a/b.tar.gz" -> "gz". Sem extensao -> "".
+// Ponto inicial de arquivo oculto (".bashrc") nao conta como extensao.
+vein caminho_extensao(p: obsidian) -> obsidian {
+    forge arq: obsidian = caminho_arquivo(p);
+    forge pt: stone = caminho_ultimo_ponto(arq);
+    if (pt == 0 || pt == ofs_str_len(arq)) { return ""; }
+    return ofs_str_substr(arq, pt + 1, ofs_str_len(arq) - pt - 1);
+}

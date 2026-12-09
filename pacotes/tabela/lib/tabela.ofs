@@ -1,0 +1,116 @@
+// tabela: renderiza uma tabela alinhada em texto (grade ASCII com + - |).
+// Entrada: cabecalho (vazio = sem cabecalho), celulas em um array plano (linha a linha) e ncols.
+// alin[c] = 0 alinha a esquerda (padrao), 1 a direita. Largura conta caracteres UTF-8.
+// Sem array de arrays: as celulas de cada linha sao fatiadas pelo indice.
+// shortcut: sem quebra de linha automatica, sem truncamento, sem cores.
+
+// Caracteres UTF-8: conta os bytes que nao sao continuacao (128..191).
+vein tabela_largura(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    forge cont: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 128 && c < 192) { cont = cont + 1; }
+        i = i + 1;
+    }
+    return n - cont;
+}
+
+vein tabela_repete(s: obsidian, n: stone) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        out = out + s;
+        i = i + 1;
+    }
+    return out;
+}
+
+vein tabela_alinha(s: obsidian, largura: stone, direita: bool) -> obsidian {
+    forge falta: stone = largura - tabela_largura(s);
+    if (falta <= 0) { return s; }
+    if (direita) { return tabela_repete(" ", falta) + s; }
+    return s + tabela_repete(" ", falta);
+}
+
+vein tabela_borda(larg: Array<stone>) -> obsidian {
+    forge out: obsidian = "+";
+    forge c: stone = 0;
+    while (c < ofs_array_len(larg)) {
+        out = out + tabela_repete("-", ofs_array_get(larg, c) + 2) + "+";
+        c = c + 1;
+    }
+    return out;
+}
+
+vein tabela_linha(vals: Array<obsidian>, larg: Array<stone>, alin: Array<stone>) -> obsidian {
+    forge out: obsidian = "|";
+    forge c: stone = 0;
+    while (c < ofs_array_len(larg)) {
+        forge direita: bool = false;
+        if (c < ofs_array_len(alin)) {
+            if (ofs_array_get(alin, c) == 1) { direita = true; }
+        }
+        out = out + " " + tabela_alinha(ofs_array_get(vals, c), ofs_array_get(larg, c), direita) + " |";
+        c = c + 1;
+    }
+    return out;
+}
+
+// Devolve a tabela como texto, sem quebra final. Entradas invalidas devolvem "".
+vein tabela_renderiza(cabecalho: Array<obsidian>, celulas: Array<obsidian>, ncols: stone, alin: Array<stone>) -> obsidian {
+    if (ncols <= 0) { return ""; }
+    forge tem_cab: bool = ofs_array_len(cabecalho) > 0;
+    if (tem_cab && ofs_array_len(cabecalho) != ncols) { return ""; }
+    forge total: stone = ofs_array_len(celulas);
+    forge nlin: stone = total / ncols;
+    if (nlin * ncols != total) { return ""; }
+
+    forge larg: Array<stone> = [];
+    forge c: stone = 0;
+    while (c < ncols) {
+        ofs_array_push(larg, 0);
+        c = c + 1;
+    }
+    if (tem_cab) {
+        c = 0;
+        while (c < ncols) {
+            forge w: stone = tabela_largura(ofs_array_get(cabecalho, c));
+            if (w > ofs_array_get(larg, c)) { ofs_array_set(larg, c, w); }
+            c = c + 1;
+        }
+    }
+    forge r: stone = 0;
+    while (r < nlin) {
+        c = 0;
+        while (c < ncols) {
+            forge w2: stone = tabela_largura(ofs_array_get(celulas, r * ncols + c));
+            if (w2 > ofs_array_get(larg, c)) { ofs_array_set(larg, c, w2); }
+            c = c + 1;
+        }
+        r = r + 1;
+    }
+
+    forge out: obsidian = tabela_borda(larg);
+    if (tem_cab) {
+        out = out + "\n" + tabela_linha(cabecalho, larg, alin) + "\n" + tabela_borda(larg);
+    }
+    r = 0;
+    while (r < nlin) {
+        forge vals: Array<obsidian> = [];
+        c = 0;
+        while (c < ncols) {
+            ofs_array_push(vals, ofs_array_get(celulas, r * ncols + c));
+            c = c + 1;
+        }
+        out = out + "\n" + tabela_linha(vals, larg, alin);
+        r = r + 1;
+    }
+    return out + "\n" + tabela_borda(larg);
+}
+
+// Imprime a tabela com echo (uma linha de saida ao final).
+vein tabela_imprime(cabecalho: Array<obsidian>, celulas: Array<obsidian>, ncols: stone, alin: Array<stone>) -> void {
+    echo(tabela_renderiza(cabecalho, celulas, ncols, alin));
+}

@@ -1,0 +1,232 @@
+// OFS diff: diferenca entre dois textos por linhas, pelo algoritmo de Myers.
+//
+//   attach {F:lib/diff.ofs}
+//   forge ops: Array<DiffOp> = diff.diff_textos(antigo, novo);
+//   forge u: Array<obsidian> = diff.unificado(ops, "a.txt", "b.txt", 3);
+//
+// Cada operacao e um DiffOp { tipo, texto }:
+//   diff.tipo_igual()    (0)  linha presente nos dois textos
+//   diff.tipo_inserir()  (1)  linha existe so no texto novo
+//   diff.tipo_remover()  (2)  linha existe so no texto antigo
+//
+// As operacoes saem na ordem do texto: aplicadas ao antigo na ordem dada, geram o novo.
+// Complexidade: tempo O((N+M)*D); memoria O(D^2) para guardar o trace (D = numero de
+// linhas inseridas + removidas). Com D na casa de milhares, o trace fica grande.
+//
+// Linhas sao separadas por LF (10). Um LF final nao gera linha vazia extra.
+// Sem CR tratado: "a\r\n" e diferente de "a\n". Sem dependencias.
+
+claim rift
+
+// Uma operacao do diff. `tipo` e um dos tipos de diff.tipo_*; `texto` e a linha.
+monolith DiffOp { tipo: stone  texto: obsidian }
+
+namespace diff {
+
+    vein tipo_igual() -> stone { return 0; }
+    vein tipo_inserir() -> stone { return 1; }
+    vein tipo_remover() -> stone { return 2; }
+
+    // Quebra um texto em linhas (LF). "" gera zero linhas; "a\n" gera ["a"].
+    vein linhas(t: obsidian) -> Array<obsidian> {
+        forge r: Array<obsidian> = [];
+        forge n = ofs_str_len(t);
+        if (n == 0) { return r; }
+        forge inicio = 0;
+        forge i = 0;
+        while (i < n) {
+            if (ofs_str_char_at(t, i) == 10) {
+                ofs_array_push(r, ofs_str_substr(t, inicio, i - inicio));
+                inicio = i + 1;
+            }
+            i = i + 1;
+        }
+        if (inicio < n) { ofs_array_push(r, ofs_str_substr(t, inicio, n - inicio)); }
+        return r;
+    }
+
+    // Diff entre dois textos, comparando linha a linha.
+    vein diff_textos(antes: obsidian, depois: obsidian) -> Array<DiffOp> {
+        return diff_linhas(linhas(antes), linhas(depois));
+    }
+
+    // Diff de Myers entre duas listas de linhas. Devolve as operacoes em ordem.
+    vein diff_linhas(a: Array<obsidian>, b: Array<obsidian>) -> Array<DiffOp> {
+        forge n = ofs_array_len(a);
+        forge m = ofs_array_len(b);
+        forge maxd = n + m;
+        forge off = maxd + 1;
+
+        // v[off + k] = maior x alcancado na diagonal k (x - y = k).
+        forge v: Array<stone> = [];
+        forge i = 0;
+        while (i < 2 * maxd + 3) {
+            ofs_array_push(v, 0);
+            i = i + 1;
+        }
+
+        // trace: para cada d, copia de v nos indices k em [-d, d]. pos[d] = inicio do bloco d.
+        forge trace: Array<stone> = [];
+        forge pos: Array<stone> = [];
+        forge dfim = -1;
+        forge d = 0;
+        while (d <= maxd && dfim < 0) {
+            ofs_array_push(pos, ofs_array_len(trace));
+            forge kc = -d;
+            while (kc <= d) {
+                ofs_array_push(trace, ofs_array_get(v, off + kc));
+                kc = kc + 1;
+            }
+
+            forge k = -d;
+            while (k <= d && dfim < 0) {
+                forge x: stone = 0;
+                if (k == -d || (k != d && ofs_array_get(v, off + k - 1) < ofs_array_get(v, off + k + 1))) {
+                    x = ofs_array_get(v, off + k + 1);
+                } else {
+                    x = ofs_array_get(v, off + k - 1) + 1;
+                }
+                forge y = x - k;
+                while (x < n && y < m && ofs_str_eq(ofs_array_get(a, x), ofs_array_get(b, y))) {
+                    x = x + 1;
+                    y = y + 1;
+                }
+                ofs_array_set(v, off + k, x);
+                if (x >= n && y >= m) { dfim = d; }
+                k = k + 2;
+            }
+            d = d + 1;
+        }
+
+        // Backtrack: monta as operacoes do fim para o inicio.
+        forge rev: Array<DiffOp> = [];
+        forge x = n;
+        forge y = m;
+        forge dd = dfim;
+        while (dd > 0) {
+            forge base = ofs_array_get(pos, dd);
+            forge kk = x - y;
+            forge prev_k: stone = 0;
+            if (kk == -dd || (kk != dd && ofs_array_get(trace, base + (kk - 1) + dd) < ofs_array_get(trace, base + (kk + 1) + dd))) {
+                prev_k = kk + 1;
+            } else {
+                prev_k = kk - 1;
+            }
+            forge prev_x = ofs_array_get(trace, base + prev_k + dd);
+            forge prev_y = prev_x - prev_k;
+            while (x > prev_x && y > prev_y) {
+                forge eq: DiffOp;
+                eq.tipo = 0;
+                eq.texto = ofs_array_get(a, x - 1);
+                ofs_array_push(rev, eq);
+                x = x - 1;
+                y = y - 1;
+            }
+            forge mv: DiffOp;
+            if (x == prev_x) {
+                mv.tipo = 1;
+                mv.texto = ofs_array_get(b, prev_y);
+            } else {
+                mv.tipo = 2;
+                mv.texto = ofs_array_get(a, prev_x);
+            }
+            ofs_array_push(rev, mv);
+            x = prev_x;
+            y = prev_y;
+            dd = dd - 1;
+        }
+        // d = 0: o que sobra e uma diagonal de linhas iguais.
+        while (x > 0) {
+            forge eq0: DiffOp;
+            eq0.tipo = 0;
+            eq0.texto = ofs_array_get(a, x - 1);
+            ofs_array_push(rev, eq0);
+            x = x - 1;
+        }
+
+        forge ops: Array<DiffOp> = [];
+        forge r = ofs_array_len(rev) - 1;
+        while (r >= 0) {
+            ofs_array_push(ops, ofs_array_get(rev, r));
+            r = r - 1;
+        }
+        return ops;
+    }
+
+    // Verdadeiro se alguma operacao nao for "igual".
+    vein tem_mudancas(ops: Array<DiffOp>) -> bool {
+        forge i = 0;
+        while (i < ofs_array_len(ops)) {
+            if (ofs_array_get(ops, i).tipo != 0) { return true; }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    // Formato unificado simples: cabecalho "--- antes" / "+++ depois" e blocos "@@ -a,b +c,d @@".
+    // Linhas: " " igual, "+" inserida, "-" removida. `contexto` = linhas iguais antes e depois de
+    // cada mudanca. Devolve uma linha por elemento, sem quebra de linha no final.
+    // Nota: o inicio de bloco e a linha anterior ao bloco +1, sem ajuste especial para blocos vazios.
+    vein unificado(ops: Array<DiffOp>, rotulo_antes: obsidian, rotulo_depois: obsidian, contexto: stone) -> Array<obsidian> {
+        forge out: Array<obsidian> = [];
+        ofs_array_push(out, "--- " + rotulo_antes);
+        ofs_array_push(out, "+++ " + rotulo_depois);
+
+        forge n = ofs_array_len(ops);
+        forge keep: Array<stone> = [];
+        forge i = 0;
+        while (i < n) {
+            ofs_array_push(keep, 0);
+            i = i + 1;
+        }
+        i = 0;
+        while (i < n) {
+            if (ofs_array_get(ops, i).tipo != 0) {
+                forge lo = i - contexto;
+                if (lo < 0) { lo = 0; }
+                forge hi = i + contexto;
+                if (hi > n - 1) { hi = n - 1; }
+                forge j = lo;
+                while (j <= hi) {
+                    ofs_array_set(keep, j, 1);
+                    j = j + 1;
+                }
+            }
+            i = i + 1;
+        }
+
+        forge ca = 0;
+        forge cb = 0;
+        i = 0;
+        while (i < n) {
+            if (ofs_array_get(keep, i) == 0) {
+                forge t0 = ofs_array_get(ops, i).tipo;
+                if (t0 != 1) { ca = ca + 1; }
+                if (t0 != 2) { cb = cb + 1; }
+                i = i + 1;
+            } else {
+                forge s = i;
+                forge na = 0;
+                forge nb = 0;
+                while (i < n && ofs_array_get(keep, i) == 1) {
+                    forge t1 = ofs_array_get(ops, i).tipo;
+                    if (t1 != 1) { na = na + 1; }
+                    if (t1 != 2) { nb = nb + 1; }
+                    i = i + 1;
+                }
+                ofs_array_push(out, "@@ -" + (ca + 1) + "," + na + " +" + (cb + 1) + "," + nb + " @@");
+                forge q = s;
+                while (q < i) {
+                    forge op = ofs_array_get(ops, q);
+                    if (op.tipo == 0) { ofs_array_push(out, " " + op.texto); }
+                    if (op.tipo == 1) { ofs_array_push(out, "+" + op.texto); }
+                    if (op.tipo == 2) { ofs_array_push(out, "-" + op.texto); }
+                    q = q + 1;
+                }
+                ca = ca + na;
+                cb = cb + nb;
+            }
+        }
+        return out;
+    }
+}
