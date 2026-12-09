@@ -1,0 +1,33 @@
+attach {F:../lib/migra.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein tabela_existe(db: *stone, nome: obsidian) -> bool {
+    forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*) FROM sqlite_master WHERE name = '" + nome + "'");
+    forge n: stone = 0;
+    if (sqlite.step(st) == 100) { n = sqlite.col_int(st, 0); }
+    sqlite.finalize(st);
+    return n == 1;
+}
+
+core main() {
+    forge caminho: obsidian = ":memory:";
+    forge db: *stone = sqlite.open(caminho);
+    chk("abre banco", db != null);
+    forge m: Array<obsidian> = [];
+    ofs_array_push(m, "CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome TEXT)");
+    ofs_array_push(m, "CREATE TABLE pedidos (id INTEGER PRIMARY KEY, usuario INTEGER)");
+    forge r: MigraRes = migra_aplica(db, m);
+    chk("aplica duas versoes", r.ok && r.aplicadas == 2);
+    chk("tabelas criadas", tabela_existe(db, "usuarios") && tabela_existe(db, "pedidos"));
+    forge r2: MigraRes = migra_aplica(db, m);
+    chk("segunda execucao nao repete", r2.ok && r2.aplicadas == 0);
+    ofs_array_push(m, "CREATE TABLE tmp_ok (x INTEGER); INSERT INTO nao_existe VALUES (1)");
+    forge r3: MigraRes = migra_aplica(db, m);
+    chk("falha na versao 3 e reportada", !r3.ok && r3.erro != "");
+    chk("rollback desfaz a parte que deu certo", !tabela_existe(db, "tmp_ok"));
+    chk("versao falha nao entra no historico", migra_atual(db) == 2);
+    sqlite.close(db);
+}

@@ -1,0 +1,21 @@
+// ws_aceite: Sec-WebSocket-Accept = Base64(SHA-1(key + GUID)), GUID da RFC 6455.
+attach {codificacao}
+
+vein ws_accept_key(key: obsidian) -> obsidian {
+    forge guid: obsidian = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+    forge joined: obsidian = key + guid;
+    forge n: stone = ofs_str_len(joined);
+    forge src: *stone = ofs_alloc(n + 1) as *stone;
+    forge dig: *stone = ofs_alloc(24) as *stone;
+    cod_zero(src, n + 1);
+    forge k: stone = 0;
+    while (k < n) {
+        cod_put8(src, k, ofs_str_char_at(joined, k));
+        k = k + 1;
+    }
+    cod_sha1(src, n, dig);
+    forge res: obsidian = cod_b64_encode(dig, 20);
+    ofs_free(src);
+    ofs_free(dig);
+    return res;
+}

@@ -1,0 +1,9 @@
+name = sqlcli
+version = 0.1.0
+description = CLI de consultas SELECT em sqlite, com migrações via migra
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/sqlcli.ofs
+channel = beta
+tags = sqlite, cli, database
+include = lib

@@ -1,0 +1,18 @@
+attach {F:../lib/pcombinator.ofs}
+
+// E := "(" E ")" | "a", via veins nomeados que se referenciam
+vein gram_e(s: obsidian, i: stone) -> PcRes {
+    return pc_alt(pc_seq(pc_char(40), pc_seq(gram_e, pc_char(41))), pc_char(97))(s, i);
+}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    chk("recursao profundidade 0", pc_run(gram_e, "a").ok);
+    chk("recursao profundidade 1", pc_run(gram_e, "(a)").ok);
+    chk("recursao profundidade 3", pc_run(gram_e, "(((a)))").ok);
+    chk("recursao falha desbalanceada", !pc_run(gram_e, "((a)").ok);
+    chk("recursao falha sobra texto", !pc_run(gram_e, "(a))").ok);
+}

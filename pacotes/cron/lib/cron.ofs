@@ -1,0 +1,187 @@
+// cron: expressoes cron de 5 campos (minuto hora dia-do-mes mes dia-da-semana).
+// FUSO: somente UTC. Nao ha base de fusos; instantes sao segundos desde 1970-01-01T00:00:00Z.
+//
+// Sintaxe de cada campo: '*', 'a', lista 'a,b', intervalo 'a-b', passo '*/n' ou 'a-b/n'.
+// Sem nomes (JAN, MON). Dia-da-semana: 0 e 7 = domingo, 6 = sabado.
+// Regra de dias (POSIX/Vixie): se dia-do-mes e dia-da-semana sao ambos restritos
+// (nao comecam com '*'), casa quando QUALQUER um casa; senao, casa quando ambos casam.
+// shortcut: sem `a/n` (passo sem intervalo) e sem nomes, subir quando houver uso.
+// shortcut: busca limitada a 400 anos (ciclo gregoriano); expressao sem disparo nesse prazo e erro.
+
+attach {chrono}
+
+monolith Cron { ok: bool  erro: obsidian  minuto: stone  hora: stone  dia: stone  mes: stone  dsem: stone  dia_estrela: bool  dsem_estrela: bool }
+monolith CronRes { ok: bool  instante: stone  erro: obsidian }
+
+const CRON_HORIZONTE: stone = 12622780800;
+
+vein cron_eh_digito(c: stone) -> bool {
+    return c >= 48 && c <= 57;
+}
+
+vein cron_eh_branco(c: stone) -> bool {
+    return c == 32 || c == 9;
+}
+
+// posicao do primeiro caractere `c` em s; -1 se nao houver
+vein cron_acha(s: obsidian, c: stone) -> stone {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(s, i) == c) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// numero decimal de 1 a 3 digitos; -1 se vazio ou com outro caractere
+vein cron_num(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    if (n < 1 || n > 3) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (!cron_eh_digito(c)) { return -1; }
+        v = v * 10 + (c - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+// um item do campo (sem virgula): '*', 'a', 'a-b', com '/n' opcional.
+// Devolve a mascara de bits (bit v = valor v) ou -1 se invalido.
+vein cron_item(it: obsidian, lo: stone, hi: stone) -> stone {
+    forge base: obsidian = it;
+    forge passo: stone = 1;
+    forge barra: stone = cron_acha(it, 47);
+    if (barra >= 0) {
+        base = ofs_str_substr(it, 0, barra);
+        passo = cron_num(ofs_str_substr(it, barra + 1, ofs_str_len(it) - barra - 1));
+        if (passo < 1) { return -1; }
+    }
+    forge a: stone = lo;
+    forge b: stone = hi;
+    if (base != "*") {
+        forge menos: stone = cron_acha(base, 45);
+        if (menos >= 0) {
+            a = cron_num(ofs_str_substr(base, 0, menos));
+            b = cron_num(ofs_str_substr(base, menos + 1, ofs_str_len(base) - menos - 1));
+        } else {
+            if (barra >= 0) { return -1; }
+            a = cron_num(base);
+            b = a;
+        }
+    }
+    if (a < lo || b > hi || a > b) { return -1; }
+    forge mask: stone = 0;
+    forge v: stone = a;
+    while (v <= b) {
+        mask = mask | (1 << v);
+        v = v + passo;
+    }
+    return mask;
+}
+
+// campo inteiro: itens separados por virgula; -1 se algum item for invalido
+vein cron_campo(s: obsidian, lo: stone, hi: stone) -> stone {
+    forge mask: stone = 0;
+    forge n: stone = ofs_str_len(s);
+    forge pos: stone = 0;
+    forge fim: bool = false;
+    while (!fim) {
+        forge resto: obsidian = ofs_str_substr(s, pos, n - pos);
+        forge virg: stone = cron_acha(resto, 44);
+        forge item: obsidian = resto;
+        if (virg >= 0) { item = ofs_str_substr(resto, 0, virg); }
+        forge m: stone = cron_item(item, lo, hi);
+        if (m < 0) { return -1; }
+        mask = mask | m;
+        if (virg < 0) {
+            fim = true;
+        } else {
+            pos = pos + virg + 1;
+        }
+    }
+    return mask;
+}
+
+// k-esimo campo separado por espacos/tabs (k a partir de 0); "" se nao existir
+vein cron_token(s: obsidian, k: stone) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge p: stone = 0;
+    forge idx: stone = 0;
+    while (true) {
+        while (p < n && cron_eh_branco(ofs_str_char_at(s, p))) { p = p + 1; }
+        if (p >= n) { return ""; }
+        forge ini: stone = p;
+        while (p < n && !cron_eh_branco(ofs_str_char_at(s, p))) { p = p + 1; }
+        if (idx == k) { return ofs_str_substr(s, ini, p - ini); }
+        idx = idx + 1;
+    }
+    return "";
+}
+
+// valida a expressao de 5 campos e devolve as mascaras; ok=false com erro legivel se invalida
+vein cron_parse(expr: obsidian) -> Cron {
+    forge r: Cron;
+    r.ok = false; r.erro = ""; r.minuto = 0; r.hora = 0; r.dia = 0; r.mes = 0; r.dsem = 0;
+    r.dia_estrela = false; r.dsem_estrela = false;
+    if (cron_token(expr, 4) == "" || cron_token(expr, 5) != "") {
+        r.erro = "esperado 5 campos: minuto hora dia-do-mes mes dia-da-semana";
+        return r;
+    }
+    r.minuto = cron_campo(cron_token(expr, 0), 0, 59);
+    if (r.minuto < 0) { r.erro = "campo minuto invalido: " + cron_token(expr, 0); return r; }
+    r.hora = cron_campo(cron_token(expr, 1), 0, 23);
+    if (r.hora < 0) { r.erro = "campo hora invalido: " + cron_token(expr, 1); return r; }
+    r.dia = cron_campo(cron_token(expr, 2), 1, 31);
+    if (r.dia < 0) { r.erro = "campo dia-do-mes invalido: " + cron_token(expr, 2); return r; }
+    r.mes = cron_campo(cron_token(expr, 3), 1, 12);
+    if (r.mes < 0) { r.erro = "campo mes invalido: " + cron_token(expr, 3); return r; }
+    r.dsem = cron_campo(cron_token(expr, 4), 0, 7);
+    if (r.dsem < 0) { r.erro = "campo dia-da-semana invalido: " + cron_token(expr, 4); return r; }
+    // 7 e domingo, como 0
+    if (((r.dsem >> 7) & 1) == 1) { r.dsem = (r.dsem - (1 << 7)) | 1; }
+    r.dia_estrela = ofs_str_char_at(cron_token(expr, 2), 0) == 42;
+    r.dsem_estrela = ofs_str_char_at(cron_token(expr, 4), 0) == 42;
+    r.ok = true;
+    return r;
+}
+
+// proximo disparo ESTRITAMENTE depois do instante t (segundos UTC desde 1970), em segundos UTC.
+// Devolve ok=false com erro se a expressao for invalida, se t for negativo ou se nao houver disparo em 400 anos.
+vein cron_proximo(expr: obsidian, t: stone) -> CronRes {
+    forge res: CronRes;
+    res.ok = false; res.instante = 0; res.erro = "";
+    forge c: Cron = cron_parse(expr);
+    if (!c.ok) { res.erro = c.erro; return res; }
+    if (t < 0) { res.erro = "instante anterior a 1970-01-01T00:00:00Z"; return res; }
+    forge cur: stone = (t / 60 + 1) * 60;
+    forge limite: stone = t + CRON_HORIZONTE;
+    while (cur <= limite) {
+        forge d = chrono.utc(cur);
+        forge dom_ok: bool = ((c.dia >> d.day) & 1) == 1;
+        forge dsem_ok: bool = ((c.dsem >> d.wday) & 1) == 1;
+        forge dia_ok: bool = dom_ok && dsem_ok;
+        if (!c.dia_estrela && !c.dsem_estrela) { dia_ok = dom_ok || dsem_ok; }
+        if (((c.mes >> d.month) & 1) == 0) {
+            forge ano: stone = d.year;
+            forge mes: stone = d.month + 1;
+            if (mes > 12) { mes = 1; ano = ano + 1; }
+            cur = chrono.make_utc(ano, mes, 1, 0, 0, 0);
+        } else if (!dia_ok) {
+            cur = (cur / 86400 + 1) * 86400;
+        } else if (((c.hora >> d.hour) & 1) == 0) {
+            cur = (cur / 3600 + 1) * 3600;
+        } else if (((c.minuto >> d.min) & 1) == 0) {
+            cur = cur + 60;
+        } else {
+            res.ok = true;
+            res.instante = cur;
+            return res;
+        }
+    }
+    res.erro = "sem disparo em 400 anos (expressao impossivel, ex.: 31 de fevereiro)";
+    return res;
+}

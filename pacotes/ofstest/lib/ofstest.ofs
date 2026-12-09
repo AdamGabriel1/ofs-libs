@@ -1,0 +1,37 @@
+// ofstest: harness de testes em OFS. Cada checagem imprime "PASS nome" ou "FAIL nome".
+// Os contadores sao globais: uma suite por processo (ofs run) e o normal.
+// Uso: ofstest_iniciar(); ofstest_igual("nome", a, b); ...; ofstest_resumo();
+
+forge ofstest_total: stone = 0;
+forge ofstest_falhas: stone = 0;
+
+vein ofstest_iniciar() -> void {
+    ofstest_total = 0;
+    ofstest_falhas = 0;
+}
+
+vein ofstest_check(nome: obsidian, passou: bool) -> void {
+    ofstest_total = ofstest_total + 1;
+    if (passou) { echo("PASS " + nome); }
+    else { ofstest_falhas = ofstest_falhas + 1; echo("FAIL " + nome); }
+}
+
+// Compara textos e, se falhar, mostra o esperado e o obtido.
+vein ofstest_igual(nome: obsidian, obtido: obsidian, esperado: obsidian) -> void {
+    ofstest_total = ofstest_total + 1;
+    if (obtido == esperado) { echo("PASS " + nome); }
+    else {
+        ofstest_falhas = ofstest_falhas + 1;
+        echo("FAIL " + nome + " (esperado '" + esperado + "', obteve '" + obtido + "')");
+    }
+}
+
+vein ofstest_igual_num(nome: obsidian, obtido: stone, esperado: stone) -> void {
+    ofstest_igual(nome, ofs_stone_to_obsidian(obtido), ofs_stone_to_obsidian(esperado));
+}
+
+// Linha final com a contagem. Devolve o numero de falhas.
+vein ofstest_resumo() -> stone {
+    echo("TOTAL " + ofs_stone_to_obsidian(ofstest_total) + " FALHAS " + ofs_stone_to_obsidian(ofstest_falhas));
+    return ofstest_falhas;
+}

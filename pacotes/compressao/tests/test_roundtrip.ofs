@@ -1,0 +1,56 @@
+attach {F:ajuda.ofs}
+
+// ida e volta nos tres envelopes: descomprimir(comprimir(x)) == x
+vein ida_volta_tres(p: stone, n: stone) -> bool {
+    forge z: Saida = zlib.comprimir(p, n);
+    forge zd: Saida = zlib.descomprimir(z.ptr, z.len);
+    if (!(z.ok && zd.ok && zd.len == n)) { return false; }
+    forge g: Saida = gzip.comprimir(p, n);
+    forge gd: Saida = gzip.descomprimir(g.ptr, g.len);
+    if (!(g.ok && gd.ok && gd.len == n)) { return false; }
+    forge r: Saida = deflate.comprimir_cru(p, n);
+    forge rd: Saida = inflate.descomprimir_cru(r.ptr, r.len);
+    if (!(r.ok && rd.ok && rd.len == n)) { return false; }
+    // conteudo, byte a byte, dos tres
+    forge i: stone = 0;
+    while (i < n) {
+        if (bytes.ler(zd.ptr, i) != bytes.ler(p, i)) { return false; }
+        if (bytes.ler(gd.ptr, i) != bytes.ler(p, i)) { return false; }
+        if (bytes.ler(rd.ptr, i) != bytes.ler(p, i)) { return false; }
+        i++;
+    }
+    saida_liberar(z); saida_liberar(zd); saida_liberar(g); saida_liberar(gd); saida_liberar(r); saida_liberar(rd);
+    return true;
+}
+
+core main() {
+    chk("vazio", ida_volta_tres(0, 0));
+
+    forge um: stone = de_lista([120]);
+    chk("1 byte", ida_volta_tres(um, 1));
+
+    forge a258: stone = bytes.alocar(258);
+    forge i: stone = 0;
+    while (i < 258) { bytes.escrever(a258, i, 97); i++; }
+    chk("258 bytes de 'a' (distancia 1, comprimento maximo)", ida_volta_tres(a258, 258));
+
+    forge pad: stone = bytes.alocar(4096);
+    i = 0;
+    while (i < 4096) { bytes.escrever(pad, i, 97 + i % 8); i++; }
+    chk("4096 bytes com padrao repetido", ida_volta_tres(pad, 4096));
+
+    forge nul: stone = de_lista([65, 0, 66, 0, 67, 0, 0, 255]);
+    chk("binario com NUL no meio", ida_volta_tres(nul, 8));
+
+    // 64 KiB pseudoaleatorios (LCG de semente fixa, modulo 2^31)
+    forge n: stone = 65536;
+    forge rnd: stone = bytes.alocar(n);
+    forge x: stone = 12345;
+    i = 0;
+    while (i < n) {
+        x = (x * 1103515245 + 12345) % 2147483648;
+        bytes.escrever(rnd, i, x >> 16);
+        i++;
+    }
+    chk("65536 bytes pseudoaleatorios", ida_volta_tres(rnd, n));
+}

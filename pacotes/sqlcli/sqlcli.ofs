@@ -1,0 +1,32 @@
+// Entrada do sqlcli: ofs run sqlcli.ofs -- <banco> "<SELECT>" [--migracoes=<arquivo>]
+// process.args() devolve [caminho do ofscc, args do usuario...]; o primeiro item e descartado.
+
+attach {process}
+attach {fs}
+attach {F:../cli/lib/cli.ofs}
+attach {F:lib/sqlcli.ofs}
+
+core main() {
+    forge todos: Array<obsidian> = process.args();
+    forge args: Array<obsidian> = [];
+    forge i: stone = 1;
+    while (i < ofs_array_len(todos)) {
+        ofs_array_push(args, ofs_array_get(todos, i));
+        i = i + 1;
+    }
+    forge chaves: Array<obsidian> = [];
+    forge valores: Array<obsidian> = [];
+    forge pos: Array<obsidian> = [];
+    cli_parse(args, chaves, valores, pos);
+    if (ofs_array_len(pos) != 2) {
+        echo("uso: ofs run sqlcli.ofs -- <banco> \"<SELECT>\" [--migracoes=<arquivo>]");
+        ofs_exit(2);
+    }
+    forge mig: obsidian = cli_opcao(chaves, valores, "migracoes", "");
+    forge texto: obsidian = "";
+    if (mig != "") {
+        if (!fs.exists(mig)) { echo("ERRO arquivo de migracoes nao existe: " + mig); ofs_exit(2); }
+        texto = fs.read(mig);
+    }
+    ofs_exit(sqlcli_executa(ofs_array_get(pos, 0), texto, ofs_array_get(pos, 1)));
+}

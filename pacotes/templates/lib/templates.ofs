@@ -1,0 +1,67 @@
+// templates: substituicao de {{nome}} em texto. Valores escapados para HTML por padrao.
+// Chaves e valores sao arrays paralelos. Nome ausente vira vazio. "{{" sem "}}" sai literal.
+// Origem: motor de templates do ofsweb (branch feat-templates-validacao).
+
+vein tpl_html_esc(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 38) { out = out + "&amp;"; }
+        else if (c == 60) { out = out + "&lt;"; }
+        else if (c == 62) { out = out + "&gt;"; }
+        else if (c == 34) { out = out + "&quot;"; }
+        else if (c == 39) { out = out + "&#39;"; }
+        else { out = out + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return out;
+}
+
+vein tpl_valor(chaves: Array<obsidian>, valores: Array<obsidian>, nome: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_array_len(chaves)) {
+        if (ofs_str_eq(ofs_array_get(chaves, i), nome)) { return ofs_array_get(valores, i); }
+        i = i + 1;
+    }
+    return "";
+}
+
+vein tpl_fecha(s: obsidian, desde: stone) -> stone {
+    forge k: stone = desde;
+    while (k + 1 < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, k) == 125 && ofs_str_char_at(s, k + 1) == 125) { return k; }
+        k = k + 1;
+    }
+    return -1;
+}
+
+// Renderiza com escape HTML nos valores.
+vein tpl_render(tpl: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>) -> obsidian {
+    return tpl_render_com(tpl, chaves, valores, true);
+}
+
+// Renderiza sem escape: so use com valores ja seguros (HTML pronto, por exemplo).
+vein tpl_render_bruto(tpl: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>) -> obsidian {
+    return tpl_render_com(tpl, chaves, valores, false);
+}
+
+vein tpl_render_com(tpl: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>, escapa: bool) -> obsidian {
+    forge out: obsidian = "";
+    forge n: stone = ofs_str_len(tpl);
+    forge i: stone = 0;
+    while (i < n) {
+        if (i + 1 < n && ofs_str_char_at(tpl, i) == 123 && ofs_str_char_at(tpl, i + 1) == 123) {
+            forge fecha: stone = tpl_fecha(tpl, i + 2);
+            if (fecha < 0) { return out + ofs_str_substr(tpl, i, n - i); }
+            forge nome: obsidian = ofs_str_substr(tpl, i + 2, fecha - (i + 2));
+            forge v: obsidian = tpl_valor(chaves, valores, nome);
+            if (escapa) { out = out + tpl_html_esc(v); } else { out = out + v; }
+            i = fecha + 2;
+        } else {
+            out = out + ofs_str_substr(tpl, i, 1);
+            i = i + 1;
+        }
+    }
+    return out;
+}

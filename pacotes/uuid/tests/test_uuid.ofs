@@ -1,0 +1,39 @@
+attach {F:../lib/uuid.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Valor numerico dos 12 primeiros hex (pula o hifen da posicao 8): o timestamp do v7.
+vein uuid_prefixo_ms(s: obsidian) -> stone {
+    forge v: stone = 0;
+    forge k: stone = 0;
+    while (k < 13) {
+        if (k != 8) {
+            forge c: stone = ofs_str_char_at(s, k);
+            forge d: stone = c - 48;
+            if (c >= 97) { d = c - 87; }
+            v = v * 16 + d;
+        }
+        k = k + 1;
+    }
+    return v;
+}
+
+core main() {
+    forge a: obsidian = uuid_v4();
+    forge b: obsidian = uuid_v4();
+    chk("v4 formato valido", uuid_valida(a));
+    chk("v4 nao repete", a != b);
+    chk("v4 tem 36 caracteres", ofs_str_len(a) == 36);
+    chk("v7 formato valido", uuid_valida(uuid_v7()));
+    forge p: obsidian = uuid_v7();
+    forge q: obsidian = uuid_v7();
+    chk("v7 ordena por tempo (prefixo)", uuid_prefixo_ms(p) <= uuid_prefixo_ms(q));
+    chk("rejeita versao errada", !uuid_valida("123e4567-e89b-12d3-a456-426614174000"));
+    chk("aceita v4 conhecido", uuid_valida("123e4567-e89b-42d3-a456-426614174000"));
+    chk("rejeita maiuscula", !uuid_valida("123E4567-e89b-42d3-a456-426614174000"));
+    chk("rejeita tamanho", !uuid_valida("123e4567-e89b-42d3-a456"));
+    chk("rejeita variante", !uuid_valida("123e4567-e89b-42d3-c456-426614174000"));
+    chk("hex com zeros", uuid_hex(10, 4) == "000a");
+}

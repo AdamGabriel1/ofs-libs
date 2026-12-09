@@ -1,0 +1,194 @@
+// compressao/lib/deflate.ofs: compressao DEFLATE cru (RFC 1951) com LZ77 e Huffman fixo.
+// Um unico bloco final (BFINAL = 1, BTYPE = 01).
+//
+// Origem: Obsidian-Fault-Script/ofs/stdlib/zip.ofs, secao "deflate (LZ77 + Huffman fixo, portado
+// do Moon core/image.ofs)", linhas 101-119 (estado) e 554-720 (_d_init, _d_push_byte, _d_bits,
+// _d_huff, _d_lit, _d_match, _deflate_raw). Separado de I/O de ZIP. Mudancas:
+//   - estado em monolith Deflador (sem globais) e tabelas de comprimento/distancia por formula
+//     (mesmas de inflate.ofs), sem arrays de Array<stone>;
+//   - falta de memoria vira erro 13 em vez de ponteiro nulo;
+//   - a tabela de dispersao e alocada uma vez por chamada e liberada no fim.
+
+attach {F:bytes.ofs}
+attach {F:saida.ofs}
+attach {F:somas.ofs}
+
+monolith Deflador {
+    erro: stone
+    saida: stone
+    saida_cap: stone
+    saida_len: stone
+    bitbuf: stone
+    bitcnt: stone
+}
+
+namespace deflate {
+    vein _falha(d: Deflador, codigo: stone) -> void {
+        if (d.erro == 0) { d.erro = codigo; }
+    }
+
+    vein _len_base(i: stone) -> stone {
+        if (i < 8) { return 3 + i; }
+        if (i == 28) { return 258; }
+        forge e: stone = (i - 4) / 4;
+        return ((4 + (i - 4) % 4) << e) + 3;
+    }
+
+    vein _len_extra(i: stone) -> stone {
+        if (i < 8 || i == 28) { return 0; }
+        return (i - 4) / 4;
+    }
+
+    vein _dist_base(i: stone) -> stone {
+        if (i < 4) { return 1 + i; }
+        forge e: stone = (i - 2) / 2;
+        return ((2 + (i - 2) % 2) << e) + 1;
+    }
+
+    vein _dist_extra(i: stone) -> stone {
+        if (i < 4) { return 0; }
+        return (i - 2) / 2;
+    }
+
+    // indice do codigo de comprimento (0..28) para len em 3..258: maior base <= len
+    vein _indice_len(len: stone) -> stone {
+        forge i: stone = 28;
+        while (i > 0 && _len_base(i) > len) { i--; }
+        return i;
+    }
+
+    // indice do codigo de distancia (0..29) para dist em 1..32768
+    vein _indice_dist(dist: stone) -> stone {
+        forge i: stone = 29;
+        while (i > 0 && _dist_base(i) > dist) { i--; }
+        return i;
+    }
+
+    vein _emitir(d: Deflador, b: stone) -> void {
+        if (d.erro != 0) { return; }
+        if (d.saida_len >= d.saida_cap) {
+            forge nc: stone = d.saida_cap * 2;
+            forge nb: stone = bytes.alocar(nc);
+            if (nb == 0) {
+                _falha(d, 13);
+                return;
+            }
+            bytes.copiar(nb, d.saida, d.saida_len);
+            bytes.liberar(d.saida);
+            d.saida = nb;
+            d.saida_cap = nc;
+        }
+        bytes.escrever(d.saida, d.saida_len, b);
+        d.saida_len = d.saida_len + 1;
+    }
+
+    // acrescenta n bits de v (LSB primeiro)
+    vein _bits(d: Deflador, v: stone, n: stone) -> void {
+        d.bitbuf = d.bitbuf | (v << d.bitcnt);
+        d.bitcnt = d.bitcnt + n;
+        while (d.bitcnt >= 8) {
+            _emitir(d, d.bitbuf & 255);
+            d.bitbuf = d.bitbuf >> 8;
+            d.bitcnt = d.bitcnt - 8;
+        }
+    }
+
+    // codigo Huffman de n bits, escrito do bit mais significativo para o menos
+    vein _huff(d: Deflador, codigo: stone, n: stone) -> void {
+        forge r: stone = 0;
+        forge i: stone = 0;
+        while (i < n) {
+            r = (r << 1) | ((codigo >> i) & 1);
+            i++;
+        }
+        _bits(d, r, n);
+    }
+
+    // literal ou fim de bloco (256) no alfabeto fixo do RFC 1951, 3.2.6
+    vein _literal(d: Deflador, v: stone) -> void {
+        if (v < 144) { _huff(d, 48 + v, 8); }
+        else if (v < 256) { _huff(d, 400 + v - 144, 9); }
+        else if (v < 280) { _huff(d, v - 256, 7); }
+        else { _huff(d, 192 + v - 280, 8); }
+    }
+
+    vein _casamento(d: Deflador, len: stone, dist: stone) -> void {
+        forge li: stone = _indice_len(len);
+        _literal(d, 257 + li);
+        if (_len_extra(li) > 0) { _bits(d, len - _len_base(li), _len_extra(li)); }
+        forge di: stone = _indice_dist(dist);
+        _huff(d, di, 5);
+        if (_dist_extra(di) > 0) { _bits(d, dist - _dist_base(di), _dist_extra(di)); }
+    }
+
+    vein _hash(data: stone, i: stone) -> stone {
+        return ((bytes.ler(data, i) << 10) ^ (bytes.ler(data, i + 1) << 5) ^ bytes.ler(data, i + 2)) & 65535;
+    }
+
+    // devolve o resultado em Saida
+    vein comprimir_cru(ptr: stone, n: stone) -> Saida {
+        if (bytes.argumento_invalido(ptr, n)) { return saida_falha(14); }
+        forge d: Deflador;
+        d.erro = 0;
+        d.saida_cap = n + 64;
+        if (d.saida_cap < 256) { d.saida_cap = 256; }
+        d.saida = bytes.alocar(d.saida_cap);
+        d.saida_len = 0;
+        d.bitbuf = 0;
+        d.bitcnt = 0;
+        forge head: stone = bytes.alocar(65536 * 8);
+        if (d.saida == 0 || head == 0) {
+            _falha(d, 13);
+        }
+        if (d.erro == 0) {
+            forge k: stone = 0;
+            while (k < 65536) {
+                bytes.escrever_stone(head, k, -1);
+                k++;
+            }
+            _bits(d, 1, 1);
+            _bits(d, 1, 2);
+            forge i: stone = 0;
+            while (i < n) {
+                forge melhor: stone = 0;
+                forge mdist: stone = 0;
+                if (i + 3 <= n) {
+                    forge hv: stone = _hash(ptr, i);
+                    forge cand: stone = bytes.ler_stone(head, hv);
+                    bytes.escrever_stone(head, hv, i);
+                    if (cand >= 0 && i - cand <= 32768) {
+                        forge maxl: stone = n - i;
+                        if (maxl > 258) { maxl = 258; }
+                        forge l: stone = 0;
+                        while (l < maxl && bytes.ler(ptr, cand + l) == bytes.ler(ptr, i + l)) { l++; }
+                        if (l >= 3) {
+                            melhor = l;
+                            mdist = i - cand;
+                        }
+                    }
+                }
+                if (melhor >= 3) {
+                    _casamento(d, melhor, mdist);
+                    forge j: stone = 1;
+                    while (j < melhor && j < 8 && i + j + 3 <= n) {
+                        bytes.escrever_stone(head, _hash(ptr, i + j), i + j);
+                        j++;
+                    }
+                    i = i + melhor;
+                } else {
+                    _literal(d, bytes.ler(ptr, i));
+                    i++;
+                }
+                if (d.erro != 0) { i = n; }
+            }
+            _literal(d, 256);
+            if (d.bitcnt > 0) { _bits(d, 0, 8 - d.bitcnt); }
+        }
+        bytes.liberar(head);
+        if (d.erro != 0) {
+            bytes.liberar(d.saida);
+            return saida_falha(d.erro);
+        }
+        return saida_ok(d.saida, d.saida_len);
+    }
+}

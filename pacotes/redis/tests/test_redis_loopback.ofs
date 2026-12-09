@@ -1,0 +1,73 @@
+// Loopback com o servidor falso (porta 19601): sequencia na mesma conexao, conexao recusada,
+// envio a conexao que o servidor fechou com dados nao lidos (sem SIGPIPE). O caminho de envio com
+// erro e probabilistico (depende do tempo de fechamento do servidor); o teste checa -1 e o comando seguinte.
+attach {F:../lib/redis_cliente.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein cmd(c: RedisConn, a: obsidian, b: obsidian) -> RedisReply {
+    forge args: Array<RedisArg> = [];
+    ofs_array_push(args, redis_arg_texto(a));
+    ofs_array_push(args, redis_arg_texto(b));
+    forge r: RedisReply = redis_comando(c, args);
+    redis_args_liberar(args);
+    return r;
+}
+
+core main() {
+    // conexao recusada: status -1 e nada alocado
+    forge cr: RedisConn = redis_conectar("127.0.0.1", 19650, redis_limites_padrao());
+    chk("conexao recusada devolve status -1", cr.status == -1);
+    redis_fechar(cr);
+
+    // varios comandos na mesma conexao, cada um com sua resposta
+    forge c: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    chk("conexao aberta com status 0", c.status == 0);
+    forge r1: RedisReply = cmd(c, "PING", "cen_simples");
+    forge r2: RedisReply = cmd(c, "GET", "cen_bulk");
+    forge r3: RedisReply = cmd(c, "GET", "cen_nulo");
+    forge r4: RedisReply = cmd(c, "PING", "cen_int");
+    chk("sequencia na mesma conexao: +OK, bulk, nulo e inteiro",
+        r1.tipo == REDIS_T_SIMPLES && r2.tipo == REDIS_T_BULK && r3.tipo == REDIS_T_NULO && r4.len == 123);
+    redis_liberar(r1);
+    redis_liberar(r2);
+    redis_liberar(r3);
+    redis_liberar(r4);
+    redis_fechar(c);
+
+    // envio com dados grandes a servidor que fecha sem ler tudo: -1 (probabilistico quanto ao EPIPE)
+    forge tam: stone = 262144;
+    forge big: *stone = ofs_alloc(tam + 1);
+    forge marca: obsidian = "cen_fecha";
+    forge k: stone = 0;
+    while (k < tam) {
+        redis_b_put8(big, k, 120);
+        k = k + 1;
+    }
+    k = 0;
+    while (k < 9) {
+        redis_b_put8(big, k, ofs_str_char_at(marca, k));
+        k = k + 1;
+    }
+    forge c2: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge args2: Array<RedisArg> = [];
+    ofs_array_push(args2, redis_arg_texto("SET"));
+    ofs_array_push(args2, redis_arg_bytes(big, tam));
+    forge r5: RedisReply = redis_comando(c2, args2);
+    redis_args_liberar(args2);
+    chk("envio a servidor que fechou devolve -1", r5.status == -1);
+    redis_liberar(r5);
+    redis_fechar(c2);
+    ofs_free(big);
+
+    // o processo segue util: nova conexao ao servidor e um comando seguinte responde
+    // (o caminho EPIPE/ECONNRESET em si e probabilistico: depende do tempo de fechamento do servidor)
+    forge c3: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r6: RedisReply = cmd(c3, "PING", "cen_simples");
+    chk("processo segue apos envio a conexao fechada (comando seguinte responde)",
+        r6.status == 0 && r6.tipo == REDIS_T_SIMPLES);
+    redis_liberar(r6);
+    redis_fechar(c3);
+}

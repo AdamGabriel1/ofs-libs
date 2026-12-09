@@ -1,0 +1,9 @@
+name = ini
+version = 0.1.0
+description = Leitura de arquivos INI e .env (secoes, chave = valor, comentarios, aspas)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ini.ofs
+channel = beta
+tags = ini, env, config, parser
+include = lib

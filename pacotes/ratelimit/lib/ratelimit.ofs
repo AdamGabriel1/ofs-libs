@@ -1,0 +1,57 @@
+// ratelimit: token bucket por chave. Cada chave tem `capacidade` fichas e recebe `taxa` por segundo.
+// Estado em lru (cache limitado): chaves antigas saem e voltam cheias.
+// Uso: fog rl = rl_nova(10, 5); rl_permite(rl, "ip:1.2.3.4", chrono.mono_ms())
+// shortcut: estado em string "fichas;ms" (parse simples); tempo informado pelo chamador (testavel).
+
+attach {lru}
+
+monolith RateLimit { capacidade: stone  taxa: stone  cache: Lru }
+
+vein rl_nova(capacidade: stone, taxa: stone, tamanho: stone) -> RateLimit {
+    forge r: RateLimit;
+    r.capacidade = capacidade;
+    r.taxa = taxa;
+    r.cache = lru_nova(tamanho);
+    return r;
+}
+
+// Le "fichas;ms" e devolve o primeiro numero; `pos` e o indice do ';' (ou -1).
+vein rl_numero(s: obsidian, inicio: stone) -> stone {
+    forge v: stone = 0;
+    forge k: stone = inicio;
+    while (k < ofs_str_len(s) && ofs_str_char_at(s, k) != 59) {
+        v = v * 10 + (ofs_str_char_at(s, k) - 48);
+        k = k + 1;
+    }
+    return v;
+}
+
+vein rl_pos_ponto(s: obsidian) -> stone {
+    forge k: stone = 0;
+    while (k < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, k) == 59) { return k; }
+        k = k + 1;
+    }
+    return -1;
+}
+
+// true se a requisicao da chave `chave` cabe agora (e consome uma ficha). `agora_ms` e monotonico.
+vein rl_permite(r: RateLimit, chave: obsidian, agora_ms: stone) -> bool {
+    forge fichas: stone = r.capacidade;
+    forge ultimo: stone = agora_ms;
+    if (lru_tem(r.cache, chave)) {
+        forge st: obsidian = lru_pega(r.cache, chave);
+        forge p: stone = rl_pos_ponto(st);
+        fichas = rl_numero(st, 0);
+        ultimo = rl_numero(st, p + 1);
+        forge decorrido: stone = agora_ms - ultimo;
+        if (decorrido < 0) { decorrido = 0; }
+        fichas = fichas + (decorrido * r.taxa) / 1000;
+        if (fichas > r.capacidade) { fichas = r.capacidade; }
+        ultimo = agora_ms;
+    }
+    forge ok: bool = fichas >= 1;
+    if (ok) { fichas = fichas - 1; }
+    lru_coloca(r.cache, chave, ofs_stone_to_obsidian(fichas) + ";" + ofs_stone_to_obsidian(ultimo));
+    return ok;
+}

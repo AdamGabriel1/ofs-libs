@@ -1,0 +1,73 @@
+// lru: cache de tamanho limitado que descarta o item usado ha mais tempo.
+// Uso: fog c: Lru = lru_nova(2); lru_coloca(c, "a", "1"); lru_pega(c, "a");
+// shortcut: busca linear (O(n) por operacao); bom ate algumas centenas de itens. Subir para tabela hash se precisar.
+// Campos sao arrays: o Lru passado a uma funcao compartilha o estado (escalares de monolith sao copiados).
+
+monolith Lru { cap: stone  chaves: Array<obsidian>  valores: Array<obsidian>  uso: Array<stone>  relogio: Array<stone> }
+
+vein lru_nova(cap: stone) -> Lru {
+    forge c: Lru;
+    c.cap = cap;
+    c.chaves = [];
+    c.valores = [];
+    c.uso = [];
+    c.relogio = [0];
+    return c;
+}
+
+vein lru_indice(c: Lru, chave: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.chaves)) {
+        if (ofs_str_eq(ofs_array_get(c.chaves, i), chave)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+vein lru_tempo(c: Lru) -> stone {
+    forge t: stone = ofs_array_get(c.relogio, 0) + 1;
+    ofs_array_set(c.relogio, 0, t);
+    return t;
+}
+
+vein lru_tamanho(c: Lru) -> stone {
+    return ofs_array_len(c.chaves);
+}
+
+vein lru_tem(c: Lru, chave: obsidian) -> bool {
+    return lru_indice(c, chave) >= 0;
+}
+
+// Valor da chave (e a marca como usada agora), ou "" se ausente.
+vein lru_pega(c: Lru, chave: obsidian) -> obsidian {
+    forge i: stone = lru_indice(c, chave);
+    if (i < 0) { return ""; }
+    ofs_array_set(c.uso, i, lru_tempo(c));
+    return ofs_array_get(c.valores, i);
+}
+
+// Grava chave/valor. Se o cache estiver cheio, troca a entrada menos usada recentemente.
+vein lru_coloca(c: Lru, chave: obsidian, valor: obsidian) -> void {
+    if (c.cap <= 0) { return; }
+    forge i: stone = lru_indice(c, chave);
+    if (i >= 0) {
+        ofs_array_set(c.valores, i, valor);
+        ofs_array_set(c.uso, i, lru_tempo(c));
+        return;
+    }
+    if (ofs_array_len(c.chaves) < c.cap) {
+        ofs_array_push(c.chaves, chave);
+        ofs_array_push(c.valores, valor);
+        ofs_array_push(c.uso, lru_tempo(c));
+        return;
+    }
+    forge velho: stone = 0;
+    forge j: stone = 1;
+    while (j < ofs_array_len(c.uso)) {
+        if (ofs_array_get(c.uso, j) < ofs_array_get(c.uso, velho)) { velho = j; }
+        j = j + 1;
+    }
+    ofs_array_set(c.chaves, velho, chave);
+    ofs_array_set(c.valores, velho, valor);
+    ofs_array_set(c.uso, velho, lru_tempo(c));
+}

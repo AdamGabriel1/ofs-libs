@@ -1,0 +1,5 @@
+attach {F:../lib/calc.ofs}
+
+core main() {
+    echo("sinal " + ofs_stone_to_obsidian(calc_sinal(5)));
+}

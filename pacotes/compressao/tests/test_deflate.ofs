@@ -1,0 +1,38 @@
+attach {F:ajuda.ofs}
+
+// comprime v e confere que o inflate devolve os mesmos bytes
+vein ida_e_volta(v: Array<stone>) -> bool {
+    forge p: stone = de_lista(v);
+    forge c: Saida = deflate.comprimir_cru(p, ofs_array_len(v));
+    if (!c.ok) { return false; }
+    forge d: Saida = inflate.descomprimir_cru(c.ptr, c.len);
+    return d.ok && d.len == ofs_array_len(v) && iguais_lista(d.ptr, d.len, v);
+}
+
+core main() {
+    // vazio: um bloco fixo com so o fim de bloco (ADR 0001, secao 5)
+    forge vazio: Saida = deflate.comprimir_cru(0, 0);
+    chk("deflate de vazio = 03 00", saida_eh(vazio, [0x03, 0x00]));
+    chk("deflate de n negativo (14)", falhou_com(deflate.comprimir_cru(0, -1), 14));
+    chk("deflate ptr nulo com n > 0 (14)", falhou_com(deflate.comprimir_cru(0, 2), 14));
+
+    forge abc: Saida = deflate.comprimir_cru(de_texto("abc"), 3);
+    chk("deflate de abc decodifica", saida_eh_texto(inflate.descomprimir_cru(abc.ptr, abc.len), "abc"));
+
+    // runs e padroes: a saida tem de ser menor que a entrada e voltar igual
+    forge a258: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < 258) { ofs_array_push(a258, 97); i++; }
+    chk("ida e volta de 258 'a'", ida_e_volta(a258));
+    forge c258: Saida = deflate.comprimir_cru(de_lista(a258), 258);
+    chk("258 'a' comprime (menor que 40 bytes)", c258.ok && c258.len < 40);
+
+    forge padrao: Array<stone> = [];
+    i = 0;
+    while (i < 4096) { ofs_array_push(padrao, 97 + i % 8); i++; }
+    chk("ida e volta de padrao de 4096 bytes", ida_e_volta(padrao));
+
+    // bytes binarios, com NUL no meio
+    chk("ida e volta com NUL no meio", ida_e_volta([65, 0, 66, 0, 67, 255, 0]));
+    chk("ida e volta de um byte", ida_e_volta([0]));
+}

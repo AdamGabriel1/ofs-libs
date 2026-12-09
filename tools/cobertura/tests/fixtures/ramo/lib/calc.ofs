@@ -1,0 +1,8 @@
+// calc: exemplo com um ramo que o teste nao cobre.
+
+vein calc_sinal(n: stone) -> stone {
+    if (n < 0) {
+        return 0 - 1;
+    }
+    return 1;
+}

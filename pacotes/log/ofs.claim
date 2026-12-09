@@ -1,0 +1,9 @@
+name = log
+version = 0.1.0
+description = Logger com niveis, texto ou JSON, campos e redacao de sensiveis
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/log.ofs
+channel = beta
+tags = log, logging, observability
+include = lib

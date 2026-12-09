@@ -1,0 +1,13 @@
+// compressao: ponto de entrada da biblioteca de compressao em OFS (ver ../docs/adr/0001-desenho-compressao.md).
+// Quem usa a biblioteca faz so:
+//     attach {F:../lib/compressao.ofs}
+// Modulos: saida (Saida), bytes (acesso a memoria crua), somas (adler32, crc32), inflate, deflate,
+// zlib (RFC 1950), gzip (RFC 1952). Nao depende de canvas, png nem zip.
+
+attach {F:saida.ofs}
+attach {F:bytes.ofs}
+attach {F:somas.ofs}
+attach {F:inflate.ofs}
+attach {F:deflate.ofs}
+attach {F:zlib.ofs}
+attach {F:gzip.ofs}

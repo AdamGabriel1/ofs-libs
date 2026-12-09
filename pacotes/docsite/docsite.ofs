@@ -1,0 +1,19 @@
+// Entrada do docsite: ofs run docsite.ofs -- <pasta_pacotes> <pasta_saida>
+// Ex.: ofs run docsite.ofs -- ../ /tmp/site (pasta_pacotes contem <pacote>/README.md).
+
+attach {process}
+attach {fs}
+attach {F:lib/docsite.ofs}
+
+core main() {
+    forge todos: Array<obsidian> = process.args();
+    if (ofs_array_len(todos) != 3) {
+        echo("uso: ofs run docsite.ofs -- <pasta_pacotes> <pasta_saida>");
+        ofs_exit(2);
+    }
+    forge pacotes: obsidian = ofs_array_get(todos, 1);
+    forge saida: obsidian = ofs_array_get(todos, 2);
+    if (!fs.is_dir(pacotes)) { echo("ERRO pasta de pacotes nao existe: " + pacotes); ofs_exit(2); }
+    forge n = docsite_gera(pacotes, saida);
+    echo("paginas de pacote geradas: " + ofs_stone_to_obsidian(n));
+}

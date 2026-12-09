@@ -1,0 +1,107 @@
+// pcombinator: parser combinators em OFS (ADR 0001).
+// Parser = vein(obsidian, stone) -> PcRes. Posicao em bytes. Erros: 1 char (inclui fim de texto), 3 literal, 4 sobra texto (pc_run); 2 reservado.
+monolith PcRes { ok: bool  pos: stone  valor: stone  erro: stone }
+
+vein pc_char(c: stone) -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge r: PcRes;
+        r.ok = false; r.pos = i; r.valor = 0; r.erro = 1;
+        if (i < ofs_str_len(s)) {
+            if (ofs_str_char_at(s, i) == c) { r.ok = true; r.pos = i + 1; r.valor = c; r.erro = 0; }
+        }
+        return r;
+    };
+}
+
+vein pc_literal(lit: obsidian) -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge r: PcRes;
+        forge n: stone = ofs_str_len(lit);
+        forge k: stone = 0;
+        forge igual: bool = true;
+        r.ok = false; r.pos = i; r.valor = 0; r.erro = 3;
+        if (i + n <= ofs_str_len(s)) {
+            while (k < n) {
+                if (ofs_str_char_at(s, i + k) != ofs_str_char_at(lit, k)) { igual = false; k = n; }
+                else { k = k + 1; }
+            }
+            if (igual) { r.ok = true; r.pos = i + n; r.erro = 0; }
+        }
+        return r;
+    };
+}
+
+vein pc_seq(a: vein(obsidian, stone) -> PcRes, b: vein(obsidian, stone) -> PcRes) -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge r1 = a(s, i);
+        if (!r1.ok) { return r1; }
+        return b(s, r1.pos);
+    };
+}
+
+vein pc_alt(a: vein(obsidian, stone) -> PcRes, b: vein(obsidian, stone) -> PcRes) -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge r1 = a(s, i);
+        if (r1.ok) { return r1; }
+        return b(s, i);
+    };
+}
+
+vein pc_vazio() -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge r: PcRes;
+        r.ok = true; r.pos = i; r.valor = 0; r.erro = 0;
+        return r;
+    };
+}
+
+vein pc_many0(p: vein(obsidian, stone) -> PcRes) -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge pos: stone = i;
+        forge fim: bool = false;
+        forge r: PcRes;
+        while (!fim) {
+            forge t = p(s, pos);
+            if (!t.ok) { fim = true; }
+            else {
+                if (t.pos == pos) { fim = true; }
+                else { pos = t.pos; }
+            }
+        }
+        r.ok = true; r.pos = pos; r.valor = 0; r.erro = 0;
+        return r;
+    };
+}
+
+vein pc_many1(p: vein(obsidian, stone) -> PcRes) -> vein(obsidian, stone) -> PcRes {
+    return pc_seq(p, pc_many0(p));
+}
+
+vein pc_opt(p: vein(obsidian, stone) -> PcRes) -> vein(obsidian, stone) -> PcRes {
+    return pc_alt(p, pc_vazio());
+}
+
+vein pc_map(p: vein(obsidian, stone) -> PcRes, f: vein(stone) -> stone) -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge r = p(s, i);
+        if (r.ok) { r.valor = f(r.valor); }
+        return r;
+    };
+}
+
+vein pc_look(p: vein(obsidian, stone) -> PcRes) -> vein(obsidian, stone) -> PcRes {
+    return geode (s: obsidian, i: stone) -> PcRes {
+        forge r = p(s, i);
+        forge o: PcRes;
+        o.ok = r.ok; o.pos = i; o.valor = r.valor; o.erro = r.erro;
+        return o;
+    };
+}
+
+vein pc_run(p: vein(obsidian, stone) -> PcRes, s: obsidian) -> PcRes {
+    forge r = p(s, 0);
+    if (r.ok) {
+        if (r.pos < ofs_str_len(s)) { r.ok = false; r.erro = 4; }
+    }
+    return r;
+}

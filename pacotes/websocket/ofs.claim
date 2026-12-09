@@ -1,0 +1,13 @@
+name = websocket
+version = 0.2.0
+description = Servidor e cliente WebSocket (RFC 6455) em OFS, em loopback
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ws_server.ofs
+channel = beta
+tags = websocket, network, rfc6455
+include = lib, README.md, LICENSE
+
+[deps]
+codificacao = ^0.1.0
+ofsweb = ^0.1.0

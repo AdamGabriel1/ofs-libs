@@ -1,0 +1,9 @@
+name = datas
+version = 0.1.0
+description = Parser e formatacao de datas ISO 8601 (AAAA-MM-DD, com hora HH:MM:SS e Z), com ano bissexto
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/datas.ofs
+channel = beta
+tags = data, iso8601, parser, tempo
+include = lib

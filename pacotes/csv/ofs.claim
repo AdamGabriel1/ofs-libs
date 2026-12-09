@@ -1,0 +1,9 @@
+name = csv
+version = 0.1.0
+description = Leitura e escrita de CSV (RFC 4180)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/csv.ofs
+channel = beta
+tags = csv, parser, data
+include = lib

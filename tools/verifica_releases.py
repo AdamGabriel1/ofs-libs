@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Baixa cada versão do registro e confere sha256, size e a assinatura (.sig) contra keys/allowed_signers.
+
+Uso: python3 tools/verifica_releases.py [--pacote NOME]
+Precisa de rede e de `ssh-keygen`. Sai com 1 se alguma release não bater.
+Usado pelo job `releases` da CI.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+ASSINANTES = RAIZ / "keys" / "allowed_signers"
+
+
+def baixa(url: str, destino: Path) -> None:
+    with urllib.request.urlopen(url, timeout=60) as r, open(destino, "wb") as f:
+        f.write(r.read())
+
+
+def obtem(nome: str, ver: str, v: dict, tmp: Path) -> Path:
+    """Devolve o tarball. Com OFS_RELEASES_CACHE, reaproveita o arquivo já baixado se o sha256 bater.
+
+    O cache nunca dispensa conferir: sha256, size e assinatura são checados em seguida, de novo.
+    """
+    arq = tmp / f"{nome}-{ver}.tar.gz"
+    cache = os.environ.get("OFS_RELEASES_CACHE")
+    if cache:
+        cdir = Path(os.path.expanduser(cache))
+        cdir.mkdir(parents=True, exist_ok=True)
+        cached = cdir / arq.name
+        if cached.is_file() and (cdir / (arq.name + ".sig")).is_file():
+            if hashlib.sha256(cached.read_bytes()).hexdigest() == v["sha256"]:
+                shutil.copy(cached, arq)
+                shutil.copy(cdir / (arq.name + ".sig"), Path(str(arq) + ".sig"))
+                return arq
+    baixa(v["url"], arq)
+    baixa(v["url"] + ".sig", Path(str(arq) + ".sig"))
+    if cache:
+        shutil.copy(arq, cdir / arq.name)
+        shutil.copy(Path(str(arq) + ".sig"), cdir / (arq.name + ".sig"))
+    return arq
+
+
+def confere(nome: str, ver: str, v: dict, tmp: Path) -> list[str]:
+    erros = []
+    try:
+        arq = obtem(nome, ver, v, tmp)
+    except Exception as e:  # rede ou release inexistente
+        return [f"{nome} {ver}: falha ao baixar ({e})"]
+    dados = arq.read_bytes()
+    if hashlib.sha256(dados).hexdigest() != v["sha256"]:
+        erros.append(f"{nome} {ver}: sha256 não bate com o registro")
+    if len(dados) != v["size"]:
+        erros.append(f"{nome} {ver}: size {len(dados)} ≠ {v['size']}")
+    r = subprocess.run(
+        ["ssh-keygen", "-Y", "verify", "-f", str(ASSINANTES), "-I", "ofs-libs",
+         "-n", "ofs-quarry", "-s", str(arq) + ".sig"],
+        input=dados, capture_output=True,
+    )
+    if r.returncode != 0:
+        erros.append(f"{nome} {ver}: assinatura inválida para allowed_signers")
+    return erros
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pacote")
+    args = ap.parse_args()
+    reg = json.loads((RAIZ / "registry.json").read_text(encoding="utf-8"))
+    erros: list[str] = []
+    with tempfile.TemporaryDirectory() as t:
+        for p in reg["packages"]:
+            if args.pacote and p["name"] != args.pacote:
+                continue
+            for ver, v in p["versions"].items():
+                novos = confere(p["name"], ver, v, Path(t))
+                erros += novos
+                print(f"{'FALHOU' if novos else 'ok'} {p['name']} {ver}")
+    for e in erros:
+        print("ERRO", e)
+    return 1 if erros else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

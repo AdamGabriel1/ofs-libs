@@ -1,0 +1,336 @@
+// redis_cliente: conexao TCP, comando generico (array de bulk strings), AUTH e SELECT em RESP2.
+// Conexao com net.tcp_connect_host; prazo absoluto por comando (sock.mono_ms); envio com
+// MSG_NOSIGNAL (16384) em laco de envio parcial. Ver redis/docs/adr/0001-desenho-redis.md.
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {ofsweb}
+attach {F:redis_resp.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+const REDIS_MSG_NOSIGNAL: stone = 16384;
+
+monolith RedisArg {
+    bytes: *stone
+    len: stone
+}
+
+// Limites padrao: bulk 8 MiB, 65536 itens, profundidade 8, prazo 5 s por comando, 64 MiB por resposta.
+vein redis_limites_padrao() -> RedisLimites {
+    forge l: RedisLimites;
+    l.max_bulk = 8388608;
+    l.max_items = 65536;
+    l.max_depth = 8;
+    l.prazo_ms = 5000;
+    l.max_total = 67108864;
+    return l;
+}
+
+// Valida a configuracao: tetos absolutos do ADR 0001 (max_bulk 512 MiB, max_items 1048576,
+// max_depth 32), negativos e prazo <= 0 sao recusados. 1 = valida; 0 = invalida.
+vein redis_limites_validos(lim: RedisLimites) -> stone {
+    if (lim.max_bulk < 0 || lim.max_bulk > 536870912) { return 0; }
+    if (lim.max_items < 0 || lim.max_items > 1048576) { return 0; }
+    if (lim.max_depth < 0 || lim.max_depth > 32) { return 0; }
+    if (lim.prazo_ms <= 0) { return 0; }
+    if (lim.max_total <= 0) { return 0; }
+    return 1;
+}
+
+// Abre a conexao. Devolve status -1 (e nenhum bloco alocado) se a configuracao for invalida,
+// se o TCP falhar ou se uma alocacao falhar.
+fracture vein redis_conectar(host: obsidian, port: stone, lim: RedisLimites) -> RedisConn {
+    forge c: RedisConn;
+    c.fd = -1;
+    c.status = -1;
+    c.buf = 0 as *stone;
+    c.linha = 0 as *stone;
+    c.buf_ini = 0;
+    c.buf_fim = 0;
+    c.buf_cap = REDIS_BLOCO;
+    c.usado = 0;
+    c.lim = lim;
+    if (redis_limites_validos(lim) == 0) { return c; }
+    forge fd: stone = net.tcp_connect_host(host, port);
+    c.fd = fd;
+    if (fd < 0) { return c; }
+    c.buf = ofs_alloc(REDIS_BLOCO);
+    if ((c.buf as stone) == 0) {
+        sock.tcp_close(fd);
+        c.fd = -1;
+        return c;
+    }
+    c.linha = ofs_alloc(REDIS_LINHA_MAX + 2);
+    if ((c.linha as stone) == 0) {
+        ofs_free(c.buf);
+        c.buf = 0 as *stone;
+        sock.tcp_close(fd);
+        c.fd = -1;
+        return c;
+    }
+    c.status = 0;
+    return c;
+}
+
+// Fecha o socket e libera os blocos. Seguro chamar mais de uma vez.
+fracture vein redis_fechar(c: RedisConn) -> void {
+    if (c.fd >= 0) {
+        sock.tcp_close(c.fd);
+        c.fd = -1;
+    }
+    if ((c.buf as stone) != 0) {
+        ofs_free(c.buf);
+        c.buf = 0 as *stone;
+    }
+    if ((c.linha as stone) != 0) {
+        ofs_free(c.linha);
+        c.linha = 0 as *stone;
+    }
+    c.status = -1;
+}
+
+// Argumento a partir de texto (copia com comprimento; o texto nao pode conter NUL).
+// Falha de alocacao: len = -1 (redis_comando_ate devolve -1 sem I/O).
+vein redis_arg_texto(s: obsidian) -> RedisArg {
+    forge n: stone = ofs_str_len(s);
+    forge a: RedisArg;
+    forge p: *stone = ofs_alloc(n + 1);
+    if (p == null) {
+        a.bytes = null;
+        a.len = -1;
+        return a;
+    }
+    a.bytes = p;
+    a.len = n;
+    forge k: stone = 0;
+    while (k < n) {
+        redis_b_put8(a.bytes, k, ofs_str_char_at(s, k));
+        k = k + 1;
+    }
+    redis_b_put8(a.bytes, n, 0);
+    return a;
+}
+
+// Argumento binario: copia n bytes de p (aceita NUL). Falha de alocacao: len = -1.
+vein redis_arg_bytes(p: *stone, n: stone) -> RedisArg {
+    forge a: RedisArg;
+    forge q: *stone = ofs_alloc(n + 1);
+    if (q == null) {
+        a.bytes = null;
+        a.len = -1;
+        return a;
+    }
+    a.bytes = q;
+    a.len = n;
+    forge k: stone = 0;
+    while (k < n) {
+        redis_b_put8(a.bytes, k, redis_b_get8(p, k));
+        k = k + 1;
+    }
+    redis_b_put8(a.bytes, n, 0);
+    return a;
+}
+
+vein redis_arg_liberar(a: RedisArg) -> void {
+    if (a.bytes != null) {
+        ofs_free(a.bytes);
+    }
+}
+
+vein redis_args_liberar(args: Array<RedisArg>) -> void {
+    forge i: stone = 0;
+    while (i < ofs_array_len(args)) {
+        forge a: RedisArg = ofs_array_get(args, i);
+        redis_arg_liberar(a);
+        i = i + 1;
+    }
+}
+
+// Numero de digitos decimais de v (v >= 0).
+vein redis_digitos(v: stone) -> stone {
+    forge d: stone = 1;
+    forge x: stone = v;
+    while (x >= 10) {
+        x = x / 10;
+        d = d + 1;
+    }
+    return d;
+}
+
+// Escreve v em decimal a partir de pos (v >= 0). Devolve a posicao seguinte.
+vein redis_escreve_num(p: *stone, pos: stone, v: stone) -> stone {
+    forge q: stone = pos;
+    if (v >= 10) {
+        q = redis_escreve_num(p, pos, v / 10);
+    }
+    redis_b_put8(p, q, 48 + (v % 10));
+    return q + 1;
+}
+
+vein redis_escreve_crlf(p: *stone, pos: stone) -> stone {
+    redis_b_put8(p, pos, 13);
+    redis_b_put8(p, pos + 1, 10);
+    return pos + 2;
+}
+
+// Escreve um bulk string ($n CRLF dados CRLF). Devolve a posicao seguinte.
+vein redis_escreve_bulk(p: *stone, pos: stone, src: *stone, n: stone) -> stone {
+    redis_b_put8(p, pos, 36);
+    forge q: stone = redis_escreve_num(p, pos + 1, n);
+    q = redis_escreve_crlf(p, q);
+    forge k: stone = 0;
+    while (k < n) {
+        redis_b_put8(p, q + k, redis_b_get8(src, k));
+        k = k + 1;
+    }
+    q = q + n;
+    return redis_escreve_crlf(p, q);
+}
+
+// Envia n bytes com MSG_NOSIGNAL e prazo absoluto. 0 = ok; -1 = erro, prazo ou conexao fechada.
+vein redis_enviar(c: RedisConn, p: *stone, n: stone, prazo: stone) -> stone {
+    forge off: stone = 0;
+    while (off < n) {
+        forge resta: stone = prazo - sock.mono_ms();
+        if (resta <= 0) { return -1; }
+        sock.set_recv_timeout(c.fd, (resta + 999) / 1000);
+        forge sent: stone = 0;
+        fracture {
+            sent = send(c.fd as i32, (((p as stone) + off) as obsidian), n - off, REDIS_MSG_NOSIGNAL as i32) as stone;
+        }
+        if (sent <= 0) { return -1; }
+        off = off + sent;
+    }
+    return 0;
+}
+
+// Comando generico com prazo absoluto prazo (sock.mono_ms). Conexao quebrada devolve status -1
+// sem tocar no socket.
+vein redis_comando_ate(c: RedisConn, args: Array<RedisArg>, prazo: stone) -> RedisReply {
+    forge r: RedisReply = redis_resposta_falha();
+    if (c.status != 0) { return r; }
+    forge n: stone = ofs_array_len(args);
+    if (n == 0) { return r; }
+    forge total: stone = 1 + redis_digitos(n) + 2;
+    forge i: stone = 0;
+    while (i < n) {
+        forge a: RedisArg = ofs_array_get(args, i);
+        if (a.len < 0) { return r; }
+        total = total + 1 + redis_digitos(a.len) + 2 + a.len + 2;
+        i = i + 1;
+    }
+    forge p: *stone = ofs_alloc(total);
+    if (p == null) { return r; }
+    redis_b_put8(p, 0, 42);
+    forge pos: stone = redis_escreve_crlf(p, redis_escreve_num(p, 1, n));
+    i = 0;
+    while (i < n) {
+        forge b: RedisArg = ofs_array_get(args, i);
+        pos = redis_escreve_bulk(p, pos, b.bytes, b.len);
+        i = i + 1;
+    }
+    forge rc: stone = redis_enviar(c, p, total, prazo);
+    ofs_free(p);
+    if (rc != 0) {
+        c.status = -1;
+        return r;
+    }
+    c.usado = 0;
+    r = redis_ler_resposta(c, prazo, 1);
+    if (r.status != 0) { c.status = -1; }
+    return r;
+}
+
+// Comando generico com o prazo padrao de c.lim.prazo_ms.
+vein redis_comando(c: RedisConn, args: Array<RedisArg>) -> RedisReply {
+    return redis_comando_ate(c, args, sock.mono_ms() + c.lim.prazo_ms);
+}
+
+// AUTH senha (comando AUTH com um argumento). Quem chama libera a resposta com redis_liberar.
+vein redis_auth(c: RedisConn, senha: obsidian) -> RedisReply {
+    forge args: Array<RedisArg> = [];
+    ofs_array_push(args, redis_arg_texto("AUTH"));
+    ofs_array_push(args, redis_arg_texto(senha));
+    forge r: RedisReply = redis_comando(c, args);
+    redis_args_liberar(args);
+    return r;
+}
+
+// SELECT db (db >= 0). Quem chama libera a resposta com redis_liberar.
+vein redis_select(c: RedisConn, db: stone) -> RedisReply {
+    forge r: RedisReply = redis_resposta_falha();
+    if (db < 0) { return r; }
+    forge args: Array<RedisArg> = [];
+    ofs_array_push(args, redis_arg_texto("SELECT"));
+    forge dig: *stone = ofs_alloc(redis_digitos(db) + 1);
+    if (dig == null) {
+        redis_args_liberar(args);
+        return r;
+    }
+    redis_escreve_num(dig, 0, db);
+    redis_b_put8(dig, redis_digitos(db), 0);
+    ofs_array_push(args, redis_arg_bytes(dig, redis_digitos(db)));
+    ofs_free(dig);
+    r = redis_comando(c, args);
+    redis_args_liberar(args);
+    return r;
+}
+
+// Monta o comando a partir de partes de texto (nome do comando primeiro) e envia.
+// Quem chama libera a resposta com redis_liberar.
+vein redis_cmd_textos(c: RedisConn, partes: Array<obsidian>) -> RedisReply {
+    forge args: Array<RedisArg> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(partes)) {
+        ofs_array_push(args, redis_arg_texto(ofs_array_get(partes, i)));
+        i = i + 1;
+    }
+    forge r: RedisReply = redis_comando(c, args);
+    redis_args_liberar(args);
+    return r;
+}
+
+// Inteiro nao negativo em decimal ("0", "12"); v < 0 devolve "".
+vein redis_itoa(v: stone) -> obsidian {
+    if (v < 0) { return ""; }
+    if (v == 0) { return "0"; }
+    forge out: obsidian = "";
+    forge n: stone = v;
+    while (n > 0) {
+        out = ofs_str_substr("0123456789", n % 10, 1) + out;
+        n = n / 10;
+    }
+    return out;
+}
+
+// GET chave: resposta bulk (ou nulo, status 0 com tipo nulo).
+vein redis_get(c: RedisConn, chave: obsidian) -> RedisReply {
+    return redis_cmd_textos(c, ["GET", chave]);
+}
+
+// SET chave valor.
+vein redis_set(c: RedisConn, chave: obsidian, valor: obsidian) -> RedisReply {
+    return redis_cmd_textos(c, ["SET", chave, valor]);
+}
+
+// DEL chave (um argumento).
+vein redis_del(c: RedisConn, chave: obsidian) -> RedisReply {
+    return redis_cmd_textos(c, ["DEL", chave]);
+}
+
+// EXISTS chave (um argumento): inteiro 0 ou 1.
+vein redis_exists(c: RedisConn, chave: obsidian) -> RedisReply {
+    return redis_cmd_textos(c, ["EXISTS", chave]);
+}
+
+// INCR chave: inteiro com o novo valor.
+vein redis_incr(c: RedisConn, chave: obsidian) -> RedisReply {
+    return redis_cmd_textos(c, ["INCR", chave]);
+}
+
+// EXPIRE chave segundos (segundos >= 0). Segundos negativos nao enviam nada (status -1).
+vein redis_expire(c: RedisConn, chave: obsidian, segundos: stone) -> RedisReply {
+    if (segundos < 0) { return redis_resposta_falha(); }
+    return redis_cmd_textos(c, ["EXPIRE", chave, redis_itoa(segundos)]);
+}

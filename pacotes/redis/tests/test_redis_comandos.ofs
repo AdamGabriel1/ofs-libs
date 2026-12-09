@@ -1,0 +1,123 @@
+// Comando generico, AUTH e SELECT: bytes enviados conferidos pelo eco do servidor falso.
+// Marcador cen_eco no pedido faz o servidor devolver o proprio pedido como bulk.
+attach {F:../lib/redis_cliente.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Bytes de r iguais a s (texto sem NUL).
+vein texto_iguais(r: RedisReply, s: obsidian) -> bool {
+    if (r.len != ofs_str_len(s)) { return false; }
+    forge k: stone = 0;
+    while (k < r.len) {
+        if (redis_b_get8(r.bytes, k) != ofs_str_char_at(s, k)) { return false; }
+        k = k + 1;
+    }
+    return true;
+}
+
+core main() {
+    // AUTH: o pedido enviado (com o marcador) volta como bulk, byte a byte
+    forge c1: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r1: RedisReply = redis_auth(c1, "cen_eco_senha");
+    chk("AUTH envia *2 AUTH e senha exatas", r1.status == 0 && r1.tipo == REDIS_T_BULK
+        && texto_iguais(r1, "*2\r\n$4\r\nAUTH\r\n$13\r\ncen_eco_senha\r\n"));
+    redis_liberar(r1);
+    redis_fechar(c1);
+
+    // SELECT: indice simples e indice de dois digitos
+    forge c2: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge r2: RedisReply = redis_select(c2, 3);
+    chk("SELECT 3 envia bytes exatos", r2.status == 0 && texto_iguais(r2, "*2\r\n$6\r\nSELECT\r\n$1\r\n3\r\n"));
+    redis_liberar(r2);
+    forge r3: RedisReply = redis_select(c2, 12);
+    chk("SELECT 12 envia bytes exatos", r3.status == 0 && texto_iguais(r3, "*2\r\n$6\r\nSELECT\r\n$2\r\n12\r\n"));
+    redis_liberar(r3);
+    forge r3n: RedisReply = redis_select(c2, -1);
+    chk("SELECT com indice negativo nao envia (status -1)", r3n.status == -1);
+    redis_liberar(r3n);
+    // o -1 de argumento invalido nao quebra a conexao: o comando seguinte responde
+    forge args3n: Array<RedisArg> = [];
+    ofs_array_push(args3n, redis_arg_texto("PING"));
+    ofs_array_push(args3n, redis_arg_texto("cen_simples"));
+    forge r3p: RedisReply = redis_comando(c2, args3n);
+    redis_args_liberar(args3n);
+    chk("SELECT -1 nao quebra a conexao (PING seguinte responde)", r3p.status == 0 && texto_iguais(r3p, "OK"));
+    redis_liberar(r3p);
+    redis_fechar(c2);
+
+    // Argumento binario com NUL: 3 bytes + " cen_eco" (11 bytes) chega inteiro ao servidor
+    forge c3: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge bin: *stone = ofs_alloc(12);
+    redis_b_put8(bin, 0, 97);
+    redis_b_put8(bin, 1, 0);
+    redis_b_put8(bin, 2, 98);
+    forge sufixo: obsidian = " cen_eco";
+    forge k: stone = 0;
+    while (k < 8) {
+        redis_b_put8(bin, 3 + k, ofs_str_char_at(sufixo, k));
+        k = k + 1;
+    }
+    forge args3: Array<RedisArg> = [];
+    ofs_array_push(args3, redis_arg_texto("ECHO"));
+    ofs_array_push(args3, redis_arg_bytes(bin, 11));
+    forge r4: RedisReply = redis_comando(c3, args3);
+    redis_args_liberar(args3);
+    // esperado: *2 ECHO, $11 e os 11 bytes do argumento
+    forge esp: *stone = ofs_alloc(64);
+    forge cab: obsidian = "*2\r\n$4\r\nECHO\r\n$11\r\n";
+    forge n_cab: stone = ofs_str_len(cab);
+    k = 0;
+    while (k < n_cab) {
+        redis_b_put8(esp, k, ofs_str_char_at(cab, k));
+        k = k + 1;
+    }
+    k = 0;
+    while (k < 11) {
+        redis_b_put8(esp, n_cab + k, redis_b_get8(bin, k));
+        k = k + 1;
+    }
+    redis_b_put8(esp, n_cab + 11, 13);
+    redis_b_put8(esp, n_cab + 12, 10);
+    redis_b_put8(esp, n_cab + 13, 0);
+    // o eco e o pedido inteiro: cabecalho + argumento binario + CRLF final
+    forge igual: bool = r4.status == 0 && r4.tipo == REDIS_T_BULK && r4.len == n_cab + 13;
+    k = 0;
+    while (igual && k < n_cab + 13) {
+        if (redis_b_get8(r4.bytes, k) != redis_b_get8(esp, k)) { igual = false; }
+        k = k + 1;
+    }
+    chk("binario com NUL preservado byte a byte no envio", igual);
+    ofs_free(esp);
+    ofs_free(bin);
+    redis_liberar(r4);
+    redis_fechar(c3);
+
+    // Comando vazio: status -1 sem tocar na conexao, que segue usavel
+    forge c4: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+    forge vazio: Array<RedisArg> = [];
+    forge r5: RedisReply = redis_comando(c4, vazio);
+    chk("comando vazio devolve status -1", r5.status == -1);
+    redis_liberar(r5);
+    forge args4: Array<RedisArg> = [];
+    ofs_array_push(args4, redis_arg_texto("PING"));
+    ofs_array_push(args4, redis_arg_texto("cen_simples"));
+    forge r6: RedisReply = redis_comando(c4, args4);
+    redis_args_liberar(args4);
+    chk("conexao segue usavel apos comando vazio", r6.status == 0 && texto_iguais(r6, "OK"));
+    redis_liberar(r6);
+
+    // Liberacao de arvore aninhada (array com array) sem falha
+    forge args5: Array<RedisArg> = [];
+    ofs_array_push(args5, redis_arg_texto("MGET"));
+    ofs_array_push(args5, redis_arg_texto("cen_array"));
+    forge r7: RedisReply = redis_comando(c4, args5);
+    redis_args_liberar(args5);
+    chk("liberar arvore aninhada sem falha", r7.status == 0 && r7.tipo == REDIS_T_ARRAY);
+    redis_liberar(r7);
+    redis_fechar(c4);
+}

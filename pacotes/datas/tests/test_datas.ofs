@@ -1,0 +1,34 @@
+attach {F:../lib/datas.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    chk("data simples", datas_parse("2024-03-15").ok);
+    chk("data guarda campos", datas_parse("2024-03-15").ano == 2024 && datas_parse("2024-03-15").mes == 3 && datas_parse("2024-03-15").dia == 15);
+    chk("29 fev em bissexto", datas_parse("2024-02-29").ok);
+    chk("29 fev em 2000 (400) e valido", datas_parse("2000-02-29").ok);
+    chk("29 fev em 1900 (100) e erro", !datas_parse("1900-02-29").ok);
+    chk("29 fev em 2023 e erro", !datas_parse("2023-02-29").ok);
+    chk("abril tem 30 dias", !datas_parse("2024-04-31").ok && datas_parse("2024-04-30").ok);
+    chk("mes 13 e erro", !datas_parse("2024-13-01").ok);
+    chk("mes 00 e erro", !datas_parse("2024-00-01").ok);
+    chk("dia 00 e erro", !datas_parse("2024-01-00").ok);
+    chk("ano 0000 e erro", !datas_parse("0000-01-01").ok);
+    chk("data com hora T", datas_parse("2024-03-15T10:20:30").ok);
+    chk("hora com Z", datas_parse("2024-03-15T10:20:30Z").utc);
+    chk("espaco no lugar do T", datas_parse("2024-03-15 10:20:30").ok);
+    chk("t minusculo", datas_parse("2024-03-15t10:20:30").ok);
+    chk("hora 24 e erro", !datas_parse("2024-03-15T24:00:00").ok);
+    chk("minuto 60 e erro", !datas_parse("2024-03-15T10:60:00").ok);
+    chk("segundo 60 e erro", !datas_parse("2024-03-15T10:20:60").ok);
+    chk("offset +03:00 e erro", !datas_parse("2024-03-15T10:20:30+03:00").ok);
+    chk("tamanho 9 e erro", !datas_parse("2024-3-15").ok);
+    chk("lixo depois do dia e erro", !datas_parse("2024-03-151").ok);
+    chk("letra no lugar de digito e erro", !datas_parse("20a4-03-15").ok);
+    chk("barra no lugar do traco e erro", !datas_parse("2024/03/15").ok);
+    chk("formata data", datas_formata(datas_parse("2024-03-05")) == "2024-03-05");
+    chk("formata com hora e Z", datas_formata(datas_parse("2024-03-05T01:02:03Z")) == "2024-03-05T01:02:03Z");
+    chk("roundtrip com hora", datas_formata(datas_parse("1999-12-31T23:59:59")) == "1999-12-31T23:59:59");
+}

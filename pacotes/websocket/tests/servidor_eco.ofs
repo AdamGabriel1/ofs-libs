@@ -1,0 +1,10 @@
+// Servidor de eco usado por test_ws_loopback.ofs (iniciado por tests/run.sh em 127.0.0.1:19301).
+attach {F:../lib/ws_server.ofs}
+
+vein eco(fd: stone, opcode: stone, payload: *stone, len: stone) -> void {
+    ws_send_frame(fd, opcode, payload, len, 0, 0);
+}
+
+core main() {
+    ws_serve("127.0.0.1", 19301, 4, eco);
+}

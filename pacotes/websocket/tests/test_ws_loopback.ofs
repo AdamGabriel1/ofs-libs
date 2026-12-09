@@ -1,0 +1,59 @@
+// Cliente e servidor em loopback 127.0.0.1 (etapa 6 e 7). Requer servidor_eco.ofs em 19301.
+attach {F:../lib/ws_client.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein iguais(a: *stone, b: *stone, n: stone) -> bool {
+    forge k: stone = 0;
+    while (k < n) {
+        if (cod_get8(a, k) != cod_get8(b, k)) { return false; }
+        k = k + 1;
+    }
+    return true;
+}
+
+vein preenche(n: stone, seed: stone) -> *stone {
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    forge k: stone = 0;
+    while (k < n) {
+        cod_put8(p, k, (k * 13 + seed) & 255);
+        k = k + 1;
+    }
+    return p;
+}
+
+core main() {
+    forge fd: stone = ws_connect("127.0.0.1", 19301, "/");
+    chk("cliente conecta e aceita 101", fd >= 0);
+    if (fd < 0) { return; }
+
+    forge msg: *stone = preenche(5, 1);
+    chk("envio texto curto", ws_client_send(fd, 1, msg, 5) == 0);
+    forge dst: *stone = ofs_alloc(1048576) as *stone;
+    forge r1: WsFrame = ws_frame_read(fd, dst, 1048576);
+    chk("eco texto 5 bytes", r1.status == 0 && r1.len == 5 && r1.opcode == 1 && iguais(r1.payload, msg, 5));
+
+    forge m126: *stone = preenche(126, 2);
+    ws_client_send(fd, 2, m126, 126);
+    forge r2: WsFrame = ws_frame_read(fd, dst, 1048576);
+    chk("eco binario 126 bytes", r2.status == 0 && r2.len == 126 && iguais(r2.payload, m126, 126));
+
+    forge m64k: *stone = preenche(65536, 3);
+    ws_client_send(fd, 2, m64k, 65536);
+    forge r3: WsFrame = ws_frame_read(fd, dst, 1048576);
+    chk("eco binario 65536 bytes", r3.status == 0 && r3.len == 65536 && iguais(r3.payload, m64k, 65536));
+
+    ws_client_send(fd, 9, msg, 3);
+    forge r4: WsFrame = ws_frame_read(fd, dst, 1048576);
+    chk("ping gera pong", r4.status == 0 && r4.opcode == 10 && r4.len == 3);
+
+    forge naoconecta: stone = ws_connect("127.0.0.1", 19399, "/");
+    chk("porta fechada retorna -1", naoconecta == -1);
+
+    ws_client_close(fd);
+}

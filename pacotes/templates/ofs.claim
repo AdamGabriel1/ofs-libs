@@ -1,0 +1,9 @@
+name = templates
+version = 0.1.0
+description = Substituição de {{campos}} em texto, com escape HTML por padrão
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/templates.ofs
+channel = beta
+tags = template, html, text
+include = lib

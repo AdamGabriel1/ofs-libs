@@ -1,0 +1,61 @@
+// compressao/lib/zlib.ofs: envelope zlib (RFC 1950): cabecalho de 2 bytes, deflate cru e
+// trailer Adler-32 big-endian. Usa inflate.ofs, deflate.ofs e somas.ofs.
+// Codigos de erro: ver ../README.md. Ordem de checagem na descompressao: cabecalho (1, 2, 3),
+// decodificacao (5, 6, 7, 12, 13), Adler-32 (8), sobra (11).
+
+attach {F:bytes.ofs}
+attach {F:saida.ofs}
+attach {F:somas.ofs}
+attach {F:inflate.ofs}
+attach {F:deflate.ofs}
+
+namespace zlib {
+    // CMF = 0x78 (CINFO 7, janela de 32 KiB), FLG = 0x9c (nivel padrao, FCHECK valido)
+    vein comprimir(ptr: stone, n: stone) -> Saida {
+        if (bytes.argumento_invalido(ptr, n)) { return saida_falha(14); }
+        forge bruto: Saida = deflate.comprimir_cru(ptr, n);
+        if (!bruto.ok) { return bruto; }
+        forge total: stone = bruto.len + 6;
+        forge buf: stone = bytes.alocar(total);
+        if (buf == 0) {
+            saida_liberar(bruto);
+            return saida_falha(13);
+        }
+        bytes.escrever(buf, 0, 120);
+        bytes.escrever(buf, 1, 156);
+        bytes.copiar(buf + 2, bruto.ptr, bruto.len);
+        bytes.escrever_be32(buf, 2 + bruto.len, somas.adler32(ptr, n, 1));
+        saida_liberar(bruto);
+        return saida_ok(buf, total);
+    }
+
+    vein descomprimir(ptr: stone, n: stone) -> Saida {
+        if (bytes.argumento_invalido(ptr, n)) { return saida_falha(14); }
+        if (n < 2) { return saida_falha(5); }
+        forge cmf: stone = bytes.ler(ptr, 0);
+        forge flg: stone = bytes.ler(ptr, 1);
+        if ((cmf * 256 + flg) % 31 != 0) { return saida_falha(1); }
+        if ((cmf & 15) != 8 || (cmf >> 4) > 7) { return saida_falha(3); }
+        if ((flg & 32) != 0) { return saida_falha(2); }
+        forge inf: Inflador = inflate.inflar(ptr + 2, n - 2);
+        if (inf.erro != 0) {
+            bytes.liberar(inf.saida);
+            return saida_falha(inf.erro);
+        }
+        forge fim: stone = 2 + inf.pos;
+        if (fim + 4 > n) {
+            bytes.liberar(inf.saida);
+            return saida_falha(5);
+        }
+        forge esperado: stone = bytes.ler_be32(ptr, fim);
+        if (somas.adler32(inf.saida, inf.saida_len, 1) != esperado) {
+            bytes.liberar(inf.saida);
+            return saida_falha(8);
+        }
+        if (fim + 4 != n) {
+            bytes.liberar(inf.saida);
+            return saida_falha(11);
+        }
+        return saida_ok(inf.saida, inf.saida_len);
+    }
+}

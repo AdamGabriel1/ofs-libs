@@ -1,0 +1,13 @@
+attach {F:../lib/pcombinator.ofs}
+attach {strbuf}
+core main() {
+    fog n = 10000;
+    fog b = strbuf.create(16);
+    fog i = 0;
+    while (i < n) { strbuf.append_char(b, 97); i = i + 1; }
+    fog s = strbuf.to_obsidian(b);
+    forge p = pc_many0(pc_char(97));
+    forge r = pc_run(p, s);
+    echo(r.pos);
+    strbuf.release(b);
+}

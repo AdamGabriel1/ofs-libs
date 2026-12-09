@@ -1,0 +1,80 @@
+attach {F:../lib/heap.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // heap vazia: pop e peek dizem que nao ha valor
+    forge v: Array<stone> = heap.new_stone();
+    chk("vazia tem tamanho 0", heap.len_stone(v) == 0);
+    chk("pop em vazia da erro", !heap.pop_stone(v).ok);
+    chk("peek em vazia da erro", !heap.peek_stone(v).ok);
+    chk("pop vazia nao muda tamanho", heap.len_stone(v) == 0);
+
+    // inserir fora de ordem e checar a ordem de saida
+    forge h: Array<stone> = heap.new_stone();
+    heap.push_stone(h, 5);
+    heap.push_stone(h, 3);
+    heap.push_stone(h, 9);
+    heap.push_stone(h, 1);
+    heap.push_stone(h, 7);
+    heap.push_stone(h, 2);
+    chk("tamanho apos 6 push", heap.len_stone(h) == 6);
+    chk("peek e o minimo", heap.peek_stone(h).ok && heap.peek_stone(h).valor == 1);
+    chk("peek nao remove", heap.len_stone(h) == 6);
+
+    forge saida: Array<stone> = [];
+    while (heap.len_stone(h) > 0) {
+        forge t: HeapTopo = heap.pop_stone(h);
+        ofs_array_push(saida, t.valor);
+    }
+    chk("saida ordenada 1,2,3,5,7,9", ofs_array_len(saida) == 6 && ofs_array_get(saida, 0) == 1 && ofs_array_get(saida, 1) == 2 && ofs_array_get(saida, 2) == 3 && ofs_array_get(saida, 3) == 5 && ofs_array_get(saida, 4) == 7 && ofs_array_get(saida, 5) == 9);
+    chk("tamanho zero depois de esvaziar", heap.len_stone(h) == 0);
+    chk("pop depois de esvaziar da erro", !heap.pop_stone(h).ok);
+
+    // um elemento
+    forge u: Array<stone> = heap.new_stone();
+    heap.push_stone(u, 42);
+    chk("unico pop devolve 42", heap.pop_stone(u).valor == 42);
+    chk("unico pop deixa vazia", heap.len_stone(u) == 0);
+
+    // repetidos
+    forge r: Array<stone> = heap.new_stone();
+    heap.push_stone(r, 4);
+    heap.push_stone(r, 4);
+    heap.push_stone(r, 2);
+    heap.push_stone(r, 4);
+    heap.push_stone(r, 2);
+    chk("repetidos: tamanho 5", heap.len_stone(r) == 5);
+    chk("repetidos: primeiro 2", heap.pop_stone(r).valor == 2);
+    chk("repetidos: segundo 2", heap.pop_stone(r).valor == 2);
+    chk("repetidos: depois 4", heap.pop_stone(r).valor == 4);
+    chk("repetidos: tamanho 2", heap.len_stone(r) == 2);
+
+    // negativos e zero
+    forge n: Array<stone> = heap.new_stone();
+    heap.push_stone(n, 0);
+    heap.push_stone(n, -3);
+    heap.push_stone(n, 10);
+    chk("negativo sai primeiro", heap.pop_stone(n).valor == -3);
+    chk("zero sai antes de 10", heap.pop_stone(n).valor == 0);
+    chk("10 por ultimo", heap.pop_stone(n).valor == 10);
+
+    // heap grande em ordem decrescente
+    forge g: Array<stone> = heap.new_stone();
+    forge i = 100;
+    while (i > 0) {
+        heap.push_stone(g, i);
+        i = i - 1;
+    }
+    chk("100 elementos: tamanho", heap.len_stone(g) == 100);
+    forge ok: bool = true;
+    forge k = 1;
+    while (k <= 100) {
+        forge x: HeapTopo = heap.pop_stone(g);
+        if (x.valor != k) { ok = false; }
+        k = k + 1;
+    }
+    chk("100 elementos saem em ordem", ok);
+}

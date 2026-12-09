@@ -1,0 +1,60 @@
+// cli: lê argumentos de linha de comando em opcoes, flags e posicionais.
+// Formatos: --nome=valor, --nome (vira "true"), -abc (cada letra vira flag "true"), "--" encerra as opcoes.
+// Qualquer outro argumento vai para posicionais. Entrega chaves/valores em arrays paralelos.
+// shortcut: sem --nome valor (valor separado), sem subcomandos; subir se um pacote precisar.
+
+vein cli_parse(args: Array<obsidian>, chaves: Array<obsidian>, valores: Array<obsidian>, posicionais: Array<obsidian>) -> void {
+    forge so_posicionais: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_array_len(args)) {
+        forge a: obsidian = ofs_array_get(args, i);
+        forge n: stone = ofs_str_len(a);
+        if (so_posicionais || n < 2 || ofs_str_char_at(a, 0) != 45) {
+            ofs_array_push(posicionais, a);
+        } else if (a == "--") {
+            so_posicionais = true;
+        } else if (ofs_str_char_at(a, 1) == 45) {
+            forge igual: stone = -1;
+            forge k: stone = 2;
+            while (k < n && igual < 0) {
+                if (ofs_str_char_at(a, k) == 61) { igual = k; }
+                k = k + 1;
+            }
+            if (igual < 0) {
+                ofs_array_push(chaves, ofs_str_substr(a, 2, n - 2));
+                ofs_array_push(valores, "true");
+            } else {
+                ofs_array_push(chaves, ofs_str_substr(a, 2, igual - 2));
+                ofs_array_push(valores, ofs_str_substr(a, igual + 1, n - igual - 1));
+            }
+        } else {
+            forge k2: stone = 1;
+            while (k2 < n) {
+                ofs_array_push(chaves, ofs_str_substr(a, k2, 1));
+                ofs_array_push(valores, "true");
+                k2 = k2 + 1;
+            }
+        }
+        i = i + 1;
+    }
+}
+
+vein cli_tem(chaves: Array<obsidian>, nome: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(chaves)) {
+        if (ofs_str_eq(ofs_array_get(chaves, i), nome)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Ultimo valor dado a `nome` (o ultimo vence), ou `padrao` se ausente.
+vein cli_opcao(chaves: Array<obsidian>, valores: Array<obsidian>, nome: obsidian, padrao: obsidian) -> obsidian {
+    forge r: obsidian = padrao;
+    forge i: stone = 0;
+    while (i < ofs_array_len(chaves)) {
+        if (ofs_str_eq(ofs_array_get(chaves, i), nome)) { r = ofs_array_get(valores, i); }
+        i = i + 1;
+    }
+    return r;
+}

@@ -1,0 +1,9 @@
+name = glob
+version = 0.1.0
+description = Casamento de caminho com padrao glob (*, **, ?) e listagem de arquivos por padrao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/glob.ofs
+channel = beta
+tags = glob, path, match, files
+include = lib

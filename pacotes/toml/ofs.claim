@@ -1,0 +1,9 @@
+name = toml
+version = 0.1.0
+description = Subconjunto de TOML para ofs.claim e configs simples
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/toml.ofs
+channel = beta
+tags = toml, config, parser
+include = lib
