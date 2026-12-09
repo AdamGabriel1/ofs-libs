@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-07",
+  "updated": "2026-12-09",
   "packages": [
     {
       "name": "regex",
@@ -603,6 +603,33 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-datas-0.1.0/datas-0.1.0.tar.gz",
           "sha256": "3f38b84fa4cd3a853eada6ed20298ad85a5487482cbdb9f2aea63d392ada3dd9",
           "size": 5821
+        }
+      }
+    },
+    {
+      "name": "glob",
+      "description": "Casamento de caminho com padrao glob (*, **, ?) e listagem de arquivos por padrao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "glob",
+        "path",
+        "match",
+        "files"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-09",
+          "channel": "beta",
+          "main": "lib/glob.ofs",
+          "file": "glob-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-glob-0.1.0/glob-0.1.0.tar.gz",
+          "sha256": "36f9f162f904ea56221aec8375bc653ae4681f1b3c9da1385e2e00f82f2bd848",
+          "size": 5600
         }
       }
     }
