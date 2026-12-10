@@ -1,0 +1,260 @@
+// OFS tar: leitura e escrita do formato ustar sobre memoria crua (buffer + tamanho).
+// Sem gzip nesta versao (ver docs/adr/0001-escopo.md). Sem dependencias fora da stdlib de ponteiros.
+//
+// Enderecos: `base` e o inicio do buffer; `i`/`pos` sao deslocamentos absolutos dentro dele.
+// Texto e `nome`/`dados` de entrada sao enderecos (stone) de memoria crua, nunca `obsidian`.
+//
+// Leitura:  forge e: TarEntrada = tar.ler_entrada(buf, n, pos);  // e.ok, e.fim, e.erro, e.nome_pos...
+// Escrita:  pos = tar.escrever_entrada(buf, cap, pos, nome, nome_len, dados, n, 48);
+//           pos = tar.escrever_fim(buf, cap, pos);
+
+claim rift
+
+// ok=false com erro: 1 bloco truncado, 2 checksum invalido, 3 campo octal invalido,
+// 4 prefixo ustar nao suportado, 5 caminho perigoso (.. ou absoluto), 6 dados alem do fim.
+// fim=true: bloco de zeros (marca o fim do arquivo).
+// tipo: typeflag (48 arquivo, 53 diretorio). nome_pos/dados sao deslocamentos no buffer.
+monolith TarEntrada { ok: bool  fim: bool  erro: stone  tipo: stone  nome_pos: stone  nome_len: stone  tamanho: stone  dados: stone  prox: stone }
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein memcpy(dst: *stone, src: *stone, size: stone) -> *stone
+
+namespace tar {
+
+    // byte no endereco base + i (0..255)
+    vein ler_b(base: stone, i: stone) -> stone {
+        fracture {
+            forge p: *u8 = (base + i) as *u8;
+            forge v: u8 = 0 as u8;
+            fracture {
+                v = *p;
+            }
+            return (v as stone) & 255;
+        }
+    }
+
+    // grava os 8 bits baixos de v em base + i
+    vein escrever_b(base: stone, i: stone, v: stone) -> void {
+        fracture {
+            forge p: *u8 = (base + i) as *u8;
+            forge b: u8 = (v & 255) as u8;
+            fracture {
+                *p = b;
+            }
+        }
+    }
+
+    // aloca n bytes sem zerar; 0 se faltar memoria
+    vein alocar(n: stone) -> stone {
+        fracture {
+            forge p: *stone = ofs_alloc(n);
+            return p as stone;
+        }
+    }
+
+    vein liberar(base: stone) -> void {
+        if (base != 0) {
+            fracture {
+                ofs_free(base as *stone);
+            }
+        }
+    }
+
+    vein copiar(dst: stone, src: stone, n: stone) -> void {
+        if (n > 0) {
+            fracture {
+                memcpy(dst as *stone, src as *stone, n);
+            }
+        }
+    }
+
+    // campo octal ASCII de n bytes em i: digitos, depois NUL ou espaco. -1 se invalido.
+    vein ler_octal(base: stone, i: stone, n: stone) -> stone {
+        forge v: stone = 0;
+        forge j: stone = 0;
+        forge parou: bool = false;
+        while (j < n) {
+            forge c: stone = ler_b(base, i + j);
+            if (!parou) {
+                if (c == 0 || c == 32) {
+                    parou = true;
+                } else if (c < 48 || c > 55) {
+                    return -1;
+                } else {
+                    v = v * 8 + (c - 48);
+                }
+            } else if (c != 0 && c != 32) {
+                return -1;
+            }
+            j++;
+        }
+        return v;
+    }
+
+    // grava v em n-1 digitos octais com zeros a esquerda, seguido de NUL
+    vein escrever_octal(base: stone, i: stone, n: stone, v: stone) -> void {
+        forge x: stone = v;
+        forge k: stone = n - 2;
+        while (k >= 0) {
+            escrever_b(base, i + k, 48 + (x & 7));
+            x = x >> 3;
+            k--;
+        }
+        escrever_b(base, i + n - 1, 0);
+    }
+
+    // soma dos 512 bytes do cabecalho em pos, com o campo chksum (148..155) contado como espacos
+    vein soma_cabecalho(base: stone, pos: stone) -> stone {
+        forge s: stone = 0;
+        forge i: stone = 0;
+        while (i < 512) {
+            if (i >= 148 && i < 156) {
+                s = s + 32;
+            } else {
+                s = s + ler_b(base, pos + i);
+            }
+            i++;
+        }
+        return s;
+    }
+
+    // recalcula o checksum do cabecalho em pos (usar depois de alterar um campo)
+    vein atualizar_checksum(base: stone, pos: stone) -> void {
+        escrever_octal(base, pos + 148, 7, soma_cabecalho(base, pos));
+        escrever_b(base, pos + 155, 32);
+    }
+
+    // caminho relativo, sem componente ".." e sem barra inicial (/ ou \). Recusa, nao normaliza.
+    // shortcut: nao trata letra de unidade (C:) nem caminho UNC, upgrade se o alvo for Windows.
+    vein caminho_seguro(base: stone, n: stone) -> bool {
+        if (n <= 0) { return false; }
+        if (ler_b(base, 0) == 47 || ler_b(base, 0) == 92) { return false; }
+        forge ini: stone = 0;
+        forge i: stone = 0;
+        while (i <= n) {
+            if (i == n || ler_b(base, i) == 47 || ler_b(base, i) == 92) {
+                if (i - ini == 2 && ler_b(base, ini) == 46 && ler_b(base, ini + 1) == 46) {
+                    return false;
+                }
+                ini = i + 1;
+            }
+            i++;
+        }
+        return true;
+    }
+
+    // le a entrada que comeca em pos num buffer de n bytes
+    vein ler_entrada(base: stone, n: stone, pos: stone) -> TarEntrada {
+        forge r: TarEntrada;
+        r.ok = false;
+        r.fim = false;
+        if (pos < 0 || pos + 512 > n) {
+            r.erro = 1;
+            return r;
+        }
+        forge zero: bool = true;
+        forge i: stone = 0;
+        while (i < 512) {
+            if (ler_b(base, pos + i) != 0) { zero = false; }
+            i++;
+        }
+        if (zero) {
+            r.ok = true;
+            r.fim = true;
+            r.prox = pos + 512;
+            return r;
+        }
+        forge soma_lida: stone = ler_octal(base, pos + 148, 8);
+        if (soma_lida < 0 || soma_lida != soma_cabecalho(base, pos)) {
+            r.erro = 2;
+            return r;
+        }
+        if (ler_b(base, pos + 345) != 0) {
+            r.erro = 4;
+            return r;
+        }
+        forge tam: stone = ler_octal(base, pos + 124, 12);
+        if (tam < 0) {
+            r.erro = 3;
+            return r;
+        }
+        forge nlen: stone = 0;
+        while (nlen < 100 && ler_b(base, pos + nlen) != 0) { nlen++; }
+        if (!caminho_seguro(base + pos, nlen)) {
+            r.erro = 5;
+            return r;
+        }
+        if (pos + 512 + tam > n) {
+            r.erro = 6;
+            return r;
+        }
+        r.ok = true;
+        r.tipo = ler_b(base, pos + 156);
+        if (r.tipo == 0) { r.tipo = 48; }
+        r.nome_pos = pos;
+        r.nome_len = nlen;
+        r.tamanho = tam;
+        r.dados = pos + 512;
+        r.prox = pos + 512 + ((tam + 511) / 512) * 512;
+        return r;
+    }
+
+    // grava uma entrada em out (cap bytes) na posicao pos. nome e dados sao enderecos de memoria.
+    // tipo: 48 arquivo, 53 diretorio. Devolve a posicao seguinte, ou -1 se recusar (nome, tamanho, espaco).
+    vein escrever_entrada(out: stone, cap: stone, pos: stone, nome: stone, nome_len: stone, dados: stone, n: stone, tipo: stone) -> stone {
+        if (nome_len <= 0 || nome_len > 100) { return -1; }
+        if (!caminho_seguro(nome, nome_len)) { return -1; }
+        forge k: stone = 0;
+        while (k < nome_len) {
+            if (ler_b(nome, k) == 0) { return -1; }
+            k++;
+        }
+        if (n < 0 || n > 8589934591 || pos < 0) { return -1; }
+        forge tam: stone = 512 + ((n + 511) / 512) * 512;
+        if (pos + tam > cap) { return -1; }
+        forge i: stone = 0;
+        while (i < tam) {
+            escrever_b(out, pos + i, 0);
+            i++;
+        }
+        i = 0;
+        while (i < nome_len) {
+            escrever_b(out, pos + i, ler_b(nome, i));
+            i++;
+        }
+        escrever_octal(out, pos + 100, 8, 420);
+        escrever_octal(out, pos + 108, 8, 0);
+        escrever_octal(out, pos + 116, 8, 0);
+        escrever_octal(out, pos + 124, 12, n);
+        escrever_octal(out, pos + 136, 12, 0);
+        escrever_b(out, pos + 156, tipo);
+        // magic "ustar\0" em 257 e versao "00" em 263
+        escrever_b(out, pos + 257, 117);
+        escrever_b(out, pos + 258, 115);
+        escrever_b(out, pos + 259, 116);
+        escrever_b(out, pos + 260, 97);
+        escrever_b(out, pos + 261, 114);
+        escrever_b(out, pos + 262, 0);
+        escrever_b(out, pos + 263, 48);
+        escrever_b(out, pos + 264, 48);
+        atualizar_checksum(out, pos);
+        i = 0;
+        while (i < n) {
+            escrever_b(out, pos + 512 + i, ler_b(dados, i));
+            i++;
+        }
+        return pos + tam;
+    }
+
+    // grava o bloco de fim (dois blocos de zeros). Devolve a posicao seguinte, ou -1 se faltar espaco.
+    vein escrever_fim(out: stone, cap: stone, pos: stone) -> stone {
+        if (pos < 0 || pos + 1024 > cap) { return -1; }
+        forge i: stone = 0;
+        while (i < 1024) {
+            escrever_b(out, pos + i, 0);
+            i++;
+        }
+        return pos + 1024;
+    }
+}

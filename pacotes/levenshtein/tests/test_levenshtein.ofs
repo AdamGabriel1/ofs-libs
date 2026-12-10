@@ -1,0 +1,47 @@
+attach {F:../lib/levenshtein.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // vazios e iguais
+    chk("vazio para vazio e 0", levenshtein.distancia("", "") == 0);
+    chk("igual e 0", levenshtein.distancia("abc", "abc") == 0);
+    chk("vazio para texto e o tamanho", levenshtein.distancia("", "abc") == 3);
+    chk("texto para vazio e o tamanho", levenshtein.distancia("abc", "") == 3);
+
+    // casos classicos
+    chk("kitten para sitting e 3", levenshtein.distancia("kitten", "sitting") == 3);
+    chk("flaw para lawn e 2", levenshtein.distancia("flaw", "lawn") == 2);
+    chk("gumbo para gambol e 2", levenshtein.distancia("gumbo", "gambol") == 2);
+    chk("substituicao simples e 1", levenshtein.distancia("casa", "cama") == 1);
+    chk("simetria", levenshtein.distancia("sitting", "kitten") == 3);
+
+    // acentos e caracteres Unicode contam por caractere, nao por byte
+    chk("acento e 1 edicao", levenshtein.distancia("João", "Joao") == 1);
+    chk("e acentuado para e e 1", levenshtein.distancia("aé", "ae") == 1);
+    chk("acentos em sequencia", levenshtein.distancia("açúcar", "acucar") == 2);
+    chk("emoji e 1 caractere", levenshtein.distancia("😀", "") == 1);
+    chk("emoji contra letra e 1", levenshtein.distancia("😀", "x") == 1);
+
+    // limite maximo
+    chk("limite igual a distancia devolve a distancia", levenshtein.distancia_ate("kitten", "sitting", 3) == 3);
+    chk("limite menor que a distancia devolve -1", levenshtein.distancia_ate("kitten", "sitting", 2) == -1);
+    chk("limite 0 com iguais devolve 0", levenshtein.distancia_ate("abc", "abc", 0) == 0);
+    chk("limite 0 com diferentes devolve -1", levenshtein.distancia_ate("abc", "xyz", 0) == -1);
+    chk("diferenca de tamanho acima do limite devolve -1", levenshtein.distancia_ate("abc", "", 2) == -1);
+    chk("limite negativo devolve -1", levenshtein.distancia_ate("a", "a", -1) == -1);
+    chk("limite com acento", levenshtein.distancia_ate("açúcar", "acucar", 1) == -1);
+    chk("limite com acento dentro do limite", levenshtein.distancia_ate("açúcar", "acucar", 2) == 2);
+
+    // busca de candidatos proximos, na ordem da lista
+    forge lista: Array<obsidian> = ["casa", "cama", "cas", "carro", "bola"];
+    forge achados: Array<obsidian> = levenshtein.proximos(lista, "casa", 1);
+    chk("proximos devolve tres candidatos", ofs_array_len(achados) == 3);
+    chk("proximos mantem a ordem da lista", ofs_array_len(achados) == 3 && ofs_array_get(achados, 0) == "casa" && ofs_array_get(achados, 1) == "cama" && ofs_array_get(achados, 2) == "cas");
+    forge vazio: Array<obsidian> = levenshtein.proximos(lista, "zzzzzz", 0);
+    chk("proximos sem candidatos devolve lista vazia", ofs_array_len(vazio) == 0);
+    forge sem: Array<obsidian> = levenshtein.proximos([], "casa", 2);
+    chk("proximos em lista vazia devolve lista vazia", ofs_array_len(sem) == 0);
+}

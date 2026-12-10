@@ -1,0 +1,8 @@
+name = processo
+version = 0.1.0
+description = Executa comando externo com argumentos em lista, captura stdout, stderr, codigo, duracao e tempo limite
+main = lib/processo.ofs
+license = Apache-2.0
+channel = beta
+tags = processo, process, subprocesso, timeout
+include = lib

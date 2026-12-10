@@ -1,0 +1,47 @@
+attach {F:../lib/env.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // .env: pares lidos; a variavel de sistema ENV_TESTE_SISTEMA e exportada por tests/run.sh
+    forge s1: Array<obsidian> = [];
+    forge c1: Array<obsidian> = [];
+    forge v1: Array<obsidian> = [];
+    forge n1: stone = env_parse("A=1\nB=\"x y\"\nENV_TESTE_SISTEMA=arquivo\n", s1, c1, v1);
+    chk("conta pares", n1 == 3);
+    chk("valor do arquivo", env_valor(s1, c1, v1, "A") == "1");
+    chk("aspas removidas", env_valor(s1, c1, v1, "B") == "x y");
+
+    // sistema vence arquivo
+    chk("variavel de sistema vence arquivo", env_valor(s1, c1, v1, "ENV_TESTE_SISTEMA") == "sistema");
+
+    // ausente
+    chk("ausente nao existe", !env_tem(s1, c1, v1, "NAO_EXISTE_EM_LUGAR_NENHUM"));
+    chk("ausente vira vazio", env_valor(s1, c1, v1, "NAO_EXISTE_EM_LUGAR_NENHUM") == "");
+
+    // interpolacao ${NOME}: arquivo e sistema
+    forge s2: Array<obsidian> = [];
+    forge c2: Array<obsidian> = [];
+    forge v2: Array<obsidian> = [];
+    forge n2: stone = env_parse("HOST=localhost\nPORTA=8080\nURL=http://${HOST}:${PORTA}/x\nDE_SISTEMA=${ENV_TESTE_SISTEMA}\nVAZIO=${NAO_EXISTE_EM_LUGAR_NENHUM}\nABERTO=a${HOST\nCIFRAO=$HOST\n", s2, c2, v2);
+    chk("interpolacao com arquivo", env_valor(s2, c2, v2, "URL") == "http://localhost:8080/x");
+    chk("interpolacao com sistema", env_valor(s2, c2, v2, "DE_SISTEMA") == "sistema");
+    chk("nome indefinido vira vazio", env_valor(s2, c2, v2, "VAZIO") == "");
+    chk("chave sem } fica literal", env_valor(s2, c2, v2, "ABERTO") == "a${HOST");
+    chk("cifrao sem chaves fica literal", env_valor(s2, c2, v2, "CIFRAO") == "$HOST");
+
+    // erro de sintaxe: negativo com a linha, sem vazar valor
+    forge s3: Array<obsidian> = [];
+    forge c3: Array<obsidian> = [];
+    forge v3: Array<obsidian> = [];
+    forge n3: stone = env_parse("A=1\nsegredo sem igual\n", s3, c3, v3);
+    chk("linha invalida devolve -2", n3 == -2);
+
+    // arquivo inexistente: zero pares, sem erro
+    forge s4: Array<obsidian> = [];
+    forge c4: Array<obsidian> = [];
+    forge v4: Array<obsidian> = [];
+    chk("arquivo ausente e zero pares", env_carrega("/caminho/que/nao/existe/.env", s4, c4, v4) == 0);
+}

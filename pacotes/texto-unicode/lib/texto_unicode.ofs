@@ -1,0 +1,86 @@
+// texto-unicode: validacao, contagem e conversao de code points UTF-8.
+// Escopo e limites em docs/adr/0001-escopo.md. Sem normalizacao (NFC/NFD).
+//
+//   texto_unicode.valido("João")              // true
+//   texto_unicode.contar("João")              // 4
+//   texto_unicode.decodificar("é")            // [233]
+//   texto_unicode.codificar([233, 97])        // "éa"
+
+attach {utf8}
+
+namespace texto_unicode {
+
+    // Verdadeiro se todo o texto e UTF-8 bem formado (sem byte solto nem sequencia truncada).
+    vein valido(s: obsidian) -> bool {
+        return utf8.valid(s);
+    }
+
+    // Numero de code points. -1 se o texto nao for UTF-8 valido.
+    vein contar(s: obsidian) -> stone {
+        if (!utf8.valid(s)) { return -1; }
+        return utf8.len(s);
+    }
+
+    // Code points do texto, em ordem. Array vazio se o texto nao for UTF-8 valido
+    // (use valido antes para distinguir do texto vazio).
+    vein decodificar(s: obsidian) -> Array<stone> {
+        forge out: Array<stone> = [];
+        if (!utf8.valid(s)) { return out; }
+        forge n: stone = ofs_str_len(s);
+        forge i: stone = 0;
+        while (i < n) {
+            ofs_array_push(out, utf8.cp_at_n(s, i, n));
+            i = i + utf8.seq_len_n(s, i, n);
+        }
+        return out;
+    }
+
+    // Faixa valida de Unicode: 0 a 10FFFF, sem surrogates (D800-DFFF).
+    vein _cp_valido(cp: stone) -> bool {
+        if (cp < 0 || cp > 1114111) { return false; }
+        if (cp >= 55296 && cp <= 57343) { return false; }
+        return true;
+    }
+
+    // Texto UTF-8 a partir de code points. "" se algum code point for invalido
+    // (lista vazia tambem devolve "").
+    vein codificar(cps: Array<stone>) -> obsidian {
+        forge out: obsidian = "";
+        forge i: stone = 0;
+        while (i < ofs_array_len(cps)) {
+            forge cp: stone = ofs_array_get(cps, i);
+            if (!_cp_valido(cp)) { return ""; }
+            out = out + utf8.encode(cp);
+            i = i + 1;
+        }
+        return out;
+    }
+
+    // Marcas combinantes e ZWJ (U+200D): nao contam como grafema proprio.
+    // Faixas: 0300-036F, 1AB0-1AFF, 1DC0-1DFF, 20D0-20FF, FE00-FE0F, FE20-FE2F, 200D.
+    vein _combinante(cp: stone) -> bool {
+        if (cp >= 768 && cp <= 879) { return true; }
+        if (cp >= 6832 && cp <= 6911) { return true; }
+        if (cp >= 7616 && cp <= 7679) { return true; }
+        if (cp >= 8400 && cp <= 8447) { return true; }
+        if (cp >= 65024 && cp <= 65039) { return true; }
+        if (cp >= 65056 && cp <= 65071) { return true; }
+        if (cp == 8205) { return true; }
+        return false;
+    }
+
+    // Grafemas simples: code points que nao sao marca combinante nem ZWJ.
+    // Aproximacao: nao segue as regras completas de UAX #29 (ex.: emoji ZWJ conta 2,
+    // Hangul e regional indicators contam por code point). -1 se invalido.
+    vein contar_graferas(s: obsidian) -> stone {
+        if (!utf8.valid(s)) { return -1; }
+        forge cps: Array<stone> = decodificar(s);
+        forge total: stone = 0;
+        forge i: stone = 0;
+        while (i < ofs_array_len(cps)) {
+            if (!_combinante(ofs_array_get(cps, i))) { total = total + 1; }
+            i = i + 1;
+        }
+        return total;
+    }
+}

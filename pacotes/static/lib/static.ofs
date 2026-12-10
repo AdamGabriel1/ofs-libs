@@ -1,0 +1,108 @@
+// OFS static: resolve um arquivo de uma pasta para uma resposta HTTP (status, tipo, ETag, cache).
+// Nao monta respostas HTTP: devolve `StaticResp` para o chamador (ex.: ofsweb) escrever.
+// O caminho deve chegar ja decodificado (%XX), como o ofsweb entrega.
+//
+//   attach {F:lib/static.ofs}
+//   forge r: StaticResp = static.resolve("public/", req_path, header_if_none_match);
+//
+// shortcut: sem mtime no stdlib, o ETag e o SHA-256 do conteudo (sha256.file le o arquivo de novo),
+// e Last-Modified nao e enviado; upgrade quando o stdlib expuser stat/mtime.
+// shortcut: sem leitura binaria, fs.read devolve string que corta no primeiro NUL; PNG/binarios
+// com NUL saem truncados; upgrade para leitura por bytes quando houver primitiva.
+
+attach {fs}
+attach {sha256}
+attach {xenolith}
+
+monolith StaticResp { status: stone  mime: obsidian  etag: obsidian  cache: obsidian  body: obsidian }
+
+namespace static {
+
+    // Teto de arquivo servido (16 MiB), igual ao do ofsweb: acima disso responde 404 sem ler.
+    forge teto_bytes: stone = 16777216;
+
+    vein ends_with(s: obsidian, suf: obsidian) -> bool {
+        forge n = ofs_str_len(s);
+        forge m = ofs_str_len(suf);
+        if (m > n) { return false; }
+        return ofs_str_eq(ofs_str_substr(s, n - m, m), suf);
+    }
+
+    // Tipo MIME pela extensao; desconhecida vira application/octet-stream com nosniff no chamador.
+    vein mime_of(path: obsidian) -> obsidian {
+        if (ends_with(path, ".html") || ends_with(path, ".htm")) { return "text/html; charset=utf-8"; }
+        if (ends_with(path, ".css")) { return "text/css; charset=utf-8"; }
+        if (ends_with(path, ".js")) { return "application/javascript; charset=utf-8"; }
+        if (ends_with(path, ".json")) { return "application/json; charset=utf-8"; }
+        if (ends_with(path, ".txt")) { return "text/plain; charset=utf-8"; }
+        if (ends_with(path, ".svg")) { return "image/svg+xml"; }
+        if (ends_with(path, ".png")) { return "image/png"; }
+        if (ends_with(path, ".jpg") || ends_with(path, ".jpeg")) { return "image/jpeg"; }
+        if (ends_with(path, ".gif")) { return "image/gif"; }
+        if (ends_with(path, ".ico")) { return "image/x-icon"; }
+        if (ends_with(path, ".woff2")) { return "font/woff2"; }
+        return "application/octet-stream";
+    }
+
+    // 0 = segmentos seguros; 1 = ".." (traversal); 2 = segmento iniciado por "." (dotfile).
+    vein segmento_ruim(rel: obsidian) -> stone {
+        forge n = ofs_str_len(rel);
+        forge inicio: stone = 0;
+        forge i: stone = 0;
+        while (i <= n) {
+            if (i == n || ofs_str_char_at(rel, i) == 47) {
+                forge seg = ofs_str_substr(rel, inicio, i - inicio);
+                if (ofs_str_eq(seg, "..")) { return 1; }
+                if (ofs_str_len(seg) > 0 && ofs_str_char_at(seg, 0) == 46) { return 2; }
+                inicio = i + 1;
+            }
+            i = i + 1;
+        }
+        return 0;
+    }
+
+    // Verdadeiro se o caminho existe e e diretorio. fs.exists abre diretorios; so a leitura falha.
+    vein e_diretorio(path: obsidian) -> bool {
+        forge fd = xen_open(path, 0);
+        if (fd < 0) { return false; }
+        forge buf: *stone = ofs_alloc(1);
+        forge r = xen_read(fd, buf, 1);
+        xen_close(fd);
+        return r < 0;
+    }
+
+    vein monta(status: stone, mime: obsidian, etag: obsidian, cache: obsidian, body: obsidian) -> StaticResp {
+        forge r: StaticResp;
+        r.status = status;
+        r.mime = mime;
+        r.etag = etag;
+        r.cache = cache;
+        r.body = body;
+        return r;
+    }
+
+    vein erro(status: stone, texto: obsidian) -> StaticResp {
+        return monta(status, "text/plain; charset=utf-8", "", "no-store", texto);
+    }
+
+    // Resolve `rel` dentro de `dir`. `inm` e o cabecalho If-None-Match ("" se ausente).
+    // Cache-Control e no-cache: o cliente sempre revalida pelo ETag (304 sem corpo se igual).
+    vein resolve(dir: obsidian, rel: obsidian, inm: obsidian) -> StaticResp {
+        forge alvo = rel;
+        if (ofs_str_len(alvo) == 0 || ends_with(alvo, "/")) { alvo = alvo + "index.html"; }
+        forge ruim = segmento_ruim(alvo);
+        if (ruim == 1) { return erro(400, "Bad Request"); }
+        if (ruim == 2) { return erro(404, "Not Found"); }
+        forge base = dir;
+        if (!ends_with(base, "/")) { base = base + "/"; }
+        forge cheio = base + alvo;
+        if (!fs__exists(cheio) || e_diretorio(cheio)) { return erro(404, "Not Found"); }
+        if (fs__size(cheio) > teto_bytes) { return erro(404, "Not Found"); }
+        forge etag = "\"" + sha256__file(cheio) + "\"";
+        forge mime = mime_of(alvo);
+        if (ofs_str_len(inm) > 0 && ofs_str_eq(inm, etag)) {
+            return monta(304, mime, etag, "no-cache", "");
+        }
+        return monta(200, mime, etag, "no-cache", fs__read(cheio));
+    }
+}

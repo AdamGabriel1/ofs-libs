@@ -1,0 +1,9 @@
+name = sqlite
+version = 0.1.0
+description = Cliente sqlite para uso local e testes: abrir, executar, consultar com parametros vinculados
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/sqlite.ofs
+channel = beta
+tags = sqlite, database, cliente
+include = lib

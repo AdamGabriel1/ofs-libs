@@ -1,0 +1,135 @@
+attach {F:../lib/diff.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Codifica as operacoes como "=a+b-c": = igual, + inserida, - removida.
+vein codifica(ops: Array<DiffOp>) -> obsidian {
+    forge s: obsidian = "";
+    forge i = 0;
+    while (i < ofs_array_len(ops)) {
+        forge op = ofs_array_get(ops, i);
+        if (op.tipo == 0) { s = s + "=" + op.texto; }
+        if (op.tipo == 1) { s = s + "+" + op.texto; }
+        if (op.tipo == 2) { s = s + "-" + op.texto; }
+        i = i + 1;
+    }
+    return s;
+}
+
+// Linhas do lado antigo (lado_novo = false: iguais + removidas) ou novo (iguais + inseridas).
+vein reconstroi(ops: Array<DiffOp>, lado_novo: bool) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge i = 0;
+    while (i < ofs_array_len(ops)) {
+        forge op = ofs_array_get(ops, i);
+        if (op.tipo == 0) { ofs_array_push(r, op.texto); }
+        if (lado_novo && op.tipo == 1) { ofs_array_push(r, op.texto); }
+        if (!lado_novo && op.tipo == 2) { ofs_array_push(r, op.texto); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein iguais_linhas(a: Array<obsidian>, b: Array<obsidian>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i = 0;
+    while (i < ofs_array_len(a)) {
+        if (!ofs_str_eq(ofs_array_get(a, i), ofs_array_get(b, i))) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Conta operacoes do tipo `t`.
+vein conta(ops: Array<DiffOp>, t: stone) -> stone {
+    forge n = 0;
+    forge i = 0;
+    while (i < ofs_array_len(ops)) {
+        if (ofs_array_get(ops, i).tipo == t) { n = n + 1; }
+        i = i + 1;
+    }
+    return n;
+}
+
+// Confere que o diff reconstroi os dois lados exatamente.
+vein confere_reconstrucao(antes: obsidian, depois: obsidian) -> bool {
+    forge ops: Array<DiffOp> = diff.diff_textos(antes, depois);
+    return iguais_linhas(reconstroi(ops, false), diff.linhas(antes))
+        && iguais_linhas(reconstroi(ops, true), diff.linhas(depois));
+}
+
+core main() {
+    // textos iguais: so operacoes "igual", nenhuma mudanca
+    forge ops_iguais: Array<DiffOp> = diff.diff_textos("a\nb\nc\n", "a\nb\nc\n");
+    chk("iguais: codifica so com =", codifica(ops_iguais) == "=a=b=c");
+    chk("iguais: sem mudancas", !diff.tem_mudancas(ops_iguais));
+
+    // vazios
+    forge ops_vazios: Array<DiffOp> = diff.diff_textos("", "");
+    chk("vazios: zero operacoes", ofs_array_len(ops_vazios) == 0);
+    chk("vazios: sem mudancas", !diff.tem_mudancas(ops_vazios));
+    chk("antigo vazio: so insercoes", codifica(diff.diff_textos("", "a\nb")) == "+a+b");
+    chk("novo vazio: so remocoes", codifica(diff.diff_textos("a\nb", "")) == "-a-b");
+
+    // trailing LF nao gera linha extra
+    chk("LF final ignorado", codifica(diff.diff_textos("a\n", "a")) == "=a");
+
+    // insercao no meio
+    chk("insercao no meio", codifica(diff.diff_textos("a\nc", "a\nb\nc")) == "=a+b=c");
+    chk("insercao no inicio", codifica(diff.diff_textos("b\nc", "a\nb\nc")) == "+a=b=c");
+    chk("insercao no fim", codifica(diff.diff_textos("a\nb", "a\nb\nc")) == "=a=b+c");
+
+    // remocoes
+    chk("remocao no meio", codifica(diff.diff_textos("a\nb\nc", "a\nc")) == "=a-b=c");
+    chk("remocao total de uma linha", codifica(diff.diff_textos("x", "")) == "-x");
+
+    // mistura: substituicao aparece como remocao + insercao
+    forge ops_sub: Array<DiffOp> = diff.diff_textos("a\nb\nc", "a\nB\nc");
+    chk("substituicao: 1 remocao", conta(ops_sub, 2) == 1);
+    chk("substituicao: 1 insercao", conta(ops_sub, 1) == 1);
+    chk("substituicao: reconstroi", confere_reconstrucao("a\nb\nc", "a\nB\nc"));
+
+    forge ops_mix: Array<DiffOp> = diff.diff_textos("a\nb\nc\nd\ne", "a\nx\nc\ny\ne");
+    chk("mistura: 2 remocoes", conta(ops_mix, 2) == 2);
+    chk("mistura: 2 insercoes", conta(ops_mix, 1) == 2);
+    chk("mistura: reconstroi", confere_reconstrucao("a\nb\nc\nd\ne", "a\nx\nc\ny\ne"));
+
+    chk("reconstroi: texto sem relacao", confere_reconstrucao("um\ndois\ntres", "quatro\ncinco"));
+    chk("reconstroi: prefixo comum", confere_reconstrucao("a\nb", "a\nb\nc\nd"));
+    chk("reconstroi: sufixo comum", confere_reconstrucao("x\ny\nz", "w\nz"));
+    chk("reconstroi: vazio para cheio", confere_reconstrucao("", "p\nq\nr"));
+    chk("reconstroi: cheio para vazio", confere_reconstrucao("p\nq\nr", ""));
+
+    // formato unificado
+    forge antes: obsidian = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10";
+    forge depois: obsidian = "1\n2\n3\n4\n5\nseis\n7\n8\n9\n10";
+    forge uni: Array<obsidian> = diff.unificado(diff.diff_textos(antes, depois), "a.txt", "b.txt", 2);
+    chk("unificado: cabecalho antes", ofs_str_eq(ofs_array_get(uni, 0), "--- a.txt"));
+    chk("unificado: cabecalho depois", ofs_str_eq(ofs_array_get(uni, 1), "+++ b.txt"));
+    chk("unificado: bloco @@", ofs_str_eq(ofs_array_get(uni, 2), "@@ -4,5 +4,5 @@"));
+    chk("unificado: linha removida", ofs_str_eq(ofs_array_get(uni, 2 + 3), "-6"));
+    chk("unificado: linha inserida", ofs_str_eq(ofs_array_get(uni, 2 + 4), "+seis"));
+    chk("unificado: contexto antes", ofs_str_eq(ofs_array_get(uni, 2 + 1), " 4"));
+    chk("unificado: so o contexto de 2 linhas", ofs_array_len(uni) == 9);
+
+    // arquivo grande: 5000 linhas, 20 trocas espacadas
+    forge grande_a: Array<obsidian> = [];
+    forge grande_b: Array<obsidian> = [];
+    forge i = 0;
+    while (i < 5000) {
+        ofs_array_push(grande_a, "linha " + i);
+        if (i % 250 == 0) {
+            ofs_array_push(grande_b, "mudada " + i);
+        } else {
+            ofs_array_push(grande_b, "linha " + i);
+        }
+        i = i + 1;
+    }
+    forge ops_grande: Array<DiffOp> = diff.diff_linhas(grande_a, grande_b);
+    chk("grande: 20 remocoes", conta(ops_grande, 2) == 20);
+    chk("grande: 20 insercoes", conta(ops_grande, 1) == 20);
+    chk("grande: reconstroi o antigo", iguais_linhas(reconstroi(ops_grande, false), grande_a));
+    chk("grande: reconstroi o novo", iguais_linhas(reconstroi(ops_grande, true), grande_b));
+}

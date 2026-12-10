@@ -1,0 +1,64 @@
+// OFS processo: executa um comando externo com argumentos em lista (sem shell),
+// captura stdout, stderr, codigo de saida e duracao, com tempo limite.
+//
+//   attach {F:lib/processo.ofs}
+//   forge r: ProcessoResultado = processo.executar("ls", ["-l", "/tmp"], 10);
+//   if (r.tempo_esgotado) { ... }
+//
+// Usa process.run (posix_spawnp, sem shell). O tempo limite e imposto pelo binario
+// `timeout` do sistema (coreutils), porque a stdlib nao expoe kill nem espera com
+// timeout. Sem `timeout` instalado, o comando nao roda e codigo fica -1.
+
+attach {process}
+attach {chrono}
+
+claim rift
+
+monolith ProcessoResultado {
+    ok: bool
+    codigo: stone
+    stdout: obsidian
+    stderr: obsidian
+    duracao_ms: stone
+    tempo_esgotado: bool
+}
+
+namespace processo {
+
+    // cmd: programa (sem shell). args: argumentos literais. limite_s: segundos, >= 1.
+    // shortcut: tempo_esgotado usa o codigo 124/137 do `timeout`; um filho que sai com 124
+    // sozinho e lido como esgotado, upgrade: usar um mecanismo sem essa ambiguidade.
+    vein executar(cmd: obsidian, args: Array<obsidian>, limite_s: stone) -> ProcessoResultado {
+        forge r: ProcessoResultado;
+        r.ok = false;
+        r.codigo = -1;
+        r.stdout = "";
+        r.stderr = "";
+        r.duracao_ms = 0;
+        r.tempo_esgotado = false;
+        if (ofs_str_len(cmd) == 0 || limite_s < 1) {
+            r.stderr = "processo: comando vazio ou tempo limite menor que 1 s";
+            return r;
+        }
+        forge v: Array<obsidian> = [];
+        ofs_array_push(v, "-k");
+        ofs_array_push(v, "1");
+        ofs_array_push(v, ofs_stone_to_obsidian(limite_s));
+        ofs_array_push(v, cmd);
+        forge n = ofs_array_len(args);
+        forge i = 0;
+        while (i < n) {
+            ofs_array_push(v, ofs_array_get(args, i));
+            i = i + 1;
+        }
+        forge t0: stone = chrono.mono_ms();
+        forge p = process.run("timeout", v, "");
+        r.duracao_ms = chrono.mono_ms() - t0;
+        r.codigo = p.exit_code;
+        r.stdout = p.stdout;
+        r.stderr = p.stderr;
+        r.tempo_esgotado = p.exit_code == 124 || p.exit_code == 137;
+        r.ok = p.exit_code == 0;
+        return r;
+    }
+}

@@ -1,0 +1,107 @@
+claim rift
+// Servidor HTTP falso para os testes do http_cliente. Porta em HTTP_CLIENTE_PORTA (run.sh escolhe porta livre).
+// Atende uma conexao por vez, Connection: close. Respostas pelo caminho do pedido:
+//   /ok        200 "ola"                  /eco       200 com o pedido bruto (metodo, cabecalhos, corpo)
+//   /redir     302 -> /ok                 /redir303  303 -> /eco
+//   /r307      307 -> /eco                /abs       301 -> URL absoluta /ok no mesmo servidor
+//   /loop      302 -> /loop               /lento     200 apos 1 s (estoura o prazo de 200 ms do teste)
+//   /chunked   200 com Transfer-Encoding: chunked   outros: 404
+// Envio com MSG_NOSIGNAL: cliente que fechou cedo nao derruba o servidor.
+attach {ofsweb}
+attach {xenolith:sys/socket.h}
+attach {xenolith:string.h}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein usleep(us: u32) -> i32
+extern vein getenv(name: obsidian) -> obsidian
+
+vein srv_envia(fd: stone, s: obsidian) -> void {
+    forge total: stone = ofs_str_len(s);
+    forge enviado: stone = 0;
+    while (enviado < total) {
+        forge n: stone = 0;
+        fracture {
+            n = send(fd as i32, (((s as stone) + enviado) as obsidian), total - enviado, 16384 as i32) as stone;
+        }
+        if (n <= 0) { return; }
+        enviado = enviado + n;
+    }
+}
+
+// Resposta com Content-Length e Connection: close; extra = linhas de cabecalho ja com CRLF.
+vein srv_resp(fd: stone, status: obsidian, extra: obsidian, corpo: obsidian) -> void {
+    srv_envia(fd, "HTTP/1.1 " + status + "\r\n" + extra + "Content-Length: "
+        + ofs_stone_to_obsidian(ofs_str_len(corpo)) + "\r\nConnection: close\r\n\r\n" + corpo);
+}
+
+vein srv_redir(fd: stone, status: obsidian, loc: obsidian) -> void {
+    srv_resp(fd, status, "Location: " + loc + "\r\n", "");
+}
+
+fracture vein srv_texto(p: *stone) -> obsidian {
+    return (p as stone) as obsidian;
+}
+
+// Caminho do pedido: texto entre o primeiro e o segundo espaco da linha de requisicao.
+vein srv_caminho(req: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(req);
+    forge i: stone = 0;
+    forge ini: stone = -1;
+    while (i < n) {
+        if (ofs_str_char_at(req, i) == 32) {
+            if (ini < 0) { ini = i + 1; }
+            else { return ofs_str_substr(req, ini, i - ini); }
+        }
+        i = i + 1;
+    }
+    return "";
+}
+
+fracture vein srv_trata(fd: stone, porta: obsidian) -> void {
+    forge cap: stone = 8192;
+    forge buf: *stone = ofs_alloc(cap + 1);
+    fracture { memset(buf, 0, cap + 1); }
+    sock.recv_into(fd, buf, 0, cap);
+    forge req: obsidian = srv_texto(buf);
+    forge caminho: obsidian = srv_caminho(req);
+    if (ofs_str_eq(caminho, "/ok")) { srv_resp(fd, "200 OK", "", "ola"); }
+    else if (ofs_str_eq(caminho, "/eco")) { srv_resp(fd, "200 OK", "", req); }
+    else if (ofs_str_eq(caminho, "/redir")) { srv_redir(fd, "302 Found", "/ok"); }
+    else if (ofs_str_eq(caminho, "/redir303")) { srv_redir(fd, "303 See Other", "/eco"); }
+    else if (ofs_str_eq(caminho, "/r307")) { srv_redir(fd, "307 Temporary Redirect", "/eco"); }
+    else if (ofs_str_eq(caminho, "/abs")) { srv_redir(fd, "301 Moved Permanently", "http://127.0.0.1:" + porta + "/ok"); }
+    else if (ofs_str_eq(caminho, "/loop")) { srv_redir(fd, "302 Found", "/loop"); }
+    else if (ofs_str_eq(caminho, "/lento")) {
+        usleep(1000000);
+        srv_resp(fd, "200 OK", "", "tarde");
+    }
+    else if (ofs_str_eq(caminho, "/chunked")) {
+        srv_resp(fd, "200 OK", "Transfer-Encoding: chunked\r\n", "0\r\n\r\n");
+    }
+    else { srv_resp(fd, "404 Not Found", "", "nao achei"); }
+    sock.tcp_close(fd);
+    ofs_free(buf);
+}
+
+// Porta decimal de s (so digitos).
+vein srv_porta(s: obsidian) -> stone {
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        v = v * 10 + (ofs_str_char_at(s, i) - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+core main() {
+    forge porta: obsidian = getenv("HTTP_CLIENTE_PORTA");
+    forge srv: stone = sock.tcp_listen("127.0.0.1", srv_porta(porta), 16);
+    if (srv < 0) { sock.err_line("servidor_falso: bind falhou\n"); return; }
+    while (true) {
+        forge c: stone = sock.tcp_accept(srv);
+        if (c < 0) { usleep(10000); }
+        else { srv_trata(c, porta); }
+    }
+}

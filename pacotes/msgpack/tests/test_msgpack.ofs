@@ -1,0 +1,154 @@
+// Testes do msgpack. Bytes de referencia: especificacao MessagePack (msgpack.org).
+attach {F:../lib/msgpack.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein igual(a: Array<stone>, e: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(e)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(e)) {
+        if (ofs_array_get(a, i) != ofs_array_get(e, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+core main() {
+    // ---- pack: bytes de referencia ----
+    forge b: Array<stone> = [];
+    msgpack.pack_nil(b);
+    chk("nil = c0", igual(b, [0xc0]));
+
+    forge bf: Array<stone> = [];
+    msgpack.pack_bool(bf, false);
+    msgpack.pack_bool(bf, true);
+    chk("bool false/true = c2 c3", igual(bf, [0xc2, 0xc3]));
+
+    forge i0: Array<stone> = [];
+    msgpack.pack_int(i0, 0);
+    msgpack.pack_int(i0, 127);
+    chk("fixint 0 e 127 = 00 7f", igual(i0, [0x00, 0x7f]));
+
+    forge i1: Array<stone> = [];
+    msgpack.pack_int(i1, 128);
+    chk("uint8 128 = cc 80", igual(i1, [0xcc, 0x80]));
+
+    forge i2: Array<stone> = [];
+    msgpack.pack_int(i2, 256);
+    chk("uint16 256 = cd 01 00", igual(i2, [0xcd, 0x01, 0x00]));
+
+    forge i3: Array<stone> = [];
+    msgpack.pack_int(i3, 65536);
+    chk("uint32 65536 = ce 00 01 00 00", igual(i3, [0xce, 0x00, 0x01, 0x00, 0x00]));
+
+    forge i4: Array<stone> = [];
+    msgpack.pack_int(i4, 4294967296);
+    chk("uint64 2^32 = cf 00 00 00 01 00 00 00 00", igual(i4, [0xcf, 0, 0, 0, 1, 0, 0, 0, 0]));
+
+    forge n1: Array<stone> = [];
+    msgpack.pack_int(n1, -1);
+    msgpack.pack_int(n1, -32);
+    chk("negfixint -1 e -32 = ff e0", igual(n1, [0xff, 0xe0]));
+
+    forge n2: Array<stone> = [];
+    msgpack.pack_int(n2, -33);
+    chk("int8 -33 = d0 df", igual(n2, [0xd0, 0xdf]));
+
+    forge n3: Array<stone> = [];
+    msgpack.pack_int(n3, -129);
+    chk("int16 -129 = d1 ff 7f", igual(n3, [0xd1, 0xff, 0x7f]));
+
+    forge n4: Array<stone> = [];
+    msgpack.pack_int(n4, -32769);
+    chk("int32 -32769 = d2 ff ff 7f ff", igual(n4, [0xd2, 0xff, 0xff, 0x7f, 0xff]));
+
+    forge n5: Array<stone> = [];
+    msgpack.pack_int(n5, -2147483649);
+    chk("int64 -2^31-1 = d3 ff ff ff ff 7f ff ff ff", igual(n5, [0xd3, 0xff, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff]));
+
+    forge fl: Array<stone> = [];
+    msgpack.pack_float(fl, 1.0);
+    chk("float64 1.0 = cb 3f f0 00 00 00 00 00 00", igual(fl, [0xcb, 0x3f, 0xf0, 0, 0, 0, 0, 0, 0]));
+
+    forge s0: Array<stone> = [];
+    msgpack.pack_str(s0, "a");
+    msgpack.pack_str(s0, "");
+    chk("fixstr a e vazia = a1 61 a0", igual(s0, [0xa1, 0x61, 0xa0]));
+
+    forge s1: Array<stone> = [];
+    msgpack.pack_str(s1, "abcdefghijklmnopqrstuvwxyz012345");
+    chk("str8 32 bytes = d9 20 ...", ofs_array_len(s1) == 34 && ofs_array_get(s1, 0) == 0xd9 && ofs_array_get(s1, 1) == 32 && ofs_array_get(s1, 2) == 97);
+
+    forge bn: Array<stone> = [1, 2, 3];
+    forge bo: Array<stone> = [];
+    chk("bin8 [1,2,3] = c4 03 01 02 03", msgpack.pack_bin(bo, bn) && igual(bo, [0xc4, 3, 1, 2, 3]));
+
+    forge bbad: Array<stone> = [256];
+    forge bo2: Array<stone> = [];
+    chk("bin com byte 256 e recusado sem escrever", !msgpack.pack_bin(bo2, bbad) && ofs_array_len(bo2) == 0);
+
+    forge c1: Array<stone> = [];
+    msgpack.pack_array(c1, 3);
+    msgpack.pack_array(c1, 16);
+    msgpack.pack_map(c1, 1);
+    chk("array 3 = 93; array 16 = dc 00 10; map 1 = 81", igual(c1, [0x93, 0xdc, 0x00, 0x10, 0x81]));
+
+    // ---- unpack: round-trip e referencia ----
+    forge r0: Array<stone> = [0xc0, 0xc3];
+    forge rd: Leitor = msgpack.leitor(r0);
+    forge v0: Item = msgpack.leia(rd);
+    chk("unpack nil", v0.ok && v0.tipo == msgpack.NIL);
+    forge v1: Item = msgpack.leia(rd);
+    chk("unpack true", v1.ok && v1.tipo == msgpack.BOOL && v1.b);
+    chk("sobra 0 bytes", msgpack.restante(rd) == 0 && !rd.erro);
+
+    forge r1: Array<stone> = [0xd3, 0xff, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff];
+    forge rd1: Leitor = msgpack.leitor(r1);
+    forge v2: Item = msgpack.leia(rd1);
+    chk("unpack int64 -2^31-1", v2.ok && v2.tipo == msgpack.INT && v2.i == -2147483649);
+
+    forge r2: Array<stone> = [0xcf, 0, 0, 0, 1, 0, 0, 0, 0];
+    forge v3: Item = msgpack.leia(msgpack.leitor(r2));
+    chk("unpack uint64 2^32", v3.ok && v3.i == 4294967296);
+
+    forge r3: Array<stone> = [0xcb, 0x3f, 0xf0, 0, 0, 0, 0, 0, 0];
+    forge v4: Item = msgpack.leia(msgpack.leitor(r3));
+    chk("unpack float64 1.0", v4.ok && v4.tipo == msgpack.FLOAT && v4.f == 1.0);
+
+    forge r4: Array<stone> = [0xa1, 0x61];
+    forge v5: Item = msgpack.leia(msgpack.leitor(r4));
+    chk("unpack str a", v5.ok && v5.tipo == msgpack.STR && v5.s == "a");
+
+    forge r5: Array<stone> = [0xc4, 2, 9, 8];
+    forge v6: Item = msgpack.leia(msgpack.leitor(r5));
+    chk("unpack bin 2 bytes", v6.ok && v6.tipo == msgpack.BIN && ofs_array_len(v6.bytes) == 2 && ofs_array_get(v6.bytes, 1) == 8);
+
+    forge r6: Array<stone> = [0x92, 0x01, 0x02];
+    forge rd6: Leitor = msgpack.leitor(r6);
+    forge v7: Item = msgpack.leia(rd6);
+    chk("array header n=2 e 2 itens", v7.ok && v7.tipo == msgpack.ARR && v7.n == 2);
+
+    // ---- erros: vazio, truncado, invalido, fora de faixa, nul em str ----
+    forge e0: Item = msgpack.leia(msgpack.leitor([]));
+    chk("vazio da erro", !e0.ok);
+
+    forge e1: Leitor = msgpack.leitor([0xcd, 0x01]);
+    chk("uint16 truncado da erro", !msgpack.leia(e1).ok && e1.erro);
+
+    forge e2: Leitor = msgpack.leitor([0xc1]);
+    chk("0xc1 invalido da erro", !msgpack.leia(e2).ok && e2.erro);
+
+    forge e3: Leitor = msgpack.leitor([0xa2, 0x41]);
+    chk("str truncada da erro", !msgpack.leia(e3).ok && e3.erro);
+
+    forge e4: Leitor = msgpack.leitor([0xcf, 0x80, 0, 0, 0, 0, 0, 0, 0]);
+    chk("uint64 acima de 2^63 da erro", !msgpack.leia(e4).ok && e4.erro);
+
+    forge e5: Leitor = msgpack.leitor([0xa1, 0x00]);
+    chk("str com byte nulo da erro", !msgpack.leia(e5).ok && e5.erro);
+
+    forge e6: Leitor = msgpack.leitor([0xc4, 5, 1]);
+    chk("bin truncado da erro", !msgpack.leia(e6).ok && e6.erro);
+}

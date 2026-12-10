@@ -1,0 +1,9 @@
+name = msgpack
+version = 0.1.0
+description = Serializacao binaria MessagePack (pack e unpack) sobre Array<stone> de bytes
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/msgpack.ofs
+channel = beta
+tags = msgpack, serialization, binary, redis, websocket
+include = lib

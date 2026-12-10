@@ -1,5 +1,15 @@
 [
   {
+    "name": "caminho",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
     "name": "cli",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -34,6 +44,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "cor-terminal",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },
   {
     "name": "cron",
@@ -72,6 +92,16 @@
     "motivo": ""
   },
   {
+    "name": "diff",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
     "name": "docsite",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -82,6 +112,26 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "env",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release). Depende de ini, que também está fora do registro."
+  },
+  {
+    "name": "estatistica",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },
   {
     "name": "glob",
@@ -108,6 +158,16 @@
     "motivo": ""
   },
   {
+    "name": "hex",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
     "name": "hmac",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -118,6 +178,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "http-cliente",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },
   {
     "name": "ini",
@@ -132,6 +202,16 @@
     "motivo": ""
   },
   {
+    "name": "json",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
     "name": "jwt",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -142,6 +222,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "levenshtein",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },
   {
     "name": "log",
@@ -192,6 +282,36 @@
     "motivo": ""
   },
   {
+    "name": "msgpack",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "multipart",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "oes-odl",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
     "name": "ofstest",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -238,6 +358,26 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "processo",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "random",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },
   {
     "name": "ratelimit",
@@ -336,6 +476,46 @@
     "motivo": ""
   },
   {
+    "name": "sqlite",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "static",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "tabela",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "tar",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
     "name": "templates",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -346,6 +526,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "texto-unicode",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },
   {
     "name": "toml",
@@ -395,5 +585,15 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "yaml",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   }
 ]

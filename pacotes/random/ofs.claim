@@ -1,0 +1,9 @@
+name = random
+version = 0.1.0
+description = Bytes aleatorios seguros e tokens hex/urlsafe sobre random.secure_bytes da stdlib
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/random.ofs
+channel = beta
+tags = random, token, csprng, jwt, sessao
+include = lib

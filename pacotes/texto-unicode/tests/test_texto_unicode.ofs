@@ -1,0 +1,58 @@
+attach {F:../lib/texto_unicode.ofs}
+attach {strbuf}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Monta uma string de bytes crus (para sequencias invalidas).
+vein bytes(lista: Array<stone>) -> obsidian {
+    forge b: StrBuf = strbuf.create(8);
+    forge i: stone = 0;
+    while (i < ofs_array_len(lista)) {
+        strbuf.append_char(b, ofs_array_get(lista, i));
+        i = i + 1;
+    }
+    forge out: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return out;
+}
+
+core main() {
+    // ASCII
+    chk("ascii valido", texto_unicode.valido("abc"));
+    chk("ascii conta 3", texto_unicode.contar("abc") == 3);
+    chk("vazio valido", texto_unicode.valido(""));
+    chk("vazio conta 0", texto_unicode.contar("") == 0);
+    chk("ascii decodifica", texto_unicode.decodificar("Az")[0] == 65 && texto_unicode.decodificar("Az")[1] == 122);
+    chk("ascii codifica", texto_unicode.codificar([72, 105]) == "Hi");
+    chk("grafemas ascii", texto_unicode.contar_graferas("abc") == 3);
+
+    // multi-byte: 2, 3 e 4 bytes
+    chk("latin valido", texto_unicode.valido("João"));
+    chk("latin conta 4", texto_unicode.contar("João") == 4);
+    chk("3 bytes conta 1", texto_unicode.contar("€") == 1);
+    chk("4 bytes conta 1", texto_unicode.contar("😀") == 1);
+    chk("decodifica e 233", texto_unicode.decodificar("é")[0] == 233);
+    chk("decodifica euro 8364", texto_unicode.decodificar("€")[0] == 8364);
+    chk("decodifica emoji 128512", texto_unicode.decodificar("😀")[0] == 128512);
+    chk("codifica 233 = é", texto_unicode.codificar([233]) == "é");
+    chk("ida e volta", texto_unicode.codificar(texto_unicode.decodificar("ação€😀")) == "ação€😀");
+    chk("grafema com combinante", texto_unicode.contar("e" + bytes([204, 129])) == 2);
+    chk("grafemas ignoram combinante", texto_unicode.contar_graferas("e" + bytes([204, 129])) == 1);
+
+    // sequencias invalidas
+    chk("byte solto 0xFF invalido", !texto_unicode.valido(bytes([255])));
+    chk("contar invalido da -1", texto_unicode.contar(bytes([255])) == -1);
+    chk("decodificar invalido da lista vazia", ofs_array_len(texto_unicode.decodificar(bytes([255]))) == 0);
+    chk("truncada 2 bytes invalida", !texto_unicode.valido(bytes([195])));
+    chk("continuacao sozinha invalida", !texto_unicode.valido(bytes([149])));
+    chk("overlong C0 80 invalido", !texto_unicode.valido(bytes([192, 128])));
+    chk("surrogate ED A0 80 invalido", !texto_unicode.valido(bytes([237, 160, 128])));
+    chk("grafemas invalido da -1", texto_unicode.contar_graferas(bytes([255])) == -1);
+
+    // codificar rejeita code points fora da faixa
+    chk("codifica surrogate da vazio", texto_unicode.codificar([55296]) == "");
+    chk("codifica acima de 10FFFF da vazio", texto_unicode.codificar([1114112]) == "");
+    chk("codifica negativo da vazio", texto_unicode.codificar([-1]) == "");
+}

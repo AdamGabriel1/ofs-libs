@@ -1,0 +1,11 @@
+page "Documentação" "pt"
+skin "tema.css"
+
+flow
+  deck.topbar
+    title1 "Documentação"
+    link.botao "Começar" "#inicio"
+  stage#conteudo
+    band.inicio
+      title2 "Início"
+      text "Bem-vindo ao projeto."

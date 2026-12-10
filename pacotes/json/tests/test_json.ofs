@@ -1,0 +1,62 @@
+attach {F:../lib/json.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // ---- parse ok e acento ----
+    forge raiz: stone = jsonx.parse("{\"nome\": \"Ana Conceição\", \"idade\": 31}");
+    chk("parse de objeto valido devolve no", raiz >= 0);
+    chk("last_error vazio apos parse ok", ofs_str_len(jsonx.last_error()) == 0);
+    forge nome: JsonTexto = jsonx.ler_texto(raiz, "nome");
+    chk("texto com acento sai igual", nome.ok && ofs_str_eq(nome.valor, "Ana Conceição"));
+    forge idade: JsonInteiro = jsonx.ler_inteiro(raiz, "idade");
+    chk("inteiro lido", idade.ok && idade.valor == 31);
+
+    // ---- erro em linha e coluna, com quebras de linha ----
+    forge r1: stone = jsonx.parse("{\n  \"a\": 1,\n  \"b\": x\n}");
+    chk("erro de valor devolve -1", r1 < 0);
+    chk("erro de valor em linha 3 coluna 8", ofs_str_eq(jsonx.last_error(), "valor invalido na linha 3, coluna 8"));
+
+    forge r2: stone = jsonx.parse("[1,\n2\n3]");
+    chk("virgula faltando em linha 3 coluna 1", ofs_str_eq(jsonx.last_error(), "esperava ',' ou ']' na linha 3, coluna 1"));
+
+    forge r3: stone = jsonx.parse("1 2");
+    chk("lixo depois do valor na linha 1 coluna 3", r3 < 0 && ofs_str_eq(jsonx.last_error(), "lixo depois do valor na linha 1, coluna 3"));
+
+    // coluna conta caracteres, nao bytes: o acento tem 2 bytes
+    forge r4: stone = jsonx.parse("{\"a\":\"é\",x}");
+    chk("coluna conta caractere com acento", r4 < 0 && ofs_str_eq(jsonx.last_error(), "esperava chave na linha 1, coluna 10"));
+
+    // ---- validacao de tipo ----
+    forge r5: stone = jsonx.parse("{\"idade\": \"31\", \"ativo\": 1, \"altura\": 1.5, \"tags\": [], \"nada\": null}");
+    forge t1: JsonInteiro = jsonx.ler_inteiro(r5, "idade");
+    chk("inteiro em texto da erro claro", !t1.ok && ofs_str_eq(t1.erro, "campo 'idade' esperado inteiro, encontrado texto"));
+    forge t2: JsonBool = jsonx.ler_bool(r5, "ativo");
+    chk("bool em inteiro da erro claro", !t2.ok && ofs_str_eq(t2.erro, "campo 'ativo' esperado bool, encontrado inteiro"));
+    forge t3: JsonInteiro = jsonx.ler_inteiro(r5, "altura");
+    chk("inteiro em decimal da erro claro", !t3.ok && ofs_str_eq(t3.erro, "campo 'altura' esperado inteiro, encontrado decimal"));
+    forge t4: JsonTexto = jsonx.ler_texto(r5, "tags");
+    chk("texto em lista da erro claro", !t4.ok && ofs_str_eq(t4.erro, "campo 'tags' esperado texto, encontrado lista"));
+    forge t5: JsonTexto = jsonx.ler_texto(r5, "nada");
+    chk("texto em null da erro claro", !t5.ok && ofs_str_eq(t5.erro, "campo 'nada' esperado texto, encontrado null"));
+
+    // ---- campo ausente ----
+    forge t6: JsonTexto = jsonx.ler_texto(r5, "email");
+    chk("campo ausente da erro claro", !t6.ok && ofs_str_eq(t6.erro, "campo 'email' ausente"));
+
+    // ---- raiz que nao e objeto ----
+    forge r6: stone = jsonx.parse("[1, 2]");
+    forge t7: JsonBool = jsonx.ler_bool(r6, "x");
+    chk("ler campo de lista da erro de objeto", !t7.ok && ofs_str_eq(t7.erro, "esperado objeto, encontrado lista"));
+
+    // ---- bool ok ----
+    forge r7: stone = jsonx.parse("{\"ok\": true}");
+    forge b1: JsonBool = jsonx.ler_bool(r7, "ok");
+    chk("bool true lido", b1.ok && b1.valor);
+
+    // ---- posicao direta ----
+    forge p: JsonPosicao = jsonx.posicao("ab\ncéd", 6);
+    chk("posicao: linha 2 coluna 3 apos acento", p.linha == 2 && p.coluna == 3);
+}

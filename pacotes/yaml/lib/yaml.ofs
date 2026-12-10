@@ -1,0 +1,196 @@
+// yaml: subconjunto de YAML (mapas por indentacao, listas com "- ", escalares e comentarios).
+// Saida em arrays paralelos com chave completa "a.b"; itens de lista viram "a.0", "a.1".
+// Nao suporta: mapas dentro de listas, lista no mesmo nivel da chave, colchetes/chaves de fluxo,
+// ancoras e tags, blocos de texto (| e >), aspas simples, escapes dentro de aspas, documentos "---", tabs na indentacao.
+// shortcut: escalar nao e tipado (true vira "true") e chave com '.' e rejeitada, subir se precisar de tipos.
+
+vein yn_ws(c: stone) -> bool {
+    return c == 32 || c == 9 || c == 13;
+}
+
+vein yn_trim(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && yn_ws(ofs_str_char_at(s, a))) { a = a + 1; }
+    while (b > a && yn_ws(ofs_str_char_at(s, b - 1))) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+// Corta o comentario: '#' fora de aspas que comeca a linha ou vem depois de espaco.
+vein yn_sem_comentario(l: obsidian) -> obsidian {
+    forge dentro: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_str_len(l)) {
+        forge c: stone = ofs_str_char_at(l, i);
+        if (c == 34) { dentro = !dentro; }
+        if (c == 35 && !dentro && (i == 0 || yn_ws(ofs_str_char_at(l, i - 1)))) { return ofs_str_substr(l, 0, i); }
+        i = i + 1;
+    }
+    return l;
+}
+
+// Colunas de espaco no inicio; -1 se houver tab antes do texto.
+vein yn_indent(l: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_str_len(l) && ofs_str_char_at(l, i) == 32) { i = i + 1; }
+    if (i < ofs_str_len(l) && ofs_str_char_at(l, i) == 9) { return -1; }
+    return i;
+}
+
+vein yn_indice(s: obsidian, c: stone) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == c) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Linha de item de lista: "-" seguido de espaco ou so "-".
+vein yn_lista_marca(t: obsidian) -> bool {
+    if (ofs_str_len(t) == 0 || ofs_str_char_at(t, 0) != 45) { return false; }
+    return ofs_str_len(t) == 1 || ofs_str_char_at(t, 1) == 32;
+}
+
+// Escalar aceito: entre aspas duplas (sem aspa dentro) ou texto plano sem estilo de fluxo, ancora ou tag.
+vein yn_valor_ok(v: obsidian) -> bool {
+    if (ofs_str_len(v) == 0) { return false; }
+    if (ofs_str_char_at(v, 0) == 34) {
+        if (ofs_str_len(v) < 2 || ofs_str_char_at(v, ofs_str_len(v) - 1) != 34) { return false; }
+        return !ofs_str_contains(ofs_str_substr(v, 1, ofs_str_len(v) - 2), "\"");
+    }
+    if (ofs_str_contains("[]{}&*!|>'%@`", ofs_str_substr(v, 0, 1))) { return false; }
+    return !ofs_str_contains(v, ": ");
+}
+
+vein yn_sem_aspas(v: obsidian) -> obsidian {
+    if (ofs_str_char_at(v, 0) == 34) { return ofs_str_substr(v, 1, ofs_str_len(v) - 2); }
+    return v;
+}
+
+vein yn_chave_ok(k: obsidian) -> bool {
+    if (ofs_str_len(k) == 0) { return false; }
+    return !ofs_str_contains(k, ".") && !ofs_str_contains(k, "\"");
+}
+
+vein yn_junta(pref: obsidian, k: obsidian) -> obsidian {
+    if (ofs_str_len(pref) == 0) { return k; }
+    return pref + "." + k;
+}
+
+vein yn_existe(chaves: Array<obsidian>, k: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(chaves)) {
+        if (ofs_str_eq(ofs_array_get(chaves, i), k)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+vein yn_grava(k: obsidian, v: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>) -> bool {
+    if (yn_existe(chaves, k)) { return false; }
+    ofs_array_push(chaves, k);
+    ofs_array_push(valores, v);
+    return true;
+}
+
+vein yn_empilha(ind: Array<stone>, pref: Array<obsidian>, lista: Array<stone>, cont: Array<stone>, pend: Array<obsidian>, col: stone, p: obsidian, eh_lista: bool) {
+    ofs_array_push(ind, col);
+    ofs_array_push(pref, p);
+    if (eh_lista) { ofs_array_push(lista, 1); } else { ofs_array_push(lista, 0); }
+    ofs_array_push(cont, 0);
+    ofs_array_push(pend, "");
+}
+
+// Processa uma linha com texto. Devolve false se a linha tem erro de sintaxe, chave repetida ou indentacao invalida.
+vein yn_linha(t: obsidian, sc: obsidian, ind: Array<stone>, pref: Array<obsidian>, lista: Array<stone>, cont: Array<stone>, pend: Array<obsidian>, chaves: Array<obsidian>, valores: Array<obsidian>) -> bool {
+    forge col: stone = yn_indent(sc);
+    if (col < 0) { return false; }
+    // Fecha niveis mais fundos. Chave sem valor que perde os filhos e erro, para nao sumir em silencio.
+    while (ofs_array_len(ind) > 0 && ofs_array_get(ind, ofs_array_len(ind) - 1) > col) {
+        if (ofs_str_len(ofs_array_get(pend, ofs_array_len(pend) - 1)) > 0) { return false; }
+        ofs_array_pop(ind);
+        ofs_array_pop(pref);
+        ofs_array_pop(lista);
+        ofs_array_pop(cont);
+        ofs_array_pop(pend);
+    }
+    if (ofs_array_len(ind) == 0) {
+        if (col != 0) { return false; }
+        yn_empilha(ind, pref, lista, cont, pend, 0, "", yn_lista_marca(t));
+    } else if (col > ofs_array_get(ind, ofs_array_len(ind) - 1)) {
+        // Filho de uma chave que abriu bloco na linha anterior.
+        forge pai: stone = ofs_array_len(ind) - 1;
+        forge p: obsidian = ofs_array_get(pend, pai);
+        if (ofs_str_len(p) == 0) { return false; }
+        ofs_array_set(pend, pai, "");
+        yn_empilha(ind, pref, lista, cont, pend, col, yn_junta(ofs_array_get(pref, pai), p), yn_lista_marca(t));
+    }
+    forge top: stone = ofs_array_len(ind) - 1;
+    if (ofs_array_get(ind, top) != col) { return false; }
+
+    if (ofs_array_get(lista, top) == 1) {
+        if (!yn_lista_marca(t)) { return false; }
+        forge item: obsidian = yn_trim(ofs_str_substr(t, 1, ofs_str_len(t) - 1));
+        if (!yn_valor_ok(item)) { return false; }
+        forge idx: stone = ofs_array_get(cont, top);
+        ofs_array_set(cont, top, idx + 1);
+        return yn_grava(yn_junta(ofs_array_get(pref, top), "" + idx), yn_sem_aspas(item), chaves, valores);
+    }
+
+    if (yn_lista_marca(t)) { return false; }
+    forge c: stone = yn_indice(t, 58);
+    if (c < 1) { return false; }
+    forge chave: obsidian = yn_trim(ofs_str_substr(t, 0, c));
+    forge resto: obsidian = yn_trim(ofs_str_substr(t, c + 1, ofs_str_len(t) - c - 1));
+    if (!yn_chave_ok(chave)) { return false; }
+    if (ofs_str_len(ofs_array_get(pend, top)) > 0) { return false; }
+    if (ofs_str_len(resto) == 0) {
+        ofs_array_set(pend, top, chave);
+        return true;
+    }
+    if (!yn_valor_ok(resto)) { return false; }
+    return yn_grava(yn_junta(ofs_array_get(pref, top), chave), yn_sem_aspas(resto), chaves, valores);
+}
+
+// Le `texto` para chaves/valores (arrays vazios passados pelo chamador).
+// Devolve o numero de pares, ou -N se a linha N (1 a partir de 1) tem erro. Erro no fim do texto aponta a ultima linha.
+vein yaml_parse(texto: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>) -> stone {
+    forge ind: Array<stone> = [];
+    forge pref: Array<obsidian> = [];
+    forge lista: Array<stone> = [];
+    forge cont: Array<stone> = [];
+    forge pend: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    forge linha: stone = 0;
+    while (i <= n) {
+        forge fim: stone = i;
+        while (fim < n && ofs_str_char_at(texto, fim) != 10) { fim = fim + 1; }
+        linha = linha + 1;
+        forge sc: obsidian = yn_sem_comentario(ofs_str_substr(texto, i, fim - i));
+        forge t: obsidian = yn_trim(sc);
+        if (ofs_str_len(t) > 0 && !yn_linha(t, sc, ind, pref, lista, cont, pend, chaves, valores)) { return -linha; }
+        i = fim + 1;
+    }
+    forge k: stone = 0;
+    while (k < ofs_array_len(pend)) {
+        if (ofs_str_len(ofs_array_get(pend, k)) > 0) { return -linha; }
+        k = k + 1;
+    }
+    return ofs_array_len(chaves);
+}
+
+// Valor da chave completa, ou "" se ausente.
+vein yaml_get(chaves: Array<obsidian>, valores: Array<obsidian>, chave: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_array_len(chaves)) {
+        if (ofs_str_eq(ofs_array_get(chaves, i), chave)) { return ofs_array_get(valores, i); }
+        i = i + 1;
+    }
+    return "";
+}
+
+vein yaml_tem(chaves: Array<obsidian>, chave: obsidian) -> bool {
+    return yn_existe(chaves, chave);
+}

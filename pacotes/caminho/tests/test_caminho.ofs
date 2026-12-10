@@ -1,0 +1,59 @@
+// Testes de caminho. Rode via tests/run.sh (a partir de qualquer pasta).
+attach {F:../lib/caminho.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // junta
+    chk("junta simples", caminho_junta("a", "b") == "a/b");
+    chk("junta barra final no primeiro", caminho_junta("a/", "b") == "a/b");
+    chk("junta barra inicial no segundo", caminho_junta("a", "/b") == "a/b");
+    chk("junta com a vazio", caminho_junta("", "b/c") == "b/c");
+    chk("junta com a vazio e b absoluto fica absoluto", caminho_junta("", "/b") == "/b");
+    chk("junta com ..", caminho_junta("a/b", "../c") == "a/c");
+
+    // normaliza
+    chk("normaliza remove ponto", caminho_normaliza("./a/./b") == "a/b");
+    chk("normaliza barras duplicadas", caminho_normaliza("a//b///c") == "a/b/c");
+    chk("normaliza barra final", caminho_normaliza("a/b/") == "a/b");
+    chk("normaliza resolve ..", caminho_normaliza("a/b/../c") == "a/c");
+    chk("normaliza .. no topo relativo fica", caminho_normaliza("../a") == "../a");
+    chk("normaliza .. repetido relativo", caminho_normaliza("../../a/..") == "../..");
+    chk("normaliza absoluto preserva raiz", caminho_normaliza("/a/b/../c") == "/a/c");
+    chk("normaliza .. acima da raiz some", caminho_normaliza("/../a") == "/a");
+    chk("normaliza vazio vira .", caminho_normaliza("") == ".");
+    chk("normaliza so ponto vira .", caminho_normaliza("./.") == ".");
+    chk("normaliza so barra fica /", caminho_normaliza("///") == "/");
+    chk("normaliza nao muda caminho limpo", caminho_normaliza("a/b.txt") == "a/b.txt");
+
+    // absoluto
+    chk("eh_absoluto com /", caminho_eh_absoluto("/a"));
+    chk("eh_absoluto nao com relativo", !caminho_eh_absoluto("a/b"));
+    chk("eh_absoluto vazio e falso", !caminho_eh_absoluto(""));
+
+    // dir
+    chk("dir de arquivo com pasta", caminho_dir("a/b/c.txt") == "a/b");
+    chk("dir de arquivo na raiz relativa", caminho_dir("c.txt") == ".");
+    chk("dir de arquivo na raiz absoluta", caminho_dir("/c.txt") == "/");
+    chk("dir de pasta absoluta", caminho_dir("/a/b") == "/a");
+
+    // arquivo e nome
+    chk("arquivo com extensao", caminho_arquivo("a/b/c.txt") == "c.txt");
+    chk("arquivo sem pasta", caminho_arquivo("c.txt") == "c.txt");
+    chk("nome sem extensao", caminho_nome("a/b/c.txt") == "c");
+    chk("nome usa so o ultimo ponto", caminho_nome("a/b.tar.gz") == "b.tar");
+    chk("nome de oculto fica inteiro", caminho_nome("a/.bashrc") == ".bashrc");
+    chk("nome sem extensao fica igual", caminho_nome("a/Makefile") == "Makefile");
+    chk("nome sem pasta", caminho_nome("c.txt") == "c");
+    chk("nome de vazio e vazio", caminho_nome("") == "");
+
+    // extensao
+    chk("extensao simples", caminho_extensao("a/b/c.txt") == "txt");
+    chk("extensao do ultimo ponto", caminho_extensao("a/b.tar.gz") == "gz");
+    chk("extensao vazia sem ponto", caminho_extensao("a/Makefile") == "");
+    chk("oculto nao tem extensao", caminho_extensao("a/.bashrc") == "");
+    chk("ponto no diretorio nao vira extensao", caminho_extensao("a.d/arquivo") == "");
+    chk("extensao termina em ponto e vazia", caminho_extensao("a/b.") == "");
+}

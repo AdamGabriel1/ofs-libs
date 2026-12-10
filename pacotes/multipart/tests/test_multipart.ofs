@@ -1,0 +1,105 @@
+attach {F:../lib/multipart.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Corpo em bytes a partir de texto ASCII (sem NUL).
+vein bytes_de(s: obsidian) -> Array<stone> {
+    forge out: Array<stone> = [];
+    forge i = 0;
+    while (i < ofs_str_len(s)) {
+        ofs_array_push(out, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    return out;
+}
+
+vein iguais(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i = 0;
+    while (i < ofs_array_len(a)) {
+        if (ofs_array_get(a, i) != ofs_array_get(b, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+core main() {
+    chk("boundary simples", multipart.boundary("multipart/form-data; boundary=X") == "X");
+    chk("boundary entre aspas", multipart.boundary("multipart/form-data; boundary=\"ab-c\"") == "ab-c");
+    chk("boundary com parametro depois", multipart.boundary("multipart/form-data; Boundary=zz; charset=utf-8") == "zz");
+    chk("boundary ausente vira vazio", multipart.boundary("multipart/form-data") == "");
+
+    forge CT: obsidian = "multipart/form-data; boundary=BOUND";
+    forge ausente = multipart.parse("multipart/form-data", bytes_de("x"), 100, 100);
+    chk("boundary ausente da erro", !ausente.ok && ausente.erro == "boundary ausente");
+
+    // dois campos de texto e um arquivo com Content-Type
+    forge corpo_txt = "--BOUND\r\n"
+        + "Content-Disposition: form-data; name=\"titulo\"\r\n"
+        + "\r\n"
+        + "ola\r\n"
+        + "--BOUND\r\n"
+        + "content-disposition: form-data; NAME=\"arq\"; filename=\"a.txt\"\r\n"
+        + "Content-Type: text/plain\r\n"
+        + "\r\n"
+        + "conteudo\r\n"
+        + "--BOUND--\r\n";
+    forge r = multipart.parse(CT, bytes_de(corpo_txt), 100, 1000);
+    chk("parse ok com 2 partes", r.ok && ofs_array_len(r.partes) == 2);
+    if (r.ok && ofs_array_len(r.partes) == 2) {
+        forge p0: MultipartParte = ofs_array_get(r.partes, 0);
+        forge p1: MultipartParte = ofs_array_get(r.partes, 1);
+        chk("nome do campo de texto", p0.nome == "titulo");
+        chk("campo de texto sem filename", !p0.tem_filename && p0.filename == "");
+        chk("conteudo do campo de texto", iguais(p0.conteudo, bytes_de("ola")));
+        chk("nome com NAME maiusculo", p1.nome == "arq");
+        chk("filename do arquivo", p1.tem_filename && p1.filename == "a.txt");
+        chk("content type da parte", p1.content_type == "text/plain");
+        chk("conteudo do arquivo", iguais(p1.conteudo, bytes_de("conteudo")));
+    }
+
+    // conteudo binario com NUL, 0xFF e CRLF sem o delimitador
+    forge bin: Array<stone> = [];
+    ofs_array_push(bin, 0); ofs_array_push(bin, 255); ofs_array_push(bin, 13);
+    ofs_array_push(bin, 10); ofs_array_push(bin, 0); ofs_array_push(bin, 45);
+    forge bruto: Array<stone> = bytes_de("--BOUND\r\nContent-Disposition: form-data; name=\"f\"; filename=\"b.bin\"\r\n\r\n");
+    forge i = 0;
+    while (i < ofs_array_len(bin)) { ofs_array_push(bruto, ofs_array_get(bin, i)); i = i + 1; }
+    forge fim_bin = bytes_de("\r\n--BOUND--\r\n");
+    i = 0;
+    while (i < ofs_array_len(fim_bin)) { ofs_array_push(bruto, ofs_array_get(fim_bin, i)); i = i + 1; }
+    forge rb = multipart.parse(CT, bruto, 100, 1000);
+    chk("binario: parse ok", rb.ok);
+    if (rb.ok && ofs_array_len(rb.partes) == 1) {
+        forge pb: MultipartParte = ofs_array_get(rb.partes, 0);
+        chk("binario: bytes preservados (NUL, 0xFF, CRLF, '-')", iguais(pb.conteudo, bin));
+    } else {
+        chk("binario: uma parte", false);
+    }
+
+    // corpo truncado: sem delimitador final
+    forge trunc = multipart.parse(CT, bytes_de("--BOUND\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nabc\r\n"), 100, 1000);
+    chk("truncado da erro", !trunc.ok);
+
+    // corpo sem nenhum delimitador
+    forge sem = multipart.parse(CT, bytes_de("lixo"), 100, 1000);
+    chk("sem delimitador da erro", !sem.ok);
+
+    // limite por parte: 3 bytes passa, 2 falha
+    forge corpo_lim = "--BOUND\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nabc\r\n--BOUND--\r\n";
+    chk("limite de parte: igual passa", multipart.parse(CT, bytes_de(corpo_lim), 3, 1000).ok);
+    chk("limite de parte: acima falha", !multipart.parse(CT, bytes_de(corpo_lim), 2, 1000).ok);
+
+    // limite total: duas partes de 3 bytes somam 6
+    forge duas = "--BOUND\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nabc\r\n--BOUND\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\ndef\r\n--BOUND--\r\n";
+    chk("limite total: igual passa", multipart.parse(CT, bytes_de(duas), 3, 6).ok);
+    chk("limite total: acima falha", !multipart.parse(CT, bytes_de(duas), 3, 5).ok);
+
+    // parte vazia
+    forge vazia = multipart.parse(CT, bytes_de("--BOUND\r\nContent-Disposition: form-data; name=\"v\"\r\n\r\n\r\n--BOUND--\r\n"), 10, 10);
+    chk("parte vazia: ok e conteudo vazio", vazia.ok && ofs_array_len(vazia.partes) == 1 && ofs_array_len(ofs_array_get(vazia.partes, 0).conteudo) == 0);
+
+    echo("FIM");
+}

@@ -1,0 +1,52 @@
+attach {F:../lib/processo.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // sucesso: stdout capturado, codigo 0
+    forge a: Array<obsidian> = [];
+    ofs_array_push(a, "-c");
+    ofs_array_push(a, "printf ola");
+    forge r: ProcessoResultado = processo.executar("sh", a, 10);
+    chk("sucesso: ok", r.ok);
+    chk("sucesso: codigo 0", r.codigo == 0);
+    chk("sucesso: stdout ola", r.stdout == "ola");
+    chk("sucesso: sem tempo esgotado", !r.tempo_esgotado);
+    chk("sucesso: duracao nao negativa", r.duracao_ms >= 0);
+
+    // falha: codigo de saida propagado, stderr capturado
+    forge f: Array<obsidian> = [];
+    ofs_array_push(f, "-c");
+    ofs_array_push(f, "printf erro 1>&2; exit 3");
+    forge rf: ProcessoResultado = processo.executar("sh", f, 10);
+    chk("falha: ok falso", !rf.ok);
+    chk("falha: codigo 3", rf.codigo == 3);
+    chk("falha: stderr erro", rf.stderr == "erro");
+    chk("falha: sem tempo esgotado", !rf.tempo_esgotado);
+
+    // tempo limite: processo lento e encerrado
+    forge t: Array<obsidian> = [];
+    ofs_array_push(t, "-c");
+    ofs_array_push(t, "sleep 10");
+    forge rt: ProcessoResultado = processo.executar("sh", t, 1);
+    chk("tempo: esgotado", rt.tempo_esgotado);
+    chk("tempo: ok falso", !rt.ok);
+    chk("tempo: duracao menor que 10 s", rt.duracao_ms < 10000);
+
+    // argumentos com espaco chegam inteiros, sem divisao por shell
+    forge s: Array<obsidian> = [];
+    ofs_array_push(s, "-c");
+    ofs_array_push(s, "printf '%s|%s' \"$1\" \"$2\"");
+    ofs_array_push(s, "x");
+    ofs_array_push(s, "a b c");
+    ofs_array_push(s, "d e");
+    forge rs: ProcessoResultado = processo.executar("sh", s, 10);
+    chk("espacos: argumentos preservados", rs.stdout == "a b c|d e");
+
+    // validacao: comando vazio e limite invalido nao executam
+    forge v: Array<obsidian> = [];
+    chk("vazio: rejeitado", !processo.executar("", v, 10).ok);
+    chk("limite 0: rejeitado", !processo.executar("true", v, 0).ok);
+}

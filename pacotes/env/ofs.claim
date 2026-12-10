@@ -1,0 +1,12 @@
+name = env
+version = 0.1.0
+description = Carrega .env com precedencia sistema > arquivo e interpolacao ${NOME}
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/env.ofs
+channel = beta
+tags = env, config, dotenv
+include = lib, README.md, LICENSE
+
+[deps]
+ini = ^0.1.0

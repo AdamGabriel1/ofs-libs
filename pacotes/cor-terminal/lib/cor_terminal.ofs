@@ -1,0 +1,81 @@
+// cor-terminal: sequencias ANSI de estilo e cor (negrito, sublinhado, 256 cores, reset).
+// Nao detecta terminal (OFS nao tem isatty). O chamador decide o modo com cor_ativa(modo).
+// Com o modo desligado, toda funcao devolve texto puro (sequencias viram "").
+// Nomes com prefixo cor_ para nao colidir com terminal_colors (ansi_*, echo_*).
+// shortcut: so cores de 256 e estilos basicos; sem cores RGB nem italico, quando precisar: estender as sequencias.
+
+claim rift
+
+// ofs_getenv (foundation) so tem efeito quando foundation esta anexado; sem ele, `ofs run` devolve "" para
+// qualquer variavel. Por isso o getenv e declarado aqui, com o mesmo contrato (null e ausente viram "").
+extern vein getenv(name: obsidian) -> obsidian
+
+forge cor_modo_on: bool = false;
+
+vein cor_ativa(modo: bool) -> void {
+    cor_modo_on = modo;
+}
+
+vein cor_ativo() -> bool {
+    return cor_modo_on;
+}
+
+// Pura: recebe o valor de NO_COLOR. Vazio ou ausente mantem cor; qualquer valor desliga.
+vein cor_modo_ambiente_de(valor: obsidian) -> bool {
+    return ofs_str_len(valor) == 0;
+}
+
+// Le NO_COLOR do ambiente. Devolve true se a cor pode ficar ligada. Nao decide por TTY.
+vein cor_modo_ambiente() -> bool {
+    forge v = getenv("NO_COLOR");
+    if (v == null) { return true; }
+    return cor_modo_ambiente_de(v);
+}
+
+vein cor_seq_reset() -> obsidian {
+    if (!cor_modo_on) { return ""; }
+    return "\u001b[0m";
+}
+
+vein cor_seq_negrito() -> obsidian {
+    if (!cor_modo_on) { return ""; }
+    return "\u001b[1m";
+}
+
+vein cor_seq_sublinhado() -> obsidian {
+    if (!cor_modo_on) { return ""; }
+    return "\u001b[4m";
+}
+
+// Cor de texto de 0 a 255 (paleta de 256). Fora da faixa devolve vazio.
+vein cor_seq_fg(n: stone) -> obsidian {
+    if (!cor_modo_on || n < 0 || n > 255) { return ""; }
+    return "\u001b[38;5;" + ofs_stone_to_obsidian(n) + "m";
+}
+
+// Cor de fundo de 0 a 255. Fora da faixa devolve vazio.
+vein cor_seq_bg(n: stone) -> obsidian {
+    if (!cor_modo_on || n < 0 || n > 255) { return ""; }
+    return "\u001b[48;5;" + ofs_stone_to_obsidian(n) + "m";
+}
+
+// Envolve o texto: sequencias + texto + reset. Com modo desligado, devolve o texto.
+vein cor_formata(texto: obsidian, sequencias: obsidian) -> obsidian {
+    return sequencias + texto + cor_seq_reset();
+}
+
+vein cor_negrito(texto: obsidian) -> obsidian {
+    return cor_formata(texto, cor_seq_negrito());
+}
+
+vein cor_sublinhado(texto: obsidian) -> obsidian {
+    return cor_formata(texto, cor_seq_sublinhado());
+}
+
+vein cor_fg_256(texto: obsidian, n: stone) -> obsidian {
+    return cor_formata(texto, cor_seq_fg(n));
+}
+
+vein cor_bg_256(texto: obsidian, n: stone) -> obsidian {
+    return cor_formata(texto, cor_seq_bg(n));
+}

@@ -1,0 +1,9 @@
+name = oes-odl
+version = 0.1.0
+description = Compila arquivos .oes para CSS e .odl para HTML5 pelas ferramentas oesc e odlc do ofs
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/oes_odl.ofs
+channel = beta
+tags = oes, odl, css, html, compilador
+include = lib

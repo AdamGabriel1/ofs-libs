@@ -1,0 +1,36 @@
+// random: bytes aleatorios seguros e tokens (hex e urlsafe) sobre random.secure_bytes da stdlib.
+// Entropia: getrandom(2), com /dev/urandom como reserva; sem entropia o programa para (ver ../docs/adr/0001-fonte-de-entropia.md).
+
+attach {random}
+
+const ALFABETO_URLSAFE: obsidian = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+// n bytes de entropia em hex minusculo (2n caracteres). n deve estar em 1..1024.
+vein secure_bytes(n: stone) -> obsidian {
+    if (n < 1 || n > 1024) { quake "random: n deve estar entre 1 e 1024"; }
+    return random.secure_bytes(n);
+}
+
+vein token_hex(n: stone) -> obsidian {
+    return secure_bytes(n);
+}
+
+vein _hexval(c: stone) -> stone {
+    if (c >= 97) { return c - 87; }
+    return c - 48;
+}
+
+// n caracteres do alfabeto urlsafe (6 bits cada). Usa n bytes: byte & 63 nao tem vies.
+vein token_urlsafe(n: stone) -> obsidian {
+    forge hex: obsidian = secure_bytes(n);
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        forge alto: stone = ofs_str_char_at(hex, 2 * i);
+        forge baixo: stone = ofs_str_char_at(hex, 2 * i + 1);
+        forge b: stone = _hexval(alto) * 16 + _hexval(baixo);
+        out = out + ofs_str_substr(ALFABETO_URLSAFE, b & 63, 1);
+        i = i + 1;
+    }
+    return out;
+}

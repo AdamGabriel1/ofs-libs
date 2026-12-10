@@ -1,0 +1,9 @@
+name = texto-unicode
+version = 0.1.0
+description = Validacao UTF-8, contagem de code points e grafemas simples, decodificacao e codificacao de code points
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/texto_unicode.ofs
+channel = beta
+tags = unicode, utf8, texto, code-point
+include = lib

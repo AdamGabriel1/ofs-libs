@@ -1,0 +1,66 @@
+attach {fs}
+attach {F:../lib/sqlite.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    chk("libsqlite3 disponivel", sqlite_disponivel());
+
+    forge db: *stone = sqlite_abre(":memory:");
+    chk("abre :memory:", db != null);
+
+    forge r1: SqliteRes = sqlite_executa(db, "CREATE TABLE pessoas (id INTEGER PRIMARY KEY, nome TEXT)", []);
+    chk("executa CREATE sem erro", r1.ok && r1.erro == "");
+
+    forge p1: Array<obsidian> = [];
+    ofs_array_push(p1, "ana");
+    forge r2: SqliteRes = sqlite_executa(db, "INSERT INTO pessoas (nome) VALUES (?)", p1);
+    chk("INSERT com parametro", r2.ok);
+
+    // injecao: o valor vira texto literal, a tabela continua existindo
+    forge p2: Array<obsidian> = [];
+    ofs_array_push(p2, "x'); DROP TABLE pessoas; --");
+    forge r3: SqliteRes = sqlite_executa(db, "INSERT INTO pessoas (nome) VALUES (?)", p2);
+    chk("valor com aspas e SQL vira dado", r3.ok);
+    forge c1: SqliteRes = sqlite_consulta(db, "SELECT COUNT(*) AS n FROM pessoas", []);
+    chk("tabela sobreviveu e tem 2 linhas", c1.ok && ofs_array_len(c1.linhas) == 1 && ofs_array_get(c1.linhas, 0).get_or("n", "") == "2");
+
+    forge p3: Array<obsidian> = [];
+    ofs_array_push(p3, "ana");
+    forge c2: SqliteRes = sqlite_consulta(db, "SELECT id, nome FROM pessoas WHERE nome = ?", p3);
+    chk("consulta devolve linha como mapa", c2.ok && ofs_array_len(c2.linhas) == 1);
+    chk("mapa tem valor pela coluna", ofs_array_get(c2.linhas, 0).get_or("nome", "") == "ana");
+    chk("mapa tem id", ofs_array_get(c2.linhas, 0).get_or("id", "") == "1");
+
+    forge c3: SqliteRes = sqlite_consulta(db, "SELECT nome FROM pessoas WHERE nome = 'nada'", []);
+    chk("consulta sem linhas ok e vazia", c3.ok && ofs_array_len(c3.linhas) == 0);
+
+    forge e1: SqliteRes = sqlite_consulta(db, "SELECT x FROM nao_existe", []);
+    chk("erro de SQL vem com mensagem do sqlite", !e1.ok && e1.erro == "no such table: nao_existe");
+
+    forge p4: Array<obsidian> = [];
+    ofs_array_push(p4, "a");
+    ofs_array_push(p4, "b");
+    forge e2: SqliteRes = sqlite_executa(db, "INSERT INTO pessoas (nome) VALUES (?)", p4);
+    chk("mais parametros que '?' da erro", !e2.ok && e2.erro != "");
+
+    sqlite_fecha(db);
+
+    // arquivo temporario: dado gravado persiste ao reabrir
+    forge dir: obsidian = fs.temp_dir("sqlite-lib");
+    forge arq: obsidian = fs.join(dir, "teste.db");
+    forge a: *stone = sqlite_abre(arq);
+    chk("abre arquivo", a != null);
+    sqlite_executa(a, "CREATE TABLE t (v TEXT)", []);
+    forge p5: Array<obsidian> = [];
+    ofs_array_push(p5, "persistido");
+    sqlite_executa(a, "INSERT INTO t (v) VALUES (?)", p5);
+    sqlite_fecha(a);
+    forge b: *stone = sqlite_abre(arq);
+    forge c4: SqliteRes = sqlite_consulta(b, "SELECT v FROM t", []);
+    chk("dado persiste ao reabrir arquivo", c4.ok && ofs_array_get(c4.linhas, 0).get_or("v", "") == "persistido");
+    sqlite_fecha(b);
+    fs.remove_all(dir);
+}

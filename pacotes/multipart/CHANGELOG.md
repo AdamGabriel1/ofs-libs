@@ -1,0 +1,7 @@
+# Changelog — multipart
+
+## 0.1.0 — 2026-12-09 (beta)
+
+- Primeira versão: `multipart.parse(content_type, corpo, max_parte, max_total)` e `multipart.boundary(content_type)`.
+- Partes com `nome`, `filename`, `content_type` e conteúdo em bytes (`Array<stone>`).
+- Limites por parte e total; erro para boundary ausente, corpo truncado e parte acima do limite.

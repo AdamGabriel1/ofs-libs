@@ -1,0 +1,307 @@
+// OFS msgpack: serializacao binaria (MessagePack) sobre Array<stone> de bytes (0..255).
+//
+// Escrita: cada pack_* anexa ao buffer. Arrays e maps sao streaming: pack_array/pack_map
+// escrevem so o cabecalho; os itens vem depois, na ordem.
+// Leitura: leitor = msgpack.leitor(buf); msgpack.leia(r) devolve um Item por vez
+// (para array/map, Item.n e a contagem e os itens seguem). Erro: Item.ok == false e r.erro.
+//
+// Limites: float32 (0xca), extensoes e str com byte 0x00 nao sao aceitos (erro).
+// uint64 acima de 2^63-1 nao cabe em stone e da erro.
+
+claim rift
+
+attach {strbuf}
+
+// Monolith ficam fora do namespace, como HeapTopo em heap.ofs.
+monolith Leitor { buf: Array<stone>  pos: stone  erro: bool  motivo: obsidian }
+
+monolith Item { ok: bool  tipo: stone  b: bool  i: stone  f: crystal  s: obsidian  bytes: Array<stone>  n: stone }
+
+namespace msgpack {
+
+    forge NIL: stone = 0;
+    forge BOOL: stone = 1;
+    forge INT: stone = 2;
+    forge FLOAT: stone = 3;
+    forge STR: stone = 4;
+    forge BIN: stone = 5;
+    forge ARR: stone = 6;
+    forge MAP: stone = 7;
+
+    // ---- escrita ----
+
+    vein _put(b: Array<stone>, v: stone) -> void {
+        ofs_array_push(b, v & 255);
+    }
+
+    // Anexa v em n bytes, big-endian.
+    vein _put_be(b: Array<stone>, v: stone, n: stone) -> void {
+        forge k = n - 1;
+        while (k >= 0) {
+            _put(b, v >> (k * 8));
+            k = k - 1;
+        }
+    }
+
+    vein pack_nil(b: Array<stone>) -> void {
+        _put(b, 0xc0);
+    }
+
+    vein pack_bool(b: Array<stone>, v: bool) -> void {
+        if (v) { _put(b, 0xc3); } else { _put(b, 0xc2); }
+    }
+
+    // Menor formato que cabe, como manda a especificacao.
+    vein pack_int(b: Array<stone>, v: stone) -> void {
+        if (v >= 0) {
+            if (v <= 127) { _put(b, v); }
+            else if (v <= 255) { _put(b, 0xcc); _put(b, v); }
+            else if (v <= 65535) { _put(b, 0xcd); _put_be(b, v, 2); }
+            else if (v <= 4294967295) { _put(b, 0xce); _put_be(b, v, 4); }
+            else { _put(b, 0xcf); _put_be(b, v, 8); }
+        } else {
+            if (v >= -32) { _put(b, v); }
+            else if (v >= -128) { _put(b, 0xd0); _put_be(b, v, 1); }
+            else if (v >= -32768) { _put(b, 0xd1); _put_be(b, v, 2); }
+            else if (v >= -2147483648) { _put(b, 0xd2); _put_be(b, v, 4); }
+            else { _put(b, 0xd3); _put_be(b, v, 8); }
+        }
+    }
+
+    vein pack_float(b: Array<stone>, v: crystal) -> void {
+        forge c: crystal = v;
+        forge bits: stone = 0;
+        fracture {
+            forge p: *stone = (&c) as *stone;
+            bits = *p;
+        }
+        _put(b, 0xcb);
+        _put_be(b, bits, 8);
+    }
+
+    // Bytes da string (obsidian, terminada em NUL; o NUL nao entra).
+    vein pack_str(b: Array<stone>, s: obsidian) -> void {
+        forge n: stone = ofs_str_len(s);
+        if (n <= 31) { _put(b, 0xa0 | n); }
+        else if (n <= 255) { _put(b, 0xd9); _put(b, n); }
+        else if (n <= 65535) { _put(b, 0xda); _put_be(b, n, 2); }
+        else { _put(b, 0xdb); _put_be(b, n, 4); }
+        fracture {
+            forge p: *u8 = (s as stone) as *u8;
+            forge i: stone = 0;
+            while (i < n) {
+                forge q: *u8 = fault_step(p, i);
+                ofs_array_push(b, *q);
+                i = i + 1;
+            }
+        }
+    }
+
+    // Falso (e nada escrito) se algum byte estiver fora de 0..255.
+    vein pack_bin(b: Array<stone>, d: Array<stone>) -> bool {
+        forge n: stone = ofs_array_len(d);
+        forge i: stone = 0;
+        while (i < n) {
+            forge x: stone = ofs_array_get(d, i);
+            if (x < 0 || x > 255) { return false; }
+            i = i + 1;
+        }
+        if (n <= 255) { _put(b, 0xc4); _put(b, n); }
+        else if (n <= 65535) { _put(b, 0xc5); _put_be(b, n, 2); }
+        else { _put(b, 0xc6); _put_be(b, n, 4); }
+        i = 0;
+        while (i < n) {
+            ofs_array_push(b, ofs_array_get(d, i));
+            i = i + 1;
+        }
+        return true;
+    }
+
+    // Falso se n < 0. Escreve so o cabecalho; os n itens vem depois.
+    vein pack_array(b: Array<stone>, n: stone) -> bool {
+        if (n < 0) { return false; }
+        if (n <= 15) { _put(b, 0x90 | n); }
+        else if (n <= 65535) { _put(b, 0xdc); _put_be(b, n, 2); }
+        else { _put(b, 0xdd); _put_be(b, n, 4); }
+        return true;
+    }
+
+    // Falso se n < 0. Escreve so o cabecalho; os 2n itens (chave, valor) vem depois.
+    vein pack_map(b: Array<stone>, n: stone) -> bool {
+        if (n < 0) { return false; }
+        if (n <= 15) { _put(b, 0x80 | n); }
+        else if (n <= 65535) { _put(b, 0xde); _put_be(b, n, 2); }
+        else { _put(b, 0xdf); _put_be(b, n, 4); }
+        return true;
+    }
+
+    // ---- leitura ----
+
+    vein leitor(buf: Array<stone>) -> Leitor {
+        forge r: Leitor;
+        r.buf = buf;
+        r.pos = 0;
+        r.erro = false;
+        r.motivo = "";
+        return r;
+    }
+
+    // Bytes ainda nao lidos.
+    vein restante(r: Leitor) -> stone {
+        return ofs_array_len(r.buf) - r.pos;
+    }
+
+    vein _vazio() -> Item {
+        forge it: Item;
+        it.ok = false;
+        it.tipo = NIL;
+        it.b = false;
+        it.i = 0;
+        it.f = 0.0;
+        it.s = "";
+        it.bytes = [];
+        it.n = 0;
+        return it;
+    }
+
+    vein _falha(r: Leitor, motivo: obsidian) -> Item {
+        r.erro = true;
+        r.motivo = motivo;
+        return _vazio();
+    }
+
+    // Verdadeiro se faltam n bytes ou mais.
+    vein _falta(r: Leitor, n: stone) -> bool {
+        return r.pos + n > ofs_array_len(r.buf);
+    }
+
+    // Le n bytes big-endian sem sinal. Quem chama confere _falta antes.
+    vein _le_be(r: Leitor, n: stone) -> stone {
+        forge v: stone = 0;
+        forge k: stone = 0;
+        while (k < n) {
+            v = (v << 8) | ofs_array_get(r.buf, r.pos + k);
+            k = k + 1;
+        }
+        r.pos = r.pos + n;
+        return v;
+    }
+
+    // Igual a _le_be, mas com sinal (complemento de dois de n bytes; n == 8 ja vem com sinal).
+    vein _le_sinal(r: Leitor, n: stone) -> stone {
+        forge v: stone = _le_be(r, n);
+        if (n < 8 && v >= (1 << (n * 8 - 1))) { v = v - (1 << (n * 8)); }
+        return v;
+    }
+
+    // Le o tamanho de uma str/bin/ext conforme o formato; pos ja esta apos o cabecalho.
+    vein _le_str(r: Leitor, n: stone) -> Item {
+        if (_falta(r, n)) { return _falha(r, "truncado"); }
+        forge sb: StrBuf = strbuf.create(n + 1);
+        forge i: stone = 0;
+        while (i < n) {
+            forge x: stone = ofs_array_get(r.buf, r.pos + i);
+            if (x == 0) { strbuf.release(sb); return _falha(r, "byte 0x00 em str"); }
+            strbuf.append_char(sb, x);
+            i = i + 1;
+        }
+        r.pos = r.pos + n;
+        forge it: Item = _vazio();
+        it.ok = true;
+        it.tipo = STR;
+        it.s = strbuf.to_obsidian(sb);
+        strbuf.release(sb);
+        return it;
+    }
+
+    vein _le_bin(r: Leitor, n: stone) -> Item {
+        if (_falta(r, n)) { return _falha(r, "truncado"); }
+        forge d: Array<stone> = [];
+        forge i: stone = 0;
+        while (i < n) {
+            ofs_array_push(d, ofs_array_get(r.buf, r.pos + i));
+            i = i + 1;
+        }
+        r.pos = r.pos + n;
+        forge it: Item = _vazio();
+        it.ok = true;
+        it.tipo = BIN;
+        it.bytes = d;
+        return it;
+    }
+
+    vein _ok(tipo: stone) -> Item {
+        forge it: Item = _vazio();
+        it.ok = true;
+        it.tipo = tipo;
+        return it;
+    }
+
+    // Le um objeto (ou um cabecalho de array/map/str/bin) e avanca o leitor.
+    vein leia(r: Leitor) -> Item {
+        if (r.erro) { return _vazio(); }
+        if (_falta(r, 1)) { return _falha(r, "truncado"); }
+        forge h: stone = _le_be(r, 1);
+        if (h <= 0x7f) { forge a: Item = _ok(INT); a.i = h; return a; }
+        if (h >= 0xe0) { forge c: Item = _ok(INT); c.i = h - 256; return c; }
+        if (h >= 0x80 && h <= 0x8f) { forge m: Item = _ok(MAP); m.n = h & 15; return m; }
+        if (h >= 0x90 && h <= 0x9f) { forge s: Item = _ok(ARR); s.n = h & 15; return s; }
+        if (h >= 0xa0 && h <= 0xbf) { return _le_str(r, h & 31); }
+        if (h == 0xc0) { return _ok(NIL); }
+        if (h == 0xc2 || h == 0xc3) { forge bo: Item = _ok(BOOL); bo.b = (h == 0xc3); return bo; }
+        if (h == 0xc4 || h == 0xc5 || h == 0xc6 || h == 0xd9 || h == 0xda || h == 0xdb) {
+            forge w: stone = 1;
+            if (h == 0xc5 || h == 0xda) { w = 2; }
+            if (h == 0xc6 || h == 0xdb) { w = 4; }
+            if (_falta(r, w)) { return _falha(r, "truncado"); }
+            forge len: stone = _le_be(r, w);
+            if (h >= 0xd9) { return _le_str(r, len); }
+            return _le_bin(r, len);
+        }
+        if (h == 0xcb) {
+            if (_falta(r, 8)) { return _falha(r, "truncado"); }
+            forge bits: stone = _le_be(r, 8);
+            forge fl: Item = _ok(FLOAT);
+            forge c: crystal = 0.0;
+            fracture {
+                forge p: *stone = (&c) as *stone;
+                *p = bits;
+            }
+            fl.f = c;
+            return fl;
+        }
+        if (h >= 0xcc && h <= 0xcf) {
+            forge uw: stone = 1;
+            if (h == 0xcd) { uw = 2; }
+            if (h == 0xce) { uw = 4; }
+            if (h == 0xcf) { uw = 8; }
+            if (_falta(r, uw)) { return _falha(r, "truncado"); }
+            forge uv: stone = _le_be(r, uw);
+            if (uv < 0) { return _falha(r, "uint64 acima de 2^63-1"); }
+            forge ui: Item = _ok(INT);
+            ui.i = uv;
+            return ui;
+        }
+        if (h >= 0xd0 && h <= 0xd3) {
+            forge sw: stone = 1;
+            if (h == 0xd1) { sw = 2; }
+            if (h == 0xd2) { sw = 4; }
+            if (h == 0xd3) { sw = 8; }
+            if (_falta(r, sw)) { return _falha(r, "truncado"); }
+            forge si: Item = _ok(INT);
+            si.i = _le_sinal(r, sw);
+            return si;
+        }
+        if (h == 0xdc || h == 0xdd || h == 0xde || h == 0xdf) {
+            forge aw: stone = 2;
+            if (h == 0xdd || h == 0xdf) { aw = 4; }
+            if (_falta(r, aw)) { return _falha(r, "truncado"); }
+            forge cnt: stone = _le_be(r, aw);
+            forge ca: Item = _ok(ARR);
+            if (h >= 0xde) { ca.tipo = MAP; }
+            ca.n = cnt;
+            return ca;
+        }
+        return _falha(r, "formato invalido ou nao suportado");
+    }
+}

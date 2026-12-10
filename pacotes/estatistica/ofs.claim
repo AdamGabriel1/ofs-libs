@@ -1,0 +1,9 @@
+name = estatistica
+version = 0.1.0
+description = Media, variancia, desvio padrao, minimo, maximo, mediana e percentis para stone
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/estatistica.ofs
+channel = beta
+tags = estatistica, media, desvio, percentil, mediana
+include = lib
