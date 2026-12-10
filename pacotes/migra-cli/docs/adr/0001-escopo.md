@@ -22,7 +22,7 @@ Aceito.
   DROP TABLE pedidos;
   ```
 
-- `listar` não cria o banco: sem o arquivo do `--db`, sai com 2. `aplicar` e `reverter` criam o arquivo se ele não existir.
+- Todos os subcomandos exigem o arquivo do `--db` já existente: sem ele, saem com 2 (`ERRO banco inexistente`) e não criam o arquivo. Banco novo é criado antes, fora da CLI.
 - Códigos de saída: 0 ok, 1 erro de banco ou migração, 2 uso.
 - Saída em texto simples, sem JSON.
 - Dependências: `migra ^0.2.0` (precisa de `migra_reverte`) e `cli ^0.1.0`.

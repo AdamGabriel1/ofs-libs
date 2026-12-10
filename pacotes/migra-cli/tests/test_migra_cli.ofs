@@ -17,6 +17,12 @@ vein argv(sub: obsidian, db: obsidian, mig: obsidian, extra: obsidian) -> Array<
     return a;
 }
 
+// Todo subcomando exige --db existente: cria o arquivo vazio antes de aplicar.
+vein cria_banco(caminho: obsidian) {
+    forge db: *stone = sqlite.open(caminho);
+    sqlite.close(db);
+}
+
 vein conta_tabelas(db: *stone, nome: obsidian) -> stone {
     forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*) FROM sqlite_master WHERE name = '" + nome + "'");
     forge n: stone = 0;
@@ -48,6 +54,14 @@ core main() {
     forge novo: obsidian = fs.join(dir, "nao_criado.db");
     chk("listar sem arquivo de banco sai com 2", migra_cli_executa(argv("listar", novo, arq, "")) == 2);
     chk("listar sem arquivo de banco nao cria o arquivo", !fs.exists(novo));
+
+    // aplicar e reverter tambem exigem --db existente: sem o arquivo, saem com 2 e nao o criam.
+    forge novo_ap: obsidian = fs.join(dir, "nao_criado_aplicar.db");
+    chk("aplicar sem arquivo de banco sai com 2", migra_cli_executa(argv("aplicar", novo_ap, arq, "")) == 2);
+    chk("aplicar sem arquivo de banco nao cria o arquivo", !fs.exists(novo_ap));
+    forge novo_rv: obsidian = fs.join(dir, "nao_criado_reverter.db");
+    chk("reverter sem arquivo de banco sai com 2", migra_cli_executa(argv("reverter", novo_rv, arq, "--alvo=1")) == 2);
+    chk("reverter sem arquivo de banco nao cria o arquivo", !fs.exists(novo_rv));
 
     forge vazio: *stone = sqlite.open(caminho);
     sqlite.exec(vazio, "CREATE TABLE IF NOT EXISTS outra (x INTEGER)");
@@ -87,7 +101,8 @@ vein testes_exemplo_documentado(dir: obsidian) {
     chk("exemplo documentado: duas versoes, a 1 sem down", ofs_array_len(ms) == 2 && m1.down == "" && m1.up == "CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome TEXT);");
     chk("exemplo documentado: a 2 tem up e down", m2.up == "CREATE TABLE pedidos (id INTEGER PRIMARY KEY);\n" && m2.down == "DROP TABLE pedidos;\n");
 
-    chk("exemplo documentado: aplica e reverte ate a 1", migra_cli_executa(argv("aplicar", fs.join(dir, "exemplo.db"), arq, "")) == 0 && migra_cli_executa(argv("reverter", fs.join(dir, "exemplo.db"), arq, "--alvo=1")) == 0);
+    cria_banco(fs.join(dir, "exemplo.db"));
+    chk("exemplo documentado: aplica e reverte ate a 1", migra_cli_executa(argv("aplicar", fs.join(dir, "exemplo.db"), arq, "")) == 0 &&migra_cli_executa(argv("reverter", fs.join(dir, "exemplo.db"), arq, "--alvo=1")) == 0);
     forge dbx: *stone = sqlite.open(fs.join(dir, "exemplo.db"));
     chk("exemplo documentado: reverter tira so a pedidos", conta_tabelas(dbx, "pedidos") == 0 && conta_tabelas(dbx, "usuarios") == 1);
     sqlite.close(dbx);
@@ -99,6 +114,7 @@ vein testes_smoke_reverter(dir: obsidian) {
     forge arq: obsidian = fs.join(dir, "smoke.txt");
     forge caminho: obsidian = fs.join(dir, "smoke.db");
     fs.write(arq, "CREATE TABLE usuarios (id INTEGER PRIMARY KEY);\n---\nCREATE TABLE pedidos (id INTEGER PRIMARY KEY);\n-- down\nDROP TABLE pedidos;\n");
+    cria_banco(caminho);
     forge ap: ProcResult = process.run("ofs", ["run", entrada, "--", "aplicar", "--db=" + caminho, "--migracoes=" + arq], "");
     chk("smoke: aplicar pela linha de comando sai com 0", ap.exit_code == 0);
     forge rv: ProcResult = process.run("ofs", ["run", entrada, "--", "reverter", "--db=" + caminho, "--migracoes=" + arq, "--alvo=1"], "");

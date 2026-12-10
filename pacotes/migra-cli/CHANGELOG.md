@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- `aplicar` e `reverter` também exigem `--db` existente: sem o arquivo, saem com 2 (`ERRO banco inexistente`) e não o criam. Antes só o `listar` fazia isso.
+- Testes do `aplicar` e do smoke criam o banco antes.
+
 ## 0.1.1
 
 - `listar` não cria mais o arquivo do `--db`: sem arquivo, sai com 2 e mostra o erro.

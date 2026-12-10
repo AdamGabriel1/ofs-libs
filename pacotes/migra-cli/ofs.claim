@@ -1,5 +1,5 @@
 name = migra-cli
-version = 0.1.1
+version = 0.1.2
 description = CLI de migracoes sqlite: aplicar, reverter e listar, com migra e cli
 author = AdamGabriel1
 license = Apache-2.0

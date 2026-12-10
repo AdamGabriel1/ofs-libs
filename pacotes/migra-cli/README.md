@@ -4,7 +4,7 @@ Linha de comando sobre `migra` (0.2.0+): aplica, reverte e lista migrações de 
 
 - Código: `lib/migra_cli.ofs` (biblioteca) e `migra-cli.ofs` (entrada de linha de comando).
 - Testes: `bash pacotes/migra-cli/tests/run.sh`.
-- Estado: beta, versão 0.1.1. Dependências: `migra ^0.2.0`, `cli ^0.1.0`.
+- Estado: beta, versão 0.1.2. Dependências: `migra ^0.2.0`, `cli ^0.1.0`.
 - Licença: Apache 2.0 (`LICENSE`).
 
 ## Uso
@@ -43,12 +43,12 @@ O teste `testes_exemplo_documentado` em `tests/test_migra_cli.ofs` usa este mesm
 
 - `0`: ok.
 - `1`: erro no banco ou nas migrações (a migração que falhou faz rollback).
-- `2`: uso incorreto (subcomando desconhecido, falta `--db`, `--migracoes` ausente ou inexistente, `--alvo` que não é número, `listar` com `--db` que não existe).
+- `2`: uso incorreto (subcomando desconhecido, falta `--db`, `--db` que não existe, `--migracoes` ausente ou inexistente, `--alvo` que não é número).
 
 `reverter` confere antes que todas as versões a reverter têm `down`. Se alguma não tiver, sai com `1` e não mexe no banco.
 
 ## Limites
 
 - Sem lock entre processos: use um processo por banco.
-- `--db` aponta para um arquivo sqlite. `aplicar` e `reverter` criam o arquivo se não existir; `listar` não cria: sai com `2` e não deixa nada no disco.
+- `--db` aponta para um arquivo sqlite que já existe. Todos os subcomandos (`aplicar`, `reverter`, `listar`) exigem o arquivo: sem ele, saem com `2` com `ERRO banco inexistente` e não criam nada no disco. Para um banco novo, crie o arquivo antes.
 - Antes da primeira execução em banco de produção, faça backup do arquivo (`cp banco.db banco.db.bak`), como descrito no README do `migra`.

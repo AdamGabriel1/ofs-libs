@@ -136,8 +136,8 @@ vein migra_cli_executa(args: Array<obsidian>) -> stone {
     if (caminho == "") { echo("ERRO falta --db=CAMINHO"); return 2; }
     if (mig == "" || !fs.exists(mig)) { echo("ERRO arquivo de migracoes ausente: " + mig); return 2; }
     if (sub == "reverter" && alvo < 0) { echo("ERRO --alvo=N precisa de um numero"); return 2; }
-    // listar so le: sqlite.open criaria o arquivo, entao confere antes.
-    if (sub == "listar" && !fs.exists(caminho)) { echo("ERRO banco inexistente: " + caminho); return 2; }
+    // sqlite.open criaria o arquivo: todo subcomando exige --db existente.
+    if (!fs.exists(caminho)) { echo("ERRO banco inexistente: " + caminho); return 2; }
     if (!sqlite.available()) { echo("ERRO libsqlite3 nao encontrada"); return 1; }
     forge ms: Array<Migracao> = migra_cli_migracoes(fs.read(mig));
     forge db: *stone = sqlite.open(caminho);
