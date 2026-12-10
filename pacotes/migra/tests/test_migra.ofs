@@ -1,3 +1,4 @@
+attach {fs}
 attach {F:../lib/migra.ofs}
 
 vein chk(nome: obsidian, passou: bool) {
@@ -32,6 +33,7 @@ core main() {
     sqlite.close(db);
     testes_reverte_lista();
     testes_historico_antigo();
+    testes_banco_antigo_arquivo();
 }
 
 vein mig(versao: stone, up: obsidian, down: obsidian) -> Migracao {
@@ -97,6 +99,52 @@ vein testes_reverte_lista() {
     forge rv4: MigraRes = migra_reverte(db, ms3, 0);
     chk("sem down: falha e nada e revertido", !rv4.ok && rv4.erro != "" && migra_atual(db) == 2 && tabela_existe(db, "u"));
     sqlite.close(db);
+}
+
+vein conta_linhas(db: *stone, tabela: obsidian) -> stone {
+    forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*) FROM " + tabela);
+    forge n: stone = 0;
+    if (sqlite.step(st) == 100) { n = sqlite.col_int(st, 0); }
+    sqlite.finalize(st);
+    return n;
+}
+
+// Banco de arquivo, como a 0.1.0 deixou: historico so com versao, tabelas de dados com linhas.
+vein testes_banco_antigo_arquivo() {
+    forge dir: obsidian = fs.temp_dir("migra-antigo");
+    forge caminho: obsidian = fs.join(dir, "antigo.db");
+    forge velho: *stone = sqlite.open(caminho);
+    sqlite.exec(velho, "CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome TEXT)");
+    sqlite.exec(velho, "INSERT INTO usuarios (nome) VALUES ('ana'), ('bia')");
+    sqlite.exec(velho, "CREATE TABLE pedidos (id INTEGER PRIMARY KEY, usuario INTEGER)");
+    sqlite.exec(velho, "INSERT INTO pedidos (usuario) VALUES (1)");
+    sqlite.exec(velho, "CREATE TABLE migra_historico (versao INTEGER PRIMARY KEY)");
+    sqlite.exec(velho, "INSERT INTO migra_historico (versao) VALUES (1), (2)");
+    sqlite.close(velho);
+
+    forge ms: Array<Migracao> = [];
+    ofs_array_push(ms, mig(1, "CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome TEXT)", "DROP TABLE usuarios"));
+    ofs_array_push(ms, mig(2, "CREATE TABLE pedidos (id INTEGER PRIMARY KEY, usuario INTEGER)", "DROP TABLE pedidos"));
+    ofs_array_push(ms, mig(3, "CREATE TABLE itens (id INTEGER PRIMARY KEY)", "DROP TABLE itens"));
+
+    forge db: *stone = sqlite.open(caminho);
+    forge l: MigraListaRes = migra_lista(db, ms);
+    forge i1: MigraItem = ofs_array_get(l.itens, 0);
+    forge i3: MigraItem = ofs_array_get(l.itens, 2);
+    chk("banco antigo: lista ok e ganha coluna aplicada_em", l.ok && coluna_existe(db, "migra_historico", "aplicada_em"));
+    chk("banco antigo: versoes aplicadas sem data, pendente continua pendente", i1.aplicada && i1.aplicada_em == "" && !i3.aplicada);
+    chk("banco antigo: nenhuma linha de dados ou de historico se perde", conta_linhas(db, "usuarios") == 2 && conta_linhas(db, "pedidos") == 1 && conta_linhas(db, "migra_historico") == 2);
+
+    // query_only faz o ALTER falhar; se a segunda chamada tentasse de novo, ela devolveria erro.
+    sqlite.exec(db, "PRAGMA query_only = ON");
+    chk("controle: ALTER falha com query_only", !sqlite.exec(db, "ALTER TABLE migra_historico ADD COLUMN teste TEXT"));
+    chk("segunda chamada nao tenta o ALTER de novo", migra_garante(db) && migra_lista(db, ms).ok);
+    sqlite.exec(db, "PRAGMA query_only = OFF");
+
+    forge r: MigraRes = migra_aplica(db, ups(ms));
+    chk("aplica a pendente sem perder dados", r.ok && r.aplicadas == 1 && conta_linhas(db, "usuarios") == 2 && conta_linhas(db, "migra_historico") == 3);
+    sqlite.close(db);
+    fs.remove_all(dir);
 }
 
 vein testes_historico_antigo() {

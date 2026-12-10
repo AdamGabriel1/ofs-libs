@@ -4,7 +4,7 @@ Migracoes versionadas para sqlite, cada uma em transacao.
 
 - Código: `lib/`. Entrada: `lib/migra.ofs`.
 - Testes: `bash pacotes/migra/tests/run.sh`.
-- Estado: beta, versão 0.2.0 (ainda não publicada no Quarry).
+- Estado: beta, versão 0.2.1 (ainda não publicada no Quarry).
 - Licença: Apache 2.0 (`LICENSE`).
 
 ## Uso com só `up` (API da 0.1.0, mantida)
@@ -40,7 +40,18 @@ forge rv: MigraRes = migra_reverte(db, ms, 0);       // reverte as versoes acima
 
 ## Histórico
 
-A tabela `migra_historico` ganhou a coluna `aplicada_em TEXT`. Bancos criados pela 0.1.0 recebem a coluna com `ALTER TABLE` na primeira chamada a `migra_atual`, `migra_aplica`, `migra_reverte` ou `migra_lista`. As linhas antigas continuam, com data vazia.
+A tabela `migra_historico` ganhou a coluna `aplicada_em TEXT`. Bancos criados pela 0.1.0 recebem a coluna com `ALTER TABLE` na primeira chamada a `migra_atual`, `migra_aplica`, `migra_reverte` ou `migra_lista`. A coluna só é adicionada se ainda não existe (confere com `pragma_table_info`), então as chamadas seguintes não tentam o `ALTER` de novo. As linhas antigas continuam, com data vazia.
+
+### Backup antes da primeira execução em banco de produção
+
+Essa primeira chamada altera o esquema do banco, e não há como desfazê-la com o `migra`. Antes dela, copie o arquivo:
+
+```
+# com os processos que escrevem no banco parados (migra não tem lock entre processos)
+cp banco.db banco.db.bak
+```
+
+Se o banco estiver em modo WAL, copie também `banco.db-wal` e `banco.db-shm` quando existirem, ou pare os processos antes do `cp`. Para voltar atrás, troque o arquivo pela cópia (`cp banco.db.bak banco.db`).
 
 ## Limites
 

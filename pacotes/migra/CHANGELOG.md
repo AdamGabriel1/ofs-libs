@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Testes com fixture de banco de arquivo no formato da 0.1.0 (historico so com `versao`, tabelas de dados com linhas): nenhuma linha se perde e a segunda chamada nao tenta o `ALTER` de novo.
+- README: passo de backup antes da primeira execução em banco de produção.
+
 ## 0.2.0
 
 - Nova `Migracao { versao, up, down }` com par up/down por versão.

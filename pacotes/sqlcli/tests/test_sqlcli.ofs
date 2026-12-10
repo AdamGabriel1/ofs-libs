@@ -1,6 +1,7 @@
 attach {fs}
 attach {sqlite}
 attach {F:../lib/sqlcli.ofs}
+attach {F:../../migra/lib/migra.ofs}
 
 core main() {
     forge dir: obsidian = fs.temp_dir("sqlcli");
@@ -25,5 +26,9 @@ core main() {
     echo("rc drop com query_only (0 = recusado): " + ofs_stone_to_obsidian(sqlcli_imprime(db, "DROP TABLE pessoas")));
     sqlite.close(db);
     echo("rc conta apos bloqueios: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT COUNT(*) FROM pessoas")));
+    // migra 0.2.0: o historico gravado pelo sqlcli e lido por migra_atual (2 blocos de migracao).
+    forge db2: *stone = sqlite.open(caminho);
+    echo("migra atual: " + ofs_stone_to_obsidian(migra_atual(db2)));
+    sqlite.close(db2);
     fs.remove_all(dir);
 }

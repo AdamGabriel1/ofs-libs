@@ -12,6 +12,17 @@ Aceito.
 
 - Subcomandos: `aplicar`, `reverter --alvo=N`, `listar`, `ajuda`. Sem subcomando novo.
 - Banco por `--db=CAMINHO`. Migrações por `--migracoes=ARQUIVO`, no mesmo formato de blocos `---` do `sqlcli`, com `-- down` opcional por bloco.
+- Formato do arquivo (decidido): blocos separados por uma linha `---`; o bloco N é a versão N; dentro do bloco, uma linha `-- down` separa o SQL de reversão. Sem `-- down`, a versão não pode ser revertida. Exemplo válido, testado em `tests/test_migra_cli.ofs`:
+
+  ```
+  CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome TEXT);
+  ---
+  CREATE TABLE pedidos (id INTEGER PRIMARY KEY);
+  -- down
+  DROP TABLE pedidos;
+  ```
+
+- `listar` não cria o banco: sem o arquivo do `--db`, sai com 2. `aplicar` e `reverter` criam o arquivo se ele não existir.
 - Códigos de saída: 0 ok, 1 erro de banco ou migração, 2 uso.
 - Saída em texto simples, sem JSON.
 - Dependências: `migra ^0.2.0` (precisa de `migra_reverte`) e `cli ^0.1.0`.
