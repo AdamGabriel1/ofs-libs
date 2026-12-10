@@ -1,0 +1,153 @@
+// OFS json (camada sobre a stdlib json.ofs): erros com linha e coluna e
+// leitura de campo com validacao de tipo.
+//
+// A stdlib json.parse diz a posicao em bytes. Aqui ela vira linha e coluna
+// (coluna conta caracteres UTF-8, nao bytes; quebra de linha e "\n").
+// Leitura de campo devolve um monolith com `ok`; `ok == false` traz `erro`
+// com o nome do campo e os dois tipos (esperado e encontrado).
+//
+//   attach {F:lib/json.ofs}
+//   forge raiz: stone = jsonx.parse(texto);
+//   if (raiz < 0) { echo(jsonx.last_error()); }   // "valor invalido na linha 3, coluna 8"
+//   forge idade: JsonInteiro = jsonx.ler_inteiro(raiz, "idade");
+//   if (!idade.ok) { echo(idade.erro); }          // "campo 'idade' esperado inteiro, encontrado texto"
+//
+// Sem NUL nas strings (herdado da stdlib). Sem dependencias alem da stdlib.
+
+attach {json}
+
+claim rift
+
+// Resultado da leitura de campo: `ok` false = `erro` explica, `valor` nao vale.
+monolith JsonTexto { ok: bool  erro: obsidian  valor: obsidian }
+monolith JsonInteiro { ok: bool  erro: obsidian  valor: stone }
+monolith JsonBool { ok: bool  erro: obsidian  valor: bool }
+monolith JsonPosicao { linha: stone  coluna: stone }
+
+namespace jsonx {
+    // namespace "jsonx" (nao "json"): a stdlib ja usa "json" e os dois conviveriam mal
+
+    forge _erro: obsidian = "";
+
+    vein _digito(c: stone) -> bool { return c >= 48 && c <= 57; }
+
+    // linha e coluna (1-based) do byte `byte` do texto
+    vein posicao(texto: obsidian, byte: stone) -> JsonPosicao {
+        forge r: JsonPosicao;
+        r.linha = 1;
+        r.coluna = 1;
+        forge n = ofs_str_len(texto);
+        forge i = 0;
+        // BOM UTF-8 nao conta como coluna
+        if (n >= 3 && ofs_str_char_at_known(texto, 0) == 239 && ofs_str_char_at_known(texto, 1) == 187 && ofs_str_char_at_known(texto, 2) == 191) {
+            i = 3;
+        }
+        while (i < byte && i < n) {
+            forge c = ofs_str_char_at_known(texto, i);
+            if (c == 10) {
+                r.linha = r.linha + 1;
+                r.coluna = 1;
+            } else if ((c & 192) != 128) {
+                // bytes de continuacao (10xxxxxx) nao abrem caractere novo
+                r.coluna = r.coluna + 1;
+            }
+            i++;
+        }
+        return r;
+    }
+
+    // stdlib: "<msg> na posicao <byte>"; devolve "<msg> na linha L, coluna C"
+    vein _traduz(texto: obsidian, err: obsidian) -> obsidian {
+        forge n = ofs_str_len(err);
+        forge i = n - 1;
+        forge byte = 0;
+        forge mul = 1;
+        while (i >= 0 && _digito(ofs_str_char_at_known(err, i))) {
+            byte = byte + (ofs_str_char_at_known(err, i) - 48) * mul;
+            mul = mul * 10;
+            i--;
+        }
+        // " na posicao " tem 12 bytes; i aponta para o espaco antes do numero
+        if (i < 12) { return err; }
+        forge msg = ofs_str_substr(err, 0, i - 11);
+        forge p: JsonPosicao = posicao(texto, byte);
+        return msg + " na linha " + ofs_stone_to_obsidian(p.linha) + ", coluna " + ofs_stone_to_obsidian(p.coluna);
+    }
+
+    // raiz do documento, ou -1 com last_error() com linha e coluna
+    vein parse(texto: obsidian) -> stone {
+        forge raiz = json.parse(texto);
+        if (raiz < 0) {
+            _erro = _traduz(texto, json.last_error());
+        } else {
+            _erro = "";
+        }
+        return raiz;
+    }
+
+    vein last_error() -> obsidian { return _erro; }
+
+    vein _nome_tipo(k: stone) -> obsidian {
+        if (k == json.K_NULL) { return "null"; }
+        if (k == json.K_TRUE || k == json.K_FALSE) { return "bool"; }
+        if (k == json.K_INT) { return "inteiro"; }
+        if (k == json.K_FLOAT) { return "decimal"; }
+        if (k == json.K_STR) { return "texto"; }
+        if (k == json.K_ARR) { return "lista"; }
+        return "objeto";
+    }
+
+    // mensagem para campo que nao serve ao tipo pedido
+    vein _erro_campo(o: stone, chave: obsidian, esperado: obsidian) -> obsidian {
+        if (json.kind(o) < 0) { return "raiz invalida (parse falhou)"; }
+        if (json.kind(o) != json.K_OBJ) { return "esperado objeto, encontrado " + _nome_tipo(json.kind(o)); }
+        forge c = json.get(o, chave);
+        if (c < 0) { return "campo '" + chave + "' ausente"; }
+        return "campo '" + chave + "' esperado " + esperado + ", encontrado " + _nome_tipo(json.kind(c));
+    }
+
+    vein ler_texto(o: stone, chave: obsidian) -> JsonTexto {
+        forge r: JsonTexto;
+        r.ok = false;
+        r.erro = "";
+        r.valor = "";
+        forge c = json.get(o, chave);
+        if (c < 0 || json.kind(c) != json.K_STR) {
+            r.erro = _erro_campo(o, chave, "texto");
+            return r;
+        }
+        r.ok = true;
+        r.valor = json.as_str(c);
+        return r;
+    }
+
+    vein ler_inteiro(o: stone, chave: obsidian) -> JsonInteiro {
+        forge r: JsonInteiro;
+        r.ok = false;
+        r.erro = "";
+        r.valor = 0;
+        forge c = json.get(o, chave);
+        if (c < 0 || json.kind(c) != json.K_INT) {
+            r.erro = _erro_campo(o, chave, "inteiro");
+            return r;
+        }
+        r.ok = true;
+        r.valor = json.as_int(c);
+        return r;
+    }
+
+    vein ler_bool(o: stone, chave: obsidian) -> JsonBool {
+        forge r: JsonBool;
+        r.ok = false;
+        r.erro = "";
+        r.valor = false;
+        forge c = json.get(o, chave);
+        if (c < 0 || !json.is_bool(c)) {
+            r.erro = _erro_campo(o, chave, "bool");
+            return r;
+        }
+        r.ok = true;
+        r.valor = json.as_bool(c);
+        return r;
+    }
+}

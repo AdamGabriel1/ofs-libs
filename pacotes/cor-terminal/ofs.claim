@@ -1,0 +1,9 @@
+name = cor-terminal
+version = 0.1.0
+description = Sequencias ANSI de estilo e cor para terminal (negrito, sublinhado, 256 cores, reset) com modo ligado/desligado definido pelo chamador
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/cor_terminal.ofs
+channel = beta
+tags = terminal, ansi, cor, estilo, 256-cores
+include = lib

@@ -30,4 +30,84 @@ core main() {
     chk("rollback desfaz a parte que deu certo", !tabela_existe(db, "tmp_ok"));
     chk("versao falha nao entra no historico", migra_atual(db) == 2);
     sqlite.close(db);
+    testes_reverte_lista();
+    testes_historico_antigo();
+}
+
+vein mig(versao: stone, up: obsidian, down: obsidian) -> Migracao {
+    forge m: Migracao;
+    m.versao = versao;
+    m.up = up;
+    m.down = down;
+    return m;
+}
+
+vein ups(ms: Array<Migracao>) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(ms)) {
+        forge m: Migracao = ofs_array_get(ms, i);
+        ofs_array_push(r, m.up);
+        i = i + 1;
+    }
+    return r;
+}
+
+vein coluna_existe(db: *stone, tabela: obsidian, coluna: obsidian) -> bool {
+    forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*) FROM pragma_table_info('" + tabela + "') WHERE name = '" + coluna + "'");
+    forge n: stone = 0;
+    if (sqlite.step(st) == 100) { n = sqlite.col_int(st, 0); }
+    sqlite.finalize(st);
+    return n == 1;
+}
+
+vein testes_reverte_lista() {
+    forge ms: Array<Migracao> = [];
+    ofs_array_push(ms, mig(1, "CREATE TABLE t (x INTEGER)", "DROP TABLE t"));
+    ofs_array_push(ms, mig(2, "INSERT INTO t VALUES (1)", "DELETE FROM t"));
+    forge db: *stone = sqlite.open(":memory:");
+
+    forge l0: MigraListaRes = migra_lista(db, ms);
+    forge i0: MigraItem = ofs_array_get(l0.itens, 0);
+    chk("lista antes de aplicar: ok e nada aplicado", l0.ok && ofs_array_len(l0.itens) == 2 && !i0.aplicada);
+
+    forge r: MigraRes = migra_aplica(db, ups(ms));
+    forge l1: MigraListaRes = migra_lista(db, ms);
+    forge i1: MigraItem = ofs_array_get(l1.itens, 1);
+    chk("lista depois de aplicar: data preenchida", i1.aplicada && i1.aplicada_em != "");
+    chk("lista depois de aplicar: data e texto de data", ofs_str_contains(i1.aplicada_em, "-") && ofs_str_len(i1.aplicada_em) == 19);
+
+    forge rv: MigraRes = migra_reverte(db, ms, 1);
+    chk("reverte ate a versao 1", rv.ok && rv.aplicadas == 1 && migra_atual(db) == 1);
+    forge l2: MigraListaRes = migra_lista(db, ms);
+    forge i2: MigraItem = ofs_array_get(l2.itens, 1);
+    chk("versao revertida some da lista", !i2.aplicada && i2.aplicada_em == "");
+
+    forge rv2: MigraRes = migra_reverte(db, ms, 0);
+    chk("reverte o resto em ordem inversa", rv2.ok && rv2.aplicadas == 1 && migra_atual(db) == 0);
+    chk("tabela criada pela versao 1 sumiu", !tabela_existe(db, "t"));
+
+    forge rv3: MigraRes = migra_reverte(db, ms, 5);
+    chk("alvo acima da atual nao faz nada", rv3.ok && rv3.aplicadas == 0);
+
+    forge ms3: Array<Migracao> = [];
+    ofs_array_push(ms3, mig(1, "CREATE TABLE u (x INTEGER)", "DROP TABLE u"));
+    ofs_array_push(ms3, mig(2, "CREATE TABLE v (x INTEGER)", ""));
+    forge r4: MigraRes = migra_aplica(db, ups(ms3));
+    forge rv4: MigraRes = migra_reverte(db, ms3, 0);
+    chk("sem down: falha e nada e revertido", !rv4.ok && rv4.erro != "" && migra_atual(db) == 2 && tabela_existe(db, "u"));
+    sqlite.close(db);
+}
+
+vein testes_historico_antigo() {
+    forge db: *stone = sqlite.open(":memory:");
+    sqlite.exec(db, "CREATE TABLE migra_historico (versao INTEGER PRIMARY KEY)");
+    sqlite.exec(db, "INSERT INTO migra_historico (versao) VALUES (1)");
+    forge ms: Array<Migracao> = [];
+    ofs_array_push(ms, mig(1, "CREATE TABLE a (x INTEGER)", "DROP TABLE a"));
+    forge l: MigraListaRes = migra_lista(db, ms);
+    forge i: MigraItem = ofs_array_get(l.itens, 0);
+    chk("historico antigo ganha coluna aplicada_em", l.ok && coluna_existe(db, "migra_historico", "aplicada_em"));
+    chk("historico antigo: versao aplicada sem data", i.aplicada && i.aplicada_em == "");
+    sqlite.close(db);
 }

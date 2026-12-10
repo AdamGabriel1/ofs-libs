@@ -1,15 +1,31 @@
 // migra: migracoes versionadas para sqlite. Versao N e o item N (1-based) do array.
 // Cada migracao roda numa transacao: erro faz ROLLBACK e nada dela fica. Versoes ja aplicadas
 // (tabela migra_historico) sao puladas, entao rodar de novo nao repete nada.
-// shortcut: sem migracao para baixo (down) e sem lock entre processos; use um processo por banco.
+// Migracao com par up/down (0.2.0). migra_aplica segue aceitando Array<obsidian> so de ups.
+// shortcut: sem lock entre processos; use um processo por banco.
 
 attach {sqlite}
 
 monolith MigraRes { ok: bool  aplicadas: stone  erro: obsidian }
+monolith Migracao { versao: stone  up: obsidian  down: obsidian }
+monolith MigraItem { versao: stone  aplicada: bool  aplicada_em: obsidian }
+monolith MigraListaRes { ok: bool  itens: Array<MigraItem>  erro: obsidian }
+
+// Cria o historico com a coluna de data. Banco antigo (so versao) ganha a coluna sem perder linhas.
+vein migra_garante(db: *stone) -> bool {
+    if (!sqlite.exec(db, "CREATE TABLE IF NOT EXISTS migra_historico (versao INTEGER PRIMARY KEY, aplicada_em TEXT)")) { return false; }
+    forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*) FROM pragma_table_info('migra_historico') WHERE name = 'aplicada_em'");
+    if (st == null) { return false; }
+    forge n: stone = 0;
+    if (sqlite.step(st) == 100) { n = sqlite.col_int(st, 0); }
+    sqlite.finalize(st);
+    if (n == 0) { return sqlite.exec(db, "ALTER TABLE migra_historico ADD COLUMN aplicada_em TEXT"); }
+    return true;
+}
 
 // Maior versao ja registrada (0 se nenhuma).
 vein migra_atual(db: *stone) -> stone {
-    sqlite.exec(db, "CREATE TABLE IF NOT EXISTS migra_historico (versao INTEGER PRIMARY KEY)");
+    if (!migra_garante(db)) { return -1; }
     forge st: *stone = sqlite.prepare(db, "SELECT COALESCE(MAX(versao), 0) FROM migra_historico");
     if (st == null) { return -1; }
     forge v: stone = 0;
@@ -34,7 +50,7 @@ vein migra_aplica(db: *stone, migracoes: Array<obsidian>) -> MigraRes {
             r.ok = false;
             return r;
         }
-        if (!sqlite.exec(db, "INSERT INTO migra_historico (versao) VALUES (" + ofs_stone_to_obsidian(versao) + ")")) {
+        if (!sqlite.exec(db, "INSERT INTO migra_historico (versao, aplicada_em) VALUES (" + ofs_stone_to_obsidian(versao) + ", datetime('now'))")) {
             r.erro = "versao " + ofs_stone_to_obsidian(versao) + ": " + sqlite.errmsg(db);
             sqlite.exec(db, "ROLLBACK");
             r.ok = false;
@@ -47,6 +63,87 @@ vein migra_aplica(db: *stone, migracoes: Array<obsidian>) -> MigraRes {
             return r;
         }
         r.aplicadas = r.aplicadas + 1;
+        i = i + 1;
+    }
+    return r;
+}
+
+// Indice, em migracoes, da migracao de versao `versao`; -1 se nao existe.
+vein migra_acha(migracoes: Array<Migracao>, versao: stone) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(migracoes)) {
+        forge m: Migracao = ofs_array_get(migracoes, i);
+        if (m.versao == versao) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Reverte, da maior para a menor, as versoes acima de `alvo`; cada uma em transacao.
+// Antes de reverter qualquer uma, confere que todas tem down: sem isso um erro no meio deixaria o banco pela metade.
+vein migra_reverte(db: *stone, migracoes: Array<Migracao>, alvo: stone) -> MigraRes {
+    forge r: MigraRes;
+    r.ok = true; r.aplicadas = 0; r.erro = "";
+    if (alvo < 0) { r.ok = false; r.erro = "alvo negativo"; return r; }
+    forge atual: stone = migra_atual(db);
+    if (atual < 0) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+    forge v: stone = atual;
+    while (v > alvo) {
+        forge i: stone = migra_acha(migracoes, v);
+        if (i < 0) { r.ok = false; r.erro = "versao " + ofs_stone_to_obsidian(v) + " aplicada mas nao definida"; return r; }
+        forge conferida: Migracao = ofs_array_get(migracoes, i);
+        if (conferida.down == "") { r.ok = false; r.erro = "versao " + ofs_stone_to_obsidian(v) + " sem down"; return r; }
+        v = v - 1;
+    }
+    v = atual;
+    while (v > alvo) {
+        forge m: Migracao = ofs_array_get(migracoes, migra_acha(migracoes, v));
+        if (!sqlite.exec(db, "BEGIN")) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+        if (!sqlite.exec(db, m.down)) {
+            r.erro = "versao " + ofs_stone_to_obsidian(v) + ": " + sqlite.errmsg(db);
+            sqlite.exec(db, "ROLLBACK");
+            r.ok = false;
+            return r;
+        }
+        if (!sqlite.exec(db, "DELETE FROM migra_historico WHERE versao = " + ofs_stone_to_obsidian(v))) {
+            r.erro = "versao " + ofs_stone_to_obsidian(v) + ": " + sqlite.errmsg(db);
+            sqlite.exec(db, "ROLLBACK");
+            r.ok = false;
+            return r;
+        }
+        if (!sqlite.exec(db, "COMMIT")) {
+            r.erro = sqlite.errmsg(db);
+            sqlite.exec(db, "ROLLBACK");
+            r.ok = false;
+            return r;
+        }
+        r.aplicadas = r.aplicadas + 1;
+        v = v - 1;
+    }
+    return r;
+}
+
+// Uma entrada por migracao de `migracoes`, na mesma ordem: se a versao esta no historico e quando foi aplicada.
+// aplicada_em e "" para versao aplicada antes da coluna existir.
+vein migra_lista(db: *stone, migracoes: Array<Migracao>) -> MigraListaRes {
+    forge r: MigraListaRes;
+    r.ok = true; r.erro = ""; r.itens = [];
+    if (!migra_garante(db)) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(migracoes)) {
+        forge m: Migracao = ofs_array_get(migracoes, i);
+        forge it: MigraItem;
+        it.versao = m.versao; it.aplicada = false; it.aplicada_em = "";
+        // col_text sobre NULL ou texto vazio devolve lixo no binding: so le o texto quando ha data.
+        forge st: *stone = sqlite.prepare(db, "SELECT aplicada_em IS NULL, aplicada_em FROM migra_historico WHERE versao = " + ofs_stone_to_obsidian(m.versao));
+        if (st == null) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+        if (sqlite.step(st) == 100) {
+            it.aplicada = true;
+            // "" + ... copia o texto: o ponteiro do sqlite some no finalize.
+            if (sqlite.col_int(st, 0) == 0) { it.aplicada_em = "" + sqlite.col_text(st, 1); }
+        }
+        sqlite.finalize(st);
+        ofs_array_push(r.itens, it);
         i = i + 1;
     }
     return r;

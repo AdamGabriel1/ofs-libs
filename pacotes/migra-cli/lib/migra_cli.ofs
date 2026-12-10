@@ -1,0 +1,149 @@
+// migra-cli: subcomandos aplicar, reverter (--alvo=N), listar e ajuda sobre um banco sqlite.
+// Uso: migra_cli_executa(args) com args sem o nome do programa. Codigo de saida: 0 ok, 1 erro, 2 uso.
+// Arquivo de migracoes: blocos separados por "\n---\n"; o bloco N e a versao N. Numa linha "-- down" separa o down do up.
+// shortcut: sem lock entre processos, sem saida em JSON, cria o banco se nao existir; sem comando "criar".
+
+attach {fs}
+attach {sqlite}
+attach {F:../../cli/lib/cli.ofs}
+attach {F:../../migra/lib/migra.ofs}
+
+vein migra_cli_ajuda() {
+    echo("uso: migra-cli <aplicar|reverter|listar|ajuda> --db=CAMINHO --migracoes=ARQUIVO [--alvo=N]");
+    echo("  aplicar   aplica as versoes pendentes");
+    echo("  reverter  reverte ate a versao --alvo=N (obrigatoria)");
+    echo("  listar    mostra cada versao, se esta aplicada e quando");
+    echo("  ajuda     mostra esta mensagem");
+}
+
+// Indice de `marca` em `texto`, ou -1.
+vein migra_cli_acha(texto: obsidian, marca: obsidian) -> stone {
+    forge n: stone = ofs_str_len(texto);
+    forge m: stone = ofs_str_len(marca);
+    forge i: stone = 0;
+    while (i + m <= n) {
+        if (ofs_str_substr(texto, i, m) == marca) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Um bloco vira up e, se tiver "\n-- down\n", o trecho depois dessa linha vira down.
+vein migra_cli_bloco(bloco: obsidian, versao: stone) -> Migracao {
+    forge m: Migracao;
+    m.versao = versao;
+    m.up = bloco;
+    m.down = "";
+    forge i: stone = migra_cli_acha(bloco, "\n-- down\n");
+    if (i >= 0) {
+        m.up = ofs_str_substr(bloco, 0, i + 1);
+        m.down = ofs_str_substr(bloco, i + 9, ofs_str_len(bloco) - i - 9);
+    }
+    return m;
+}
+
+// Divide o texto em blocos por "\n---\n". Blocos vazios sao ignorados (mesma regra do sqlcli).
+vein migra_cli_migracoes(texto: obsidian) -> Array<Migracao> {
+    forge out: Array<Migracao> = [];
+    forge n: stone = ofs_str_len(texto);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i + 5 <= n) {
+        if (ofs_str_substr(texto, i, 5) == "\n---\n") {
+            if (i > ini) { ofs_array_push(out, migra_cli_bloco(ofs_str_substr(texto, ini, i - ini), ofs_array_len(out) + 1)); }
+            i = i + 5;
+            ini = i;
+        } else {
+            i = i + 1;
+        }
+    }
+    if (n > ini) { ofs_array_push(out, migra_cli_bloco(ofs_str_substr(texto, ini, n - ini), ofs_array_len(out) + 1)); }
+    return out;
+}
+
+vein migra_cli_ups(ms: Array<Migracao>) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(ms)) {
+        forge m: Migracao = ofs_array_get(ms, i);
+        ofs_array_push(r, m.up);
+        i = i + 1;
+    }
+    return r;
+}
+
+// Numero decimal de `s`; -1 se vazio ou com algo que nao seja digito.
+vein migra_cli_numero(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return -1; }
+        v = v * 10 + (c - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+vein migra_cli_aplicar(db: *stone, ms: Array<Migracao>) -> stone {
+    forge r: MigraRes = migra_aplica(db, migra_cli_ups(ms));
+    if (!r.ok) { echo("ERRO " + r.erro); return 1; }
+    echo("aplicadas: " + ofs_stone_to_obsidian(r.aplicadas));
+    return 0;
+}
+
+vein migra_cli_reverter(db: *stone, ms: Array<Migracao>, alvo: stone) -> stone {
+    forge r: MigraRes = migra_reverte(db, ms, alvo);
+    if (!r.ok) { echo("ERRO " + r.erro); return 1; }
+    echo("revertidas: " + ofs_stone_to_obsidian(r.aplicadas));
+    return 0;
+}
+
+vein migra_cli_listar(db: *stone, ms: Array<Migracao>) -> stone {
+    forge l: MigraListaRes = migra_lista(db, ms);
+    if (!l.ok) { echo("ERRO " + l.erro); return 1; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(l.itens)) {
+        forge it: MigraItem = ofs_array_get(l.itens, i);
+        forge linha: obsidian = "versao " + ofs_stone_to_obsidian(it.versao);
+        if (it.aplicada) {
+            linha = linha + " aplicada";
+            if (it.aplicada_em != "") { linha = linha + " em " + it.aplicada_em; }
+        } else {
+            linha = linha + " pendente";
+        }
+        echo(linha);
+        i = i + 1;
+    }
+    return 0;
+}
+
+// Ponto de entrada da biblioteca: le as opcoes, valida o uso e roda o subcomando.
+vein migra_cli_executa(args: Array<obsidian>) -> stone {
+    forge chaves: Array<obsidian> = [];
+    forge valores: Array<obsidian> = [];
+    forge pos: Array<obsidian> = [];
+    cli_parse(args, chaves, valores, pos);
+    forge sub: obsidian = "";
+    if (ofs_array_len(pos) > 0) { sub = ofs_array_get(pos, 0); }
+    if (sub == "ajuda") { migra_cli_ajuda(); return 0; }
+    if (sub != "aplicar" && sub != "reverter" && sub != "listar") { migra_cli_ajuda(); return 2; }
+    forge caminho: obsidian = cli_opcao(chaves, valores, "db", "");
+    forge mig: obsidian = cli_opcao(chaves, valores, "migracoes", "");
+    forge alvo: stone = migra_cli_numero(cli_opcao(chaves, valores, "alvo", ""));
+    if (caminho == "") { echo("ERRO falta --db=CAMINHO"); return 2; }
+    if (mig == "" || !fs.exists(mig)) { echo("ERRO arquivo de migracoes ausente: " + mig); return 2; }
+    if (sub == "reverter" && alvo < 0) { echo("ERRO --alvo=N precisa de um numero"); return 2; }
+    if (!sqlite.available()) { echo("ERRO libsqlite3 nao encontrada"); return 1; }
+    forge ms: Array<Migracao> = migra_cli_migracoes(fs.read(mig));
+    forge db: *stone = sqlite.open(caminho);
+    if (db == null) { echo("ERRO nao abriu o banco: " + caminho); return 1; }
+    forge rc: stone = 0;
+    if (sub == "aplicar") { rc = migra_cli_aplicar(db, ms); }
+    else if (sub == "reverter") { rc = migra_cli_reverter(db, ms, alvo); }
+    else { rc = migra_cli_listar(db, ms); }
+    sqlite.close(db);
+    return rc;
+}

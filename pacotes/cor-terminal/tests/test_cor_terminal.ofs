@@ -1,0 +1,46 @@
+attach {F:../lib/cor_terminal.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // sem cor_ativa, o modo e desligado: texto puro
+    chk("padrao e desligado", cor_negrito("ola") == "ola");
+
+    cor_ativa(true);
+    chk("ativo: reset", cor_seq_reset() == "\u001b[0m");
+    chk("ativo: negrito", cor_seq_negrito() == "\u001b[1m");
+    chk("ativo: sublinhado", cor_seq_sublinhado() == "\u001b[4m");
+    chk("ativo: fg 196", cor_seq_fg(196) == "\u001b[38;5;196m");
+    chk("ativo: bg 21", cor_seq_bg(21) == "\u001b[48;5;21m");
+    chk("ativo: fg limite 0", cor_seq_fg(0) == "\u001b[38;5;0m");
+    chk("ativo: fg limite 255", cor_seq_fg(255) == "\u001b[38;5;255m");
+    chk("fg fora da faixa vira vazio", cor_seq_fg(256) == "" && cor_seq_fg(-1) == "");
+    chk("bg fora da faixa vira vazio", cor_seq_bg(256) == "" && cor_seq_bg(-1) == "");
+
+    chk("negrito texto com reset", cor_negrito("ola") == "\u001b[1mola\u001b[0m");
+    chk("sublinhado texto com reset", cor_sublinhado("ola") == "\u001b[4mola\u001b[0m");
+    chk("fg_256 texto com reset", cor_fg_256("x", 9) == "\u001b[38;5;9mx\u001b[0m");
+    chk("bg_256 texto com reset", cor_bg_256("x", 9) == "\u001b[48;5;9mx\u001b[0m");
+    chk("combinacao de estilos em uma sequencia", cor_formata("x", cor_seq_negrito() + cor_seq_fg(1) + cor_seq_bg(2)) == "\u001b[1m\u001b[38;5;1m\u001b[48;5;2mx\u001b[0m");
+    chk("formata termina com reset", cor_formata("x", cor_seq_sublinhado()) == "\u001b[4mx\u001b[0m");
+
+    // modo desligado devolve texto puro em tudo
+    cor_ativa(false);
+    chk("desligado: negrito puro", cor_negrito("ola") == "ola");
+    chk("desligado: sublinhado puro", cor_sublinhado("ola") == "ola");
+    chk("desligado: fg puro", cor_fg_256("x", 9) == "x");
+    chk("desligado: bg puro", cor_bg_256("x", 9) == "x");
+    chk("desligado: combinacao pura", cor_formata("x", cor_seq_negrito() + cor_seq_fg(1)) == "x");
+    chk("desligado: sequencias vazias", cor_seq_reset() == "" && cor_seq_negrito() == "" && cor_seq_fg(1) == "");
+
+    // volta a ligar
+    cor_ativa(true);
+    chk("religado volta a colorir", cor_negrito("ola") == "\u001b[1mola\u001b[0m");
+
+    // NO_COLOR: valor vazio ou ausente nao desliga; qualquer valor desliga
+    chk("NO_COLOR ausente: colorido", cor_modo_ambiente_de("") == true);
+    chk("NO_COLOR vazio: colorido", cor_modo_ambiente_de("") == true);
+    chk("NO_COLOR com valor: desligado", cor_modo_ambiente_de("1") == false);
+}

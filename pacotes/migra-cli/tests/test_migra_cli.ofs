@@ -1,0 +1,66 @@
+attach {fs}
+attach {sqlite}
+attach {F:../lib/migra_cli.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Monta argv: subcomando, e --db / --migracoes / extra so quando nao vazios.
+vein argv(sub: obsidian, db: obsidian, mig: obsidian, extra: obsidian) -> Array<obsidian> {
+    forge a: Array<obsidian> = [];
+    ofs_array_push(a, sub);
+    if (db != "") { ofs_array_push(a, "--db=" + db); }
+    if (mig != "") { ofs_array_push(a, "--migracoes=" + mig); }
+    if (extra != "") { ofs_array_push(a, extra); }
+    return a;
+}
+
+vein conta_tabelas(db: *stone, nome: obsidian) -> stone {
+    forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*) FROM sqlite_master WHERE name = '" + nome + "'");
+    forge n: stone = 0;
+    if (sqlite.step(st) == 100) { n = sqlite.col_int(st, 0); }
+    sqlite.finalize(st);
+    return n;
+}
+
+core main() {
+    forge dir: obsidian = fs.temp_dir("migra-cli");
+    forge caminho: obsidian = fs.join(dir, "teste.db");
+    forge arq: obsidian = fs.join(dir, "migracoes.txt");
+    // Bloco 1 sem down; bloco 2 com "-- down".
+    fs.write(arq, "CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome TEXT);\n---\nCREATE TABLE pedidos (id INTEGER PRIMARY KEY);\n-- down\nDROP TABLE pedidos;\n");
+
+    forge ms: Array<Migracao> = migra_cli_migracoes(fs.read(arq));
+    chk("parse: dois blocos viram duas versoes", ofs_array_len(ms) == 2);
+    forge m2: Migracao = ofs_array_get(ms, 1);
+    chk("parse: down depois de -- down", m2.down == "DROP TABLE pedidos;\n" && m2.up == "CREATE TABLE pedidos (id INTEGER PRIMARY KEY);\n");
+
+    chk("ajuda sai com 0", migra_cli_executa(argv("ajuda", "", "", "")) == 0);
+    chk("sem subcomando sai com 2", migra_cli_executa(argv("", caminho, arq, "")) == 2);
+    chk("subcomando desconhecido sai com 2", migra_cli_executa(argv("xpto", caminho, arq, "")) == 2);
+    chk("sem --db sai com 2", migra_cli_executa(argv("listar", "", arq, "")) == 2);
+    chk("sem --migracoes sai com 2", migra_cli_executa(argv("aplicar", caminho, "", "")) == 2);
+    chk("arquivo de migracoes inexistente sai com 2", migra_cli_executa(argv("listar", caminho, fs.join(dir, "nao.txt"), "")) == 2);
+
+    chk("listar antes de aplicar sai com 0", migra_cli_executa(argv("listar", caminho, arq, "")) == 0);
+    chk("aplicar sai com 0", migra_cli_executa(argv("aplicar", caminho, arq, "")) == 0);
+    forge db: *stone = sqlite.open(caminho);
+    chk("aplicar criou as duas tabelas", conta_tabelas(db, "usuarios") == 1 && conta_tabelas(db, "pedidos") == 1);
+    sqlite.close(db);
+
+    chk("reverter sem --alvo sai com 2", migra_cli_executa(argv("reverter", caminho, arq, "")) == 2);
+    chk("reverter com --alvo nao numerico sai com 2", migra_cli_executa(argv("reverter", caminho, arq, "--alvo=abc")) == 2);
+    chk("reverter --alvo=1 sai com 0", migra_cli_executa(argv("reverter", caminho, arq, "--alvo=1")) == 0);
+    forge db2: *stone = sqlite.open(caminho);
+    chk("reverter --alvo=1 desfez so a versao 2", conta_tabelas(db2, "pedidos") == 0 && conta_tabelas(db2, "usuarios") == 1);
+    sqlite.close(db2);
+
+    // Versao 1 nao tem down: reverter ate 0 falha e nao mexe no banco.
+    chk("reverter --alvo=0 sem down sai com 1", migra_cli_executa(argv("reverter", caminho, arq, "--alvo=0")) == 1);
+    forge db3: *stone = sqlite.open(caminho);
+    chk("falha de down deixa o banco como estava", conta_tabelas(db3, "usuarios") == 1);
+    sqlite.close(db3);
+
+    fs.remove_all(dir);
+}

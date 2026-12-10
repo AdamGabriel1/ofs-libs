@@ -1,0 +1,9 @@
+name = json
+version = 0.1.0
+description = JSON com linha e coluna nos erros de parse e leitura de campo com validacao de tipo, sobre a stdlib json.ofs
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/json.ofs
+channel = beta
+tags = json, parse, erro, validacao
+include = lib
