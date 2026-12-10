@@ -1,5 +1,5 @@
 name = sqlcli
-version = 0.1.1
+version = 0.1.0
 description = CLI de consultas SELECT em sqlite, com migrações via migra
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,5 +9,5 @@ tags = sqlite, cli, database
 include = lib
 
 [deps]
-migra = ^0.2.0
+migra = ^0.1.0
 cli = ^0.1.0

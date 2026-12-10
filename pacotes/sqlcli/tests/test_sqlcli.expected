@@ -27,4 +27,3 @@ ERRO attempt to write a readonly database
 rc drop com query_only (0 = recusado): 0
 3
 rc conta apos bloqueios: 0
-migra atual: 2

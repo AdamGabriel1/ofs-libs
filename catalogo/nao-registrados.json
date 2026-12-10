@@ -1,1 +1,82 @@
-[]
+[
+  {
+    "name": "oes-odl",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "caminho",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "processo",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "hex",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "levenshtein",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "random",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "texto-unicode",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "multipart",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "tabela",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "yaml",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "env",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release). Depende de ini, que também está fora do registro."
+  },
+  {
+    "name": "estatistica",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "diff",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "msgpack",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "tar",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "sqlite",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "static",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "http-cliente",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "json",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  },
+  {
+    "name": "cor-terminal",
+    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
+  }
+]
