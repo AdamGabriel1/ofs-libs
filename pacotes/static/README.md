@@ -29,7 +29,8 @@ forge r: StaticResp = static.resolve("public/", caminho_decodificado, if_none_ma
 
 - `shortcut: sem mtime no stdlib; Last-Modified nao e enviado, ETag vem do hash do conteudo. Upgrade quando o stdlib expuser mtime.`
 - `shortcut: fs.read devolve string que corta no primeiro NUL; binarios com NUL (PNG, JPEG) saem truncados. Upgrade quando houver leitura por bytes.`
-- `shortcut: symlink dentro da pasta e seguido; um link que aponta para fora serve o arquivo de destino (verificado). Upgrade quando o stdlib expuser lstat/realpath, ou o chamador deve garantir que a pasta nao tem links.`
+- Symlink: o caminho do arquivo e da pasta servida passam por `realpath(3)` (via `rift`), e o arquivo so e servido se ficar dentro da pasta. Link que aponta para fora da pasta, seja arquivo ou pasta, responde 404. Link interno continua valido.
+- `shortcut: a checagem e pelo caminho, nao pelo fd aberto; trocar um link entre a checagem e a leitura ainda passa (corrida). Upgrade: abrir o arquivo e conferir o fd.`
 - O arquivo e lido duas vezes por requisicao (hash e corpo).
 - `If-None-Match` so casa com um ETag exato: lista de ETags, `*` e `W/` nao geram 304.
 - Sem opcoes de configuracao (`max-age`, pasta de indice) nesta versao.

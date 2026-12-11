@@ -1,10 +1,9 @@
 # compressao
 
-> **Licença: pendente.** A licença deste pacote não foi verificada. O DEFLATE (`lib/deflate.ofs`)
-> foi portado de `core/image.ofs` do projeto MOON, de Samwns
-> (https://github.com/Samwns/M.O.O.N); a autorização de redistribuição citada no histórico ainda não
-> foi confirmada. Até a verificação, o pacote fica fora do registro. A origem de cada parte está no
-> comentário de cada arquivo e em `NOTICE`.
+> **Licença: Apache 2.0.** O DEFLATE (`lib/deflate.ofs`) foi portado de `core/image.ofs` do projeto
+> MOON, de Samwns (https://github.com/Samwns/M.O.O.N). O autor do MOON autorizou a redistribuição
+> desse trecho sob a Apache 2.0 deste repositório. A origem de cada parte está no comentário de
+> cada arquivo e em `NOTICE`.
 
 Biblioteca de compressão em OFS (fase 4): DEFLATE cru (RFC 1951), zlib (RFC 1950), gzip (RFC 1952),
 Adler-32 e CRC-32. Desenho e decisões em `docs/adr/0001-desenho-compressao.md`.

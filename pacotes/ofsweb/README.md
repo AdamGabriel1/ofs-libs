@@ -130,6 +130,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 - **Paths:** route matching ignores empty segments and a trailing slash. Route segments are percent-decoded before matching (the pattern is not), and `%2F` does not split a segment: `/x%2Fy` does not match `/x/y`. Static paths keep repeated slashes, which the file system treats as equivalent.
 - **Compatibility change (ADR 0001):** paths are percent-decoded before matching, so a literal `%` in a route or file name no longer matches. `/a%20b` is no longer matched by a route `/a%20b`, and a file `a%20b.css` is no longer served under `/a%20b.css`. To reach a literal `%`, encode it as `%25`: request `/a%2520b` (or `/a%2520b.css`) matches the route `/a%20b` (or serves `a%20b.css`).
 - **Malformed request line:** responds 400.
+- **Memory:** each request leaks about 7.5 KB of temporary strings from the runtime (`ofs_alloc` has no collector). The connection buffer is freed when the connection closes. The growth is linear, so a long-running server needs a restart from time to time until the runtime has a collector. Details in `CHANGELOG.md`.
 - **Not implemented:** HTTPS, pipelining (a second request in the same packet closes the connection), chunked trailers, regex routes, and sessions outside memory (they are lost on restart). Other `Transfer-Encoding` codings respond 501.
 
 ## Phase 2 additions

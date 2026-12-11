@@ -55,5 +55,11 @@ core main() {
     // Arquivo em subpasta
     ofstest_igual_num("sub/x.txt 200", static__resolve(dir, "sub/x.txt", "").status, 200);
 
+    // Links simbolicos: os que saem da pasta servida viram 404; o interno continua valido
+    ofstest_igual_num("link de arquivo p/ fora 404", static__resolve(dir, "vaza.txt", "").status, 404);
+    ofstest_igual_num("pasta-link p/ fora 404", static__resolve(dir, "linkdir/segredo.txt", "").status, 404);
+    ofstest_igual_num("link interno 200", static__resolve(dir, "ok.txt", "").status, 200);
+    ofstest_igual("link interno corpo", static__resolve(dir, "ok.txt", "").body, "texto");
+
     ofstest_resumo();
 }

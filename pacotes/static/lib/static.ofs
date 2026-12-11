@@ -1,3 +1,5 @@
+claim rift
+
 // OFS static: resolve um arquivo de uma pasta para uma resposta HTTP (status, tipo, ETag, cache).
 // Nao monta respostas HTTP: devolve `StaticResp` para o chamador (ex.: ofsweb) escrever.
 // O caminho deve chegar ja decodificado (%XX), como o ofsweb entrega.
@@ -13,6 +15,9 @@
 attach {fs}
 attach {sha256}
 attach {xenolith}
+
+// realpath(3) do libc: resolve links de todos os componentes do caminho. Saida em `out` (PATH_MAX).
+rift vein _st_realpath(path: obsidian, out: *stone) -> *stone bind "realpath" abi c
 
 monolith StaticResp { status: stone  mime: obsidian  etag: obsidian  cache: obsidian  body: obsidian }
 
@@ -68,7 +73,54 @@ namespace static {
         forge buf: *stone = ofs_alloc(1);
         forge r = xen_read(fd, buf, 1);
         xen_close(fd);
+        ofs_free(buf);
         return r < 0;
+    }
+
+    vein _byte(p: *stone, off: stone) -> stone {
+        fracture { return *(((p as stone) + off) as *u8) as stone; }
+        return 0;
+    }
+
+    // Copia o texto C em p (o buffer de realpath e liberado pelo chamador).
+    vein _cstr(p: *stone) -> obsidian {
+        forge n: stone = 0;
+        while (_byte(p, n) != 0) { n++; }
+        forge buf: *stone = ofs_alloc(n + 1);
+        fracture {
+            forge i: stone = 0;
+            while (i < n) {
+                *(((buf as stone) + i) as *u8) = *(((p as stone) + i) as *u8);
+                i++;
+            }
+            *(((buf as stone) + n) as *u8) = 0 as u8;
+            return buf as obsidian;
+        }
+        return "";
+    }
+
+    // Caminho com todos os links resolvidos; "" se nao existe.
+    vein caminho_real(path: obsidian) -> obsidian {
+        forge out: *stone = ofs_alloc(4096);
+        forge r = _st_realpath(path, out);
+        if (r == null) { ofs_free(out); return ""; }
+        forge texto = _cstr(out);
+        ofs_free(out);
+        return texto;
+    }
+
+    // Verdadeiro se `cheio`, com links resolvidos, fica dentro de `dir` (com links resolvidos).
+    // Barra o link simbolico que aponta para fora da pasta servida, em arquivo ou em pasta.
+    // shortcut: a checagem e pelo caminho e nao pelo arquivo aberto; trocar um link entre a
+    // checagem e a leitura (corrida) ainda passa. Upgrade: abrir o arquivo e conferir o fd.
+    vein dentro_da_pasta(dir: obsidian, cheio: obsidian) -> bool {
+        forge rd = caminho_real(dir);
+        forge rf = caminho_real(cheio);
+        if (ofs_str_len(rd) == 0 || ofs_str_len(rf) == 0) { return false; }
+        forge pref = rd;
+        if (!ends_with(pref, "/")) { pref = pref + "/"; }
+        if (ofs_str_len(rf) <= ofs_str_len(pref)) { return false; }
+        return ofs_str_eq(ofs_str_substr(rf, 0, ofs_str_len(pref)), pref);
     }
 
     vein monta(status: stone, mime: obsidian, etag: obsidian, cache: obsidian, body: obsidian) -> StaticResp {
@@ -96,7 +148,7 @@ namespace static {
         forge base = dir;
         if (!ends_with(base, "/")) { base = base + "/"; }
         forge cheio = base + alvo;
-        if (!fs__exists(cheio) || e_diretorio(cheio)) { return erro(404, "Not Found"); }
+        if (!fs__exists(cheio) || e_diretorio(cheio) || !dentro_da_pasta(dir, cheio)) { return erro(404, "Not Found"); }
         if (fs__size(cheio) > teto_bytes) { return erro(404, "Not Found"); }
         forge etag = "\"" + sha256__file(cheio) + "\"";
         forge mime = mime_of(alvo);
