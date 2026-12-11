@@ -23,14 +23,14 @@ if (proposalForm) {
   function makeCommand(label, value) {
     const row = el('div', undefined, 'command-row');
     const code = el('code', value);
-    const button = el('button', 'Copiar');
+    const button = el('button', t('copy'));
     button.type = 'button';
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(value);
-        button.textContent = 'Copiado';
-        window.setTimeout(() => { button.textContent = 'Copiar'; }, 1600);
-      } catch { button.textContent = 'Selecione o comando'; }
+        button.textContent = t('copied');
+        window.setTimeout(() => { button.textContent = t('copy'); }, 1600);
+      } catch { button.textContent = t('selectCommand'); }
     });
     row.setAttribute('aria-label', label);
     row.append(code, button);
@@ -61,15 +61,15 @@ if (proposalForm) {
     const depNames = new Set();
     let message = '';
 
-    if (/[\r\n=]/.test(description)) message = 'A descrição deve ser uma linha e não pode conter o caractere =.';
-    else if (main.startsWith('/') || main.split('/').includes('..') || !/^[A-Za-z0-9_./-]+\.ofs$/.test(main)) message = 'O módulo principal deve ser um caminho .ofs relativo e sem ..';
-    else if (tags.some((tag) => !/^[a-z0-9][a-z0-9-]*$/.test(tag))) message = 'Use tags em minúsculas com letras, números e hífens.';
-    else if (new Set(tags).size !== tags.length) message = 'Remova tags repetidas.';
-    else if (rawDeps.some((line) => !/^([a-z0-9][a-z0-9-]*)\s*=\s*(\^?\d+\.\d+\.\d+)$/.test(line))) message = 'Dependência inválida. Use uma linha por pacote, como semver = ^0.1.0.';
+    if (/[\r\n=]/.test(description)) message = t('descriptionError');
+    else if (main.startsWith('/') || main.split('/').includes('..') || !/^[A-Za-z0-9_./-]+\.ofs$/.test(main)) message = t('moduleError');
+    else if (tags.some((tag) => !/^[a-z0-9][a-z0-9-]*$/.test(tag))) message = t('tagError');
+    else if (new Set(tags).size !== tags.length) message = t('duplicateTags');
+    else if (rawDeps.some((line) => !/^([a-z0-9][a-z0-9-]*)\s*=\s*(\^?\d+\.\d+\.\d+)$/.test(line))) message = t('dependencyError');
     else {
       for (const line of rawDeps) {
         const [, depName, range] = line.match(/^([a-z0-9][a-z0-9-]*)\s*=\s*(\^?\d+\.\d+\.\d+)$/);
-        if (depName === name || depNames.has(depName)) { message = 'Dependências não podem repetir o pacote nem aparecer mais de uma vez.'; break; }
+        if (depName === name || depNames.has(depName)) { message = t('duplicateDeps'); break; }
         depNames.add(depName);
         deps.push([depName, range]);
       }
@@ -98,25 +98,25 @@ if (proposalForm) {
     const [owner, repo] = fork.split('/');
     const branch = `proposta/${name}`;
     commandList.replaceChildren();
-    addHeading('Crie a branch e prepare os arquivos');
-    commandList.append(makeCommand('Clonar o fork', `git clone https://github.com/${owner}/${repo}.git`));
-    commandList.append(makeCommand('Entrar na pasta', `cd ${escapeShell(repo)}`));
-    commandList.append(makeCommand('Adicionar o repositório original', 'git remote add upstream https://github.com/AdamGabriel1/ofs-libs.git'));
-    commandList.append(makeCommand('Atualizar a branch principal', 'git fetch upstream'));
-    commandList.append(makeCommand('Criar branch a partir do projeto original', `git switch -c ${escapeShell(branch)} upstream/main`));
-    commandList.append(makeCommand('Criar pastas do pacote', `mkdir -p ${escapeShell(`pacotes/${name}/lib`)} ${escapeShell(`pacotes/${name}/tests`)}`));
+    addHeading(t('createBranch'));
+    commandList.append(makeCommand(t('cloneFork'), `git clone https://github.com/${owner}/${repo}.git`));
+    commandList.append(makeCommand(t('enterRepo'), `cd ${escapeShell(repo)}`));
+    commandList.append(makeCommand(t('addUpstream'), 'git remote add upstream https://github.com/AdamGabriel1/ofs-libs.git'));
+    commandList.append(makeCommand(t('fetchUpstream'), 'git fetch upstream'));
+    commandList.append(makeCommand(t('branchFromUpstream'), `git switch -c ${escapeShell(branch)} upstream/main`));
+    commandList.append(makeCommand(t('createFolders'), `mkdir -p ${escapeShell(`pacotes/${name}/lib`)} ${escapeShell(`pacotes/${name}/tests`)}`));
     const bytes = new TextEncoder().encode(claimPreview.textContent);
     const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
-    commandList.append(makeCommand('Gravar o manifesto gerado', `printf '%s' '${btoa(binary)}' | base64 -d > ${escapeShell(`pacotes/${name}/ofs.claim`)}`));
+    commandList.append(makeCommand(t('writeManifest'), `printf '%s' '${btoa(binary)}' | base64 -d > ${escapeShell(`pacotes/${name}/ofs.claim`)}`));
     const addPending = `python3 - <<'PY'\nimport json\nfrom pathlib import Path\nname = ${JSON.stringify(name)}\npath = Path('catalogo/nao-registrados.json')\nitems = json.loads(path.read_text(encoding='utf-8'))\nif not any(item.get('name') == name for item in items):\n    items.append({'name': name, 'motivo': 'Nova proposta em revisão; aguarda validação e publicação.'})\npath.write_text(json.dumps(items, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')\nPY`;
-    commandList.append(makeCommand('Registrar como proposta em revisão', addPending));
-    commandList.append(makeCommand('Rodar os testes do pacote', `bash pacotes/${name}/tests/run.sh`));
-    commandList.append(makeCommand('Atualizar e validar o status', 'python3 tools/gera_status.py && python3 tools/valida_registro.py'));
-    commandList.append(makeCommand('Salvar e enviar a proposta', `git add pacotes/${name} catalogo/nao-registrados.json catalogo/status.json && git commit -m ${escapeShell(`feat(libs): propose ${name}`)} && git push -u origin ${escapeShell(branch)}`));
-    addHeading('Abra o pull request');
-    commandList.append(makeCommand('Criar o PR com GitHub CLI', `gh pr create --repo AdamGabriel1/ofs-libs --base main --head ${owner}:${branch} --title ${escapeShell(`feat(libs): add ${name}`)}`));
+    commandList.append(makeCommand(t('registerProposal'), addPending));
+    commandList.append(makeCommand(t('runTests'), `bash pacotes/${name}/tests/run.sh`));
+    commandList.append(makeCommand(t('validateStatus'), 'python3 tools/gera_status.py && python3 tools/valida_registro.py'));
+    commandList.append(makeCommand(t('pushProposal'), `git add pacotes/${name} catalogo/nao-registrados.json catalogo/status.json && git commit -m ${escapeShell(`feat(libs): propose ${name}`)} && git push -u origin ${escapeShell(branch)}`));
+    addHeading(t('openPullRequest'));
+    commandList.append(makeCommand(t('ghPr'), `gh pr create --repo AdamGabriel1/ofs-libs --base main --head ${owner}:${branch} --title ${escapeShell(`feat(libs): add ${name}`)}`));
     const compareUrl = `https://github.com/AdamGabriel1/ofs-libs/compare/main...${encodeURIComponent(owner)}:${encodeURIComponent(branch)}?expand=1`;
-    const prLink = externalLink('Ou abrir o comparador do GitHub ↗', compareUrl);
+    const prLink = externalLink(t('compare'), compareUrl);
     prLink.className = 'text-link';
     commandList.append(prLink);
     output.hidden = false;
@@ -127,9 +127,9 @@ if (proposalForm) {
     const button = event.currentTarget;
     try {
       await navigator.clipboard.writeText(claimPreview.textContent);
-      button.textContent = 'ofs.claim copiado';
-      window.setTimeout(() => { button.textContent = 'Copiar ofs.claim'; }, 1600);
-    } catch { button.textContent = 'Selecione o manifesto acima'; }
+      button.textContent = t('claimCopied');
+      window.setTimeout(() => { button.textContent = t('copyClaim'); }, 1600);
+    } catch { button.textContent = t('selectManifest'); }
   });
 
   document.getElementById('baixar-claim').addEventListener('click', () => {

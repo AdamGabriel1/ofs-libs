@@ -3,59 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Prepare uma biblioteca OFS e envie sua proposta pelo GitHub.">
-<title>Publicar biblioteca · OFS Libs</title>
+<meta name="description" content="Prepare uma biblioteca OFS e envie sua proposta pelo GitHub." data-i18n-content="publishMeta">
+<title data-i18n="publishTitle">Publicar biblioteca · OFS Libs</title>
 <link rel="icon" type="image/png" href="ofs.png">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
-<header class="site-header"><nav class="nav shell" aria-label="Navegação principal">
+<header class="site-header"><nav class="nav shell" aria-label="Navegação principal" data-i18n-aria-label="nav">
   <a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a>
-  <div class="nav-links"><a href="./">Catálogo</a><a class="nav-current" href="publicar.html">Publicar</a><a href="status.html">Status</a><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
-  <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" aria-pressed="false">Tema escuro</button>
+  <div class="nav-links"><a href="./" data-i18n="catalog">Catálogo</a><a class="nav-current" href="publicar.html" data-i18n="publish">Publicar</a><a href="status.html" data-i18n="status">Status</a><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+  <div class="nav-settings">
+      <select class="language-select" aria-label="Idioma / Language" hidden>
+        <option value="pt-BR" lang="pt-BR">Português</option>
+        <option value="en" lang="en">English</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+      <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" data-i18n-aria-label="enableDark" aria-pressed="false" data-i18n="dark">Tema escuro</button>
+    </div>
 </nav></header>
 <main class="shell">
-  <section class="page-hero"><p class="eyebrow">CONTRIBUIÇÃO / QUARRY</p><h1>Traga uma biblioteca.</h1><p>Monte o manifesto, teste o pacote e envie um pull request. O GitHub cuida do login; a CI revisa o formato e executa os testes.</p><div class="hero-actions"><a class="button button-primary" href="https://github.com/AdamGabriel1/ofs-libs/fork" target="_blank" rel="noopener noreferrer">Entrar e criar seu fork no GitHub ↗</a></div></section>
+  <section class="page-hero"><p class="eyebrow" data-i18n="publishSection">CONTRIBUIÇÃO / QUARRY</p><h1 data-i18n="bringLibrary">Traga uma biblioteca.</h1><p data-i18n="publishIntro">Monte o manifesto, teste o pacote e envie um pull request. O GitHub cuida do login; a CI revisa o formato e executa os testes.</p><div class="hero-actions"><a class="button button-primary" href="https://github.com/AdamGabriel1/ofs-libs/fork" target="_blank" rel="noopener noreferrer" data-i18n="forkAction">Entrar e criar seu fork no GitHub ↗</a></div></section>
   <section class="page-main">
-    <div class="steps" aria-label="Etapas para propor uma biblioteca">
-      <article class="step-card"><h2>Crie seu fork</h2><p>O botão abre o GitHub. Entre por lá e crie sua cópia do repositório para trabalhar com segurança.</p></article>
-      <article class="step-card"><h2>Prepare e teste</h2><p>Use o manifesto abaixo, inclua licença e testes, e rode as verificações antes de enviar.</p></article>
-      <article class="step-card"><h2>Abra um PR</h2><p>Envie uma branch do seu fork para <code>main</code>. A equipe revisa; só depois a release assinada entra no Quarry.</p></article>
+    <div class="steps" aria-label="Etapas para propor uma biblioteca" data-i18n-aria-label="proposalSteps">
+      <article class="step-card"><h2 data-i18n="fork">Crie seu fork</h2><p data-i18n="forkIntro">O botão abre o GitHub. Entre por lá e crie sua cópia do repositório para trabalhar com segurança.</p></article>
+      <article class="step-card"><h2 data-i18n="prepare">Prepare e teste</h2><p data-i18n="prepareIntro">Use o manifesto abaixo, inclua licença e testes, e rode as verificações antes de enviar.</p></article>
+      <article class="step-card"><h2 data-i18n="openPr">Abra um PR</h2><p><span data-i18n="prIntroStart">Envie uma branch do seu fork para</span> <code>main</code><span data-i18n="prIntroEnd">. A equipe revisa; só depois a release assinada entra no Quarry.</span></p></article>
     </div>
 
     <section class="content-panel" aria-labelledby="manifesto-titulo">
-      <p class="eyebrow">01 / ASSISTENTE</p><h2 id="manifesto-titulo">Gere o ofs.claim</h2>
-        <p class="muted">Esses dados são processados só nesta página. Nenhum token, senha ou conteúdo é enviado.</p>
+      <p class="eyebrow" data-i18n="assistantSection">01 / ASSISTENTE</p><h2 id="manifesto-titulo" data-i18n="generate">Gere o ofs.claim</h2>
+        <p class="muted" data-i18n="privacy">Esses dados são processados só nesta página. Nenhum token, senha ou conteúdo é enviado.</p>
       <form class="manifest-form" id="manifest-form">
-        <div class="form-field"><label for="nome-pacote">Nome do pacote</label><input id="nome-pacote" name="name" required pattern="[a-z0-9][a-z0-9-]{1,38}" maxlength="39" placeholder="minha-lib"><span class="form-hint">Minúsculas, números e hífen; 2–39 caracteres.</span></div>
-        <div class="form-field"><label for="versao">Versão inicial</label><input id="versao" name="version" required pattern="[0-9]+\.[0-9]+\.[0-9]+" value="0.1.0"></div>
-        <div class="form-field full"><label for="descricao-pacote">Descrição</label><input id="descricao-pacote" name="description" required maxlength="160" placeholder="O que a biblioteca faz?" autocomplete="off"></div>
-        <div class="form-field"><label for="autor">Usuário GitHub do autor</label><input id="autor" name="author" required pattern="[A-Za-z0-9-]{1,39}" placeholder="seu-usuario"></div>
-        <div class="form-field"><label for="licenca">Licença</label><select id="licenca" name="license"><option>Apache-2.0</option><option>MIT</option><option>BSD-3-Clause</option><option>MPL-2.0</option></select></div>
-        <div class="form-field"><label for="main">Módulo principal</label><input id="main" name="main" required value="lib/minha-lib.ofs" pattern="[A-Za-z0-9_./-]+\.ofs"><span class="form-hint">Caminho relativo dentro de pacotes/&lt;nome&gt;.</span></div>
-        <div class="form-field"><label for="tags">Tags</label><input id="tags" name="tags" placeholder="texto, parser, rede"><span class="form-hint">Separe as tags por vírgula.</span></div>
-        <div class="form-field full"><label for="dependencias">Dependências (opcional)</label><textarea id="dependencias" name="deps" placeholder="semver = ^0.1.0"></textarea><span class="form-hint">Uma por linha, no formato nome = ^versão. As dependências precisam existir no registro.</span></div>
-        <div class="form-field full"><label for="fork">Seu fork no GitHub (owner/repositório)</label><input id="fork" name="fork" required pattern="[A-Za-z0-9-]+/[A-Za-z0-9._-]+" placeholder="seu-usuario/ofs-libs"></div>
-        <div class="form-field full"><button class="button button-primary" type="submit">Gerar manifesto e passos</button><p id="form-erro" class="error-state" role="alert" hidden></p></div>
+        <div class="form-field"><label for="nome-pacote" data-i18n="name">Nome do pacote</label><input id="nome-pacote" name="name" required pattern="[a-z0-9][a-z0-9-]{1,38}" maxlength="39" placeholder="minha-lib"><span class="form-hint" data-i18n="nameHint">Minúsculas, números e hífen; 2–39 caracteres.</span></div>
+        <div class="form-field"><label for="versao" data-i18n="initial">Versão inicial</label><input id="versao" name="version" required pattern="[0-9]+\.[0-9]+\.[0-9]+" value="0.1.0"></div>
+        <div class="form-field full"><label for="descricao-pacote" data-i18n="description">Descrição</label><input id="descricao-pacote" name="description" required maxlength="160" placeholder="O que a biblioteca faz?" data-i18n-placeholder="descHint" autocomplete="off"></div>
+        <div class="form-field"><label for="autor" data-i18n="githubUser">Usuário GitHub do autor</label><input id="autor" name="author" required pattern="[A-Za-z0-9-]{1,39}" placeholder="seu-usuario"></div>
+        <div class="form-field"><label for="licenca" data-i18n="license">Licença</label><select id="licenca" name="license"><option>Apache-2.0</option><option>MIT</option><option>BSD-3-Clause</option><option>MPL-2.0</option></select></div>
+        <div class="form-field"><label for="main" data-i18n="mainModule">Módulo principal</label><input id="main" name="main" required value="lib/minha-lib.ofs" pattern="[A-Za-z0-9_./-]+\.ofs"><span class="form-hint" data-i18n="moduleHint">Caminho relativo dentro de pacotes/&lt;nome&gt;.</span></div>
+        <div class="form-field"><label for="tags">Tags</label><input id="tags" name="tags" placeholder="texto, parser, rede" data-i18n-placeholder="tagsExample"><span class="form-hint" data-i18n="tagsHint">Separe as tags por vírgula.</span></div>
+        <div class="form-field full"><label for="dependencias" data-i18n="depsOptional">Dependências (opcional)</label><textarea id="dependencias" name="deps" placeholder="semver = ^0.1.0"></textarea><span class="form-hint" data-i18n="depsHint">Uma por linha, no formato nome = ^versão. As dependências precisam existir no registro.</span></div>
+        <div class="form-field full"><label for="fork" data-i18n="yourFork">Seu fork no GitHub (owner/repositório)</label><input id="fork" name="fork" required pattern="[A-Za-z0-9-]+/[A-Za-z0-9._-]+" placeholder="seu-usuario/ofs-libs"></div>
+        <div class="form-field full"><button class="button button-primary" type="submit" data-i18n="generateSteps">Gerar manifesto e passos</button><p id="form-erro" class="error-state" role="alert" hidden></p></div>
       </form>
       <div id="saida" hidden>
-        <h3>Manifesto</h3><pre class="manifest-preview" id="preview-claim"></pre><div class="hero-actions"><button class="button button-quiet" type="button" id="copiar-claim">Copiar ofs.claim</button><button class="button button-quiet" type="button" id="baixar-claim">Baixar ofs.claim</button></div>
-        <h3>Próximos passos no terminal</h3><div class="callout"><p><strong>Complete o pacote:</strong> coloque o módulo principal, <code>README.md</code>, <code>LICENSE</code> e <code>tests/run.sh</code> dentro da pasta gerada.</p><p><strong>Fluxo de contribuição, sem publicação automática:</strong> seu PR passa pela CI e revisão; uma pessoa mantenedora cria a release e assina o pacote para o Quarry.</p></div>
+        <h3 data-i18n="manifest">Manifesto</h3><pre class="manifest-preview" id="preview-claim"></pre><div class="hero-actions"><button class="button button-quiet" type="button" id="copiar-claim" data-i18n="copyClaim">Copiar ofs.claim</button><button class="button button-quiet" type="button" id="baixar-claim" data-i18n="downloadClaim">Baixar ofs.claim</button></div>
+        <h3 data-i18n="terminal">Próximos passos no terminal</h3><div class="callout"><p><strong data-i18n="complete">Complete o pacote:</strong> <span data-i18n="completeStart">coloque o módulo principal,</span> <code>README.md</code>, <code>LICENSE</code> <span data-i18n="completeAnd">e</span> <code>tests/run.sh</code> <span data-i18n="completeEnd">dentro da pasta gerada.</span></p><p><strong data-i18n="reviewFlow">Fluxo de contribuição, sem publicação automática:</strong> <span data-i18n="reviewDetail">seu PR passa pela CI e revisão; uma pessoa mantenedora cria a release e assina o pacote para o Quarry.</span></p></div>
         <div class="command-list" id="comandos"></div>
-        <p class="form-hint">O login acontece no GitHub quando você cria seu fork, faz push ou abre o PR. O catálogo não recebe nem armazena sua credencial.</p>
+        <p class="form-hint" data-i18n="credentials">O login acontece no GitHub quando você cria seu fork, faz push ou abre o PR. O catálogo não recebe nem armazena sua credencial.</p>
       </div>
     </section>
 
     <section class="content-panel">
-      <p class="eyebrow">02 / REVISÃO</p><h2>O que acontece depois?</h2>
-      <ul><li>A CI verifica o manifesto, o registro, o status e as suítes de teste.</li><li>Uma pessoa revisa a API, a licença, a segurança e a documentação.</li><li>Depois da aprovação, a mantenedora executa o processo de release e assinatura do Quarry.</li></ul>
-      <p><a class="text-link" href="https://github.com/AdamGabriel1/ofs-libs/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Ler o guia de contribuição ↗</a></p>
-      <p><a class="text-link" href="https://github.com/AdamGabriel1/ofs-libs/blob/main/docs/PROCESSO-DE-RELEASE.md" target="_blank" rel="noopener noreferrer">Ler o processo completo de release ↗</a></p>
+      <p class="eyebrow" data-i18n="reviewSection">02 / REVISÃO</p><h2 data-i18n="after">O que acontece depois?</h2>
+      <ul><li data-i18n="ciReview">A CI verifica o manifesto, o registro, o status e as suítes de teste.</li><li data-i18n="humanReview">Uma pessoa revisa a API, a licença, a segurança e a documentação.</li><li data-i18n="releaseReview">Depois da aprovação, a mantenedora executa o processo de release e assinatura do Quarry.</li></ul>
+      <p><a class="text-link" href="https://github.com/AdamGabriel1/ofs-libs/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" data-i18n="readGuide">Ler o guia de contribuição ↗</a></p>
+      <p><a class="text-link" href="https://github.com/AdamGabriel1/ofs-libs/blob/main/docs/PROCESSO-DE-RELEASE.md" target="_blank" rel="noopener noreferrer" data-i18n="readRelease">Ler o processo completo de release ↗</a></p>
     </section>
   </section>
 </main>
-<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p>Propostas entram por pull request e passam por revisão.</p><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">Repositório ↗</a></footer>
-<script src="catalogo.js"></script>
-<script src="publicar.js"></script>
+<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p data-i18n="reviewFooter">Propostas entram por pull request e passam por revisão.</p><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer" data-i18n="repository">Repositório ↗</a></footer>
+<script src="idiomas.js"></script>
+<script src="catalogo.js?v=4"></script>
+<script src="publicar.js?v=4"></script>
 </body>
 </html>

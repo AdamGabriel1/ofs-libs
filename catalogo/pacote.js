@@ -32,10 +32,10 @@ async function loadPackageDocs(pkg, sourceUrl) {
     if (docs?.intro) document.getElementById('sobre-resumo').textContent = docs.intro;
     const modules = Object.entries(docs?.modules || {});
     if (!modules.length) {
-      status.textContent = 'Ainda não há uma referência gerada para esta biblioteca.';
+      status.textContent = t('docsMissing');
       return;
     }
-    status.textContent = 'Assinaturas e comentários extraídos do código no repositório.';
+    status.textContent = t('docsInfo');
     const target = document.getElementById('doc-modulos');
     for (const [path, entries] of modules) {
       const section = el('section');
@@ -49,13 +49,13 @@ async function loadPackageDocs(pkg, sourceUrl) {
         item.append(heading, declaration);
         if (summary) item.append(el('p', summary));
         const file = path.split('/').map(encodeURIComponent).join('/');
-        item.append(externalLink('Ver no código', `${sourceUrl}/${file}#L${line}`));
+        item.append(externalLink(t('viewCode'), `${sourceUrl}/${file}#L${line}`));
         section.append(item);
       }
       target.append(section);
     }
   } catch {
-    status.textContent = 'Não foi possível carregar a referência agora. O README está disponível na aba Sobre.';
+    status.textContent = t('docsError');
   }
 }
 
@@ -64,7 +64,7 @@ fetch('../registry.json')
   .then((registry) => {
     const pkg = (registry.packages || []).find((item) => item.name === packageName);
     if (!pkg) {
-      document.getElementById('nome').textContent = packageName || 'Biblioteca não encontrada';
+      document.getElementById('nome').textContent = packageName || t('notFound');
       document.getElementById('erro').hidden = false;
       return;
     }
@@ -73,9 +73,9 @@ fetch('../registry.json')
     document.title = `${pkg.name} · OFS Libs`;
     document.getElementById('nome').textContent = pkg.name;
     document.getElementById('descricao').textContent = pkg.description || '';
-    document.getElementById('sobre-resumo').textContent = pkg.description || 'Sem descrição disponível.';
+    document.getElementById('sobre-resumo').textContent = pkg.description || t('noDescription');
     const facts = document.getElementById('sobre-metadados');
-    for (const [label, value] of [['Autor', pkg.author], ['Licença', pkg.license], ['Versão atual', latest]]) {
+    for (const [label, value] of [[t('author'), pkg.author], [t('license'), pkg.license], [t('currentVersion'), latest]]) {
       if (!value) continue;
       const fact = el('div');
       fact.append(el('dt', label), el('dd', value));
@@ -88,16 +88,16 @@ fetch('../registry.json')
       const button = event.currentTarget;
       try {
         await navigator.clipboard.writeText(command);
-        button.textContent = 'Copiado';
-        window.setTimeout(() => { button.textContent = 'Copiar'; }, 1600);
-      } catch { button.textContent = 'Copie o comando acima'; }
+        button.textContent = t('copied');
+        window.setTimeout(() => { button.textContent = t('copy'); }, 1600);
+      } catch { button.textContent = t('copyAbove'); }
     });
 
     const deps = document.getElementById('deps');
     const dependencies = Object.entries(current.deps || {});
     deps.append(dependencies.length
       ? el('p', dependencies.map(([name, range]) => `${name} ${range}`).join(' · '))
-      : el('p', 'Nenhuma dependência declarada.', 'muted'));
+      : el('p', t('noDependencies'), 'muted'));
 
     const versions = Object.entries(pkg.versions || {}).sort((a, b) =>
       String(b[1].date || '').localeCompare(String(a[1].date || '')) || b[0].localeCompare(a[0], undefined, { numeric: true }));
@@ -110,12 +110,12 @@ fetch('../registry.json')
 
     const links = document.getElementById('links');
     const path = `pacotes/${encodeURIComponent(pkg.name)}`;
-    links.append(externalLink('README completo', `${repository}/blob/main/${path}/README.md`));
+    links.append(externalLink(t('readme'), `${repository}/blob/main/${path}/README.md`));
     if (current.url) {
-      const download = safeExternalLink('Download da versão', current.url);
+      const download = safeExternalLink(t('versionDownload'), current.url);
       if (download) links.append(' · ', download);
     }
-    links.append(' · ', externalLink('Histórico de releases', `${repository}/releases`));
+    links.append(' · ', externalLink(t('releases'), `${repository}/releases`));
     document.getElementById('detalhe').hidden = false;
     setupPackageTabs();
     loadPackageDocs(pkg, `${repository}/blob/main/${path}`);

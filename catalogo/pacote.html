@@ -3,54 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Detalhes, versões e instalação de uma biblioteca OFS.">
-<title>Biblioteca · OFS Libs</title>
+<meta name="description" content="Detalhes, versões e instalação de uma biblioteca OFS." data-i18n-content="packageMeta">
+<title data-i18n="packageTitle">Biblioteca · OFS Libs</title>
 <link rel="icon" type="image/png" href="ofs.png">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
-<header class="site-header"><nav class="nav shell" aria-label="Navegação principal">
+<header class="site-header"><nav class="nav shell" aria-label="Navegação principal" data-i18n-aria-label="nav">
   <a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a>
-  <div class="nav-links"><a href="./">Catálogo</a><a href="publicar.html">Publicar</a><a href="status.html">Status</a><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
-  <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" aria-pressed="false">Tema escuro</button>
+  <div class="nav-links"><a href="./" data-i18n="catalog">Catálogo</a><a href="publicar.html" data-i18n="publish">Publicar</a><a href="status.html" data-i18n="status">Status</a><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+  <div class="nav-settings">
+      <select class="language-select" aria-label="Idioma / Language" hidden>
+        <option value="pt-BR" lang="pt-BR">Português</option>
+        <option value="en" lang="en">English</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+      <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" data-i18n-aria-label="enableDark" aria-pressed="false" data-i18n="dark">Tema escuro</button>
+    </div>
 </nav></header>
 <main class="shell">
-  <section class="page-hero"><p class="eyebrow">CATÁLOGO / BIBLIOTECA</p><h1 id="nome">Carregando…</h1><p id="descricao"></p></section>
+  <section class="page-hero"><p class="eyebrow" data-i18n="packageSection">CATÁLOGO / BIBLIOTECA</p><h1 id="nome" data-i18n="loading">Carregando…</h1><p id="descricao"></p></section>
   <div class="page-main">
-    <p id="erro" class="error-state" role="alert" hidden>Essa biblioteca não está no registro ou não pôde ser carregada.</p>
+    <p id="erro" class="error-state" role="alert" hidden data-i18n="packageError">Essa biblioteca não está no registro ou não pôde ser carregada.</p>
     <div id="detalhe" hidden>
-      <nav class="package-tabs" aria-label="Seções da biblioteca">
-        <a href="#sobre" aria-current="page">Sobre</a>
-        <a href="#documentacao">Documentação</a>
-        <a href="#historico">Versões</a>
+      <nav class="package-tabs" aria-label="Seções da biblioteca" data-i18n-aria-label="packageTabs">
+        <a href="#sobre" aria-current="page" data-i18n="about">Sobre</a>
+        <a href="#documentacao" data-i18n="docs">Documentação</a>
+        <a href="#historico" data-i18n="versions">Versões</a>
       </nav>
       <div id="sobre">
       <section class="content-panel">
-        <h2>O que ela faz</h2>
+        <h2 data-i18n="purpose">O que ela faz</h2>
         <p id="sobre-resumo"></p>
         <dl id="sobre-metadados" class="package-facts"></dl>
         <p id="links"></p>
       </section>
       <section class="content-panel">
-        <p class="eyebrow">INSTALAÇÃO</p><h2>Adicione ao seu projeto</h2>
-        <div class="command-row"><code id="comando"></code><button id="copiar" type="button">Copiar</button></div>
-        <p class="muted">Execute na pasta do projeto. O Quarry usa o catálogo OFS Libs por padrão.</p>
+        <p class="eyebrow" data-i18n="install">INSTALAÇÃO</p><h2 data-i18n="addProject">Adicione ao seu projeto</h2>
+        <div class="command-row"><code id="comando"></code><button id="copiar" type="button" data-i18n="copy">Copiar</button></div>
+        <p class="muted" data-i18n="runProject">Execute na pasta do projeto. O Quarry usa o catálogo OFS Libs por padrão.</p>
       </section>
-      <section class="content-panel"><p class="eyebrow">DEPENDÊNCIAS</p><h2>O que ela usa</h2><div id="deps"></div></section>
+      <section class="content-panel"><p class="eyebrow" data-i18n="dependencies">DEPENDÊNCIAS</p><h2 data-i18n="uses">O que ela usa</h2><div id="deps"></div></section>
       </div>
       <section id="documentacao" class="content-panel" hidden>
-        <h2>Referência da biblioteca</h2>
-        <p id="doc-status" class="muted" role="status">Carregando referência…</p>
+        <h2 data-i18n="reference">Referência da biblioteca</h2>
+        <p id="doc-status" class="muted" role="status" data-i18n="loadingDocs">Carregando referência…</p>
+        <p class="muted" data-i18n="docsSourceNote">O README e os comentários aparecem no idioma em que foram escritos.</p>
         <div id="doc-modulos"></div>
       </section>
       <div id="historico" hidden>
-      <section class="content-panel"><p class="eyebrow">HISTÓRICO</p><h2>Versões publicadas</h2><div class="table-scroll"><table><thead><tr><th>VERSÃO</th><th>CANAL</th><th>DATA</th><th>TAMANHO</th><th>ARQUIVO</th></tr></thead><tbody id="versoes"></tbody></table></div></section>
+      <section class="content-panel"><p class="eyebrow" data-i18n="history">HISTÓRICO</p><h2 data-i18n="publishedVersions">Versões publicadas</h2><div class="table-scroll"><table><thead><tr><th data-i18n="versionHeader">VERSÃO</th><th data-i18n="channel">CANAL</th><th data-i18n="date">DATA</th><th data-i18n="size">TAMANHO</th><th data-i18n="file">ARQUIVO</th></tr></thead><tbody id="versoes"></tbody></table></div></section>
       </div>
     </div>
   </div>
 </main>
-<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p>Feito em comunidade. Distribuído pelo Quarry.</p><a href="publicar.html">Contribuir ↗</a></footer>
-<script src="catalogo.js"></script>
-<script src="pacote.js?v=2"></script>
+<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p data-i18n="footer">Feito em comunidade. Distribuído pelo Quarry.</p><a href="publicar.html" data-i18n="contributeLink">Contribuir ↗</a></footer>
+<script src="idiomas.js"></script>
+<script src="catalogo.js?v=4"></script>
+<script src="pacote.js?v=4"></script>
 </body>
 </html>

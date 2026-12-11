@@ -3,28 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Status das bibliotecas OFS: publicadas ou em preparação.">
-<title>Status das bibliotecas · OFS Libs</title>
+<meta name="description" content="Status das bibliotecas OFS: publicadas ou em preparação." data-i18n-content="statusMeta">
+<title data-i18n="statusTitle">Status das bibliotecas · OFS Libs</title>
 <link rel="icon" type="image/png" href="ofs.png">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
-<header class="site-header"><nav class="nav shell" aria-label="Navegação principal">
+<header class="site-header"><nav class="nav shell" aria-label="Navegação principal" data-i18n-aria-label="nav">
   <a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a>
-  <div class="nav-links"><a href="./">Catálogo</a><a href="publicar.html">Publicar</a><a class="nav-current" href="status.html">Status</a><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
-  <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" aria-pressed="false">Tema escuro</button>
+  <div class="nav-links"><a href="./" data-i18n="catalog">Catálogo</a><a href="publicar.html" data-i18n="publish">Publicar</a><a class="nav-current" href="status.html" data-i18n="status">Status</a><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+  <div class="nav-settings">
+      <select class="language-select" aria-label="Idioma / Language" hidden>
+        <option value="pt-BR" lang="pt-BR">Português</option>
+        <option value="en" lang="en">English</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+      <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" data-i18n-aria-label="enableDark" aria-pressed="false" data-i18n="dark">Tema escuro</button>
+    </div>
 </nav></header>
 <main class="shell">
-  <section class="page-hero"><p class="eyebrow">TRANSPARÊNCIA / REGISTRO</p><h1>Status das bibliotecas.</h1><p>O registro mostra as versões disponíveis no Quarry; esta página também acompanha as bibliotecas ainda em preparação.</p></section>
+  <section class="page-hero"><p class="eyebrow" data-i18n="statusSection">TRANSPARÊNCIA / REGISTRO</p><h1 data-i18n="statusHeading">Status das bibliotecas.</h1><p data-i18n="statusIntro">O registro mostra as versões disponíveis no Quarry; esta página também acompanha as bibliotecas ainda em preparação.</p></section>
   <section class="page-main">
-    <div class="filters"><label class="search-box" for="busca-status"><span aria-hidden="true">⌕</span><input type="search" id="busca-status" placeholder="Buscar biblioteca ou motivo"></label><label class="filter-label" for="situacao"><span>SITUAÇÃO</span><select id="situacao"><option value="">Todas</option><option value="publicado">Publicadas</option><option value="fora do registro">Em preparação</option></select></label></div>
+    <div class="filters"><label class="search-box" for="busca-status"><span aria-hidden="true">⌕</span><input type="search" id="busca-status" placeholder="Buscar biblioteca ou motivo" data-i18n-placeholder="statusSearch"></label><label class="filter-label" for="situacao"><span data-i18n="stateHeader">SITUAÇÃO</span><select id="situacao"><option value="" data-i18n="all">Todas</option><option value="publicado" data-i18n="published">Publicadas</option><option value="fora do registro" data-i18n="pending">Em preparação</option></select></label></div>
     <p class="result-count" id="resultado-status" aria-live="polite"></p>
-    <div class="table-scroll content-panel"><table><thead><tr><th>BIBLIOTECA</th><th>SITUAÇÃO</th><th>VERSÃO</th><th>LATEST</th><th>LICENÇA</th><th>NOTA</th></tr></thead><tbody id="corpo"></tbody></table></div>
-    <p id="erro-status" class="error-state" role="alert" hidden>Não foi possível carregar status.json.</p>
+    <div class="table-scroll content-panel"><table><thead><tr><th data-i18n="libraryHeader">BIBLIOTECA</th><th data-i18n="stateHeader">SITUAÇÃO</th><th data-i18n="versionHeader">VERSÃO</th><th>LATEST</th><th data-i18n="licenseHeader">LICENÇA</th><th data-i18n="note">NOTA</th></tr></thead><tbody id="corpo"></tbody></table></div>
+    <p id="erro-status" class="error-state" role="alert" hidden data-i18n="statusError">Não foi possível carregar status.json.</p>
   </section>
 </main>
-<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p>Dados atualizados pela CI do repositório.</p><a href="publicar.html">Propor biblioteca ↗</a></footer>
-<script src="catalogo.js"></script>
-<script src="status.js"></script>
+<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p data-i18n="statusFooter">Dados atualizados pela CI do repositório.</p><a href="publicar.html" data-i18n="proposeLink">Propor biblioteca ↗</a></footer>
+<script src="idiomas.js"></script>
+<script src="catalogo.js?v=4"></script>
+<script src="status.js?v=4"></script>
 </body>
 </html>

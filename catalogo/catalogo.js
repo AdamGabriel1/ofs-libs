@@ -28,8 +28,8 @@ function setupTheme() {
   root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
   const update = () => {
     const dark = root.dataset.theme === 'dark';
-    button.textContent = dark ? 'Tema claro' : 'Tema escuro';
-    button.setAttribute('aria-label', dark ? 'Ativar tema claro' : 'Ativar tema escuro');
+    button.textContent = dark ? t('light') : t('dark');
+    button.setAttribute('aria-label', dark ? t('enableLight') : t('enableDark'));
     button.setAttribute('aria-pressed', String(dark));
   };
   update();
@@ -64,18 +64,18 @@ function setupCatalog() {
   };
 
   function drawPackages() {
-    const query = (search.value || '').trim().toLocaleLowerCase('pt-BR');
+    const query = (search.value || '').trim().toLocaleLowerCase(siteLanguage);
     const tag = tagFilter.value;
     const filtered = packages.filter((pkg) => {
       const searchable = [pkg.name, pkg.description, pkg.author, ...(pkg.tags || [])]
-        .join(' ').toLocaleLowerCase('pt-BR');
+        .join(' ').toLocaleLowerCase(siteLanguage);
       return (!query || searchable.includes(query)) && (!tag || (pkg.tags || []).includes(tag));
     });
     filtered.sort((a, b) => {
-      if (order.value === 'nome') return a.name.localeCompare(b.name, 'pt-BR');
+      if (order.value === 'nome') return a.name.localeCompare(b.name, siteLanguage);
       const aDate = latestInfo(a).info.date || '';
       const bDate = latestInfo(b).info.date || '';
-      return bDate.localeCompare(aDate) || a.name.localeCompare(b.name, 'pt-BR');
+      return bDate.localeCompare(aDate) || a.name.localeCompare(b.name, siteLanguage);
     });
     list.replaceChildren();
     for (const pkg of filtered) {
@@ -87,26 +87,26 @@ function setupCatalog() {
       detail.href = `pacote.html?nome=${encodeURIComponent(pkg.name)}`;
       heading.append(detail);
       top.append(heading, el('span', info.channel || 'latest', 'version-chip'));
-      card.append(top, el('p', pkg.description || 'Sem descrição disponível.', 'package-description'));
+      card.append(top, el('p', pkg.description || t('noDescription'), 'package-description'));
       card.append(tags(pkg.tags));
 
       const meta = el('div', undefined, 'package-meta');
-      meta.append(el('span', `v${version || '?'}`), el('span', pkg.license || 'licença não informada'));
-      if (pkg.author) meta.append(el('span', `por ${pkg.author}`));
+      meta.append(el('span', `v${version || '?'}`), el('span', pkg.license || t('noLicense')));
+      if (pkg.author) meta.append(el('span', t('byAuthor', { name: pkg.author })));
       card.append(meta);
 
       const footer = el('div', undefined, 'package-card-footer');
       const install = el('code', `ofs quarry add ${pkg.name}`);
-      const copy = el('button', 'Copiar', 'copy-button');
+      const copy = el('button', t('copy'), 'copy-button');
       copy.type = 'button';
-      copy.setAttribute('aria-label', `Copiar comando para instalar ${pkg.name}`);
+      copy.setAttribute('aria-label', t('copyInstall', { name: pkg.name }));
       copy.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(`ofs quarry add ${pkg.name}`);
-          copy.textContent = 'Copiado';
-          window.setTimeout(() => { copy.textContent = 'Copiar'; }, 1600);
+          copy.textContent = t('copied');
+          window.setTimeout(() => { copy.textContent = t('copy'); }, 1600);
         } catch {
-          copy.textContent = 'Selecione o comando';
+          copy.textContent = t('selectCommand');
           install.focus();
         }
       });
@@ -115,7 +115,7 @@ function setupCatalog() {
       list.append(card);
     }
     const count = filtered.length;
-    result.textContent = `${count} ${count === 1 ? 'biblioteca encontrada' : 'bibliotecas encontradas'}`;
+    result.textContent = t(count === 1 ? 'oneFound' : 'manyFound', { count });
     empty.hidden = count > 0;
   }
 
@@ -123,8 +123,8 @@ function setupCatalog() {
     unlistedList.replaceChildren();
     for (const item of unlisted) {
       const card = el('article', undefined, 'unlisted-card');
-      card.append(el('h3', item.name), el('span', 'em preparação', 'status-chip'));
-      card.append(el('p', item.motivo || 'Pacote ainda não publicado no registro.', 'muted'));
+      card.append(el('h3', item.name), el('span', t('pendingChip'), 'status-chip'));
+      card.append(el('p', item.motivo || t('pendingReason'), 'muted'));
       unlistedList.append(card);
     }
     unlistedSection.hidden = unlisted.length === 0;
@@ -137,7 +137,7 @@ function setupCatalog() {
     packages = Array.isArray(registry.packages) ? registry.packages : [];
     unlisted = Array.isArray(pending) ? pending : [];
     const allTags = [...new Set(packages.flatMap((pkg) => pkg.tags || []))]
-      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      .sort((a, b) => a.localeCompare(b, siteLanguage));
     for (const tag of allTags) {
       const option = el('option', tag);
       option.value = tag;

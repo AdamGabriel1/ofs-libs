@@ -7,10 +7,10 @@ if (statusBody) {
   let entries = [];
 
   function drawStatus() {
-    const query = searchStatus.value.trim().toLocaleLowerCase('pt-BR');
+    const query = searchStatus.value.trim().toLocaleLowerCase(siteLanguage);
     const state = statusFilter.value;
     const filtered = entries.filter((item) => {
-      const text = [item.name, item.situacao, item.versao_claim, item.licenca, item.motivo].join(' ').toLocaleLowerCase('pt-BR');
+      const text = [item.name, item.situacao, item.versao_claim, item.licenca, item.motivo].join(' ').toLocaleLowerCase(siteLanguage);
       return (!query || text.includes(query)) && (!state || item.situacao === state);
     });
     statusBody.replaceChildren();
@@ -18,11 +18,11 @@ if (statusBody) {
       const row = el('tr');
       row.append(el('td', item.name));
       const state = el('td');
-      state.append(el('span', item.situacao === 'publicado' ? 'Publicado' : 'Em preparação', item.situacao === 'publicado' ? 'status-chip' : 'tag'));
+      state.append(el('span', item.situacao === 'publicado' ? t('publishedChip') : t('pending'), item.situacao === 'publicado' ? 'status-chip' : 'tag'));
       row.append(state, el('td', item.versao_claim), el('td', item.canal_latest || '—'), el('td', item.licenca), el('td', item.motivo || '—'));
       statusBody.append(row);
     }
-    statusResult.textContent = `${filtered.length} ${filtered.length === 1 ? 'biblioteca' : 'bibliotecas'}`;
+    statusResult.textContent = t(filtered.length === 1 ? 'oneLibrary' : 'manyLibraries', { count: filtered.length });
   }
 
   fetch('status.json')
