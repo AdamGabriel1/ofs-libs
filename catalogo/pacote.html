@@ -3,33 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pacote · Catálogo OFS</title>
-<link rel="stylesheet" href="estilo.css">
+<meta name="description" content="Detalhes, versões e instalação de uma biblioteca OFS.">
+<title>Biblioteca · OFS Libs</title>
+<link rel="icon" type="image/png" href="ofs.png">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
-<header>
-  <nav aria-label="Catálogo"><a href="./">← Catálogo</a></nav>
-  <h1 id="nome">Carregando…</h1>
-  <p id="descricao"></p>
-</header>
-<main>
-  <p id="erro" hidden>Pacote não encontrado no registro.</p>
-  <section id="detalhe" hidden>
-    <h2>Instalar</h2>
-    <pre id="comando"></pre>
-    <p class="meta">Execute na pasta do projeto. O Quarry usa o catálogo OFS Libs por padrão.</p>
-    <h2>Dependências</h2>
-    <div id="deps"></div>
-    <h2>Versões</h2>
-    <div class="table-scroll"><table>
-      <thead><tr><th>Versão</th><th>Canal</th><th>Data</th><th>Tamanho</th><th>Arquivo</th></tr></thead>
-      <tbody id="versoes"></tbody>
-    </table></div>
-    <h2>Links</h2>
-    <p id="links"></p>
-  </section>
+<header class="site-header"><nav class="nav shell" aria-label="Navegação principal">
+  <a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a>
+  <div class="nav-links"><a href="./">Catálogo</a><a href="publicar.html">Publicar</a><a href="status.html">Status</a><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+  <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" aria-pressed="false">Tema escuro</button>
+</nav></header>
+<main class="shell">
+  <section class="page-hero"><p class="eyebrow">CATÁLOGO / BIBLIOTECA</p><h1 id="nome">Carregando…</h1><p id="descricao"></p></section>
+  <div class="page-main">
+    <p id="erro" class="error-state" role="alert" hidden>Essa biblioteca não está no registro ou não pôde ser carregada.</p>
+    <div id="detalhe" hidden>
+      <nav class="package-tabs" aria-label="Seções da biblioteca">
+        <a href="#sobre" aria-current="page">Sobre</a>
+        <a href="#documentacao">Documentação</a>
+        <a href="#historico">Versões</a>
+      </nav>
+      <div id="sobre">
+      <section class="content-panel">
+        <h2>O que ela faz</h2>
+        <p id="sobre-resumo"></p>
+        <dl id="sobre-metadados" class="package-facts"></dl>
+        <p id="links"></p>
+      </section>
+      <section class="content-panel">
+        <p class="eyebrow">INSTALAÇÃO</p><h2>Adicione ao seu projeto</h2>
+        <div class="command-row"><code id="comando"></code><button id="copiar" type="button">Copiar</button></div>
+        <p class="muted">Execute na pasta do projeto. O Quarry usa o catálogo OFS Libs por padrão.</p>
+      </section>
+      <section class="content-panel"><p class="eyebrow">DEPENDÊNCIAS</p><h2>O que ela usa</h2><div id="deps"></div></section>
+      </div>
+      <section id="documentacao" class="content-panel" hidden>
+        <h2>Referência da biblioteca</h2>
+        <p id="doc-status" class="muted" role="status">Carregando referência…</p>
+        <div id="doc-modulos"></div>
+      </section>
+      <div id="historico" hidden>
+      <section class="content-panel"><p class="eyebrow">HISTÓRICO</p><h2>Versões publicadas</h2><div class="table-scroll"><table><thead><tr><th>VERSÃO</th><th>CANAL</th><th>DATA</th><th>TAMANHO</th><th>ARQUIVO</th></tr></thead><tbody id="versoes"></tbody></table></div></section>
+      </div>
+    </div>
+  </div>
 </main>
+<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p>Feito em comunidade. Distribuído pelo Quarry.</p><a href="publicar.html">Contribuir ↗</a></footer>
 <script src="catalogo.js"></script>
-<script src="pacote.js"></script>
+<script src="pacote.js?v=2"></script>
 </body>
 </html>
