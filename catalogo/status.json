@@ -271,12 +271,13 @@
   },
   {
     "name": "migra",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -381,12 +382,13 @@
   },
   {
     "name": "ratelimit",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -417,24 +419,26 @@
   },
   {
     "name": "retry",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
   },
   {
     "name": "semver",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -465,12 +469,13 @@
   },
   {
     "name": "sqlcli",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -551,12 +556,13 @@
   },
   {
     "name": "url",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
