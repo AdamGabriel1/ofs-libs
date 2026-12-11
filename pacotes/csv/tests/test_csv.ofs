@@ -32,6 +32,7 @@ core main() {
     forge r5: CsvRes = csv_parse("a\r\nb", 44, ch5, tm5);
     chk("CRLF e ultima linha sem quebra", r5.ok && r5.linhas == 2 && ofs_array_get(ch5, 1) == "b");
     chk("linha escrita", csv_linha(["a", "b,c"], 44) == "a,\"b,c\"");
+    chk("linha escrita com ponto e virgula", csv_linha(["a", "b;c", "d"], 59) == "a;\"b;c\";d");
     forge ch6: Array<obsidian> = [];
     forge tm6: Array<stone> = [];
     csv_parse("x;y\n", 59, ch6, tm6);

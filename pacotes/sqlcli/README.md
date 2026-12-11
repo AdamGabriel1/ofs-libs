@@ -34,7 +34,7 @@ INSERT INTO pessoas (nome) VALUES ('carla');
 
 ## Decisão: validação da consulta
 
-- Aceita só uma instrução que comece com `SELECT` (sem diferença de maiúsculas). Um `;` fora de literal entre aspas simples é recusado; dentro de aspas (`SELECT 'a;b'`) é aceito. `''` dentro de string é tratado como aspa escapada.
+- Aceita só uma instrução que comece com `SELECT` (sem diferença de maiúsculas). Um `;` fora de literal entre aspas simples ou duplas é recusado; dentro de aspas (`SELECT 'a;b'`) é aceito. `''` dentro de string é tratado como aspa escapada.
 - Mudança de esquema (CREATE, ALTER, DROP, INSERT, UPDATE, DELETE, PRAGMA...) só entra por migração. Quem quer mudar o esquema escreve um bloco em `--migracoes`.
 - Camada 2: depois das migrações, a conexão recebe `PRAGMA query_only = ON` antes de rodar o SELECT. Com isso o sqlite recusa qualquer escrita (`attempt to write a readonly database`), mesmo que a checagem textual deixasse passar. Não há como montar um SELECT que escreva por essa API (`prepare` compila só a primeira instrução e SELECT não escreve), então o teste de `query_only` chama `sqlcli_imprime` direto com INSERT e DROP, pulando a checagem textual.
 - Não há modo somente leitura por arquivo no sqlite; `query_only` é o modo somente leitura desta ferramenta, ativo só durante a consulta (as migrações escrevem antes).
@@ -48,3 +48,4 @@ INSERT INTO pessoas (nome) VALUES ('carla');
 - Sem lock entre processos (herdado do `migra`): use um processo por banco.
 - Valores são impressos como texto (`col_text`), sem cabeçalho de colunas.
 - Depende de `libsqlite3` instalada (`sqlite.available()`).
+- Pendência de republicação: o `ofs.claim` declara `[deps]` `migra` e `cli`, mas o registro não reflete essas dependências. O claim não foi alterado; republicar antes de instalar o pacote de fora do repositório.

@@ -15,6 +15,10 @@ core main() {
     chk("% no fim e erro", !url_decodifica("abc%2").ok);
     chk("%00 e erro", !url_decodifica("%00").ok);
     chk("byte >= 128 e erro", !url_decodifica("%C3%A9").ok);
+    chk("%01 e %1F (controle) erram", !url_decodifica("x%01y").ok && !url_decodifica("x%1Fy").ok);
+    chk("%7F (DEL) erra", !url_decodifica("%7F").ok);
+    chk("%20 (espaco) continua valido", url_decodifica("%20").valor == " ");
+    chk("userinfo no host erra", !url_divide("http://user@host/x").ok);
     chk("codigo de controle cru e erro", !url_decodifica("a\tb").ok);
     chk("roundtrip", url_decodifica(url_codifica("olá? nao; sim")).ok == false);
     chk("roundtrip ascii", url_decodifica(url_codifica("a b&c=d/e?f")).valor == "a b&c=d/e?f");

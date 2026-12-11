@@ -46,9 +46,13 @@ vein rl_permite(r: RateLimit, chave: obsidian, agora_ms: stone) -> bool {
         ultimo = rl_numero(st, p + 1);
         forge decorrido: stone = agora_ms - ultimo;
         if (decorrido < 0) { decorrido = 0; }
-        fichas = fichas + (decorrido * r.taxa) / 1000;
-        if (fichas > r.capacidade) { fichas = r.capacidade; }
-        ultimo = agora_ms;
+        forge ganho: stone = (decorrido * r.taxa) / 1000;
+        // shortcut: so avanca o relogio quando ha ficha inteira (senao a recarga some a cada chamada rapida), upgrade: guardar a fracao em ms
+        if (ganho > 0) {
+            fichas = fichas + ganho;
+            if (fichas > r.capacidade) { fichas = r.capacidade; }
+            ultimo = agora_ms;
+        }
     }
     forge ok: bool = fichas >= 1;
     if (ok) { fichas = fichas - 1; }

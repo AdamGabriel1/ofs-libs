@@ -8,7 +8,7 @@ Harness de testes em OFS com PASS/FAIL e resumo.
 
 ## Uso
 
-Checagens `ofstest_check`, `ofstest_igual` (mostra esperado e obtido) e `ofstest_resumo`.
+Chame `ofstest_iniciar()` no começo. Depois use `ofstest_check(nome, bool)`, `ofstest_igual(nome, obtido, esperado)` (textos; mostra esperado e obtido em caso de falha), `ofstest_igual_num(nome, obtido, esperado)` (números) e, no fim, `ofstest_resumo()`, que imprime `TOTAL n FALHAS m` e devolve o número de falhas.
 
 ## Limites
 

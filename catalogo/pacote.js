@@ -43,4 +43,4 @@ fetch('../registry.json')
 
     document.getElementById('detalhe').hidden = false;
   })
-  .catch(() => { document.getElementById('erro').hidden = false; });
+  .catch(() => { document.getElementById('erro').hidden = false; document.getElementById('nome').textContent = nome || 'Pacote'; });

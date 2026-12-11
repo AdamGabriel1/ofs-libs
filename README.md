@@ -17,7 +17,7 @@ Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
 | `ofsweb` | publicado, 0.1.0 (beta) | Microframework HTTP para OFS. Fonte também em AdamGabriel1/ofsweb | `pacotes/ofsweb/` | (no projeto de origem) |
 | `pcombinator` | publicado, 0.1.0 (beta) | Parser combinators | `pacotes/pcombinator/` | `bash pacotes/pcombinator/tests/run.sh` |
 | `regex` | publicado, 0.1.0 (beta) | Expressões regulares sem retrocesso (Thompson + Pike) | `pacotes/regex/` | `bash pacotes/regex/tests/run.sh` |
-| `compressao` | fora do registro | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
+| `compressao` | publicado, 0.1.0 (beta) | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
 | `websocket` | publicado, latest 0.2.0 (beta 0.1.0) | Servidor e cliente WebSocket (RFC 6455) em loopback. Depende de `ofsweb` e `codificacao` | `pacotes/websocket/` | `bash pacotes/websocket/tests/run.sh` |
 | `redis` | publicado, 0.1.0 (beta) | Cliente Redis RESP2. Depende de `ofsweb`; testes usam servidor falso na porta 19601 | `pacotes/redis/` | `bash pacotes/redis/tests/run.sh` |
 | `semver` | publicado, 0.1.0 (beta) | Versões e faixas semver (`^`, `~`, comparadores) | `pacotes/semver/` | `bash pacotes/semver/tests/run.sh` |
@@ -37,16 +37,16 @@ Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
 | `migra` | publicado, 0.1.0 (beta) | Migrações versionadas para sqlite, cada uma em transação | `pacotes/migra/` | `bash pacotes/migra/tests/run.sh` |
 | `cli` | publicado, 0.1.0 (beta) | Leitura de argumentos (`--opcao=valor`, flags, posicionais) | `pacotes/cli/` | `bash pacotes/cli/tests/run.sh` |
 | `datas` | publicado, 0.1.0 (beta) | Parser e formatação de datas ISO 8601, com ano bissexto | `pacotes/datas/` | `bash pacotes/datas/tests/run.sh` |
-| `sqlcli` | fora do registro | CLI de consultas SELECT em sqlite, com migrações via `migra` (publicado) | `pacotes/sqlcli/` | `bash pacotes/sqlcli/tests/run.sh` |
-| `docsite` | fora do registro | Gera um site estático com índice e página por pacote, a partir dos README | `pacotes/docsite/` | `bash pacotes/docsite/tests/run.sh` |
-| `glob` | fora do registro, 0.1.0 (beta) | Casamento de caminhos com `*`, `**` e `?` | `pacotes/glob/` | `bash pacotes/glob/tests/run.sh` |
-| `slug` | fora do registro, 0.1.0 (beta) | Texto para slug de URL, com remoção de acentos (alfabeto latino) | `pacotes/slug/` | `bash pacotes/slug/tests/run.sh` |
-| `heap` | fora do registro, 0.1.0 (beta) | Min-heap de `stone` (outros tipos: copiar o bloco) | `pacotes/heap/` | `bash pacotes/heap/tests/run.sh` |
-| `ini` | fora do registro, 0.1.0 (beta) | Leitura de INI e `.env` (seções, comentários, aspas) | `pacotes/ini/` | `bash pacotes/ini/tests/run.sh` |
-| `sha512` | fora do registro, 0.1.0 (beta) | SHA-512 (FIPS 180-4) | `pacotes/sha512/` | `bash pacotes/sha512/tests/run.sh` |
-| `markdown` | fora do registro, 0.1.0 (beta) | Subconjunto de Markdown para HTML, com escape e links seguros | `pacotes/markdown/` | `bash pacotes/markdown/tests/run.sh` |
-| `cron` | fora do registro, 0.1.0 (beta) | Expressões cron de 5 campos e próximo disparo (só UTC) | `pacotes/cron/` | `bash pacotes/cron/tests/run.sh` |
-| `oop` | fora do registro, 0.1.0 (beta) | Padrões de POO sobre OFS: classes, herança por composição, interfaces, decorators e geradores | `pacotes/oop/` | `bash pacotes/oop/tests/run.sh` |
+| `sqlcli` | publicado, 0.1.0 (beta) | CLI de consultas SELECT em sqlite, com migrações via `migra` (publicado) | `pacotes/sqlcli/` | `bash pacotes/sqlcli/tests/run.sh` |
+| `docsite` | publicado, 0.1.0 (beta) | Gera um site estático com índice e página por pacote, a partir dos README | `pacotes/docsite/` | `bash pacotes/docsite/tests/run.sh` |
+| `glob` | publicado, 0.1.0 (beta) | Casamento de caminhos com `*`, `**` e `?` | `pacotes/glob/` | `bash pacotes/glob/tests/run.sh` |
+| `slug` | publicado, 0.1.0 (beta) | Texto para slug de URL, com remoção de acentos (alfabeto latino) | `pacotes/slug/` | `bash pacotes/slug/tests/run.sh` |
+| `heap` | publicado, 0.1.0 (beta) | Min-heap de `stone` (outros tipos: copiar o bloco) | `pacotes/heap/` | `bash pacotes/heap/tests/run.sh` |
+| `ini` | publicado, 0.1.0 (beta) | Leitura de INI e `.env` (seções, comentários, aspas) | `pacotes/ini/` | `bash pacotes/ini/tests/run.sh` |
+| `sha512` | publicado, 0.1.0 (beta) | SHA-512 (FIPS 180-4) | `pacotes/sha512/` | `bash pacotes/sha512/tests/run.sh` |
+| `markdown` | publicado, 0.1.0 (beta) | Subconjunto de Markdown para HTML, com escape e links seguros | `pacotes/markdown/` | `bash pacotes/markdown/tests/run.sh` |
+| `cron` | publicado, 0.1.0 (beta) | Expressões cron de 5 campos e próximo disparo (só UTC) | `pacotes/cron/` | `bash pacotes/cron/tests/run.sh` |
+| `oop` | publicado, 0.1.0 (beta) | Padrões de POO sobre OFS: classes, herança por composição, interfaces, decorators e geradores | `pacotes/oop/` | `bash pacotes/oop/tests/run.sh` |
 | `oes-odl` | fora do registro, 0.1.0 (beta) | Compila `.oes` para CSS e `.odl` para HTML5, chamando as ferramentas `oesc.ofs` e `odlc.ofs` do ofs | `pacotes/oes-odl/` | `bash pacotes/oes-odl/tests/run.sh` |
 | `caminho` | fora do registro, 0.1.0 (beta) | Manipulação de caminhos como texto (separador `/`), sem consultar o disco | `pacotes/caminho/` | `bash pacotes/caminho/tests/run.sh` |
 | `processo` | fora do registro, 0.1.0 (beta) | Executa um comando externo e devolve stdout, stderr, código de saída, duração e timeout | `pacotes/processo/` | `bash pacotes/processo/tests/run.sh` |
@@ -65,12 +65,14 @@ Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
 | `sqlite` | fora do registro, 0.1.0 (beta) | Cliente sqlite para uso local e testes, com parâmetros vinculados | `pacotes/sqlite/` | `bash pacotes/sqlite/tests/run.sh` |
 | `static` | fora do registro, 0.1.0 (beta) | Resolve arquivo de uma pasta para resposta HTTP (status, Content-Type, ETag, Cache-Control) | `pacotes/static/` | `bash pacotes/static/tests/run.sh` |
 | `http-cliente` | fora do registro, 0.1.0 (beta) | Cliente HTTP/1.1 para `http://` (sem TLS), com GET e POST | `pacotes/http-cliente/` | `bash pacotes/http-cliente/tests/run.sh` |
+| `json` | fora do registro, 0.1.0 (beta) | JSON com linha e coluna nos erros de parse e leitura de campo com validação de tipo, sobre a stdlib `json.ofs` | `pacotes/json/` | `bash pacotes/json/tests/run.sh` |
+| `cor-terminal` | fora do registro, 0.1.0 (beta) | Sequências ANSI de estilo e cor para terminal (negrito, sublinhado, 256 cores, reset), com modo ligado/desligado definido pelo chamador | `pacotes/cor-terminal/` | `bash pacotes/cor-terminal/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.
 
-`compressao` está fora do registro porque o código foi portado do MOON, que não tem licença (ver `catalogo/status.json`).
-`sqlcli` e `docsite` têm `ofs.claim` mas ainda não foram publicados no Quarry (ver `catalogo/nao-registrados.json`).
+`compressao` aparece publicado no registro com licença Apache-2.0 no `ofs.claim`, mas o código foi portado do MOON, que não tem licença. Essa licença precisa ser confirmada pelo mantenedor (ver `catalogo/status.json`).
+Os pacotes listados como "fora do registro" têm `ofs.claim` e estão em `catalogo/nao-registrados.json`.
 `websocket` e `redis` declaram `ofsweb` em `[deps]`, então `ofs quarry add` instala as duas dependências juntas.
 
 ## Usar com o Quarry
@@ -104,7 +106,7 @@ Abra um pull request. A CI roda o validador do registro. A suíte de cada pacote
 
 ### Como propor uma nova biblioteca
 
-1. Confira antes se a função já existe. A nota `docs/pesquisa/novas-bibliotecas.md` lista o que o catálogo e a stdlib do OFS já cobrem, os candidatos avaliados e os descartados.
+1. Confira antes se a função já existe. A lista `docs/IDEIAS-BIBLIOTECAS.md` mostra as ideias em aberto e o que já existe.
 2. Proponha o pacote pelo repositório, com nome, o que ele faz, dependências previstas e licença.
 3. Crie `pacotes/<nome>/` seguindo "Publicar um pacote novo" acima.
 4. Para a release e o registro, siga `docs/PROCESSO-DE-RELEASE.md`.

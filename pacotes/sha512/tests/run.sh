@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Suite do semver. Criterio e funcoes comuns em ../../../tests/suite_lib.sh.
+# Suite do sha512. Criterio e funcoes comuns em ../../../tests/suite_lib.sh.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/../../../tests/suite_lib.sh"

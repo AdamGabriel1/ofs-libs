@@ -2,8 +2,8 @@
 //
 // Entrada: o Content-Type (string) e o corpo como Array<stone> de bytes 0..255.
 // O ofsweb entrega o corpo por ofsweb.body_byte(req, i); ver README.md.
-// Sem dependencias. Nomes e cabecalhos viram texto ASCII; bytes fora de 32..126
-// (exceto quebra de linha) viram "?" nos cabecalhos. O conteudo de cada parte
+// Sem dependencias. Nomes e cabecalhos viram texto ASCII; LF vira quebra de linha,
+// CR some e os demais bytes fora de 32..126 viram "?" nos cabecalhos. O conteudo de cada parte
 // e sempre bytes, sem conversao.
 //
 //   attach {F:lib/multipart.ofs}
@@ -143,6 +143,14 @@ namespace multipart {
         return r;
     }
 
+    // Verdadeiro se, na posicao k, vem CRLF (outra parte) ou "--" (fim). Outro byte e conteudo.
+    vein _fim_delim(c: Array<stone>, k: stone) -> bool {
+        if (k + 1 >= ofs_array_len(c)) { return false; }
+        forge a: stone = ofs_array_get(c, k);
+        forge b: stone = ofs_array_get(c, k + 1);
+        return (a == 13 && b == 10) || (a == 45 && b == 45);
+    }
+
     // Valor da primeira linha de cabecalho que comeca com `pref` (minusculas, com ":").
     vein _linha(ol: obsidian, ll: obsidian, pref: obsidian) -> _MultipartParam {
         forge r: _MultipartParam;
@@ -218,6 +226,10 @@ namespace multipart {
                 forge hl = _baixa(hs);
                 forge ini = fim_cab + 4;
                 forge prox = _acha(corpo, sep_prox, ini);
+                // "\r\n--BOUND" dentro do conteudo nao fecha a parte se nao vier CRLF ou "--" depois
+                while (prox >= 0 && !_fim_delim(corpo, prox + ofs_array_len(sep_prox))) {
+                    prox = _acha(corpo, sep_prox, prox + 1);
+                }
                 if (prox < 0) { return _falha("corpo truncado: parte sem fim"); }
 
                 forge tam = prox - ini;

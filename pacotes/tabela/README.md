@@ -18,7 +18,7 @@ forge alin: Array<stone> = [0, 1];           // 0 = esquerda, 1 = direita
 tabela_imprime(cab, celulas, 2, alin);
 ```
 
-`tabela_renderiza` devolve o texto em vez de imprimir. Ambas aceitam cabeçalho vazio (sem linha separadora).
+`tabela_renderiza` devolve o texto em vez de imprimir. Ambas aceitam cabeçalho vazio (sem linha separadora). `tabela_imprime` com entrada inválida imprime uma linha vazia (`echo("")`).
 
 ## Limites
 

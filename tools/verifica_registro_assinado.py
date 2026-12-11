@@ -18,11 +18,14 @@ NAMESPACE = "ofs-quarry-registro"
 def assinatura_ok(registro: Path, sig: Path, assinantes: Path) -> bool:
     if not sig.is_file():
         return False
-    r = subprocess.run(
-        ["ssh-keygen", "-Y", "verify", "-f", str(assinantes), "-I", "ofs-libs",
-         "-n", NAMESPACE, "-s", str(sig)],
-        input=registro.read_bytes(), capture_output=True,
-    )
+    try:
+        r = subprocess.run(
+            ["ssh-keygen", "-Y", "verify", "-f", str(assinantes), "-I", "ofs-libs",
+             "-n", NAMESPACE, "-s", str(sig)],
+            input=registro.read_bytes(), capture_output=True,
+        )
+    except OSError:  # ssh-keygen ausente: conta como assinatura não verificada, sem traceback
+        return False
     return r.returncode == 0
 
 

@@ -1,9 +1,10 @@
 # Changelog
 
-## 0.1.1
+## 0.1.1 — 2026-12-10
 
-- Dependência `migra` atualizada de `^0.1.0` para `^0.2.0`. A API usada pelo sqlcli (`migra_aplica`, `migra_atual`, `MigraRes`) tem a mesma assinatura na 0.2.0, então o código não mudou.
-- Teste novo: após as migrações, `migra_atual` lê a versão 2 do histórico gravado pelo sqlcli.
+- Alinha o registro às dependências do `ofs.claim`: `migra = ^0.1.0` e `cli = ^0.1.0`. A versão 0.1.0 não as registrava.
+- Corrigido: `;` depois de aspa dupla (`"x'y"`) não era detectado pela checagem de consulta; agora aspas simples e duplas são literais distintos. Teste adicionado.
+- Pendente: subir a dependência para `migra ^0.2.0` e testar `migra_atual` após as migrações, quando o `migra` 0.2.0 for publicado.
 
 ## 0.1.0
 

@@ -8,7 +8,9 @@ Cache LRU de tamanho limitado.
 
 ## Uso
 
-`lru_nova`, `lru_coloca`, `lru_pega`, `lru_tem`. Descarta o item menos usado recentemente.
+`lru_nova(cap)`, `lru_coloca(c, chave, valor)`, `lru_pega(c, chave)`, `lru_tem(c, chave)`, `lru_tamanho(c)`. Descarta o item menos usado recentemente.
+
+`lru_pega` devolve `""` para chave ausente, o mesmo valor de uma chave guardada como `""`. Para distinguir, use `lru_tem`. `cap <= 0` nao guarda nada.
 
 ## Limites
 

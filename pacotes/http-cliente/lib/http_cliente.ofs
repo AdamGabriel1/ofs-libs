@@ -26,6 +26,7 @@ monolith HttpUrl {
 
 monolith HttpBuf {
     ok: bool
+    grande: bool
     p: *stone
     n: stone
 }
@@ -81,6 +82,8 @@ namespace http {
         forge n: stone = ofs_str_len(s);
         if (n < 7) { return u; }
         if (!ofs_str_eq(ofs_str_substr(s, 0, 7), "http://")) { return u; }
+        // CR/LF no alvo viraria quebra de linha na requisicao (injecao de cabecalho/pedido).
+        if (ofs_str_contains(s, "\r") || ofs_str_contains(s, "\n")) { return u; }
         forge resto: obsidian = ofs_str_substr(s, 7, n - 7);
         forge m: stone = ofs_str_len(resto);
         forge barra: stone = indice(resto, 0, 47);
@@ -129,6 +132,7 @@ namespace http {
     // Le ate o fim da conexao. ok = false se o recv falhar (inclui prazo vencido) ou a resposta passar do limite.
     fracture vein le_tudo(fd: stone) -> HttpBuf {
         forge r: HttpBuf;
+        r.grande = false;
         forge cap: stone = 65536;
         forge buf: *stone = ofs_alloc(cap + 1);
         memset(buf, 0, cap + 1);
@@ -138,6 +142,7 @@ namespace http {
                 if (cap >= max_resposta) {
                     ofs_free(buf);
                     r.ok = false;
+                    r.grande = true;
                     r.p = null;
                     r.n = 0;
                     return r;
@@ -292,7 +297,10 @@ namespace http {
         }
         forge hb: HttpBuf = le_tudo(fd);
         sock_fecha(fd);
-        if (!hb.ok) { return erro("leitura_ou_prazo"); }
+        if (!hb.ok) {
+            if (hb.grande) { return erro("resposta_grande"); }
+            return erro("leitura_ou_prazo");
+        }
         forge r: HttpResposta = interpreta(txt_de(hb.p));
         ofs_free(hb.p);
         return r;

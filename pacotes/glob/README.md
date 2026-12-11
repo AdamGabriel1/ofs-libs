@@ -4,7 +4,7 @@ Casamento de caminho com padrão glob e listagem de arquivos por padrão.
 
 - Código: `lib/`. Entrada: `lib/glob.ofs`.
 - Testes: `bash pacotes/glob/tests/run.sh`.
-- Estado: beta, sem publicação no registro.
+- Estado: beta, publicado no Quarry (versão 0.1.0).
 
 ## Uso
 
@@ -19,6 +19,6 @@ Curingas:
 
 ## Limites
 
-Sem classes `[..]` nem alternativas `{a,b}`. Caminhos não são normalizados (`./x` não casa `x`). Padrões com muitos `**` usam backtracking sem memória (ver `shortcut` em `lib/glob.ofs`).
+Sem classes `[..]` nem alternativas `{a,b}`. Caminhos não são normalizados (`./x` não casa `x`). `glob_list` não entra em pastas com link simbólico (herdado de `fs.walk`). Padrões com muitos `**` usam backtracking sem memória (ver `shortcut` em `lib/glob.ofs`).
 
 Licença: Apache 2.0 (`LICENSE`).

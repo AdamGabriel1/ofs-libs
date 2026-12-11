@@ -76,10 +76,12 @@ def main() -> int:
     args = ap.parse_args()
     reg = json.loads((RAIZ / "registry.json").read_text(encoding="utf-8"))
     erros: list[str] = []
+    alvos = [p for p in reg["packages"] if not args.pacote or p["name"] == args.pacote]
+    if args.pacote and not alvos:  # nome errado não pode passar como "tudo ok"
+        print(f"ERRO pacote {args.pacote!r} não está no registro")
+        return 1
     with tempfile.TemporaryDirectory() as t:
-        for p in reg["packages"]:
-            if args.pacote and p["name"] != args.pacote:
-                continue
+        for p in alvos:
             for ver, v in p["versions"].items():
                 novos = confere(p["name"], ver, v, Path(t))
                 erros += novos

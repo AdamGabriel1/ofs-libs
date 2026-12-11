@@ -28,13 +28,11 @@ core main() {
 
 ## API
 
+Base64, SHA-1 e helpers de bytes (`cod_*`) vêm do pacote `codificacao` (`attach {codificacao}`), não deste pacote.
+
 | Arquivo | Funcao | Descricao |
 |---|---|---|
-| `ws_bytes.ofs` | `ws_get8`, `ws_put8`, `ws_zero`, `ws_get16be`/`put16be`, `ws_get32be`/`put32be`, `ws_put64be` | bytes em `*stone` via `*u8` |
-| `ws_sha1.ofs` | `ws_sha1(data, len, out)`, `ws_sha1_hex(s)` | SHA-1; `out` recebe 20 bytes |
-| `ws_sha1.ofs` | `ws_accept_key(key)` | Sec-WebSocket-Accept (SHA-1 + Base64 do GUID da RFC) |
-| `ws_base64.ofs` | `ws_b64_encode(data, len)` | Base64 com padding |
-| `ws_base64.ofs` | `ws_b64_encode`, `ws_b64_decode` | Base64; `ws_b64_decode` devolve o numero de bytes ou -1 se invalido |
+| `ws_aceite.ofs` | `ws_accept_key(key)` | Sec-WebSocket-Accept (`cod_sha1` + `cod_b64_encode` do GUID da RFC) |
 | `ws_frame.ofs` | `ws_frame_encode`, `ws_frame_read`, `ws_frame_read_ate`, `ws_send_frame`, `ws_send_raw_bytes`, `ws_send_texto`, `ws_recv_exact`, `ws_recv_ate`, `ws_max_len` | frames; `WsFrame` com `fin`, `rsv`, `opcode`, `masked`, `len`, `payload`, `status` |
 | `ws_server.ofs` | `ws_serve(host, port, backlog, cb)`, `ws_serve_conn(con, cb)`, `ws_handshake`, `ws_handshake_ate`, `ws_chave_valida` | servidor sequencial; `cb(fd, opcode, payload, len)` recebe texto e binario |
 | `ws_client.ofs` | `ws_connect(host, port, path)`, `ws_connect_ate`, `ws_abre_tcp`, `ws_client_send`, `ws_client_close` | cliente; frames sempre mascarados |
@@ -88,9 +86,6 @@ Arquivos `tests/test_*.ofs` (cada um com um numero minimo de checagens `PASS` de
 
 | Arquivo | Cobre |
 |---|---|
-| `test_ws_sha1.ofs` | vetores SHA-1 (0 a 119 bytes) |
-| `test_ws_base64.ofs` | Base64 (encode) |
-| `test_ws_b64_decode.ofs` | decode Base64 e recusas (chave de handshake) |
 | `test_ws_frame.ofs` | codificacao, leitura de 5/126/127/65536 bytes, FIN, RSV, status 1 e 2 |
 | `test_ws_handshake.ofs` | accept da RFC 6455 |
 | `test_ws_server.ofs` | handshake 101/400, chave invalida, cabecalho de 8192 bytes, close 1002/1009, ping 126 bytes, close sem codigo |

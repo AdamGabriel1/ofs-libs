@@ -1,5 +1,5 @@
 // lru: cache de tamanho limitado que descarta o item usado ha mais tempo.
-// Uso: fog c: Lru = lru_nova(2); lru_coloca(c, "a", "1"); lru_pega(c, "a");
+// Uso: forge c: Lru = lru_nova(2); lru_coloca(c, "a", "1"); lru_pega(c, "a");
 // shortcut: busca linear (O(n) por operacao); bom ate algumas centenas de itens. Subir para tabela hash se precisar.
 // Campos sao arrays: o Lru passado a uma funcao compartilha o estado (escalares de monolith sao copiados).
 

@@ -98,3 +98,11 @@ def test_ciclo_de_dependencia_e_pego():
 
 def test_sem_ciclo_no_registro_real():
     assert v.ciclos(REG) == []
+
+
+def test_versao_do_claim_ausente_do_registro_e_pega():
+    reg = copy.deepcopy(REG)
+    p = reg["packages"][0]
+    p["versions"] = {"9.9.9": dict(p["versions"]["0.1.0"])}
+    p["channels"] = {"latest": "9.9.9", "beta": "9.9.9"}
+    assert any("ofs.claim" in e and "ausente" in e for e in _erros(reg))

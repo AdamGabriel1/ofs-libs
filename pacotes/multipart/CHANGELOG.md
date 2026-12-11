@@ -5,3 +5,4 @@
 - Primeira versão: `multipart.parse(content_type, corpo, max_parte, max_total)` e `multipart.boundary(content_type)`.
 - Partes com `nome`, `filename`, `content_type` e conteúdo em bytes (`Array<stone>`).
 - Limites por parte e total; erro para boundary ausente, corpo truncado e parte acima do limite.
+- Corrigido antes da publicação: conteúdo de parte com prefixo do delimitador (`\r\n--BOUNDARY` seguido de outro byte) não é mais tomado como delimitador. Teste adicionado.

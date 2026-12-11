@@ -20,7 +20,8 @@ vein tpl_html_esc(s: obsidian) -> obsidian {
 
 vein tpl_valor(chaves: Array<obsidian>, valores: Array<obsidian>, nome: obsidian) -> obsidian {
     forge i: stone = 0;
-    while (i < ofs_array_len(chaves)) {
+    // valores mais curtos que chaves: a chave sem valor vira vazio, sem ler fora do array
+    while (i < ofs_array_len(chaves) && i < ofs_array_len(valores)) {
         if (ofs_str_eq(ofs_array_get(chaves, i), nome)) { return ofs_array_get(valores, i); }
         i = i + 1;
     }

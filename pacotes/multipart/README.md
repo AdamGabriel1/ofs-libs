@@ -66,4 +66,4 @@ Lembre-se: o ofsweb limita o corpo a 64 KiB por padrão (`limits`), então um up
 bash tests/run.sh
 ```
 
-Requer o `ofs` no `PATH` (ou `OFS` apontando para o binário).
+Requer o `ofs` no `PATH` (`/usr/bin/ofs`).

@@ -12,6 +12,6 @@ Compara versões e avalia faixas como `^0.1.0` e `>=1.2.0 <2.0.0`. Usado para re
 
 ## Limites
 
-Pre-release comparado byte a byte, não campo a campo (ver `shortcut` em `lib/semver.ofs`).
+Pre-release é comparado identificador por identificador. Zero à esquerda em número (`01.2.3`, `1.0.0-01`) e identificador vazio são rejeitados; o conteúdo do build (`+...`) não é validado além de não ser vazio.
 
 Licença: Apache 2.0 (`LICENSE`).

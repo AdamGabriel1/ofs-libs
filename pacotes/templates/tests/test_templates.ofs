@@ -15,5 +15,6 @@ core main() {
     chk("sem marcadores", tpl_render("texto puro", ch, va) == "texto puro");
     chk("chave repetida no texto", tpl_render("{{cor}}{{cor}}", ch, va) == "azulazul");
     chk("chaves vazias", tpl_render("x{{a}}y", [], []) == "xy");
+    chk("valores menores que chaves viram vazio", tpl_render("x{{cor}}y", ch, ["Ana"]) == "xy");
     chk("html_esc direto", tpl_html_esc("a<b") == "a&lt;b");
 }

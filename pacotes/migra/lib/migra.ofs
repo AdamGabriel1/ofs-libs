@@ -12,8 +12,9 @@ vein migra_atual(db: *stone) -> stone {
     sqlite.exec(db, "CREATE TABLE IF NOT EXISTS migra_historico (versao INTEGER PRIMARY KEY)");
     forge st: *stone = sqlite.prepare(db, "SELECT COALESCE(MAX(versao), 0) FROM migra_historico");
     if (st == null) { return -1; }
-    forge v: stone = 0;
-    if (sqlite.step(st) == 100) { v = sqlite.col_int(st, 0); }
+    // Erro no step nao pode virar versao 0: repetiria todas as migracoes.
+    if (sqlite.step(st) != 100) { sqlite.finalize(st); return -1; }
+    forge v: stone = sqlite.col_int(st, 0);
     sqlite.finalize(st);
     return v;
 }

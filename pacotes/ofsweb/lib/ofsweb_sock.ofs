@@ -30,6 +30,7 @@ namespace sock {
         fracture {
             setsockopt(fd as i32, 1, 20, tv, 16);
             setsockopt(fd as i32, 1, 21, tv, 16);
+            ofs_free(tv);
         }
     }
 
@@ -82,7 +83,10 @@ namespace sock {
             forge client_addr: *stone = ofs_alloc(16);
             forge len_ptr: *stone = ofs_alloc(8);
             *len_ptr = 16;
-            return accept(server_fd as i32, client_addr, len_ptr as *u32) as stone;
+            forge fd = accept(server_fd as i32, client_addr, len_ptr as *u32) as stone;
+            ofs_free(client_addr);
+            ofs_free(len_ptr);
+            return fd;
         }
     }
 

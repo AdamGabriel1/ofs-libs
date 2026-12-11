@@ -22,12 +22,18 @@ vein csv_escapa(campo: obsidian, sep: stone) -> obsidian {
     return out + "\"";
 }
 
+// Caractere ASCII imprimivel (32 a 126) como texto. OFS nao tem conversao de codigo para caractere.
+// shortcut: so ASCII imprimivel como separador de csv_linha, quando houver conversao de caractere: aceitar tab e outros.
+vein csv_char(c: stone) -> obsidian {
+    return ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", c - 32, 1);
+}
+
 // Uma linha de campos separados por `sep` (sem quebra final). Campos sao escapados.
 vein csv_linha(campos: Array<obsidian>, sep: stone) -> obsidian {
     forge out: obsidian = "";
     forge i: stone = 0;
     while (i < ofs_array_len(campos)) {
-        if (i > 0) { out = out + ofs_str_substr(",", 0, 1); }
+        if (i > 0) { out = out + csv_char(sep); }
         out = out + csv_escapa(ofs_array_get(campos, i), sep);
         i = i + 1;
     }

@@ -8,7 +8,13 @@ Substituição de {{campos}} em texto, com escape HTML por padrão.
 
 ## Uso
 
-`tpl_render` escapa valores para HTML; `tpl_render_bruto` não escapa. Origem: motor de templates do ofsweb.
+```
+forge chaves: Array<obsidian> = ["nome", "cor"];
+forge valores: Array<obsidian> = ["Ana", "azul"];
+tpl_render("Oi {{nome}}, cor {{cor}}.", chaves, valores);   // "Oi Ana, cor azul."
+```
+
+`tpl_render` escapa valores para HTML; `tpl_render_bruto` não escapa. Chaves e valores são arrays paralelos: chave sem valor correspondente vira vazio. Origem: motor de templates do ofsweb.
 
 ## Limites
 

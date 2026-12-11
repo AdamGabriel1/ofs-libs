@@ -8,10 +8,13 @@ Subconjunto de TOML para ofs.claim e configs simples.
 
 ## Uso
 
-Lê `[secao]`, `chave = valor`, comentários e listas simples em arrays paralelos (`toml_parse`, `toml_get`, `toml_lista`).
+Lê `[secao]`, `chave = valor`, comentários e listas simples em arrays paralelos (`toml_parse`, `toml_get`, `toml_tem`, `toml_lista`).
+
+`toml_get` devolve `""` tanto para chave ausente quanto para valor vazio (`""`); use `toml_tem` para distinguir.
 
 ## Limites
 
 Sem chaves com ponto, tabelas em array, escapes dentro de aspas e multilinha.
+Valor cru (sem aspas, ex.: `12`, `[1, 2`) não é validado. Itens vazios em `toml_lista` (`""`) são descartados.
 
 Licença: Apache 2.0 (`LICENSE`).

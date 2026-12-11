@@ -16,14 +16,17 @@ vein ini_trim(s: obsidian) -> obsidian {
 }
 
 // Linha sem o comentario do fim: ';' ou '#' fora de aspas simples ou duplas.
+// Aspa so abre logo apos '=', para que apostrofo dentro de valor sem aspas (don't) nao engula o comentario.
 vein ini_sem_comentario(l: obsidian) -> obsidian {
     forge aspa: stone = 0;
+    forge ant: stone = 0;
     forge i: stone = 0;
     while (i < ofs_str_len(l)) {
         forge c: stone = ofs_str_char_at(l, i);
-        if (aspa == 0 && (c == 34 || c == 39)) { aspa = c; }
+        if (aspa == 0 && (c == 34 || c == 39) && ant == 61) { aspa = c; }
         else if (aspa != 0 && c == aspa) { aspa = 0; }
         else if (aspa == 0 && (c == 35 || c == 59)) { return ofs_str_substr(l, 0, i); }
+        if (!ini_ws(c)) { ant = c; }
         i = i + 1;
     }
     return l;

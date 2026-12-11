@@ -26,20 +26,21 @@ vein sqlcli_migracoes(texto: obsidian) -> Array<obsidian> {
     return out;
 }
 
-// Procura ";" fora de literais entre aspas simples e fora de comentarios "--" e "/* */". Um "''" dentro de string fecha e reabre o literal, entao o alternar de estado funciona.
+// Procura ";" fora de literais entre aspas (simples ou duplas) e fora de comentarios "--" e "/* */". Um "''" dentro de string fecha e reabre o literal, entao o alternar de estado funciona.
 // Aspas e ";" dentro de comentario sao ignorados (pulados junto com o comentario).
+// `aspa` guarda a aspa que abriu o literal (39 ou 34); aspa diferente dentro dele nao fecha.
 vein sqlcli_tem_ponto_e_virgula(sql: obsidian) -> bool {
     forge n: stone = ofs_str_len(sql);
-    forge dentro: bool = false;
+    forge aspa: stone = 0;
     forge i: stone = 0;
     while (i < n) {
         forge c: stone = ofs_str_char_at(sql, i);
         forge d: stone = 0;
         if (i + 1 < n) { d = ofs_str_char_at(sql, i + 1); }
-        if (!dentro && c == 45 && d == 45) {
+        if (aspa == 0 && c == 45 && d == 45) {
             // "--" vai ate o fim da linha (o "\n" e tratado no proximo passo)
             while (i < n && ofs_str_char_at(sql, i) != 10) { i = i + 1; }
-        } else if (!dentro && c == 47 && d == 42) {
+        } else if (aspa == 0 && c == 47 && d == 42) {
             // "/*" vai ate o "*/"; sem fechamento, pula o resto
             i = i + 2;
             forge fim: bool = false;
@@ -49,8 +50,9 @@ vein sqlcli_tem_ponto_e_virgula(sql: obsidian) -> bool {
             }
             i = i + 2;
         } else {
-            if (c == 39) { dentro = !dentro; }
-            if (c == 59 && !dentro) { return true; }
+            if (aspa == 0 && (c == 39 || c == 34)) { aspa = c; }
+            else if (aspa == c) { aspa = 0; }
+            if (c == 59 && aspa == 0) { return true; }
             i = i + 1;
         }
     }

@@ -79,6 +79,11 @@ core main() {
         chk("binario: uma parte", false);
     }
 
+    // conteudo com o prefixo do delimitador ("\r\n--BOUNDW") nao divide a parte
+    forge com_prefixo = multipart.parse(CT, bytes_de("--BOUND\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nx\r\n--BOUNDW y\r\n--BOUND--\r\n"), 100, 1000);
+    chk("conteudo com prefixo do delimitador: parte unica", com_prefixo.ok && ofs_array_len(com_prefixo.partes) == 1);
+    chk("conteudo com prefixo do delimitador: conteudo inteiro", com_prefixo.ok && iguais(ofs_array_get(com_prefixo.partes, 0).conteudo, bytes_de("x\r\n--BOUNDW y")));
+
     // corpo truncado: sem delimitador final
     forge trunc = multipart.parse(CT, bytes_de("--BOUND\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nabc\r\n"), 100, 1000);
     chk("truncado da erro", !trunc.ok);

@@ -126,6 +126,7 @@ vein jwt_exp(json: obsidian) -> stone {
         if (ofs_str_eq(ofs_str_substr(json, i, m), chave)) {
             forge v: stone = 0;
             forge k: stone = i + m;
+            while (k < n && ofs_str_char_at(json, k) == 32) { k = k + 1; }
             while (k < n && ofs_str_char_at(json, k) >= 48 && ofs_str_char_at(json, k) <= 57) {
                 v = v * 10 + (ofs_str_char_at(json, k) - 48);
                 k = k + 1;

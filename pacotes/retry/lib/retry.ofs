@@ -20,7 +20,8 @@ vein retry_executa(tentativas: stone, base_ms: stone, prazo_ms: stone, operacao:
         if (k + 1 >= tentativas) { return r; }
         forge espera: stone = base_ms;
         forge m: stone = 0;
-        while (m < k) { espera = espera * 2; m = m + 1; }
+        // teto 2^60: evita estouro de stone (espera negativa = retry sem pausa) em tentativas altas
+        while (m < k && espera < 1152921504606846976) { espera = espera * 2; m = m + 1; }
         forge metade: stone = espera / 2;
         if (metade > 0) { espera = espera + random.int(0, metade); }
         forge passou: stone = chrono.mono_ms() - inicio;

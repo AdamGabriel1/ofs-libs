@@ -4,17 +4,30 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ## Não lançado
 
-- Validador: `tools/valida_registro.py` confere que toda pasta em `pacotes/` tem `ofs.claim` e está no registro ou em `catalogo/nao-registrados.json`. Também confere versões: `ofs.claim` bate com o registro (name, version, main, license), canais apontam para versões existentes, e dependências têm versão compatível com a faixa, sem ciclos.
-- `compressao` passa a ter `ofs.claim` (licença `SEM-LICENCA`, fora do registro até a autorização do autor do MOON).
-- `tools/publica.sh <pacote>`: roda testes, empacota, assina e confere a assinatura. Sem `--confirmar` não envia nada; com `--confirmar` cria a release e atualiza `registry.json`.
-- `tools/verifica_releases.py`: `OFS_RELEASES_CACHE` reaproveita tarballs já baixados (sha256 e assinatura continuam conferidos). O job `releases` da CI usa esse cache.
-- `pacotes/redis/tests/run.sh`: porta 19601 ocupada mostra o processo dono.
-- `tools/gera_status.py` gera `catalogo/status.json`; a CI confere se está em dia. Nova página `catalogo/status.html` com a situação de cada pacote.
+### Pacotes
+
 - Novo pacote `datas` (parser e formatação ISO 8601, 26 testes), publicado no Quarry em 0.1.0 (beta).
+- Pacotes novos fora do registro: `oes-odl` e 18 bibliotecas (commit `7247582`). Lista completa no `README.md`.
+- `json` e `cor-terminal` com `CHANGELOG.md`, `docs/adr/` e testes (commit `ab6af0f`).
+- `compressao` passa a ter `ofs.claim` (licença `SEM-LICENCA`, fora do registro até a autorização do autor do MOON). Conferir: o `ofs.claim` atual e `registry.json` dizem Apache-2.0 e publicado.
+- `redis/tests/run.sh`: porta 19601 ocupada mostra o processo dono.
+
+### Validador e CI
+
+- `tools/valida_registro.py` confere que toda pasta em `pacotes/` tem `ofs.claim` e está no registro ou em `catalogo/nao-registrados.json`. Também confere versões: `ofs.claim` bate com o registro (name, version, main, license), canais apontam para versões existentes, e dependências têm versão compatível com a faixa, sem ciclos.
 - `tools/test_valida_registro.py`: testes do validador.
-- `README.md`: tabela de pacotes atualizada a partir de `catalogo/status.json` (situação e versão), com a linha de `datas`. Procedimento de publicação aponta para `tools/publica.sh`.
+- `tools/gera_status.py` gera `catalogo/status.json`; a CI confere se está em dia. Nova página `catalogo/status.html` com a situação de cada pacote.
+- `tools/verifica_releases.py`: `OFS_RELEASES_CACHE` reaproveita tarballs já baixados (sha256 e assinatura continuam conferidos). O job `releases` da CI usa esse cache.
+
+### Publicação
+
+- `tools/publica.sh <pacote>`: roda testes, empacota, assina e confere a assinatura. Sem `--confirmar` não envia nada; com `--confirmar` cria a release e atualiza `registry.json`.
 - `docs/PROCESSO-DE-RELEASE.md`: passos de assinatura, release e registro passam a ser feitos por `tools/publica.sh`. A raiz de confiança é `keys/allowed_signers` do repositório.
-- `README.md`: descrição do projeto como catálogo comunitário de bibliotecas para OFS; linhas de `sqlcli` e `docsite` (fora do registro); seção "Como propor uma nova biblioteca". Nota de pesquisa T01 em `docs/pesquisa/novas-bibliotecas.md`.
+
+### Documentação
+
+- `README.md`: descrição do projeto como catálogo comunitário de bibliotecas para OFS; tabela de pacotes atualizada a partir de `catalogo/status.json` (situação e versão), com as linhas de `datas`, `json` e `cor-terminal`; seção "Como propor uma nova biblioteca".
+- `docs/adr/INDICE.md`: linhas de `cor-terminal` e `json`.
 
 ## 2026-12-07
 

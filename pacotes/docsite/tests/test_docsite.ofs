@@ -38,6 +38,8 @@ core main() {
     forge mg = fs.read(fs.join(saida, "migra.html"));
     erros = erros + confere("migra.html", mg, "<title>migra</title>");
     erros = erros + confere("migra.html", mg, "<h1>migra</h1>");
+    // "#foo" sem espaco nao e titulo: deve sair como paragrafo, sem perder caractere.
+    erros = erros + confere("md_to_body", md_to_body("#foo\n# Ok"), "<p>#foo</p>");
     if (erros > 0) { echo("FALHARAM " + ofs_stone_to_obsidian(erros) + " conferencias"); ofs_exit(1); }
     echo("todas as conferencias passaram");
 }

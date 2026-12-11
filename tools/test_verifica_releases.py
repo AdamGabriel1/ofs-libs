@@ -102,3 +102,8 @@ def test_assinatura_de_chave_fora_de_allowed_signers_e_reportada(ambiente):
     ambiente["store"][URL + ".sig"] = _assina(intrusa, ambiente["tmp"] / "origem" / NOME_ARQ)
     erros = vr.confere("pacote", "0.1.0", ambiente["v"], _pasta_tmp(ambiente))
     assert any("assinatura inválida" in e for e in erros)
+
+
+def test_pacote_inexistente_nao_passa_como_ok(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["verifica_releases.py", "--pacote", "nao-existe"])
+    assert vr.main() == 1

@@ -14,7 +14,8 @@ vein sv_num(s: obsidian, i: stone) -> SvNum {
         v = v * 10 + (ofs_str_char_at(s, k) - 48);
         k = k + 1;
     }
-    if (k > i) { r.ok = true; r.valor = v; r.prox = k; }
+    // Zero a esquerda nao existe na especificacao (so "0" isolado).
+    if (k > i && (k - i == 1 || ofs_str_char_at(s, i) != 48)) { r.ok = true; r.valor = v; r.prox = k; }
     return r;
 }
 
@@ -42,9 +43,17 @@ vein semver_parse(s: obsidian) -> Semver {
             k = k + 1;
         }
         r.pre = ofs_str_substr(s, ini, fim - ini);
+        forge pedacos: Array<obsidian> = sv_partes(r.pre);
+        forge q: stone = 0;
+        while (q < ofs_array_len(pedacos)) {
+            forge pq: obsidian = ofs_array_get(pedacos, q);
+            if (ofs_str_len(pq) == 0 || (sv_so_digitos(pq) && ofs_str_len(pq) > 1 && ofs_str_char_at(pq, 0) == 48)) { r.ok = false; return r; }
+            q = q + 1;
+        }
         i = fim;
     }
     if (i < n && ofs_str_char_at(s, i) != 43) { r.ok = false; }
+    if (i + 1 == n && ofs_str_char_at(s, i) == 43) { r.ok = false; }   // build vazio
     return r;
 }
 

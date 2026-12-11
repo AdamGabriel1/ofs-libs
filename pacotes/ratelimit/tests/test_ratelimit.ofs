@@ -12,6 +12,17 @@ core main() {
     chk("recarrega 1 por segundo", rl_permite(r, "a", 1000));
     chk("sem nova ficha antes do tempo", !rl_permite(r, "a", 1100));
     chk("recarga limitada a capacidade", rl_permite(r, "a", 100000) && rl_permite(r, "a", 100000) && !rl_permite(r, "a", 100000));
+    // recarga fracionada: 5/s com chamadas a cada 100 ms deve liberar ~1 a cada 200 ms (antes ficava em 0)
+    forge f: RateLimit = rl_nova(2, 5, 10);
+    forge liberados: stone = 0;
+    if (rl_permite(f, "a", 0)) { liberados = liberados + 1; }
+    if (rl_permite(f, "a", 0)) { liberados = liberados + 1; }
+    forge t: stone = 100;
+    while (t <= 2000) {
+        if (rl_permite(f, "a", t)) { liberados = liberados + 1; }
+        t = t + 100;
+    }
+    chk("recarga fracionada acumula (12 de 2 + 10)", liberados == 12);
     forge q: RateLimit = rl_nova(1, 1, 1);
     chk("lru descarta chave antiga e reinicia cheia", rl_permite(q, "x", 0) && rl_permite(q, "y", 0) && rl_permite(q, "x", 0));
 }

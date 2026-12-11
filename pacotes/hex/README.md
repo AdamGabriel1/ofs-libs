@@ -40,6 +40,6 @@ bash pacotes/hex/tests/run.sh
 
 - Só codifica e decodifica bytes. Não trata espaços, separadores nem prefixo `0x`.
 - Quem chama `hex_decode` aloca o buffer de destino.
-- Não há codificação para texto `obsidian` que contenha byte `0`, porque texto termina em NUL.
+- `hex_encode` aceita qualquer byte (recebe `*stone`). `hex_decode` recebe texto `obsidian`, que não pode conter byte `0` porque termina em NUL.
 
 Decisão de escopo: `docs/adr/0001-escopo-hex.md`.

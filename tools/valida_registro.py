@@ -129,15 +129,15 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
                 erros.append(f"{nome} {ver}: main {v['main']} não existe em pacotes/{nome}/")
             if "main" in v and campos and campos.get("main") != v["main"]:
                 erros.append(f"{nome} {ver}: main do registro ({v['main']}) difere do ofs.claim ({campos.get('main')})")
-            # ofs.claim traz uma versão só: ela precisa estar entre as versões do registro.
-            if campos and campos.get("version") == ver and campos.get("version") not in versoes:
-                erros.append(f"{nome}: versão {ver} ausente")
             for dep, faixa in (v.get("deps") or {}).items():
                 if dep not in todos:
                     erros.append(f"{nome} {ver}: dependência '{dep}' não existe no registro")
                 elif not any(compativel(str(faixa), x) for x in versoes_de[dep]):
                     erros.append(f"{nome} {ver}: dependência '{dep}' {faixa} sem versão compatível no registro")
         if campos:
+            # ofs.claim traz uma versão só: ela precisa estar entre as versões do registro.
+            if campos.get("version") and campos["version"] not in versoes:
+                erros.append(f"{nome}: versão {campos['version']} do ofs.claim ausente do registro")
             for chave in ("name", "license"):
                 regv = p.get(chave)
                 if campos.get(chave) and campos[chave] != regv:

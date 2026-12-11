@@ -187,13 +187,14 @@ namespace inflate {
             bytes.escrever_stone(lens, i, v);
             i++;
         }
-        _construir(inf.cont_l, inf.simb_l, lens, 288);
+        // tabela fixa e sempre valida; o unico erro possivel aqui e falta de memoria (-1000)
+        if (_construir(inf.cont_l, inf.simb_l, lens, 288) == -1000) { bytes.liberar(lens); return _falha(inf, 13); }
         i = 0;
         while (i < 30) {
             bytes.escrever_stone(lens, i, 5);
             i++;
         }
-        _construir(inf.cont_d, inf.simb_d, lens, 30);
+        if (_construir(inf.cont_d, inf.simb_d, lens, 30) == -1000) { bytes.liberar(lens); return _falha(inf, 13); }
         bytes.liberar(lens);
         return true;
     }
@@ -256,6 +257,7 @@ namespace inflate {
         if (bytes.ler_stone(lens, 256) == 0) { bytes.liberar(lens); return _falha(inf, 6); }
         forge r: stone = 0;
         r = _construir(inf.cont_l, inf.simb_l, lens, nlen);
+        if (r == -1000) { bytes.liberar(lens); return _falha(inf, 13); }
         if (r != 0 && (r < 0 || nlen != bytes.ler_stone(inf.cont_l, 0) + bytes.ler_stone(inf.cont_l, 1))) {
             bytes.liberar(lens);
             return _falha(inf, 6);
@@ -270,7 +272,8 @@ namespace inflate {
         r = _construir(inf.cont_d, inf.simb_d, dl, ndist);
         bytes.liberar(dl);
         bytes.liberar(lens);
-        if (r != 0 && (r < 0 || ndist != bytes.ler_stone(inf.cont_d, 0) + bytes.ler_stone(inf.cont_d, 1))) {
+        if (r == -1000) { return _falha(inf, 13); }
+        if (r != 0 && (r < 0 || ndist !=bytes.ler_stone(inf.cont_d, 0) + bytes.ler_stone(inf.cont_d, 1))) {
             return _falha(inf, 6);
         }
         return true;

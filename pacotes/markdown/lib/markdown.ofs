@@ -72,10 +72,15 @@ vein md_esquema_web(u: obsidian, dp: stone) -> bool {
 // Relativo = nao tem ':' antes de '/', '?' ou '#'. Assim "javascript:" e qualquer outro esquema cai fora.
 vein md_url_segura(u: obsidian) -> bool {
     if (ofs_str_len(u) == 0) { return false; }
+    // Espaco/controle vale no fim da URL tambem, por isso checa antes de qualquer retorno antecipado.
+    forge k: stone = 0;
+    while (k < ofs_str_len(u)) {
+        if (ofs_str_char_at(u, k) < 33) { return false; }
+        k = k + 1;
+    }
     forge i: stone = 0;
     while (i < ofs_str_len(u)) {
         forge c: stone = ofs_str_char_at(u, i);
-        if (c < 33) { return false; }
         if (c == 58) { return md_esquema_web(u, i); }
         if (c == 47 || c == 63 || c == 35) { return true; }
         i = i + 1;

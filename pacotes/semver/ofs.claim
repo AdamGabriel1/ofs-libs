@@ -1,5 +1,5 @@
 name = semver
-version = 0.1.0
+version = 0.1.1
 description = Versoes e faixas semver (MAJOR.MINOR.PATCH, ^, ~, comparadores)
 author = AdamGabriel1
 license = Apache-2.0

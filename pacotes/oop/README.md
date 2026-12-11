@@ -41,7 +41,7 @@ Construtor é a convenção `vein new(...)` dentro de `impl`: `forge a: A;`, pre
 Não é herança real. O filho guarda o pai num campo e repassa os métodos. Override é método novo no filho que chama `self.base.m()`. Um `Cao` não pode ser passado onde se espera um `Animal`.
 
 ### Interfaces
-`habit` com `impl Habit for T`. O despacho testado é estático: `vein f<T: Forma>(x: T)` com o tipo concreto. Usar `habit` como tipo de parâmetro (`vein f(x: Forma)`) ou dentro de `Array<Forma>` não compila no `build` (verificado com `vein descreve(f: Forma)` e `forge f: Forma = r;`).
+`habit` com `impl Habit for T`. O despacho testado é estático: `vein f<T: Forma>(x: T)` com o tipo concreto. Usar `habit` como tipo de parâmetro (`vein f(x: Forma)`) ou dentro de `Array<Forma>` não compila no `build` (verificado com `vein descreve(f: Forma)` e `forge f: Forma = r;`). Atenção: `ofs run` aceita esse código e executa sem erro; a falha aparece só em `ofs build`. Não use `ofs run` como prova de que o padrão funciona.
 
 ### Decorators
 Funções que recebem um `vein(stone) -> stone` e devolvem um `geode`. Verificado: `geode` passado como argumento, devolvido de função e capturando outro valor. Decorators sobre métodos de `impl` não foram testados.

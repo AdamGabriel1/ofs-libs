@@ -1,5 +1,5 @@
 name = ratelimit
-version = 0.1.0
+version = 0.1.1
 description = Token bucket por chave, com estado limitado (usa lru)
 author = AdamGabriel1
 license = Apache-2.0

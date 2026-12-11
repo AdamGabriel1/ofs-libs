@@ -7,7 +7,7 @@ attach {F:../lib/texto_unicode.ofs}   // caminho relativo ao arquivo que importa
 
 texto_unicode.valido("João")            // true
 texto_unicode.contar("João")            // 4
-texto_unicode.contar_graferas("é") // ver limites abaixo
+texto_unicode.contar_graferas("é") // 1 (grafema; ver limites abaixo)
 texto_unicode.decodificar("é")          // [233]
 texto_unicode.codificar([233, 97])      // "éa"
 ```

@@ -35,7 +35,7 @@ core main() {
 }
 ```
 
-Full example: `examples/app.ofs` (routes `/`, `/api/users/:id`, `POST /api/echo`, static files). Run it from the repository root, because `static_dir` uses a path relative to the working directory and `public/` is not versioned.
+Full example: `examples/site/app.ofs` (routes `GET /api/health` and `POST /api/contato`, static files from `examples/site/public/`, port 8081). Run it from the repository root with `ofs run examples/site/app.ofs`, because `static_dir` uses a path relative to the working directory.
 
 ### API in use
 
@@ -61,7 +61,7 @@ The request body is available in two forms:
 - `req.body` is a string cut to the `Content-Length` announced by the client, but it ends at the first NUL byte (`obsidian` semantics). It can therefore be shorter than the body.
 - `ofsweb.body_len(req)` and `ofsweb.body_byte(req, i)` read the complete body as bytes, NUL included. Use them for binary data or any body that may contain NUL.
 
-Request headers are not exposed to handlers (see limitations).
+Request headers are read with `ofsweb.header(req, "Name")` (case-insensitive; see Phase 2).
 
 ## Requirements
 
@@ -77,7 +77,7 @@ set -a; . ~/.local/bin/ofs.env; set +a
 ## Run
 
 ```bash
-ofs run examples/app.ofs      # serves on http://127.0.0.1:8080
+ofs run examples/site/app.ofs # serves on http://127.0.0.1:8081
 bash tests/run.sh             # test suite
 ```
 
@@ -90,6 +90,8 @@ bash tests/run.sh             # test suite
 - `tests/test_core.ofs` (routing, parsing, serialization; regression, compared with `tests/expected.txt`);
 - `tests/test_bugs.ofs` (former bugs BUG-01 to BUG-05, compared with `tests/expected_bugs.txt`);
 - `tests/test_must.ofs` (json_str, dotfiles and static-file rules, compared with `tests/expected_must.txt`);
+- `tests/test_phase2.ofs` (in-process, compared with `tests/expected_phase2.txt`) and `tests/test_phase2.sh` (sockets: keep-alive, pipelining, `serve_pool`);
+- `tests/test_site.sh` (real socket: the `examples/site` app);
 - `tests/test_idle.sh` (real socket: an idle connection is closed, and the next request gets 200);
 - `tests/test_http.sh` (real socket: bind on `127.0.0.1` only; body by `Content-Length` sent in two packets; 65536-byte body accepted; 413 above the limit; POST without `Content-Length` gets an empty body; 431 for headers without a blank line);
 - `tests/test_body_bytes.sh` (real socket: a body with NUL bytes is read whole through `body_byte`, including a NUL split across two packets; `Transfer-Encoding` chunked is decoded and calls the handler);
@@ -114,7 +116,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 - **Chunked bodies:** `Transfer-Encoding: chunked` is decoded (hex size, extensions ignored, bodies split across packets). The decoded body is limited by `limits`; raw bytes count against the header+body buffer.
 - **Headers:** `header(req, "Name")` reads any request header (case-insensitive). `Request.query` is still the raw string.
 - **Handler errors:** a `throw` gets 500 with the generic text `Internal Server Error`, and the message is written to stderr. A native failure (for example a segmentation fault) is not caught and ends the process.
-- **Security headers:** `Content-Security-Policy` is not sent, and the three headers above cannot be configured by the application.
+- **Security headers:** the three headers above cannot be changed by the application. `Content-Security-Policy` is off by default; `content_security_policy(app, policy)` enables it (see Phase 2).
 - **Static files:**
   - only `GET`;
   - a path ending in `/` maps to `index.html`;

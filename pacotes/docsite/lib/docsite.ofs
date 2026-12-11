@@ -177,6 +177,14 @@ vein md_ol_len(ln: obsidian) -> stone {
     return 0;
 }
 
+// Nivel do titulo ("# " ... "###### "); 0 se a linha nao for titulo. Exige espaco apos os "#".
+vein md_cabeca(ln: obsidian) -> stone {
+    forge n = 0;
+    while (n < 6 && ofs_str_char_at(ln, n) == 35) { n++; }
+    if (n > 0 && n < ofs_str_len(ln) && ofs_str_char_at(ln, n) == 32) { return n; }
+    return 0;
+}
+
 // Converte o texto Markdown inteiro no HTML do corpo (sem <html>).
 vein md_to_body(md: obsidian) -> obsidian {
     forge body = "";
@@ -209,9 +217,8 @@ vein md_to_body(md: obsidian) -> obsidian {
                 para = "";
                 body = md_fecha(body, lista);
                 lista = "";
-            } else if (md_starts(ln, "#")) {
-                forge n = 0;
-                while (n < 6 && ofs_str_char_at(ln, n) == 35) { n++; }
+            } else if (md_cabeca(ln) > 0) {
+                forge n = md_cabeca(ln);
                 body = md_p(body, para);
                 para = "";
                 body = md_fecha(body, lista);

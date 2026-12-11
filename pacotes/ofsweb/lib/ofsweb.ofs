@@ -1081,7 +1081,8 @@ namespace ofsweb {
             fracture {
                 memset(buf, 0, cap);
             }
-            if (handle_request(a, client, buf, cap) == 0) { return; }
+            // buffer por conexao: liberado ao fim da conexao (ofs_alloc nao tem coletor)
+            if (handle_request(a, client, buf, cap) == 0) { ofs_free(buf); return; }
         }
     }
 
@@ -1325,20 +1326,23 @@ namespace ofsweb {
         }
         chunked_copy(buf, hdr_end, dec);
         forge res: Response = text(400, "Bad Request");
+        forge head_only = false;
         if (request_line_ok(raw)) {
             forge req = parse(raw);
             req.body_raw = dec;
             req.body_len = total;
+            forge dec_str: obsidian = "";
             fracture {
-                req.body = dec as obsidian;
+                dec_str = dec as obsidian;
             }
+            // copia: req.body nao pode apontar para dec, que e liberado abaixo
+            req.body = ofs_str_substr(dec_str, 0, ofs_str_len(dec_str));
             res = dispatch(a, req);
-            if (ofs_str_eq(req.method, "HEAD")) {
-                sock.send_all(client, serialize_head(res));
-                return;
-            }
+            head_only = ofs_str_eq(req.method, "HEAD");
         }
-        sock.send_all(client, serialize(res));
+        if (head_only) { sock.send_all(client, serialize_head(res)); }
+        else { sock.send_all(client, serialize(res)); }
+        ofs_free(dec);
     }
 
     // Posicao logo apos o primeiro \r\n\r\n dentro dos primeiros hdr_max bytes, ou -1.

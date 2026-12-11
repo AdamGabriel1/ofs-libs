@@ -26,6 +26,7 @@ core main() {
     chk("url sem host recusada", !http.url("http:///x").ok);
     chk("url com porta invalida recusada", !http.url("http://h:99999/").ok && !http.url("http://h:/").ok);
     chk("url com userinfo recusada", !http.url("http://u@h/").ok);
+    chk("url com CRLF recusada", !http.url("http://127.0.0.1/a\r\nX: y").ok);
 
     // GET simples
     forge r1: HttpResposta = http.obter(base + "/ok", sem_cab(), 2000, 5);

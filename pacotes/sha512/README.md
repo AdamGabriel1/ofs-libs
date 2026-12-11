@@ -14,7 +14,7 @@ forge h = sha512.str("abc")          // 128 caracteres hex
 forge h2 = sha512.bytes(ptr, n)      // ptr = endereço (stone) de n bytes
 ```
 
-`str` hasha a string caractere a caractere (`ofs_str_char_at & 255`). Para texto com caracteres fora de ASCII, confirme antes que o resultado bate com o hash dos bytes UTF-8 esperados.
+`str` hasha os bytes da string (`ofs_str_char_at` devolve bytes, não code points). Texto acentuado sai igual ao `sha512sum` sobre o mesmo UTF-8 (conferido com `é`).
 
 ## Testes
 

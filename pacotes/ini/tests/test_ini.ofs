@@ -79,4 +79,10 @@ core main() {
     forge c13: Array<obsidian> = [];
     forge v13: Array<obsidian> = [];
     chk("texto vazio sem pares", ini_parse("", s13, c13, v13) == 0 && !ini_tem(s13, c13, "", ""));
+
+    // apostrofo dentro de valor sem aspas nao impede o comentario
+    forge s14: Array<obsidian> = [];
+    forge c14: Array<obsidian> = [];
+    forge v14: Array<obsidian> = [];
+    chk("apostrofo sem aspas nao engole comentario", ini_parse("msg = don't ; nota\n", s14, c14, v14) == 1 && ini_get(s14, c14, v14, "", "msg") == "don't");
 }

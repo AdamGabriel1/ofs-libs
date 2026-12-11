@@ -1,7 +1,8 @@
 // url: percent-encoding, decodificacao estrita, query string e divisao de URL.
 // Diferente do url_decode do ofsweb: %XX invalido e erro (ok=false), e bytes >= 128 (UTF-8)
 // tambem dao erro, porque obsidian nao guarda byte 0 nem bytes soltos >= 128 nesta versao.
-// shortcut: %00 e bytes >= 128 falham; subir quando obsidian aceitar bytes brutos.
+// Controles (%00-%1F, %7F) e bytes >= 128 falham, como os crus; subir quando obsidian aceitar bytes brutos.
+// shortcut: userinfo (user@host) e IPv6 sem colchetes nao sao tratados; a divisao recusa '@' no host.
 
 monolith UrlRes { ok: bool  valor: obsidian }
 monolith UrlPartes { ok: bool  esquema: obsidian  host: obsidian  porta: stone  caminho: obsidian  query: obsidian  fragmento: obsidian }
@@ -52,7 +53,7 @@ vein url_decodifica_com(s: obsidian, formulario: bool) -> UrlRes {
                 r.ok = false; r.valor = ""; return r;
             }
             forge b: stone = url_hex(ofs_str_char_at(s, i + 1)) * 16 + url_hex(ofs_str_char_at(s, i + 2));
-            if (b == 0 || b >= 128) { r.ok = false; r.valor = ""; return r; }
+            if (b < 32 || b >= 127) { r.ok = false; r.valor = ""; return r; }
             r.valor = r.valor + url_char(b);
             i = i + 3;
         } else if (c == 43 && formulario) {
@@ -151,7 +152,7 @@ vein url_divide(u: obsidian) -> UrlPartes {
         if (ofs_str_len(porta_txt) == 0 || v > 65535) { return p; }
         p.porta = v;
     }
-    if (ofs_str_len(p.host) == 0) { return p; }
+    if (ofs_str_len(p.host) == 0 || ofs_str_contains(p.host, "@")) { return p; }
     forge resto2: obsidian = ofs_str_substr(resto, h, rn - h);
     forge f: stone = -1;
     forge m: stone = 0;

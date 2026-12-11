@@ -11,6 +11,8 @@ core main() {
 
     // Links: esquemas perigosos viram texto simples.
     chk("javascript: vira texto", markdown_html("[x](javascript:alert(1))") == "<p>[x](javascript:alert(1))</p>\n");
+    chk("espaco depois de barra vira texto", markdown_html("[x](/a b)") == "<p>[x](/a b)</p>\n");
+    chk("espaco em url http vira texto", markdown_html("[x](http://a b)") == "<p>[x](http://a b)</p>\n");
     chk("JavaScript: maiusculo vira texto", markdown_html("[x](JaVaScRiPt:alert(1))") == "<p>[x](JaVaScRiPt:alert(1))</p>\n");
     chk("data: vira texto", markdown_html("[x](data:text/html,hi)") == "<p>[x](data:text/html,hi)</p>\n");
     chk("https gera link escapado", markdown_html("[a](https://ex.com/p?q=1&r=\"2\")") == "<p><a href=\"https://ex.com/p?q=1&amp;r=&quot;2&quot;\">a</a></p>\n");

@@ -44,4 +44,8 @@ core main() {
     chk("curinga", semver_satisfaz("9.9.9", "*") && semver_satisfaz("0.0.1", ""));
     chk("versao invalida nunca casa", !semver_satisfaz("abc", "*"));
     chk("faixa com espacos extras", semver_satisfaz("1.0.0", "  >=1.0.0   <2.0.0 "));
+    chk("rejeita zero a esquerda no core", !semver_parse("01.2.3").ok && semver_parse("0.2.3").ok);
+    chk("rejeita zero a esquerda no pre", !semver_parse("1.0.0-01").ok && semver_parse("1.0.0-0").ok);
+    chk("rejeita identificador pre vazio", !semver_parse("1.0.0-a..b").ok && !semver_parse("1.0.0-a.").ok);
+    chk("rejeita build vazio", !semver_parse("1.2.3+").ok && semver_parse("1.2.3+build").ok);
 }

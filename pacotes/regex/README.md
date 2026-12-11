@@ -61,7 +61,7 @@ Isso difere do Perl/PCRE, que pega a primeira alternativa que casa (`a|ab` em `a
 ## Testes
 
 ```bash
-bash regex/tests/run.sh   # a partir da raiz; usa `ofs` do PATH
+bash pacotes/regex/tests/run.sh   # a partir da raiz; usa `ofs` do PATH
 ```
 
 39 verificações em `tests/test_regex.ofs`, cobrindo casamento inteiro, busca, quantificadores, classes,
@@ -90,7 +90,7 @@ core main() {
 - `ofs run` com `OFS_OPT=0` às vezes passa e às vezes trava; `ofs build` do mesmo fonte gera binário que roda e imprime `false`.
 - O motor de regex não é a causa provável: o mesmo código compila e executa via `ofs build`.
   Não alterado no `ofs` (fora do escopo deste repositório).
-- `bash regex/tests/run.sh` reporta isso como `FAIL test_regex (exit 139)`. Com `OFSCC_MAX_CPU_SECONDS=900`
+- `bash pacotes/regex/tests/run.sh` reporta isso como `FAIL test_regex (exit 139)`. Com `OFSCC_MAX_CPU_SECONDS=900`
   (padrão de `tests/suite_lib.sh`) o caso reproduz com mais frequência.
 
 ## Limitações

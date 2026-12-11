@@ -13,6 +13,7 @@ core main() {
     echo("rc erro sql: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT x FROM nao_existe")));
     echo("rc ponto e virgula em string: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 'a;b' AS x")));
     echo("rc ponto e virgula fora de string: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1; DELETE FROM pessoas")));
+    echo("rc ponto e virgula com aspa dupla antes: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT \"x'y\"; DELETE FROM pessoas")));
     echo("rc aspa escapada com ponto e virgula: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 'it''s;ok' AS x")));
     echo("rc aspa em comentario --: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1 -- it's fine")));
     echo("rc ponto e virgula em comentario /* */: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT 1 /* ; */")));
