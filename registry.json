@@ -960,6 +960,33 @@
           "size": 3722
         }
       }
+    },
+    {
+      "name": "multipart",
+      "description": "Parser de multipart/form-data (upload de arquivos) sobre bytes, para o ofsweb",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "http",
+        "multipart",
+        "form-data",
+        "upload"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-10",
+          "channel": "beta",
+          "main": "lib/multipart.ofs",
+          "file": "multipart-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-multipart-0.1.0/multipart-0.1.0.tar.gz",
+          "sha256": "5f8856b5db23fb4f4b2dd2f055c6215d546ef6931394718817b4054c4302ca6d",
+          "size": 7985
+        }
+      }
     }
   ]
 }
