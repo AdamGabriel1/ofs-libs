@@ -30,11 +30,14 @@ jobs:
         run: |
           # Sem `|| true`: falha de fetch derruba o job em vez de pular a regressao.
           git fetch -q --depth=1 origin "$BASE"
+          # Raiz de confiança vem da base, não do PR: um PR não troca a chave que confere o próprio registro.
+          git fetch -q --depth=1 origin "$BASE:refs/remotes/origin/$BASE"
+          git show "origin/$BASE:keys/allowed_signers" > "$RUNNER_TEMP/allowed_signers"
           if git cat-file -e FETCH_HEAD:registry.json 2>/dev/null; then
             git show FETCH_HEAD:registry.json > "$RUNNER_TEMP/registry-base.json"
-            python3 tools/verifica_registro_assinado.py --base "$RUNNER_TEMP/registry-base.json"
+            python3 tools/verifica_registro_assinado.py --assinantes "$RUNNER_TEMP/allowed_signers" --base "$RUNNER_TEMP/registry-base.json"
           else
-            python3 tools/verifica_registro_assinado.py
+            python3 tools/verifica_registro_assinado.py --assinantes "$RUNNER_TEMP/allowed_signers"
           fi
       - name: Conferir catalogo/status.json
         run: python3 tools/gera_status.py --checar

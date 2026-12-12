@@ -34,6 +34,27 @@ def test_assinatura_valida_passa(tmp_path, chave_ssh, capsys):
     assert capsys.readouterr().out.startswith("OK registry.json assinado")
 
 
+def test_assinatura_valida_com_assinantes_externos_passa(tmp_path, chave_ssh, capsys):
+    k = chave_ssh("k")
+    externos = tmp_path / "base"
+    externos.mkdir()
+    signers = assinantes_com(externos / "allowed_signers", k)
+    reg = _reg(tmp_path, "0.2.0")
+    _assina(k, reg)
+    assert v.main(["--registro", str(reg), "--assinantes", str(signers)]) == 0
+    assert capsys.readouterr().out.startswith("OK registry.json assinado")
+
+
+def test_assinatura_de_chave_fora_dos_assinantes_externos_falha(tmp_path, chave_ssh, capsys):
+    atacante = chave_ssh("atacante")
+    confiavel = chave_ssh("confiavel")
+    signers = assinantes_com(tmp_path / "allowed_signers", confiavel)
+    reg = _reg(tmp_path, "0.2.0")
+    _assina(atacante, reg)  # PR troca a chave e reassina; a base não confia nela
+    assert v.main(["--registro", str(reg), "--assinantes", str(signers)]) == 1
+    assert "assinatura de registry.json inválida ou ausente" in capsys.readouterr().out
+
+
 def test_registro_alterado_depois_de_assinado_falha(tmp_path, chave_ssh, capsys):
     k = chave_ssh("k")
     signers = assinantes_com(tmp_path / "allowed_signers", k)
