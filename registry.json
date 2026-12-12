@@ -1321,6 +1321,32 @@
           "size": 7690
         }
       }
+    },
+    {
+      "name": "sqlite",
+      "description": "Cliente sqlite para uso local e testes: abrir, executar, consultar com parametros vinculados",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sqlite",
+        "database",
+        "cliente"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/sqlite.ofs",
+          "file": "sqlite-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sqlite-0.1.0/sqlite-0.1.0.tar.gz",
+          "sha256": "f6585a724a5f7ad8bce4d73556025ddcb42fd977b379fac2562cca84b5541fe6",
+          "size": 6960
+        }
+      }
     }
   ]
 }
