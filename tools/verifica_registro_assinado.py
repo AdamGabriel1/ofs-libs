@@ -2,7 +2,8 @@
 """Confere a assinatura de registry.json (registry.json.sig, namespace ofs-quarry-registro) e,
 com --base, que nenhum pacote sumiu e que o canal `latest` de nenhum pacote regrediu em relação ao registro de referência.
 
-Uso: python3 tools/verifica_registro_assinado.py [--base CAMINHO_REGISTRO_ANTERIOR]
+Uso: python3 tools/verifica_registro_assinado.py [--base CAMINHO_REGISTRO_ANTERIOR] [--assinantes ALLOWED_SIGNERS]
+--assinantes: a CI passa o keys/allowed_signers da base (não do PR); padrão é o keys/ da árvore atual.
 Sem rede; precisa de `ssh-keygen`. Sai com 1 se a assinatura não bater ou se houver regressão.
 """
 import argparse
