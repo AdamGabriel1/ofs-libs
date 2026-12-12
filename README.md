@@ -5,7 +5,7 @@ Projeto comunitário de bibliotecas para a linguagem [OFS](https://github.com/Sa
 Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
 `lib/` (código), `tests/run.sh` (suíte), `ofs.claim` (manifesto do Quarry), `README.md`, `docs/adr/` (decisões).
 
-- Catálogo online: `catalogo/` (GitHub Pages, branch `main`, raiz do repositório; a página fica em `https://adamgabriel1.github.io/ofs-libs/catalogo/`). A página lê `../registry.json` (o registro na raiz do site, `/ofs-libs/registry.json`). Isso funciona porque o Pages serve a raiz do repositório; se o Pages passar a publicar só `catalogo/`, esse caminho quebra.
+- Portal online: `https://adamgabriel1.github.io/ofs-libs/catalogo/`. O GitHub Actions monta o site do GitHub Pages a partir da `main`. O catálogo, detalhes, filtros e status leem `../registry.json` e `status.json` diretamente. A página `catalogo/publicar.html` gera o manifesto e os comandos para propor um pacote por PR. O login e a revisão acontecem no GitHub. Guia: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - Registro do Quarry: `registry.json` (formato 2). Pacotes publicados como releases `quarry-<nome>-<versão>`.
 - Licença: Apache 2.0 (`LICENSE`). Origens de código copiado em `NOTICE`.
 - Problema de runtime aberto: issue #3 do repositório da linguagem ([Obsidian-Fault-Script](https://github.com/Samwns/Obsidian-Fault-Script/issues/3)).
@@ -89,6 +89,22 @@ O `ofs quarry` precisa de um fonte do OFS (`ofs/tools/quarry.ofs`). Nesta máqui
 
 Os pacotes são assinados (`ssh-keygen -Y sign -n ofs-quarry`). A chave pública está em `keys/allowed_signers`.
 A cópia do Quarry usada aqui está em `tools/quarry/` (ver lá a origem, o `OFS_SOURCE` e a licença).
+
+## Desenvolver o catálogo localmente
+
+Na raiz do repositório, inicie um servidor estático:
+
+```bash
+python3 -m http.server 8000
+```
+
+Abra `http://127.0.0.1:8000/catalogo/`. O servidor local é necessário porque o catálogo lê `registry.json` e `status.json` com `fetch`; abrir `catalogo/index.html` diretamente como `file://` bloqueia essas requisições no navegador.
+
+Cada envio à `main` gera a referência das bibliotecas com `ofs doc` e
+publica `catalogo/documentacao.json` junto com o site. Para ativar a
+publicação, selecione **GitHub Actions** em **Settings → Pages → Source**.
+Na prévia local, gere a referência quando quiser com
+`python3 tools/gera_docs.py` e o OFS instalado.
 
 ## Publicar um pacote novo
 

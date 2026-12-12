@@ -1,46 +1,123 @@
-// Página de detalhe: lê ?nome= do registro e monta a visão do pacote.
-const nome = new URLSearchParams(location.search).get('nome') || '';
-const repo = 'https://github.com/AdamGabriel1/ofs-libs';
+// Detalhes da biblioteca selecionada em ?nome=.
+const packageName = new URLSearchParams(location.search).get('nome') || '';
+const repository = 'https://github.com/AdamGabriel1/ofs-libs';
 
-function link(texto, href) {
-  const a = el('a', texto);
-  a.href = href;
-  a.rel = 'noopener noreferrer';
-  return a;
+function safeExternalLink(text, value) {
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  if (url.protocol !== 'https:') return null;
+  return externalLink(text, url.href);
+}
+
+function setupPackageTabs() {
+  const tabs = [...document.querySelectorAll('.package-tabs a')];
+  function showSection() {
+    const selected = tabs.find((tab) => tab.hash === location.hash) || tabs[0];
+    for (const tab of tabs) {
+      document.getElementById(tab.hash.slice(1)).hidden = tab !== selected;
+      if (tab === selected) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    }
+  }
+  window.addEventListener('hashchange', showSection);
+  showSection();
+}
+
+async function loadPackageDocs(pkg, sourceUrl) {
+  const status = document.getElementById('doc-status');
+  try {
+    const response = await fetch('documentacao.json');
+    if (!response.ok) throw new Error(response.status);
+    const docs = (await response.json())[pkg.name];
+    if (docs?.intro) document.getElementById('sobre-resumo').textContent = docs.intro;
+    const modules = Object.entries(docs?.modules || {});
+    if (!modules.length) {
+      status.textContent = t('docsMissing');
+      return;
+    }
+    status.textContent = t('docsInfo');
+    const target = document.getElementById('doc-modulos');
+    for (const [path, entries] of modules) {
+      const section = el('section');
+      section.append(el('h3', path));
+      for (const [name, signature, summary, line] of entries) {
+        const item = el('details', undefined, 'doc-item');
+        const heading = el('summary');
+        heading.append(el('code', name));
+        const declaration = el('p');
+        declaration.append(el('code', signature));
+        item.append(heading, declaration);
+        if (summary) item.append(el('p', summary));
+        const file = path.split('/').map(encodeURIComponent).join('/');
+        item.append(externalLink(t('viewCode'), `${sourceUrl}/${file}#L${line}`));
+        section.append(item);
+      }
+      target.append(section);
+    }
+  } catch {
+    status.textContent = t('docsError');
+  }
 }
 
 fetch('../registry.json')
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(reg => {
-    const p = (reg.packages || []).find(x => x.name === nome);
-    if (!p) { document.getElementById('erro').hidden = false; document.getElementById('nome').textContent = nome; return; }
-    const latest = p.channels && p.channels.latest;
-    const v = (p.versions || {})[latest] || {};
-    document.title = `${p.name} · Catálogo OFS`;
-    document.getElementById('nome').textContent = p.name;
-    document.getElementById('descricao').textContent = p.description || '';
+  .then((response) => { if (!response.ok) throw new Error(response.status); return response.json(); })
+  .then((registry) => {
+    const pkg = (registry.packages || []).find((item) => item.name === packageName);
+    if (!pkg) {
+      document.getElementById('nome').textContent = packageName || t('notFound');
+      document.getElementById('erro').hidden = false;
+      return;
+    }
+    const latest = pkg.channels && pkg.channels.latest;
+    const current = (pkg.versions || {})[latest] || {};
+    document.title = `${pkg.name} · OFS Libs`;
+    document.getElementById('nome').textContent = pkg.name;
+    document.getElementById('descricao').textContent = pkg.description || '';
+    document.getElementById('sobre-resumo').textContent = pkg.description || t('noDescription');
+    const facts = document.getElementById('sobre-metadados');
+    for (const [label, value] of [[t('author'), pkg.author], [t('license'), pkg.license], [t('currentVersion'), latest]]) {
+      if (!value) continue;
+      const fact = el('div');
+      fact.append(el('dt', label), el('dd', value));
+      facts.append(fact);
+    }
 
-    document.getElementById('comando').textContent =
-      `ofs quarry add ${p.name}`;
+    const command = `ofs quarry add ${pkg.name}`;
+    document.getElementById('comando').textContent = command;
+    document.getElementById('copiar').addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(command);
+        button.textContent = t('copied');
+        window.setTimeout(() => { button.textContent = t('copy'); }, 1600);
+      } catch { button.textContent = t('copyAbove'); }
+    });
 
     const deps = document.getElementById('deps');
-    const d = Object.entries(v.deps || {});
-    deps.append(d.length ? el('p', d.map(([k, f]) => `${k} ${f}`).join(', ')) : el('p', 'Nenhuma.', 'meta'));
+    const dependencies = Object.entries(current.deps || {});
+    deps.append(dependencies.length
+      ? el('p', dependencies.map(([name, range]) => `${name} ${range}`).join(' · '))
+      : el('p', t('noDependencies'), 'muted'));
 
-    const corpo = document.getElementById('versoes');
-    for (const [ver, info] of Object.entries(p.versions || {})) {
-      const tr = el('tr');
-      for (const c of [ver, info.channel, info.date, info.size != null ? `${info.size} bytes` : '', info.file]) {
-        tr.append(el('td', c || ''));
-      }
-      corpo.append(tr);
+    const versions = Object.entries(pkg.versions || {}).sort((a, b) =>
+      String(b[1].date || '').localeCompare(String(a[1].date || '')) || b[0].localeCompare(a[0], undefined, { numeric: true }));
+    const tableBody = document.getElementById('versoes');
+    for (const [version, info] of versions) {
+      const row = el('tr');
+      for (const value of [version, info.channel, info.date, info.size != null ? `${info.size} bytes` : '', info.file]) row.append(el('td', value || ''));
+      tableBody.append(row);
     }
 
     const links = document.getElementById('links');
-    links.append(link('Código e README', `${repo}/tree/main/pacotes/${p.name}`), ' · ');
-    if (v.url) links.append(link('Download da versão', v.url), ' · ');
-    links.append(link('Histórico de releases', `${repo}/releases`));
-
+    const path = `pacotes/${encodeURIComponent(pkg.name)}`;
+    links.append(externalLink(t('readme'), `${repository}/blob/main/${path}/README.md`));
+    if (current.url) {
+      const download = safeExternalLink(t('versionDownload'), current.url);
+      if (download) links.append(' · ', download);
+    }
+    links.append(' · ', externalLink(t('releases'), `${repository}/releases`));
     document.getElementById('detalhe').hidden = false;
+    setupPackageTabs();
+    loadPackageDocs(pkg, `${repository}/blob/main/${path}`);
   })
-  .catch(() => { document.getElementById('erro').hidden = false; document.getElementById('nome').textContent = nome || 'Pacote'; });
+  .catch(() => { document.getElementById('erro').hidden = false; });
