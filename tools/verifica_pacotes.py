@@ -6,7 +6,7 @@ Sai com 1 se houver erro. Por pacote:
   - registro: pacote declarado em registry.json precisa ter pasta em pacotes/ (erro);
     pasta fora do registro e fora de catalogo/nao-registrados.json (aviso);
   - ofs.claim: existe (erro), tem name/version/main/license (erro) e bate com o registro (erro);
-  - README.md existe (erro);
+  - README.md e LICENSE existem (erro);
   - tests/ existe (aviso).
 Não altera nenhum arquivo de pacote.
 """
@@ -43,7 +43,11 @@ def verifica(raiz: Path = RAIZ) -> list[tuple[str, str, list[str]]]:
         if not claim.is_file():
             erros.append("falta ofs.claim")
         else:
-            campos, _ = le_claim(claim)
+            try:
+                campos = le_claim(claim)[""]
+            except ValueError as e:
+                erros.append(str(e))
+                campos = {}
             for c in CAMPOS_CLAIM:
                 if not campos.get(c):
                     erros.append(f"ofs.claim sem o campo '{c}'")
@@ -59,6 +63,8 @@ def verifica(raiz: Path = RAIZ) -> list[tuple[str, str, list[str]]]:
                     erros.append(f"version do ofs.claim ({campos.get('version')}) difere do canal latest ({latest})")
         if not (pasta / "README.md").is_file():
             erros.append("falta README.md")
+        if not (pasta / "LICENSE").is_file():
+            erros.append("falta LICENSE")
         if not (pasta / "tests").is_dir():
             avisos.append("sem pasta tests/")
         situacao = "erro" if erros else "aviso" if avisos else "ok"
@@ -70,7 +76,7 @@ def main() -> int:
     raiz = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ
     try:
         linhas = verifica(raiz)
-    except (OSError, json.JSONDecodeError, KeyError) as e:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         print(f"ERRO ao verificar {raiz}: {e}")
         return 1
     largura = max((len(n) for n, _, _ in linhas), default=7)

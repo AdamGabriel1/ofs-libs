@@ -67,8 +67,8 @@ namespace jsonx {
             mul = mul * 10;
             i--;
         }
-        // " na posicao " tem 12 bytes; i aponta para o espaco antes do numero
-        if (i < 12) { return err; }
+        // " na posicao " tem 12 bytes e termina no espaco em i; sem ele (ou sem digitos) devolve a msg original
+        if (i < 11 || i == n - 1 || !ofs_str_eq(ofs_str_substr(err, i - 11, 12), " na posicao ")) { return err; }
         forge msg = ofs_str_substr(err, 0, i - 11);
         forge p: JsonPosicao = posicao(texto, byte);
         return msg + " na linha " + ofs_stone_to_obsidian(p.linha) + ", coluna " + ofs_stone_to_obsidian(p.coluna);
@@ -85,6 +85,7 @@ namespace jsonx {
         return raiz;
     }
 
+    // erro do ULTIMO parse (nao de ler_*); vazio se o ultimo parse deu certo
     vein last_error() -> obsidian { return _erro; }
 
     vein _nome_tipo(k: stone) -> obsidian {

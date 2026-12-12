@@ -9,7 +9,7 @@
 # Depois, a prontidao exige o PID vivo (kill -0) e conexao aceita na porta. Qualquer falha
 # marca fail=1 e o teste de loopback e reportado como FAIL.
 #
-# Portas fixas em 127.0.0.1: 19101; 19201-19214; 19301; 19399; 19401-19406; 19501-19502.
+# Portas fixas em 127.0.0.1: 19101; 19201-19215; 19301; 19399; 19401-19406; 19501-19502.
 # Se outro processo ocupar uma delas, o teste que a usa falha (listen retorna -1): sem fallback.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -18,11 +18,11 @@ source "$here/../../../tests/suite_lib.sh"
 # Checagens esperadas por arquivo (contadas nos chk(...) de cada teste).
 declare -A MIN=(
     [test_ws_envio]=2
-    [test_ws_frame]=26
-    [test_ws_handshake]=2
+    [test_ws_frame]=27
+    [test_ws_handshake]=7
     [test_ws_loopback]=7
     [test_ws_prazo]=11
-    [test_ws_server]=16
+    [test_ws_server]=17
 )
 
 srv_pid=""

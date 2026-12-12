@@ -34,7 +34,7 @@ sqlite_fecha(db);
 
 ## Limitações (shortcuts)
 
-- Uma instrução por chamada (o `prepare` compila só a primeira).
+- Uma instrução por chamada: `;` fora de literal, comentário `--` ou `/* */` é recusado antes do `prepare` (inclui `;` final de uma instrução só). Para várias instruções, use `sqlite.exec` direto ou `migra`.
 - Parâmetros `?` são sempre vinculados como texto. Inteiro vira `'1'`; comparações com coluna INTEGER funcionam por afinidade do sqlite.
 - Coluna NULL volta como `""`. Não há como distinguir NULL de texto vazio.
 - Sem contagem de `?`: se faltar parâmetro, o `?` restante fica NULL sem erro. Sobrar parâmetro dá erro.

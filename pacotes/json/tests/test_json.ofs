@@ -59,4 +59,9 @@ core main() {
     // ---- posicao direta ----
     forge p: JsonPosicao = jsonx.posicao("ab\ncéd", 6);
     chk("posicao: linha 2 coluna 3 apos acento", p.linha == 2 && p.coluna == 3);
+
+    // ---- mensagem sem "na posicao": devolve a original, sem posicao inventada ----
+    chk("msg sem 'na posicao' fica igual (com numero no fim)", ofs_str_eq(jsonx._traduz("{}", "abcdefghijklmnop 5"), "abcdefghijklmnop 5"));
+    chk("msg com 'na posicao' sem digitos fica igual", ofs_str_eq(jsonx._traduz("{}", "erro na posicao "), "erro na posicao "));
+    chk("msg com 'na posicao' traduz para linha e coluna", ofs_str_eq(jsonx._traduz("ab\ncd", "erro na posicao 4"), "erro na linha 2, coluna 2"));
 }

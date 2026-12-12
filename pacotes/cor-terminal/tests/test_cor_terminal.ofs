@@ -1,5 +1,7 @@
 attach {F:../lib/cor_terminal.ofs}
 
+extern vein getenv(name: obsidian) -> obsidian
+
 vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
 }
@@ -39,8 +41,11 @@ core main() {
     cor_ativa(true);
     chk("religado volta a colorir", cor_negrito("ola") == "\u001b[1mola\u001b[0m");
 
-    // NO_COLOR: valor vazio ou ausente nao desliga; qualquer valor desliga
-    chk("NO_COLOR ausente: colorido", cor_modo_ambiente_de("") == true);
+    // NO_COLOR: valor vazio ou ausente nao desliga; qualquer valor desliga.
+    // run.sh roda esta suite com NO_COLOR ausente, vazio e com valor.
     chk("NO_COLOR vazio: colorido", cor_modo_ambiente_de("") == true);
     chk("NO_COLOR com valor: desligado", cor_modo_ambiente_de("1") == false);
+    forge nc: obsidian = getenv("NO_COLOR");
+    forge nc_ok: bool = nc == null || nc == "";
+    chk("NO_COLOR do ambiente: cor_modo_ambiente segue a regra", cor_modo_ambiente() == nc_ok);
 }

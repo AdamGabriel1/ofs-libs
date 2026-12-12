@@ -29,3 +29,11 @@ ERRO attempt to write a readonly database
 rc drop com query_only (0 = recusado): 0
 3
 rc conta apos bloqueios: 0
+1
+rc sem migracoes: 0
+migra_historico sem migracoes: 0
+blocos crlf: 2
+bloco 2 crlf: INSERT INTO pessoas (nome) VALUES ('carla');
+
+3
+rc crlf: 0

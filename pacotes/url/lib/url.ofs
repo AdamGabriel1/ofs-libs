@@ -147,6 +147,7 @@ vein url_divide(u: obsidian) -> UrlPartes {
             forge d: stone = ofs_str_char_at(porta_txt, q);
             if (d < 48 || d > 57) { return p; }
             v = v * 10 + (d - 48);
+            if (v > 65535) { return p; }
             q = q + 1;
         }
         if (ofs_str_len(porta_txt) == 0 || v > 65535) { return p; }

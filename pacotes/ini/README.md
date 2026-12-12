@@ -27,6 +27,9 @@ Chave fora de qualquer `[secao]` tem secao `""`. O mesmo formato serve para `.en
 
 ## Limites
 
-Sem escapes, sem multilinha, sem `export` no `.env`. `#` ou `;` sem aspas no meio de um valor inicia comentário.
+Sem escapes, sem multilinha, sem `export` no `.env`.
+
+`#` ou `;` fora de aspas inicia comentário, mesmo sem espaço antes: `porta=5432#teste` vale `5432`, e
+`cor = a;b` vale `a`. Para manter o caractere, ponha o valor entre aspas. Secao com `]` no nome (`[a]b]`) é erro.
 
 Licença: Apache 2.0 (`LICENSE`).

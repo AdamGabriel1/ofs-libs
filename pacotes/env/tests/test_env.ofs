@@ -1,4 +1,5 @@
 attach {F:../lib/env.ofs}
+attach {fs}
 
 vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
@@ -44,4 +45,34 @@ core main() {
     forge c4: Array<obsidian> = [];
     forge v4: Array<obsidian> = [];
     chk("arquivo ausente e zero pares", env_carrega("/caminho/que/nao/existe/.env", s4, c4, v4) == 0);
+
+    // arquivo existente: lido por env_carrega (arquivo temporario no diretorio atual, removido ao fim)
+    forge caminho: obsidian = "test_env_tmp.env";
+    fs.write(caminho, "ARQ=ok\nC=x\nA=${B${C}\nVAZIO=${}\nENV_TESTE_VAZIO=arquivo\n");
+    forge s5: Array<obsidian> = [];
+    forge c5: Array<obsidian> = [];
+    forge v5: Array<obsidian> = [];
+    chk("env_carrega le arquivo existente", env_carrega(caminho, s5, c5, v5) == 5);
+    chk("arquivo existente: valor lido", env_valor(s5, c5, v5, "ARQ") == "ok");
+
+    // ${} vazio nao e referencia: fica literal
+    chk("${} vazio fica literal", env_valor(s5, c5, v5, "VAZIO") == "${}");
+
+    // ${ aninhado: o "${" externo fica literal e so o ${C} interno expande
+    chk("${ aninhado: externo literal, interno expande", env_valor(s5, c5, v5, "A") == "${Bx");
+
+    // variavel de sistema vazia ainda vence o arquivo
+    chk("sistema vazio vence arquivo", env_valor(s5, c5, v5, "ENV_TESTE_VAZIO") == "");
+    chk("sistema vazio conta como existente", env_tem(s5, c5, v5, "ENV_TESTE_VAZIO"));
+
+    // chave vazia nao existe
+    chk("env_tem com chave vazia e falso", !env_tem(s5, c5, v5, ""));
+
+    // diretorio nao e arquivo: zero pares, sem erro
+    forge s6: Array<obsidian> = [];
+    forge c6: Array<obsidian> = [];
+    forge v6: Array<obsidian> = [];
+    chk("diretorio e zero pares", env_carrega(".", s6, c6, v6) == 0);
+
+    fs.remove(caminho);
 }

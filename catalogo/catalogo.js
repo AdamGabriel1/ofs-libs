@@ -24,7 +24,9 @@ function setupTheme() {
   const root = document.documentElement;
   const button = document.querySelector('.theme-toggle');
   if (!button) return;
-  const theme = localStorage.getItem('ofs-libs-theme');
+  // Sem armazenamento (navegador bloqueado), o tema volta ao padrao e o botao segue funcionando.
+  let theme = null;
+  try { theme = localStorage.getItem('ofs-libs-theme'); } catch (_) {}
   root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
   const update = () => {
     const dark = root.dataset.theme === 'dark';
@@ -36,7 +38,7 @@ function setupTheme() {
   button.addEventListener('click', () => {
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
-    localStorage.setItem('ofs-libs-theme', next);
+    try { localStorage.setItem('ofs-libs-theme', next); } catch (_) {}
     update();
   });
 }

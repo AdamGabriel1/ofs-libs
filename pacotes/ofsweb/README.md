@@ -113,7 +113,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 - **No `Content-Length`:** the body is empty.
 - **Threads:** `serve` is sequential. `serve_pool(app, port, workers)` uses `workers` plumes and needs `ofs build` (native); under `ofs run` the accept loop never returns.
 - **Two timeouts per connection:** `idle_timeout` (default 5 s) limits the wait between two reads. `total_timeout` (default 30 s) limits the whole request: a client that drips one byte at a time is cut off when the deadline passes, so it cannot keep the single server busy indefinitely. Both can be disabled with `0`.
-- **Chunked bodies:** `Transfer-Encoding: chunked` is decoded (hex size, extensions ignored, bodies split across packets). The decoded body is limited by `limits`; raw bytes count against the header+body buffer.
+- **Chunked bodies:** `Transfer-Encoding: chunked` is decoded (hex size, extensions ignored, bodies split across packets). The decoded body is limited by `limits`; raw bytes count against the header+body buffer.  The raw bytes (size lines and CRLFs included) are kept in one buffer per connection, so the decoded limit is not the only bound: the raw form must fit in the same header+body buffer.
 - **Headers:** `header(req, "Name")` reads any request header (case-insensitive). `Request.query` is still the raw string.
 - **Handler errors:** a `throw` gets 500 with the generic text `Internal Server Error`, and the message is written to stderr. A native failure (for example a segmentation fault) is not caught and ends the process.
 - **Security headers:** the three headers above cannot be changed by the application. `Content-Security-Policy` is off by default; `content_security_policy(app, policy)` enables it (see Phase 2).
@@ -126,6 +126,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
   - `%2F` in a static path becomes `/` (a directory separator), unlike route segments (see ADR 0001, item 3);
   - a `..` segment returns 400;
   - directories return 404;
+  - a symbolic link whose target (file or folder, after `realpath`) is outside the static folder returns 404; a link that stays inside is served. The check is by path, not by the open file: a link swapped between the check and the read still passes (race, see `dentro_da_pasta`);
   - files larger than 16 MiB (16777216 bytes) return 404 without being read; smaller files are read whole into memory for each request.
 - **Paths:** route matching ignores empty segments and a trailing slash. Route segments are percent-decoded before matching (the pattern is not), and `%2F` does not split a segment: `/x%2Fy` does not match `/x/y`. Static paths keep repeated slashes, which the file system treats as equivalent.
 - **Compatibility change (ADR 0001):** paths are percent-decoded before matching, so a literal `%` in a route or file name no longer matches. `/a%20b` is no longer matched by a route `/a%20b`, and a file `a%20b.css` is no longer served under `/a%20b.css`. To reach a literal `%`, encode it as `%25`: request `/a%2520b` (or `/a%2520b.css`) matches the route `/a%20b` (or serves `a%20b.css`).

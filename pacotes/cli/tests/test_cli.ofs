@@ -19,6 +19,34 @@ core main() {
     chk("ultimo valor vence", cli_opcao_teste() == "2");
     chk("valor com igual dentro", cli_valor_com_igual() == "a=b");
     chk("traco sozinho e posicional", ofs_array_len(lista_traco()) == 1);
+    chk("--=x vira posicional, sem chave vazia", cli_sem_chave_vazia());
+    chk("-n=5 nao da valor: n, = e 5 viram flags", cli_curta_com_igual());
+    chk("-x5 nao da valor: x e 5 viram flags", cli_curta_com_digito());
+}
+
+vein cli_sem_chave_vazia() -> bool {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge po: Array<obsidian> = [];
+    cli_parse(["--=x"], ch, va, po);
+    return ofs_array_len(ch) == 0 && ofs_array_len(po) == 1 && ofs_array_get(po, 0) == "--=x";
+}
+
+vein cli_curta_com_igual() -> bool {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge po: Array<obsidian> = [];
+    cli_parse(["-n=5"], ch, va, po);
+    return cli_tem(ch, "n") && cli_tem(ch, "=") && cli_tem(ch, "5") && !cli_tem(ch, "n=5")
+        && cli_opcao(ch, va, "n", "") == "true";
+}
+
+vein cli_curta_com_digito() -> bool {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    forge po: Array<obsidian> = [];
+    cli_parse(["-x5"], ch, va, po);
+    return cli_tem(ch, "x") && cli_tem(ch, "5") && cli_opcao(ch, va, "5", "") == "true";
 }
 
 vein cli_opcao_teste() -> obsidian {

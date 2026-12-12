@@ -1,6 +1,6 @@
 """Cobertura de linhas para programas OFS.
 
-Uso: python3 cobertura.py <programa.ofs | pasta_de_testes> [--raiz DIR] [--ofs BIN]
+Uso: python3 tools/cobertura/lib/cobertura.py <programa.ofs | pasta_de_testes> [--raiz DIR] [--ofs BIN]
 
 shortcut: o ofs 3.0.11 nao expoe hook de execucao por linha (run/ir/ast/fossil nao
 dao rastro). Por isso instrumentamos uma copia temporaria: antes de cada linha
@@ -27,7 +27,6 @@ HELPER_SRC = (
     '}\n'
 )
 _TEXTO = re.compile(r'"(?:\\.|[^"\\])*"')
-_CONTROLE = re.compile(r"(if|else|while|for)\b.*\)$")
 
 
 def _limpa(linha):
@@ -54,10 +53,7 @@ def linhas_executaveis(texto):
             and prof >= 1
             and codigo not in ("{", "}")
             and not codigo.startswith(("}", "else"))
-            and (
-                prev.endswith((";", "{", "}"))
-                or _CONTROLE.match(prev) is not None
-            )
+            and prev.endswith((";", "{", "}"))
         )
         if comando:
             exec_.add(n)
@@ -154,6 +150,8 @@ def cobre(alvo, raiz=None, ofs_bin="ofs"):
                     errors="replace",
                     timeout=TIMEOUT_S,
                 )
+            except FileNotFoundError:
+                raise SystemExit("ofs nao encontrado: defina --ofs ou OFS_BIN")
             except subprocess.TimeoutExpired:
                 saida_total.append("cobertura: tempo esgotado em %s" % rel_prog)
                 codigo = 1

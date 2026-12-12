@@ -27,6 +27,10 @@ pasta="$RAIZ/pacotes/$pacote"
 [ -f "$pasta/ofs.claim" ] || { echo "ERRO: $pasta/ofs.claim não existe"; exit 1; }
 [ -n "${OFS_SOURCE:-}" ] || { echo "ERRO: defina OFS_SOURCE=<repo do ofs>"; exit 1; }
 [ -n "${SSH_AUTH_SOCK:-}" ] || { echo "ERRO: ssh-agent não está acessível (SSH_AUTH_SOCK vazio); rode: ssh-add -c ${CHAVE_PUB%.pub}"; exit 1; }
+fp_chave="$(ssh-keygen -lf "$CHAVE_PUB" 2>/dev/null | awk '{print $2}')"
+[ -n "$fp_chave" ] || { echo "ERRO: não consegui ler a chave pública $CHAVE_PUB"; exit 1; }
+agentes="$(ssh-add -l 2>/dev/null || true)"  # sem pipe: evita falso negativo com pipefail
+case "$agentes" in *"$fp_chave"*) ;; *) echo "ERRO: chave de release não está no ssh-agent; rode: ssh-add -c ${CHAVE_PUB%.pub}"; exit 1 ;; esac
 
 versao="$(sed -n 's/^version *= *//p' "$pasta/ofs.claim" | tr -d '[:space:]')"
 echo "== $pacote $versao"
@@ -38,9 +42,9 @@ if [ -n "$(git -C "$RAIZ" status --porcelain -- "pacotes/$pacote" registry.json)
 fi
 
 echo "-- testes do pacote"
-bash "$pasta/tests/run.sh" > /dev/null
+bash "$pasta/tests/run.sh" > /dev/null || { echo "ERRO: testes do pacote falharam"; exit 1; }
 echo "-- validador do registro"
-python3 "$RAIZ/tools/valida_registro.py" > /dev/null || { python3 "$RAIZ/tools/valida_registro.py"; exit 1; }
+python3 "$RAIZ/tools/valida_registro.py" > /dev/null || { python3 "$RAIZ/tools/valida_registro.py"; echo "ERRO: validador do registro falhou"; exit 1; }
 
 dist="$(mktemp -d)"
 release_criada=0; registro_ok=0
@@ -53,7 +57,7 @@ limpa() {
 }
 trap limpa EXIT
 echo "-- empacotar (ofs quarry publish)"
-(cd "$pasta" && ofs quarry publish --out "$dist" > "$dist/publish.log" 2>&1) || { cat "$dist/publish.log"; exit 1; }
+(cd "$pasta" && ofs quarry publish --out "$dist" > "$dist/publish.log" 2>&1) || { cat "$dist/publish.log"; echo "ERRO: ofs quarry publish falhou"; exit 1; }
 tar="$dist/$pacote-$versao.tar.gz"
 [ -f "$tar" ] || { echo "ERRO: $tar não foi gerado"; cat "$dist/publish.log"; exit 1; }
 sha="$(sha256sum "$tar" | cut -d' ' -f1)"
@@ -61,10 +65,10 @@ tamanho="$(stat -c %s "$tar")"
 echo "   sha256 $sha  size $tamanho"
 
 echo "-- assinar"
-ssh-keygen -Y sign -f "$CHAVE_PUB" -n ofs-quarry "$tar" > /dev/null
+ssh-keygen -Y sign -f "$CHAVE_PUB" -n ofs-quarry "$tar" > /dev/null || { echo "ERRO: falha ao assinar o pacote"; exit 1; }
 sig="$tar.sig"
 echo "-- conferir assinatura contra keys/allowed_signers"
-ssh-keygen -Y verify -f "$RAIZ/keys/allowed_signers" -I ofs-libs -n ofs-quarry -s "$sig" < "$tar" > /dev/null
+ssh-keygen -Y verify -f "$RAIZ/keys/allowed_signers" -I ofs-libs -n ofs-quarry -s "$sig" < "$tar" > /dev/null || { echo "ERRO: assinatura do pacote não confere com keys/allowed_signers"; exit 1; }
 echo "   assinatura OK"
 
 if [ "$confirmar" -ne 1 ]; then
@@ -79,7 +83,8 @@ fi
 
 commit="$(git -C "$RAIZ" rev-parse HEAD)"
 git -C "$RAIZ" fetch origin --quiet
-if ! git -C "$RAIZ" branch -r --contains "$commit" 2>/dev/null | grep -q .; then
+remotos="$(git -C "$RAIZ" branch -r --contains "$commit" 2>/dev/null)" || remotos=""
+if [ -z "$remotos" ]; then
     echo "ERRO: o commit $commit ainda não está no remoto. Faça push antes."; exit 1
 fi
 tag="quarry-$pacote-$versao"
@@ -98,7 +103,7 @@ fi
 
 echo "-- atualizar registry.json"
 python3 - "$RAIZ" "$pacote" "$versao" "$sha" "$tamanho" "$REPO" <<'PY'
-import json, sys, datetime, pathlib
+import json, os, sys, datetime, pathlib
 raiz, nome, ver, sha, size, repo = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]), sys.argv[6]
 claim = {}
 for linha in (raiz / "pacotes" / nome / "ofs.claim").read_text(encoding="utf-8").splitlines():
@@ -120,19 +125,25 @@ entrada = {
 }
 reg["packages"].append(entrada)
 reg["updated"] = datetime.date.today().isoformat()
-with open(raiz / "registry.json", "w", encoding="utf-8") as f:
+tmp = raiz / "registry.json.tmp"  # escrita atomica: o registro nunca fica meio escrito
+with open(tmp, "w", encoding="utf-8") as f:
     json.dump(reg, f, ensure_ascii=False, indent=2); f.write("\n")
+os.replace(tmp, raiz / "registry.json")
 fora = raiz / "catalogo" / "nao-registrados.json"
 if fora.exists():
     lista = [i for i in json.loads(fora.read_text(encoding="utf-8")) if i.get("name") != nome]
     with open(fora, "w", encoding="utf-8") as f:
         json.dump(lista, f, ensure_ascii=False, indent=2); f.write("\n")
 PY
-registro_ok=1
 echo "-- assinar registry.json (namespace ofs-quarry-registro)"
 rm -f "$RAIZ/registry.json.sig"
-ssh-keygen -Y sign -f "$CHAVE_PUB" -n ofs-quarry-registro "$RAIZ/registry.json" > /dev/null
-python3 "$RAIZ/tools/verifica_registro_assinado.py" > /dev/null || { echo "ERRO: assinatura do registro não confere"; exit 1; }
+if ! ssh-keygen -Y sign -f "$CHAVE_PUB" -n ofs-quarry-registro "$RAIZ/registry.json" > /dev/null \
+    || ! python3 "$RAIZ/tools/verifica_registro_assinado.py" > /dev/null; then
+    echo "ERRO: falha na assinatura do registro; release $tag criada e registry.json alterado; reverta manualmente"
+    registro_ok=1  # sem remocao automatica da release: o registro local ja foi alterado
+    exit 1
+fi
+registro_ok=1
 python3 "$RAIZ/tools/valida_registro.py" > /dev/null
 python3 "$RAIZ/tools/verifica_releases.py" --pacote "$pacote"
 echo "Pronto. Agora: commit de registry.json, registry.json.sig e catalogo/nao-registrados.json, e push."

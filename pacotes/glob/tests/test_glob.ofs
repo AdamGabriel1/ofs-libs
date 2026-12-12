@@ -50,7 +50,8 @@ core main() {
         chk("lista a/*.txt", junta(glob_list(base, "a/*.txt")) == "|a/y.txt");
         chk("lista a/**", junta(glob_list(base, "a/**")) == "|a/b/c.txt|a/b/d.md|a/y.txt");
         chk("lista ? na raiz", junta(glob_list(base, "?.txt")) == "|x.txt");
-        chk("lista sem casamento", junta(glob_list(base, "*.zip")) == "");
+        chk("pasta com barra final lista igual a sem barra", junta(glob_list(base + "/", "**/*.txt")) == junta(glob_list(base, "**/*.txt")) && junta(glob_list(base + "/", "**/*.txt")) != "");
+        chk("lista sem casamento",junta(glob_list(base, "*.zip")) == "");
         chk("pasta inexistente lista vazia", junta(glob_list(fs.join(base, "nao"), "*")) == "");
         chk("apaga pasta temporaria", fs.remove_all(base) && !fs.exists(base));
     }

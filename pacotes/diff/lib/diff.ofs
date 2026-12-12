@@ -172,6 +172,9 @@ namespace diff {
         ofs_array_push(out, "--- " + rotulo_antes);
         ofs_array_push(out, "+++ " + rotulo_depois);
 
+        // Contexto negativo nao faz sentido e apagaria as mudancas (faixa vazia); trata como 0.
+        forge ctx = contexto;
+        if (ctx < 0) { ctx = 0; }
         forge n = ofs_array_len(ops);
         forge keep: Array<stone> = [];
         forge i = 0;
@@ -182,9 +185,9 @@ namespace diff {
         i = 0;
         while (i < n) {
             if (ofs_array_get(ops, i).tipo != 0) {
-                forge lo = i - contexto;
+                forge lo = i - ctx;
                 if (lo < 0) { lo = 0; }
-                forge hi = i + contexto;
+                forge hi = i + ctx;
                 if (hi > n - 1) { hi = n - 1; }
                 forge j = lo;
                 while (j <= hi) {

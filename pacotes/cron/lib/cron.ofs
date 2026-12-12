@@ -145,6 +145,19 @@ vein cron_parse(expr: obsidian) -> Cron {
     if (((r.dsem >> 7) & 1) == 1) { r.dsem = (r.dsem - (1 << 7)) | 1; }
     r.dia_estrela = ofs_str_char_at(cron_token(expr, 2), 0) == 42;
     r.dsem_estrela = ofs_str_char_at(cron_token(expr, 4), 0) == 42;
+    // so dia-do-mes restrito (dsem '*'): rejeita ja se nenhum mes permitido tem esse dia (ex.: 31/02).
+    // Sem isso, a busca andava dia a dia por 400 anos (~22 s).
+    if (!r.dia_estrela && r.dsem_estrela) {
+        forge possivel: bool = false;
+        forge m: stone = 1;
+        while (m <= 12) {
+            forge ult: stone = 31;
+            if (m == 2) { ult = 29; } else if (m == 4 || m == 6 || m == 9 || m == 11) { ult = 30; }
+            if (((r.mes >> m) & 1) == 1 && (r.dia & ((1 << (ult + 1)) - 2)) != 0) { possivel = true; }
+            m = m + 1;
+        }
+        if (!possivel) { r.erro = "dia-do-mes nunca cai nos meses permitidos (ex.: 31 de fevereiro)"; return r; }
+    }
     r.ok = true;
     return r;
 }

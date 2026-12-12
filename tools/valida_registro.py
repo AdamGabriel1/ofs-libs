@@ -21,12 +21,22 @@ RAIZ = Path(__file__).resolve().parent.parent
 CAMPOS_PACOTE = ("name", "description", "author", "license", "tags", "channels", "versions")
 CAMPOS_VERSAO = ("date", "channel", "main", "file", "url", "sha256", "size")
 CANAIS = ("beta", "latest")
+NOME_RE = r"[a-z0-9][a-z0-9_-]*"  # nome vira nome de pasta: sem barra nem '..'
+CARET_RE = r"\^\d+\.\d+\.\d+"
+
+
+def caminho_seguro(rel: str) -> bool:
+    """Caminho relativo à pasta do pacote: não pode ser absoluto nem sair dela com '..'."""
+    p = Path(rel)
+    return bool(rel) and not p.is_absolute() and ".." not in p.parts
 
 
 def compativel(faixa: str, ver: str) -> bool:
     """Faixa caret (^X.Y.Z) segundo semver; sem '^', a faixa é uma versão exata."""
     if not faixa.startswith("^"):
         return faixa == ver
+    if not re.fullmatch(CARET_RE, faixa):
+        return False
     try:
         base = tuple(int(x) for x in faixa[1:].split("."))
         v = tuple(int(x) for x in ver.split("."))
@@ -67,23 +77,22 @@ def ciclos(reg: dict) -> list[str]:
     return erros
 
 
-def le_claim(caminho: Path) -> tuple[dict, dict]:
-    """Lê ofs.claim (chave = valor e seção [deps]). Devolve (campos, deps)."""
-    campos: dict = {}
-    deps: dict = {}
-    secao = ""
-    for linha in caminho.read_text(encoding="utf-8").splitlines():
-        s = linha.strip()
-        if not s or s.startswith("#"):
+def le_claim(caminho: Path) -> dict:
+    """Lê ofs.claim (chave = valor, seções [nome]). Devolve {secao: {chave: valor}}; a inicial é ''."""
+    secoes: dict = {"": {}}
+    atual = secoes[""]
+    for num, linha in enumerate(caminho.read_text(encoding="utf-8").splitlines(), 1):
+        linha = linha.strip()
+        if not linha or linha.startswith("#"):
             continue
-        if s.startswith("[") and s.endswith("]"):
-            secao = s[1:-1].strip()
+        if linha.startswith("[") and linha.endswith("]"):
+            atual = secoes.setdefault(linha[1:-1].strip(), {})
             continue
-        if "=" not in s:
-            continue
-        chave, valor = (x.strip() for x in s.split("=", 1))
-        (deps if secao == "deps" else campos)[chave] = valor
-    return campos, deps
+        if "=" not in linha:
+            raise ValueError(f"{caminho}:{num}: linha sem '=': {linha!r}")
+        chave, valor = linha.split("=", 1)
+        atual[chave.strip()] = valor.strip()
+    return secoes
 
 
 def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
@@ -98,6 +107,9 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
         for c in CAMPOS_PACOTE:
             if c not in p:
                 erros.append(f"{nome}: falta o campo '{c}'")
+        if not re.fullmatch(NOME_RE, nome):
+            erros.append(f"nome inválido no registro: {nome!r}")
+            continue  # o nome vira caminho em pacotes/: não seguir com ele
         if nome in nomes:
             erros.append(f"{nome}: nome repetido")
         nomes.add(nome)
@@ -108,7 +120,12 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
         if not claim.is_file():
             erros.append(f"{nome}: falta pacotes/{nome}/ofs.claim")
         else:
-            campos, deps_claim = le_claim(claim)
+            try:
+                secoes = le_claim(claim)
+            except ValueError as e:
+                erros.append(f"{nome}: {e}")
+            else:
+                campos, deps_claim = secoes[""], secoes.get("deps", {})
         for canal in CANAIS:
             alvo = p.get("channels", {}).get(canal)
             if alvo is None:
@@ -125,8 +142,11 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
                 erros.append(f"{nome} {ver}: sha256 inválido")
             if not isinstance(v.get("size"), int):
                 erros.append(f"{nome} {ver}: size deve ser inteiro")
-            if "main" in v and not (pasta / v["main"]).is_file():
-                erros.append(f"{nome} {ver}: main {v['main']} não existe em pacotes/{nome}/")
+            if "main" in v:
+                if not caminho_seguro(str(v["main"])):
+                    erros.append(f"{nome} {ver}: main {v['main']!r} sai da pasta do pacote")
+                elif not (pasta / v["main"]).is_file():
+                    erros.append(f"{nome} {ver}: main {v['main']} não existe em pacotes/{nome}/")
             if "main" in v and campos and campos.get("main") != v["main"]:
                 erros.append(f"{nome} {ver}: main do registro ({v['main']}) difere do ofs.claim ({campos.get('main')})")
             for dep, faixa in (v.get("deps") or {}).items():
@@ -197,7 +217,12 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as e:
         print(f"ERRO ao ler {caminho}: {e}")
         return 1
-    erros = valida(reg) + valida_fora_do_registro() + valida_pastas()
+    raiz = caminho.resolve().parent  # pacotes/ e catalogo/ ficam ao lado do registro
+    try:
+        erros = valida(reg, raiz) + valida_fora_do_registro(raiz) + valida_pastas(raiz)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print(f"ERRO ao validar {caminho}: {e}")
+        return 1
     for e in erros:
         print("ERRO", e)
     if not erros:

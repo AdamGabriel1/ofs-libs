@@ -1,6 +1,6 @@
 // docsite: gera site estatico a partir dos README.md de pacotes/*/ (indice + uma pagina por pacote).
-// Conversor Markdown -> HTML copiado de ofs-language/samples/site_exemplo/md2html.ofs (funcoes md_*), sem alteracao.
-// Mudanca no conversor de origem nao chega aqui sozinha: atualize este arquivo tambem.
+// Conversor Markdown -> HTML: COPIA SINCRONIZADA MANUALMENTE de ofs-language/samples/site_exemplo/md2html.ofs (funcoes md_*).
+// Nao ha sincronizacao automatica: mudanca na origem precisa ser copiada aqui a mao, e vice-versa.
 // shortcut: titulo do indice e fixo em pt-BR, sem tema; upgrade se precisar de navegacao ou CSS.
 
 attach {fs}
@@ -72,6 +72,7 @@ vein md_perigosa(url: obsidian) -> bool {
 }
 
 // Inline: `codigo`, **negrito**, *italico*, [texto](url) e ![alt](src). Recebe texto cru; escapa aqui.
+// Limite: a URL termina no primeiro ")", entao parenteses balanceados (ex.: wiki/Foo_(bar)) quebram o link.
 vein md_inline(raw: obsidian) -> obsidian {
     forge s = md_esc(raw);
     forge out = "";

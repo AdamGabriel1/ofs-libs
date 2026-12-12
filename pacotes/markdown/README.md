@@ -14,7 +14,8 @@ Converte um subconjunto de Markdown para HTML, sem dependências. Escopo deliber
 - Bloco de código com cerca ` ``` `. O conteúdo é só escapado, nunca interpretado. A linha de abertura é ignorada (sem info string).
 - Código inline com crase `` `x` ``.
 - Ênfase `**negrito**` e `*itálico*`.
-- Links `[texto](url)`, com `url` começando por `http://`, `https://` (sem diferenciar maiúsculas) ou caminho relativo.
+- Links `[texto](url)`, com `url` começando por `http://`, `https://` (sem diferenciar maiúsculas) ou caminho relativo. `//host` (protocolo relativo) não é aceito e sai como texto.
+- Cerca sem fechamento: o bloco de código vai até o fim do documento (tudo depois da abertura vira código, sem interpretação). Não há erro nem aviso; quem escreve a fonte deve fechar a cerca.
 
 Todo texto passa por escape (`&`, `<`, `>`, `"`, `'`) antes de qualquer marcação. Link com esquema
 não permitido (`javascript:`, `data:`, `ftp:` etc.) ou com espaço/caractere de controle na URL sai como

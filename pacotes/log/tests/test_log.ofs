@@ -31,4 +31,28 @@ core main() {
     chk("escape json de aspa", log_json_escapa("a\"b") == "a\\\"b");
     chk("escape json de barra", log_json_escapa("a\\b") == "a\\\\b");
     chk("escape json de quebra", log_json_escapa("a\nb") == "a\\nb");
+
+    // modo texto: quebra e controle nao viram varias linhas
+    chk("texto escapa quebra na chave e valor", sem_ts(log_formata(1, "m", ["k\nx"], ["v\ny"], false)) == "info m k\\nx=v\\ny");
+    chk("texto escapa quebra na msg", sem_ts(log_formata(1, "a\nb", [], [], false)) == "info a\\nb");
+    chk("texto troca controle por espaco", sem_ts(log_formata(1, "a\x01b", [], [], false)) == "info a b");
+    chk("texto sem quebra fica igual", sem_ts(log_formata(1, "a b", ["k"], ["v"], false)) == "info a b k=v");
+
+    // tamanhos diferentes: nao emite
+    chk("chaves e valores de tamanhos diferentes devolve vazio", log_formata(1, "m", ["a", "b"], ["x"], false) == "");
+    chk("chaves e valores de tamanhos diferentes nao imprime", !log_emite(3, "m", ["a", "b"], ["x"], true));
+
+    // redacao sem diferenciar caixa; msg nao e redigida
+    log_sensivel("SENHA");
+    chk("redige senha em minusculas", sem_ts(log_formata(1, "m", ["senha"], ["p1"], false)) == "info m senha=***");
+    chk("redige Senha com outra caixa", sem_ts(log_formata(1, "m", ["Senha"], ["p2"], false)) == "info m Senha=***");
+    chk("redige SENHA com a mesma caixa", sem_ts(log_formata(1, "m", ["SENHA"], ["p3"], false)) == "info m SENHA=***");
+    chk("msg com a palavra sensivel nao e redigida", sem_ts(log_formata(1, "senha ok", [], [], false)) == "info senha ok");
+    chk("nome parecido nao e redigido", sem_ts(log_formata(1, "m", ["senhas"], ["p"], false)) == "info m senhas=p");
+
+    // nome repetido nao duplica
+    forge antes: stone = ofs_array_len(log_sensiveis);
+    log_sensivel("senha");
+    log_sensivel("SENHA");
+    chk("log_sensivel nao duplica nomes", ofs_array_len(log_sensiveis) == antes);
 }

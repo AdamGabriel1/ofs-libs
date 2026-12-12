@@ -6,8 +6,8 @@
 
 claim rift
 
-// ofs_getenv (foundation) so tem efeito quando foundation esta anexado; sem ele, `ofs run` devolve "" para
-// qualquer variavel. Por isso o getenv e declarado aqui, com o mesmo contrato (null e ausente viram "").
+// ofs_getenv (foundation) so tem efeito quando foundation esta anexado; sem ele, `ofs run` devolve null
+// para qualquer variavel. Por isso o getenv e declarado aqui: variavel ausente devolve null, vazia devolve "".
 extern vein getenv(name: obsidian) -> obsidian
 
 forge cor_modo_on: bool = false;

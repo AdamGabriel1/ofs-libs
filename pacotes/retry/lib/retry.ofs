@@ -2,7 +2,9 @@
 // A operacao devolve true em sucesso. Espera: base * 2^k, mais jitter ate metade, cortada no prazo.
 // ATENCAO: so use com operacoes idempotentes (ex.: GET, SET com mesmo valor). INCR e envio
 // nao idempotente podem repetir o efeito.
-// shortcut: relogio de parede (chrono.mono_ms); sem limite de tentativas acima de `tentativas`.
+// shortcut: relógio monotônico (chrono.mono_ms); sem limite de tentativas acima de `tentativas`.
+// `tentativas` <= 0 nao executa a operacao (ok = false, feitas = 0). `prazo_ms` = 0 significa sem prazo.
+// `base_ms` < 0 e tratado como 0 (sem pausa).
 
 attach {chrono}
 attach {random}
@@ -12,6 +14,7 @@ monolith RetryRes { ok: bool  feitas: stone }
 vein retry_executa(tentativas: stone, base_ms: stone, prazo_ms: stone, operacao: vein() -> bool) -> RetryRes {
     forge r: RetryRes;
     r.ok = false; r.feitas = 0;
+    if (base_ms < 0) { base_ms = 0; }
     forge inicio: stone = chrono.mono_ms();
     forge k: stone = 0;
     while (k < tentativas) {

@@ -31,4 +31,7 @@ core main() {
     chk("formata data", datas_formata(datas_parse("2024-03-05")) == "2024-03-05");
     chk("formata com hora e Z", datas_formata(datas_parse("2024-03-05T01:02:03Z")) == "2024-03-05T01:02:03Z");
     chk("roundtrip com hora", datas_formata(datas_parse("1999-12-31T23:59:59")) == "1999-12-31T23:59:59");
+    chk("formata entrada invalida devolve vazio", datas_formata(datas_parse("2024-02-30")) == "");
+    chk("formata hora invalida devolve vazio", datas_formata(datas_parse("2024-03-15T24:00:00")) == "");
+    chk("formata texto qualquer devolve vazio", datas_formata(datas_parse("lixo")) == "");
 }

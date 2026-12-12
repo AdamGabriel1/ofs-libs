@@ -218,4 +218,15 @@ else
   fail "S-04 LF bruto no caminho de rota (resposta: $(head -n 1 <<<"$resp"))"
 fi
 
+# E15-1: link simbolico que sai de public/ nao serve o alvo; link interno continua valido
+outside="$(mktemp -d)"
+printf 'SEGREDO-LINK\n' > "$outside/segredo.css"
+ln -s "$outside/segredo.css" "$pub/vaza.css"
+ln -s index.css "$pub/interno.css"
+expect_status "E15-1 link para fora de public/ -> 404" 'HTTP/1.1 404' 'GET /vaza.css HTTP/1.1\r\nHost: t\r\n\r\n'
+resp=$(request 'GET /vaza.css HTTP/1.1\r\nHost: t\r\n\r\n')
+if ! grep -q 'SEGREDO-LINK' <<<"$resp"; then pass "E15-1 conteudo do alvo externo nao vaza"; else fail "E15-1 link externo vazou o conteudo"; fi
+expect_status "E15-1 link interno continua 200" 'HTTP/1.1 200' 'GET /interno.css HTTP/1.1\r\nHost: t\r\n\r\n'
+rm -rf "$outside"
+
 exit $status

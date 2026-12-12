@@ -31,4 +31,12 @@ core main() {
 
     // entrada invalida: cabecalho com outro numero de colunas
     chk("cabecalho incompatível devolve vazio", tabela_renderiza(["a"], ["x", "y"], 2, []), "");
+
+    // alinhamento a direita com UTF-8: "é" ocupa uma coluna, "ab" define a largura 2
+    chk("direita com UTF-8 alinha pelo caractere", tabela_renderiza([], ["é", "ab"], 1, [1]), "+----+\n|  é |\n| ab |\n+----+");
+
+    // tabela_imprime: sai pelo echo (sem PASS/FAIL), so garante que roda com entrada valida e invalida
+    tabela_imprime([], ["x"], 1, [0]);
+    tabela_imprime([], ["x", "y", "z"], 2, []);
+    chk("tabela_imprime com entrada invalida renderiza vazio", tabela_renderiza([], ["x", "y", "z"], 2, []), "");
 }

@@ -3,28 +3,17 @@
 baixa() é trocado por um fake; a assinatura usa ssh-keygen real com chaves geradas em tmp_path.
 """
 import hashlib
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ / "tools"))
-
-import verifica_releases as vr  # noqa: E402
-
-pytestmark = pytest.mark.skipif(shutil.which("ssh-keygen") is None, reason="precisa de ssh-keygen")
+import verifica_releases as vr
+from conftest import assinantes_com
 
 URL = "https://example.invalid/pacote-0.1.0.tar.gz"
 NOME_ARQ = "pacote-0.1.0.tar.gz"
-
-
-def _chave(dir_: Path, nome: str) -> Path:
-    key = dir_ / nome
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
-    return key
 
 
 def _assina(key: Path, arq: Path) -> bytes:
@@ -36,12 +25,11 @@ def _assina(key: Path, arq: Path) -> bytes:
 
 
 @pytest.fixture
-def ambiente(tmp_path, monkeypatch):
+def ambiente(tmp_path, monkeypatch, chave_ssh):
     """Chave confiável em allowed_signers, tarball de conteúdo conhecido e um fake de baixa()."""
     dados = b"conteudo do tarball"
-    confiavel = _chave(tmp_path, "confiavel")
-    signers = tmp_path / "allowed_signers"
-    signers.write_text("ofs-libs " + Path(str(confiavel) + ".pub").read_text().strip() + "\n")
+    confiavel = chave_ssh("confiavel")
+    signers = assinantes_com(tmp_path / "allowed_signers", confiavel)
     origem = tmp_path / "origem"
     origem.mkdir()
     fonte = origem / NOME_ARQ
@@ -97,8 +85,8 @@ def test_sha_que_nao_bate_com_o_registro_e_reportado(ambiente):
     assert any("sha256 não bate" in e for e in erros)
 
 
-def test_assinatura_de_chave_fora_de_allowed_signers_e_reportada(ambiente):
-    intrusa = _chave(ambiente["tmp"], "intrusa")
+def test_assinatura_de_chave_fora_de_allowed_signers_e_reportada(ambiente, chave_ssh):
+    intrusa = chave_ssh("intrusa")
     ambiente["store"][URL + ".sig"] = _assina(intrusa, ambiente["tmp"] / "origem" / NOME_ARQ)
     erros = vr.confere("pacote", "0.1.0", ambiente["v"], _pasta_tmp(ambiente))
     assert any("assinatura inválida" in e for e in erros)
@@ -107,3 +95,4 @@ def test_assinatura_de_chave_fora_de_allowed_signers_e_reportada(ambiente):
 def test_pacote_inexistente_nao_passa_como_ok(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["verifica_releases.py", "--pacote", "nao-existe"])
     assert vr.main() == 1
+    assert "ERRO pacote 'nao-existe' não está no registro" in capsys.readouterr().out

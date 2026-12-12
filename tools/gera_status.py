@@ -8,25 +8,22 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from valida_registro import le_claim  # noqa: E402
+
 RAIZ = Path(__file__).resolve().parent.parent
 
 
 def claim_campos(pasta: Path) -> dict:
-    campos = {}
     arq = pasta / "ofs.claim"
-    if arq.is_file():
-        for linha in arq.read_text(encoding="utf-8").splitlines():
-            if "=" in linha:
-                k, v = linha.split("=", 1)
-                campos[k.strip()] = v.strip()
-    return campos
+    return le_claim(arq)[""] if arq.is_file() else {}
 
 
 def gera(raiz: Path = RAIZ) -> list[dict]:
     reg = json.loads((raiz / "registry.json").read_text(encoding="utf-8"))
-    no_registro = {p["name"]: p for p in reg.get("packages", [])}
+    no_registro = {p.get("name"): p for p in reg.get("packages", [])}
     arq_fora = raiz / "catalogo" / "nao-registrados.json"
-    fora = {i["name"]: i for i in json.loads(arq_fora.read_text(encoding="utf-8"))} if arq_fora.exists() else {}
+    fora = {i.get("name"): i for i in json.loads(arq_fora.read_text(encoding="utf-8"))} if arq_fora.exists() else {}
     itens = []
     for pasta in sorted((raiz / "pacotes").iterdir()):
         if not pasta.is_dir() or pasta.name.startswith("."):
@@ -63,7 +60,11 @@ def conteudo(raiz: Path = RAIZ) -> str:
 
 def main() -> int:
     alvo = RAIZ / "catalogo" / "status.json"
-    novo = conteudo()
+    try:
+        novo = conteudo()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print(f"ERRO ao gerar o status: {e}")
+        return 1
     if "--checar" in sys.argv:
         atual = alvo.read_text(encoding="utf-8") if alvo.exists() else ""
         if atual != novo:
@@ -72,7 +73,7 @@ def main() -> int:
         print("OK catalogo/status.json em dia")
         return 0
     alvo.write_text(novo, encoding="utf-8")
-    print(f"escrito {alvo.relative_to(RAIZ)} ({len(gera())} pasta(s))")
+    print(f"escrito {alvo.relative_to(RAIZ)} ({len(json.loads(novo))} pasta(s))")
     return 0
 
 

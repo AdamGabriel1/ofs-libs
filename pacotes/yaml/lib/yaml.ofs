@@ -60,7 +60,8 @@ vein yn_valor_ok(v: obsidian) -> bool {
         return !ofs_str_contains(ofs_str_substr(v, 1, ofs_str_len(v) - 2), "\"");
     }
     if (ofs_str_contains("[]{}&*!|>'%@`", ofs_str_substr(v, 0, 1))) { return false; }
-    return !ofs_str_contains(v, ": ");
+    if (yn_lista_marca(v) || (ofs_str_len(v) > 1 && ofs_str_char_at(v, 0) == 63 && ofs_str_char_at(v, 1) == 32)) { return false; }
+    return !ofs_str_contains(v, ": ") && !ofs_str_contains(v, "\"");
 }
 
 vein yn_sem_aspas(v: obsidian) -> obsidian {
@@ -88,18 +89,21 @@ vein yn_existe(chaves: Array<obsidian>, k: obsidian) -> bool {
 }
 
 vein yn_grava(k: obsidian, v: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>) -> bool {
-    if (yn_existe(chaves, k)) { return false; }
+    if (yn_existe(chaves, k) || ofs_array_len(chaves) >= 10000) { return false; }
     ofs_array_push(chaves, k);
     ofs_array_push(valores, v);
     return true;
 }
 
-vein yn_empilha(ind: Array<stone>, pref: Array<obsidian>, lista: Array<stone>, cont: Array<stone>, pend: Array<obsidian>, col: stone, p: obsidian, eh_lista: bool) {
+// Recusa a profundidade 65 ou mais (limite no comentario de yaml_parse).
+vein yn_empilha(ind: Array<stone>, pref: Array<obsidian>, lista: Array<stone>, cont: Array<stone>, pend: Array<obsidian>, col: stone, p: obsidian, eh_lista: bool) -> bool {
+    if (ofs_array_len(ind) >= 64) { return false; }
     ofs_array_push(ind, col);
     ofs_array_push(pref, p);
     if (eh_lista) { ofs_array_push(lista, 1); } else { ofs_array_push(lista, 0); }
     ofs_array_push(cont, 0);
     ofs_array_push(pend, "");
+    return true;
 }
 
 // Processa uma linha com texto. Devolve false se a linha tem erro de sintaxe, chave repetida ou indentacao invalida.
@@ -117,14 +121,14 @@ vein yn_linha(t: obsidian, sc: obsidian, ind: Array<stone>, pref: Array<obsidian
     }
     if (ofs_array_len(ind) == 0) {
         if (col != 0) { return false; }
-        yn_empilha(ind, pref, lista, cont, pend, 0, "", yn_lista_marca(t));
+        if (!yn_empilha(ind, pref, lista, cont, pend, 0, "", yn_lista_marca(t))) { return false; }
     } else if (col > ofs_array_get(ind, ofs_array_len(ind) - 1)) {
         // Filho de uma chave que abriu bloco na linha anterior.
         forge pai: stone = ofs_array_len(ind) - 1;
         forge p: obsidian = ofs_array_get(pend, pai);
         if (ofs_str_len(p) == 0) { return false; }
         ofs_array_set(pend, pai, "");
-        yn_empilha(ind, pref, lista, cont, pend, col, yn_junta(ofs_array_get(pref, pai), p), yn_lista_marca(t));
+        if (!yn_empilha(ind, pref, lista, cont, pend, col, yn_junta(ofs_array_get(pref, pai), p), yn_lista_marca(t))) { return false; }
     }
     forge top: stone = ofs_array_len(ind) - 1;
     if (ofs_array_get(ind, top) != col) { return false; }
@@ -153,18 +157,24 @@ vein yn_linha(t: obsidian, sc: obsidian, ind: Array<stone>, pref: Array<obsidian
     return yn_grava(yn_junta(ofs_array_get(pref, top), chave), yn_sem_aspas(resto), chaves, valores);
 }
 
-// Le `texto` para chaves/valores (arrays vazios passados pelo chamador).
+// Le `texto` para chaves/valores. Os arrays sao esvaziados antes; o chamador pode reusa-los.
 // Devolve o numero de pares, ou -N se a linha N (1 a partir de 1) tem erro. Erro no fim do texto aponta a ultima linha.
+// Em erro, os arrays ficam com o conteudo parcial. Texto acima de 1 MiB devolve -1 sem ler nenhuma linha.
+// Limites: 1048576 bytes, profundidade 64, 10000 pares.
+// shortcut: limites fixos (1 MiB, profundidade 64, 10000 pares), subir se o uso pedir entradas maiores.
 vein yaml_parse(texto: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>) -> stone {
+    while (ofs_array_len(chaves) > 0) { ofs_array_pop(chaves); }
+    while (ofs_array_len(valores) > 0) { ofs_array_pop(valores); }
+    forge n: stone = ofs_str_len(texto);
+    if (n > 1048576) { return -1; }
     forge ind: Array<stone> = [];
     forge pref: Array<obsidian> = [];
     forge lista: Array<stone> = [];
     forge cont: Array<stone> = [];
     forge pend: Array<obsidian> = [];
-    forge n: stone = ofs_str_len(texto);
     forge i: stone = 0;
     forge linha: stone = 0;
-    while (i <= n) {
+    while (i < n) {
         forge fim: stone = i;
         while (fim < n && ofs_str_char_at(texto, fim) != 10) { fim = fim + 1; }
         linha = linha + 1;

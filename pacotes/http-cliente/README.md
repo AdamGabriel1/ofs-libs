@@ -29,17 +29,27 @@ if (r.ok) {
 
 `HttpResposta`: `ok`, `status`, `cabecalhos` (linhas `Nome: valor`), `corpo`, `erro`.
 
-Erros em `erro`: `url_invalida`, `conexao`, `envio`, `leitura_ou_prazo`, `resposta_invalida`,
+`ok` indica que a resposta HTTP foi lida e interpretada, nao que o status seja de sucesso.
+Uma resposta 4xx ou 5xx vem com `ok = true` e `status` com o codigo; cheque `status` tambem.
+`ok = false` so com erro de transporte ou de protocolo, e entao `erro` traz o motivo.
+
+Erros em `erro`: `url_invalida`, `conexao`, `envio`, `leitura_ou_prazo`, `prazo_invalido`, `resposta_invalida`,
 `chunked_nao_suportado`, `redirecionamento_excedido`, `redirecionamento_invalido`,
 `cabecalho_invalido`, `timeout_invalido`, `resposta_grande`.
 
 ## Limites
 
+- Linux only. O prazo usa as constantes de socket do Linux (`SOL_SOCKET`, `SO_RCVTIMEO`, `SO_SNDTIMEO`) e
+  `MSG_NOSIGNAL` do Linux; em outros sistemas os valores estao errados.
 - So `http://`. HTTPS nao e suportado (ver `docs/adr/0001-escopo.md`).
 - `Transfer-Encoding: chunked` gera erro; nao ha decodificacao.
 - O corpo e texto: bytes NUL cortam o corpo.
 - O prazo vale por operacao de envio e de recebimento, nao como prazo total. O connect usa 15 s fixos do `net`.
 - Redirecionamento so segue `Location` absoluto (`http://`) ou de caminho (`/...`).
+- Ao redirecionar para outro host ou porta, `Authorization`, `Cookie` e `Proxy-Authorization` sao descartados.
+  No mesmo host e porta eles continuam.
+- `Content-Length` nao pode vir em `cabs`: o cliente calcula o seu no POST, e o do chamador gera `cabecalho_invalido`.
+- Host com `?`, `#`, `[` (IPv6) ou `@` e recusado por `http.url`.
 
 ## Testes
 

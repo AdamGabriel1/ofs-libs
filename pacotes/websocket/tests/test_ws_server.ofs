@@ -237,6 +237,18 @@ core main() {
     forge n14: stone = le_tudo(cli14, dst, 1048576);
     chk("ping com 126 bytes fecha 1002", acha(dst, n14, pat4(136, 2, 3, 234), 4) && !acha(dst, n14, pat4(138, 126, 0, 0), 2));
 
+    // 15. close com payload de 1 byte (codigo incompleto) -> 1002
+    forge srv15: stone = sock.tcp_listen("127.0.0.1", 19215, 4);
+    forge cli15: stone = net.tcp_connect_host("127.0.0.1", 19215);
+    sock.send_all(cli15, req_ws("dGhlIHNhbXBsZSBub25jZQ==", "13"));
+    forge p1: *stone = ofs_alloc(4) as *stone;
+    cod_zero(p1, 4);
+    ws_send_frame(cli15, 8, p1, 1, 1, 7777);
+    forge con15: stone = sock.tcp_accept(srv15);
+    ws_serve_conn(con15, eco);
+    forge n15: stone = le_tudo(cli15, dst, 1048576);
+    chk("close de 1 byte fecha 1002", acha(dst, n15, pat4(136, 2, 3, 234), 4) && !acha(dst, n15, pat4(136, 1, 0, 0), 3));
+
     sock.tcp_close(con1); sock.tcp_close(cli1); sock.tcp_close(srv1);
     sock.tcp_close(srv2); sock.tcp_close(srv3); sock.tcp_close(srv4); sock.tcp_close(srv5); sock.tcp_close(srv6); sock.tcp_close(srv7);
 }

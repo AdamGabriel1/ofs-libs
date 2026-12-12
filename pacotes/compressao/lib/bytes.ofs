@@ -110,11 +110,4 @@ namespace bytes {
         return n < 0 || (ptr == 0 && n > 0);
     }
 
-    vein zerar(base: stone, n: stone) -> void {
-        forge i = 0;
-        while (i < n) {
-            escrever(base, i, 0);
-            i++;
-        }
-    }
 }

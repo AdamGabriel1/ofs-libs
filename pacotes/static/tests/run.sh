@@ -15,6 +15,11 @@ printf 'SEGREDO' > "$STATIC_TMP/fora/segredo.txt"
 ln -s ../fora/segredo.txt "$STATIC_TMP/pub/vaza.txt"
 ln -s ../fora "$STATIC_TMP/pub/linkdir"
 ln -s sub/x.txt "$STATIC_TMP/pub/ok.txt"
+# Link absoluto para fora (outro jeito de sair da pasta), FIFO dentro de pub (nao pode travar a leitura)
+# e arquivo de 16 MiB + 1 byte (acima do teto: 404).
+ln -s "$STATIC_TMP/fora/segredo.txt" "$STATIC_TMP/pub/abs.txt"
+mkfifo "$STATIC_TMP/pub/fifo"
+head -c 16777217 /dev/zero > "$STATIC_TMP/pub/grande.bin"
 export STATIC_TMP
 
 suite_padrao_tests "$here"

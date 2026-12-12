@@ -3,12 +3,12 @@
 Roda cada `*.ofs` de uma pasta com `ofs run` e compara a saída com o `.expected` ao lado. `ofs test` não mostra diferença, por isso este script existe.
 
 - Código: `lib/testrep.sh` (bash, sem dependência além de `ofs`, `diff`, `sed`, `timeout`).
-- Testes do pacote: `bash pacotes/testrep/tests/run.sh`.
+- Testes do pacote: `bash tools/testrep/tests/run.sh`.
 
 ## Uso
 
 ```
-bash pacotes/testrep/lib/testrep.sh [-o relatorio.html] pasta
+bash tools/testrep/lib/testrep.sh [-o relatorio.html] pasta
 ```
 
 - Roda cada `*.ofs` da pasta com `OFS_SEMI=warn OFS_CRYSTALLIZE=0 NO_COLOR=1`, a partir da própria pasta.

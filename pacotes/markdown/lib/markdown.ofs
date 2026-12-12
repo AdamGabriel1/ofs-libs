@@ -72,6 +72,8 @@ vein md_esquema_web(u: obsidian, dp: stone) -> bool {
 // Relativo = nao tem ':' antes de '/', '?' ou '#'. Assim "javascript:" e qualquer outro esquema cai fora.
 vein md_url_segura(u: obsidian) -> bool {
     if (ofs_str_len(u) == 0) { return false; }
+    // "//host" (protocolo relativo) nao e caminho relativo: sai como texto.
+    if (md_comeca(u, "//")) { return false; }
     // Espaco/controle vale no fim da URL tambem, por isso checa antes de qualquer retorno antecipado.
     forge k: stone = 0;
     while (k < ofs_str_len(u)) {

@@ -26,8 +26,8 @@ monolith ProcessoResultado {
 namespace processo {
 
     // cmd: programa (sem shell). args: argumentos literais. limite_s: segundos, >= 1.
-    // shortcut: tempo_esgotado usa o codigo 124/137 do `timeout`; um filho que sai com 124
-    // sozinho e lido como esgotado, upgrade: usar um mecanismo sem essa ambiguidade.
+    // shortcut: tempo_esgotado usa o codigo 124/137 do `timeout` e duracao >= limite; um filho
+    // que sai com 124/137 depois do limite ainda e lido como esgotado, upgrade: mecanismo sem essa ambiguidade.
     vein executar(cmd: obsidian, args: Array<obsidian>, limite_s: stone) -> ProcessoResultado {
         forge r: ProcessoResultado;
         r.ok = false;
@@ -43,6 +43,7 @@ namespace processo {
         forge v: Array<obsidian> = [];
         ofs_array_push(v, "-k");
         ofs_array_push(v, "1");
+        ofs_array_push(v, "--");
         ofs_array_push(v, ofs_stone_to_obsidian(limite_s));
         ofs_array_push(v, cmd);
         forge n = ofs_array_len(args);
@@ -57,7 +58,7 @@ namespace processo {
         r.codigo = p.exit_code;
         r.stdout = p.stdout;
         r.stderr = p.stderr;
-        r.tempo_esgotado = p.exit_code == 124 || p.exit_code == 137;
+        r.tempo_esgotado = (p.exit_code == 124 || p.exit_code == 137) && r.duracao_ms >= limite_s * 1000;
         r.ok = p.exit_code == 0;
         return r;
     }

@@ -137,9 +137,9 @@ Códigos (campo `erro`, valor `stone`):
 | Código | Significado | Onde ocorre |
 |---|---|---|
 | 0 | sem erro | todos |
-| 1 | cabeçalho zlib inválido (`(CMF*256+FLG) % 31 != 0`, ou `CMF & 15 != 8`) | `zlib.descomprimir` |
+| 1 | cabeçalho zlib inválido (`(CMF*256+FLG) % 31 != 0`) | `zlib.descomprimir` |
 | 2 | FDICT ativo (dicionário preset não suportado) | `zlib.descomprimir` |
-| 3 | método ou janela não suportados (`CINFO > 7`) | `zlib.descomprimir` |
+| 3 | método ou janela não suportados (`CM != 8` ou `CINFO > 7`) | `zlib.descomprimir` |
 | 4 | cabeçalho gzip inválido (`ID1/ID2`, `CM != 8`, bits reservados em `FLG`) | `gzip.descomprimir` |
 | 5 | stream truncado (entrada acabou antes do último bloco ou do trailer) | todos os `descomprimir` |
 | 6 | Huffman inválido (código sobrescrito ou incompleto fora do caso permitido, símbolo ou distância fora da tabela) | `inflate`, via `descomprimir` |

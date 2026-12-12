@@ -1,6 +1,7 @@
 // ws_server: servidor WebSocket sequencial (ADR 0001). Uma conexao por vez.
 // Handshake com ofsweb.parse e ofsweb.header; resposta 101 escrita a mao (ofsweb nao tem 101).
 attach {ofsweb}
+attach {chrono}
 attach {F:ws_aceite.ofs}
 attach {F:ws_frame.ofs}
 
@@ -56,7 +57,7 @@ vein ws_chave_valida(key: obsidian) -> bool {
     if (ofs_str_len(key) != 24) { return false; }
     forge kb: *stone = ofs_alloc(32) as *stone;
     cod_zero(kb, 32);
-    forge n: stone = cod_b64_decode(key, kb);
+    forge n: stone = cod_b64_decode(key, kb, 32);
     ofs_free(kb);
     return n == 16;
 }
@@ -133,7 +134,8 @@ vein ws_serve_conn(con: stone, cb: vein(stone, stone, *stone, stone) -> void) ->
         } else {
             // 1002 (protocolo) antes de 1009 (tamanho): mascara, RSV, FIN, comprimento com bit alto
             // (status 2) e controle com payload acima de 125 valem mesmo sem o payload lido.
-            if (f.masked == 0 || f.rsv != 0 || f.fin == 0 || f.status == 2 || (f.opcode >= 8 && f.len > 125)) {
+            // Close com payload de 1 byte nao tem codigo completo (RFC 6455 5.5.1): 1002.
+            if (f.masked == 0 || f.rsv != 0 || f.fin == 0 || f.status == 2 || (f.opcode >= 8 && f.len > 125) || (f.opcode == 8 && f.len == 1)) {
                 ws_send_close(con, 1002);
                 ativo = false;
             } else {
@@ -178,7 +180,9 @@ vein ws_serve(host: obsidian, port: stone, backlog: stone, cb: vein(stone, stone
         forge con: stone = sock.tcp_accept(srv);
         if (con >= 0) {
             ws_serve_conn(con, cb);
+        } else {
+            // erro de accept (ex.: EMFILE) repetiria em loop sem pausa e giraria a CPU
+            chrono.sleep_ms(100);
         }
     }
-    return 0;
 }

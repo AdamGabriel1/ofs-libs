@@ -46,6 +46,7 @@ fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
     if (ofs_str_len(chave) > bloco) {
         forge kc: *stone = hmac_buf_de_texto(chave);
         forge hk: obsidian = sha256.bytes(kc as stone, ofs_str_len(chave));
+        cod_zero(kc, ofs_str_len(chave) + 1);
         ofs_free(kc);
         hmac_hex_para_bytes(hk, k);
     } else {
@@ -70,6 +71,7 @@ fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
         j = j + 1;
     }
     forge inner_hex: obsidian = sha256.bytes(ib as stone, bloco + nm);
+    cod_zero(ib, bloco + nm + 1);
     ofs_free(ib);
     // outer = H((K ^ 0x5c) || inner)
     forge ob: *stone = ofs_alloc(bloco + 32 + 1) as *stone;
@@ -86,9 +88,12 @@ fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
         cod_put8(ob, bloco + j, cod_get8(tmp, j));
         j = j + 1;
     }
+    cod_zero(tmp, 32);
     ofs_free(tmp);
     forge res: obsidian = sha256.bytes(ob as stone, bloco + 32);
+    cod_zero(ob, bloco + 33);
     ofs_free(ob);
+    cod_zero(k, bloco);
     ofs_free(k);
     return res;
 }

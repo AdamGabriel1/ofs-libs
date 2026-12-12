@@ -22,7 +22,7 @@ forge r: StaticResp = static.resolve("public/", caminho_decodificado, if_none_ma
 
 - Caminho deve chegar decodificado (%XX). `..` em qualquer segmento: 400.
 - Segmento iniciado por `.` (`.env`, `.git/config`): 404.
-- Arquivo ausente, diretorio ou maior que 16 MiB: 404, sem ler o conteudo.
+- Arquivo ausente, diretorio, FIFO/socket ou maior que 16 MiB: 404, sem ler o conteudo. FIFO nao trava a requisicao.
 - ETag e o SHA-256 do conteudo entre aspas. `Cache-Control` e `no-cache`.
 
 ## Limites conhecidos

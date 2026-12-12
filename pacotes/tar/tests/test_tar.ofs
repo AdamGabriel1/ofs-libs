@@ -98,4 +98,37 @@ core main() {
 
     // escritor recusa buffer pequeno demais
     chk("escritor recusa buffer cheio", tar.escrever_entrada(out, 100, 0, nome_a, 5, conteudo, 3, 48) == -1);
+
+    // typeflag fora de {0, 48, 53} e recusado (erro 7); 0 continua valido como arquivo
+    forge tf76: stone = tar.alocar(1024);
+    tar.escrever_entrada(tf76, 1024, 0, de_texto("l"), 1, conteudo, 3, 48);
+    tar.escrever_b(tf76, 156, 76);
+    tar.atualizar_checksum(tf76, 0);
+    forge e9: TarEntrada = tar.ler_entrada(tf76, 1024, 0);
+    chk("typeflag 76 (L) e recusado (erro 7)", !e9.ok && e9.erro == 7);
+
+    forge tf50: stone = tar.alocar(1024);
+    tar.escrever_entrada(tf50, 1024, 0, de_texto("s"), 1, conteudo, 0, 48);
+    tar.escrever_b(tf50, 156, 50);
+    tar.atualizar_checksum(tf50, 0);
+    forge e10: TarEntrada = tar.ler_entrada(tf50, 1024, 0);
+    chk("typeflag 50 (symlink) e recusado (erro 7)", !e10.ok && e10.erro == 7);
+
+    forge tf0: stone = tar.alocar(1024);
+    tar.escrever_entrada(tf0, 1024, 0, de_texto("z"), 1, conteudo, 0, 48);
+    tar.escrever_b(tf0, 156, 0);
+    tar.atualizar_checksum(tf0, 0);
+    forge e11: TarEntrada = tar.ler_entrada(tf0, 1024, 0);
+    chk("typeflag 0 e lido como arquivo (48)", e11.ok && e11.tipo == 48);
+
+    // entradas com buffer nulo ou dados faltando sao recusadas antes de tocar a memoria
+    chk("escritor recusa buffer nulo", tar.escrever_entrada(0, cap, 0, nome_a, 5, conteudo, 3, 48) == -1);
+    chk("escritor recusa dados nulos com n > 0", tar.escrever_entrada(out, cap, 0, nome_a, 5, 0, 3, 48) == -1);
+    chk("escritor aceita dados nulos com n = 0", tar.escrever_entrada(out, cap, 0, nome_a, 5, 0, 0, 48) == 512);
+    chk("fim recusa buffer nulo", tar.escrever_fim(0, cap, 0) == -1);
+
+    // -1 encadeado: a posicao invalida propaga -1 sem escrever
+    forge p_err: stone = tar.escrever_entrada(out, cap, 0, de_texto("../x"), 4, conteudo, 3, 48);
+    chk("-1 encadeado no escritor continua -1", tar.escrever_entrada(out, cap, p_err, nome_a, 5, conteudo, 3, 48) == -1);
+    chk("-1 encadeado no fim continua -1", tar.escrever_fim(out, cap, p_err) == -1);
 }

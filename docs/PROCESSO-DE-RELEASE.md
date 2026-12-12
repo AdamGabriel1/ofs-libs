@@ -2,7 +2,7 @@
 
 Use esta lista ao publicar um pacote novo ou uma nova versão. Cada passo diz o que conferir antes de seguir.
 
-A partir daqui, `tools/publica.sh <pacote>` faz os passos 3 a 5 (empacotar, assinar, conferir a assinatura, criar a release e atualizar `registry.json`). Use-o em vez de montar os comandos à mão.
+A partir daqui, `tools/publica.sh <pacote>` faz os passos 3 a 5 (empacotar, assinar, conferir a assinatura, criar a release, atualizar `registry.json` e assiná-lo). Use-o em vez de montar os comandos à mão. Ele não faz commit, não roda `gera_status.py` e não cria release para nova versão de pacote já registrado (ver passo 5).
 
 1. **Código e testes**
    - Alterações em `pacotes/<nome>/`. Nenhum arquivo copiado de terceiros sem entrada no `NOTICE`.
@@ -27,8 +27,9 @@ A partir daqui, `tools/publica.sh <pacote>` faz os passos 3 a 5 (empacotar, assi
 5. **Registro (automático, com conferência)**
    - O mesmo `--confirmar` acrescenta a versão em `registry.json` com `sha256` e `size` do tarball, e tira o pacote de `catalogo/nao-registrados.json` se estiver lá.
    - Depois, rode `python3 tools/valida_registro.py` e `python3 tools/verifica_releases.py --pacote <nome>` (baixa o tarball e confere sha256, size e assinatura). O script já roda os dois.
-   - `tools/publica.sh` só serve para pacote novo. Para nova versão de pacote já registrado, ele cria a release antes de recusar no passo do registro (`já está no registro`). Nesse caso, crie a release à mão (passo 4), acrescente a versão e os `channels` em `registry.json` e confira com os dois validadores.
-   - Regenere `catalogo/status.json` com `python3 tools/gera_status.py` e faça commit de `registry.json`, `catalogo/nao-registrados.json` e `catalogo/status.json`.
+   - `tools/publica.sh` só serve para pacote novo: no início ele recusa pacote já presente em `registry.json` (`já está no registro`), antes de empacotar ou criar release. Para nova versão de pacote já registrado, crie a release à mão (passo 4), acrescente a versão e os `channels` em `registry.json`, gere a assinatura do registro e confira com os dois validadores.
+   - Assinatura do registro (namespace `ofs-quarry-registro`), feita por `publica.sh` e, na mão, com `ssh-keygen -Y sign -f ~/.ssh/ofs-libs-release.pub -n ofs-quarry-registro registry.json` (gera `registry.json.sig`). Confira com `python3 tools/verifica_registro_assinado.py`.
+   - Regenere `catalogo/status.json` com `python3 tools/gera_status.py` (manual: o script não roda esse passo). Depois faça commit de `registry.json`, `registry.json.sig`, `catalogo/nao-registrados.json` e `catalogo/status.json`. A CI roda `gera_status.py --checar`, então o `status.json` precisa estar em dia.
 
 6. **Pull request**
    - A CI roda o validador do registro e a suíte. O job `releases` roda toda semana e também sob demanda (`workflow_dispatch`).

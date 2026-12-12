@@ -1,7 +1,6 @@
 // cod_sha1: SHA-1 (FIPS 180-4) sobre bytes crus com comprimento explicito.
 // stone tem 64 bits: toda soma e rotacao de 32 bits e mascarada com 4294967295.
 attach {F:cod_bytes.ofs}
-attach {F:cod_base64.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
@@ -31,12 +30,14 @@ vein cod_sha1_slot_set(p: *stone, i: stone, v: stone) -> void {
     }
 }
 
-// Escreve os 20 bytes do digest em out (big-endian).
-vein cod_sha1(data: *stone, len: stone, out: *stone) -> void {
+// Escreve os 20 bytes do digest em out (big-endian). Devolve 0, ou -1 se faltar memoria.
+vein cod_sha1(data: *stone, len: stone, out: *stone) -> stone {
     forge nblk: stone = (len + 9 + 63) / 64;
     forge total: stone = nblk * 64;
     forge buf: *stone = ofs_alloc(total) as *stone;
+    if (buf == null) { return -1; }
     forge W: *stone = ofs_alloc(80 * 8) as *stone;
+    if (W == null) { ofs_free(buf); return -1; }
     cod_zero(buf, total);
     forge i: stone = 0;
     while (i < len) {
@@ -112,21 +113,24 @@ vein cod_sha1(data: *stone, len: stone, out: *stone) -> void {
     cod_put32be(out, 16, h4);
     ofs_free(buf);
     ofs_free(W);
+    return 0;
 }
 
-// Digest em hex minusculo (apenas para testes e depuracao).
+// Digest em hex minusculo (apenas para testes e depuracao). Devolve "" se faltar memoria.
 vein cod_sha1_hex(s: obsidian) -> obsidian {
     forge n: stone = ofs_str_len(s);
     forge digits: obsidian = "0123456789abcdef";
     forge src: *stone = ofs_alloc(n + 1) as *stone;
+    if (src == null) { return ""; }
     forge out: *stone = ofs_alloc(24) as *stone;
+    if (out == null) { ofs_free(src); return ""; }
     cod_zero(src, n + 1);
     forge k: stone = 0;
     while (k < n) {
         cod_put8(src, k, ofs_str_char_at(s, k));
         k = k + 1;
     }
-    cod_sha1(src, n, out);
+    if (cod_sha1(src, n, out) != 0) { ofs_free(src); ofs_free(out); return ""; }
     forge res: obsidian = "";
     k = 0;
     while (k < 20) {

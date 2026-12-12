@@ -16,7 +16,7 @@ forge n: stone = yaml_parse("nome: regex\ndeps:\n  - alpha\n  - beta\n", chaves,
 // n == 3; yaml_get(chaves, valores, "deps.1") == "beta"
 ```
 
-- `yaml_parse(texto, chaves, valores)`: preenche os arrays (passe arrays vazios). Devolve o número de pares ou `-N` se a linha N tem erro.
+- `yaml_parse(texto, chaves, valores)`: preenche os arrays (esvaziados antes; podem ser reusados). Devolve o número de pares ou `-N` se a linha N tem erro. Em erro, os arrays ficam com o conteúdo parcial.
 - `yaml_get(chaves, valores, chave)`: valor da chave completa, ou `""` se ausente.
 - `yaml_tem(chaves, chave)`: `bool`.
 
@@ -36,6 +36,8 @@ Chaves completas juntam os níveis com `.`. Itens de lista usam o índice: `deps
 - Estilo de fluxo `[...]` e `{...}`.
 - Âncoras (`&`, `*`), tags (`!`), blocos de texto `|` e `>`.
 - Aspas simples, escapes dentro de aspas e aspas dentro de aspas.
+- Aspa dupla solta dentro de escalar plano (`a: x"y`).
+- Valor plano que começa com `- ` ou `? ` (`a: - x`).
 - Documentos múltiplos (`---`).
 - Tabs na indentação.
 - Chave com `.` (ambígua na saída plana).
@@ -45,4 +47,5 @@ Chaves completas juntam os níveis com `.`. Itens de lista usam o índice: `deps
 
 - Escalares não são tipados: `true` e `12` ficam como texto.
 - Erro no fim do texto (chave aberta sem filhos) aponta a última linha.
+- Limites fixos: texto de até 1048576 bytes, profundidade até 64 níveis, até 10000 pares. Acima disso, erro com a linha onde o limite foi cruzado. Texto acima de 1 MiB devolve `-1` sem ler linhas, então `-1` também pode significar a linha 1.
 - Sem dependências: usa só as funções nativas `ofs_str_*` e `ofs_array_*`.

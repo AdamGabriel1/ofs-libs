@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -16,8 +17,13 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from valida_registro import NOME_RE  # noqa: E402
+
 RAIZ = Path(__file__).resolve().parent.parent
 ASSINANTES = RAIZ / "keys" / "allowed_signers"
+SEMVER_RE = r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?"
+CAMPOS_RELEASE = ("url", "sha256", "size")
 
 
 def baixa(url: str, destino: Path) -> None:
@@ -34,7 +40,6 @@ def obtem(nome: str, ver: str, v: dict, tmp: Path) -> Path:
     cache = os.environ.get("OFS_RELEASES_CACHE")
     if cache:
         cdir = Path(os.path.expanduser(cache))
-        cdir.mkdir(parents=True, exist_ok=True)
         cached = cdir / arq.name
         if cached.is_file() and (cdir / (arq.name + ".sig")).is_file():
             if hashlib.sha256(cached.read_bytes()).hexdigest() == v["sha256"]:
@@ -43,13 +48,23 @@ def obtem(nome: str, ver: str, v: dict, tmp: Path) -> Path:
                 return arq
     baixa(v["url"], arq)
     baixa(v["url"] + ".sig", Path(str(arq) + ".sig"))
-    if cache:
-        shutil.copy(arq, cdir / arq.name)
-        shutil.copy(Path(str(arq) + ".sig"), cdir / (arq.name + ".sig"))
     return arq
 
 
+def grava_cache(arq: Path, cache: str) -> None:
+    cdir = Path(os.path.expanduser(cache))
+    cdir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(arq, cdir / arq.name)
+    shutil.copy(Path(str(arq) + ".sig"), cdir / (arq.name + ".sig"))
+
+
 def confere(nome: str, ver: str, v: dict, tmp: Path) -> list[str]:
+    if not (re.fullmatch(NOME_RE, nome) and re.fullmatch(SEMVER_RE, ver)
+            and str(v.get("url", "")).startswith("https://")):
+        return [f"{nome!r} {ver!r}: nome ou versão inválidos, ou url que não é https://"]
+    faltam = [c for c in CAMPOS_RELEASE if c not in v]
+    if faltam:
+        return [f"{nome} {ver}: registro sem {', '.join(faltam)}"]
     erros = []
     try:
         arq = obtem(nome, ver, v, tmp)
@@ -67,6 +82,9 @@ def confere(nome: str, ver: str, v: dict, tmp: Path) -> list[str]:
     )
     if r.returncode != 0:
         erros.append(f"{nome} {ver}: assinatura inválida para allowed_signers")
+    cache = os.environ.get("OFS_RELEASES_CACHE")
+    if cache and not erros:  # só o que passou na verificação entra no cache
+        grava_cache(arq, cache)
     return erros
 
 
@@ -74,9 +92,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pacote")
     args = ap.parse_args()
-    reg = json.loads((RAIZ / "registry.json").read_text(encoding="utf-8"))
+    try:
+        reg = json.loads((RAIZ / "registry.json").read_text(encoding="utf-8"))
+        alvos = [p for p in reg["packages"] if not args.pacote or p["name"] == args.pacote]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"ERRO ao ler o registro: {e}")
+        return 1
     erros: list[str] = []
-    alvos = [p for p in reg["packages"] if not args.pacote or p["name"] == args.pacote]
     if args.pacote and not alvos:  # nome errado não pode passar como "tudo ok"
         print(f"ERRO pacote {args.pacote!r} não está no registro")
         return 1

@@ -1,13 +1,11 @@
 """Testes de monta_libs.py. Rodar: python3 -m pytest tools/test_monta_libs.py"""
-import sys
 from pathlib import Path
 
 import pytest
 
-RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ / "tools"))
+import monta_libs as m
 
-import monta_libs as m  # noqa: E402
+RAIZ = Path(__file__).resolve().parent.parent
 
 
 def _pacote(raiz, nome, deps=(), main=None):
@@ -49,27 +47,34 @@ def test_monta_uniao_de_deps_e_layout(tmp_path):
     assert not (destino / "topo").exists()
 
 
-def test_main_dependencia_sem_pacote(tmp_path):
+def test_main_dependencia_sem_pacote(tmp_path, capsys):
     raiz = tmp_path / "repo"
     _pacote(raiz, "topo", deps=["fantasma"])
     assert m.main([str(raiz), str(tmp_path / "libs")]) == 1
+    assert "fantasma" in capsys.readouterr().err
 
 
-def test_main_main_ausente(tmp_path):
+def test_main_main_ausente(tmp_path, capsys):
     raiz = tmp_path / "repo"
     _pacote(raiz, "base", main="lib/nao_existe.ofs")
     _pacote(raiz, "topo", deps=["base"])
     assert m.main([str(raiz), str(tmp_path / "libs")]) == 1
+    assert "main 'lib/nao_existe.ofs' ausente" in capsys.readouterr().err
 
 
-def test_main_sucesso(tmp_path):
+def test_main_sucesso(tmp_path, capsys):
     raiz = tmp_path / "repo"
     _pacote(raiz, "base")
     _pacote(raiz, "topo", deps=["base"])
     assert m.main([str(raiz), str(tmp_path / "libs")]) == 0
     assert (tmp_path / "libs" / "base.ofs").is_file()
+    assert "monta_libs: 1 pacote(s)" in capsys.readouterr().out
 
 
-def test_repo_real_lista_as_libs_das_suites():
-    # Mesma lista que o job suites montava a mao antes do script.
-    assert m.dependencias(m.pacotes_da_raiz(RAIZ)) == ["cli", "codificacao", "hmac", "ini", "lru", "migra", "ofsweb"]
+@pytest.mark.repo_real
+def test_repo_real_dependencias_existem_em_pacotes():
+    # Não fixa a lista: as libs são as que os [deps] pedem hoje. Vazio seria sinal de regressão no ofs.claim.
+    deps = m.dependencias(m.pacotes_da_raiz(RAIZ))
+    assert deps, "nenhum [deps] em pacotes/*/ofs.claim: o layout das suites ficaria vazio"
+    ausentes = [d for d in deps if not (RAIZ / "pacotes" / d).is_dir()]
+    assert ausentes == []

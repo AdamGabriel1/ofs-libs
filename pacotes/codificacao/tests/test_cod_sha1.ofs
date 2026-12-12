@@ -5,7 +5,32 @@ vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
 }
 
+// Digest de bytes com NUL (cod_sha1_hex nao serve: obsidian termina no NUL). Calcula com sha1sum.
+vein sha_bytes_hex(data: *stone, n: stone) -> obsidian {
+    forge dig: *stone = ofs_alloc(20) as *stone;
+    forge rc: stone = cod_sha1(data, n, dig);
+    forge digits: obsidian = "0123456789abcdef";
+    forge res: obsidian = "";
+    forge k: stone = 0;
+    while (k < 20) {
+        forge b: stone = cod_get8(dig, k);
+        res = res + ofs_str_substr(digits, b / 16, 1) + ofs_str_substr(digits, b % 16, 1);
+        k = k + 1;
+    }
+    ofs_free(dig);
+    if (rc != 0) { return "erro"; }
+    return res;
+}
+
 core main() {
+    forge nul: *stone = ofs_alloc(6) as *stone;
+    cod_put8(nul, 0, 97); cod_put8(nul, 1, 0); cod_put8(nul, 2, 98);
+    chk("sha1 bytes com NUL no meio (a 00 b)", sha_bytes_hex(nul, 3) == "4a3dec2d1f8245280855c42db0ee4239f917fdb8");
+    cod_put8(nul, 3, 0); cod_put8(nul, 4, 0); cod_put8(nul, 5, 99);
+    chk("sha1 bytes com varios NUL (a 00 b 00 00 c)", sha_bytes_hex(nul, 6) == "49195bbb91b7fb2243b6a152bc98366ac1458642");
+    cod_put8(nul, 0, 0); cod_put8(nul, 1, 0); cod_put8(nul, 2, 0);
+    chk("sha1 so NULs (00 00 00)", sha_bytes_hex(nul, 3) == "29e2dcfbb16f63bb0254df7585a15bb6fb5e927d");
+    ofs_free(nul);
     chk("sha1 3 bytes", cod_sha1_hex("abc") == "a9993e364706816aba3e25717850c26c9cd0d89d");
     chk("sha1 0 bytes", cod_sha1_hex("") == "da39a3ee5e6b4b0d3255bfef95601890afd80709");
     chk("sha1 55 bytes", cod_sha1_hex("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa") == "c1c8bbdc22796e28c0e15163d20899b65621d65a");

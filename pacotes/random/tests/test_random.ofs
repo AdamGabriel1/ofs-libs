@@ -58,6 +58,7 @@ core main() {
         ofs_array_push(vistos, t);
         i = i + 1;
     }
+    chk("500 tokens urlsafe geraram 500 entradas", ofs_array_len(vistos) == 500);
     chk("500 tokens urlsafe sem repeticao", !repetiu);
     chk("erro para n = 0", erro_em(0));
     chk("erro para n negativo", erro_em(-1));

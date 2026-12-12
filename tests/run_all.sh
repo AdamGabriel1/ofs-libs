@@ -1,22 +1,29 @@
 #!/usr/bin/env bash
-# Roda a suite de cada pacote em pacotes/*/tests/run.sh e mostra um resumo. Sai com 1 se algum falhar.
-# Usa o ofs do PATH.
+# Roda a suite de cada pacote em pacotes/*/tests/run.sh, depois os testes de tools/ (pytest), e mostra um resumo.
+# Sai com 1 se algum falhar. Usa o ofs do PATH.
 #
-# Paralelismo: as suites sem porta de rede rodam em paralelo (JOBS, padrao = nproc).
-# As que abrem porta fixa em 127.0.0.1 (SERIAL abaixo) rodam em sequencia, depois, para nao colidir.
+# Variaveis: JOBS (padrao nproc), SUITE_TIMEOUT (segundos por suite, padrao 900; estouro conta como FAIL).
+# Sinal (INT/TERM) ou morte do script: o resumo do que ja terminou e impresso e os filhos sao mortos.
+#
+# Paralelismo: as suites sem porta fixa rodam em paralelo (JOBS). As que abrem porta fixa em 127.0.0.1
+# (SERIAL abaixo) rodam em sequencia entre si, em paralelo com o grupo sem porta.
+# Evidencia da lista (grep em pacotes/*/tests): redis usa 19601 e 19650, websocket usa 19301, fixas.
+# http-cliente e ofsweb sorteiam porta livre; o unico fixo do ofsweb e 8081 (test_site.sh), que nenhuma
+# outra suite liga. Por isso so redis e websocket ficam em SERIAL.
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 logdir="${TMPDIR:-/tmp}"
 jobs="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
+suite_timeout="${SUITE_TIMEOUT:-900}"
 
 # Pacotes com porta fixa: nao podem rodar em paralelo entre si nem com as outras.
-SERIAL="http-cliente ofsweb redis websocket"
+SERIAL="redis websocket"
 
 roda_um() {
     local run="$1" pkg ini fim rc
     pkg="$(basename "$(dirname "$(dirname "$run")")")"
     ini=$(date +%s)
-    if bash "$run" >"$logdir/ofs-suite-$pkg.log" 2>&1; then rc=0; else rc=1; fi
+    if timeout "$suite_timeout" bash "$run" >"$logdir/ofs-suite-$pkg.log" 2>&1; then rc=0; else rc=1; fi
     fim=$(date +%s)
     if [ "$rc" -eq 0 ]; then
         echo "PASS $pkg ($((fim - ini))s)"
@@ -26,7 +33,7 @@ roda_um() {
     return "$rc"
 }
 export -f roda_um
-export logdir
+export logdir suite_timeout
 
 paralelas=(); seriais=()
 for run in "$root"/pacotes/*/tests/run.sh; do
@@ -38,7 +45,36 @@ for run in "$root"/pacotes/*/tests/run.sh; do
 done
 
 resultado="$(mktemp)"
-trap 'rm -f "$resultado"' EXIT
+resumido=0
+
+# Imprime o resumo uma unica vez, com o que ja terminou (inclusive em morte do script).
+resumo() {
+    if [ "$resumido" -eq 0 ]; then
+        resumido=1
+        sort -k2 "$resultado" 2>/dev/null
+    fi
+}
+
+# Interrompido: mata o grupo de processos (inclui suites e ofs), sem se matar antes de imprimir.
+interrompe() {
+    trap '' INT TERM
+    resumo
+    echo "INTERROMPIDO: suites em andamento foram encerradas" >&2
+    kill -TERM 0 2>/dev/null
+    wait 2>/dev/null
+    rm -f "$resultado"
+    exit 130
+}
+
+fim() {
+    local rc=$?
+    trap - EXIT
+    resumo
+    rm -f "$resultado"
+    exit "$rc"
+}
+trap fim EXIT
+trap interrompe INT TERM
 
 # Grupo com porta: sequencial entre si, mas em paralelo com o grupo sem porta.
 (
@@ -53,7 +89,15 @@ printf '%s\n' "${paralelas[@]}" | xargs -P "$jobs" -I{} bash -c 'roda_um "$1"' _
 
 wait "$serial_pid"
 
+# Testes de tools/ (pytest): sem rede, sem porta. Entram no mesmo resumo e no mesmo codigo de saida.
+if (cd "$root" && timeout "$suite_timeout" python3 -B -m pytest -p no:cacheprovider -q tools) \
+    >"$logdir/ofs-suite-tools.log" 2>&1; then
+    echo "PASS tools (pytest)" >>"$resultado"
+else
+    echo "FAIL tools (pytest, log: $logdir/ofs-suite-tools.log)" >>"$resultado"
+fi
+
 # Saida ordenada por pacote, e codigo de saida: 1 se alguma suite falhou.
-sort -k2 "$resultado"
-if grep -q '^FAIL ' "$resultado"; then exit 1; fi
-exit 0
+resumo
+if grep -q '^FAIL ' "$resultado"; then rc=1; else rc=0; fi
+exit "$rc"

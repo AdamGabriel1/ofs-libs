@@ -28,9 +28,8 @@ namespace levenshtein {
     // Devolve a distancia, ou -1 quando ela passa de `limite`. Para cedo: se o
     // menor valor da linha atual ja passa do limite, nenhuma celula seguinte
     // pode voltar a ficar dentro dele.
-    vein _calcula(a: obsidian, b: obsidian, limite: stone) -> stone {
-        forge ca: Array<obsidian> = utf8.chars(a);
-        forge cb: Array<obsidian> = utf8.chars(b);
+    // Recebe os caracteres ja separados, para `proximos` separar `alvo` uma vez so.
+    vein _calcula(ca: Array<obsidian>, cb: Array<obsidian>, limite: stone) -> stone {
         forge na: stone = ofs_array_len(ca);
         forge nb: stone = ofs_array_len(cb);
         if (limite >= 0 && (na - nb > limite || nb - na > limite)) { return -1; }
@@ -71,13 +70,13 @@ namespace levenshtein {
 
     // Distancia de edicao entre `a` e `b`, em caracteres Unicode.
     vein distancia(a: obsidian, b: obsidian) -> stone {
-        return _calcula(a, b, -1);
+        return _calcula(utf8.chars(a), utf8.chars(b), -1);
     }
 
     // Distancia se for <= `limite`; senao -1. `limite` negativo devolve -1.
     vein distancia_ate(a: obsidian, b: obsidian, limite: stone) -> stone {
         if (limite < 0) { return -1; }
-        return _calcula(a, b, limite);
+        return _calcula(utf8.chars(a), utf8.chars(b), limite);
     }
 
     // Textos de `lista` cuja distancia para `alvo` e <= `limite`, na ordem da lista.
@@ -85,9 +84,10 @@ namespace levenshtein {
     vein proximos(lista: Array<obsidian>, alvo: obsidian, limite: stone) -> Array<obsidian> {
         forge achados: Array<obsidian> = [];
         if (limite < 0) { return achados; }
+        forge ca_alvo: Array<obsidian> = utf8.chars(alvo);
         forge i: stone = 0;
         while (i < ofs_array_len(lista)) {
-            if (_calcula(ofs_array_get(lista, i), alvo, limite) >= 0) {
+            if (_calcula(utf8.chars(ofs_array_get(lista, i)), ca_alvo, limite) >= 0) {
                 ofs_array_push(achados, ofs_array_get(lista, i));
             }
             i = i + 1;

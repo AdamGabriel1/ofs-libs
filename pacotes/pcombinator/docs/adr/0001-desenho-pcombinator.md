@@ -1,6 +1,6 @@
 # ADR 0001: Desenho da biblioteca pcombinator (parser combinators em OFS)
 
-- Status: proposto (etapa T02, sem código de produção)
+- Status: aceito (implementado em `lib/`)
 - Data: 2026-12-04
 - Escopo: API pública, modelo de resultado, estratégia de recursão, estrutura de arquivos, plano de testes e riscos.
 

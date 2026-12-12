@@ -75,6 +75,8 @@ core main() {
     forge re_a: Re = re_compilar("a");
     forge m_a: ReMatch = re_busca(re_a, "aaa", 1);
     chk("busca com inicio", m_a.ok && m_a.ini == 1 && m_a.fim == 2);
+    forge m_neg: ReMatch = re_busca(re_a, "aaa", -1);
+    chk("busca com inicio negativo nao casa", !m_neg.ok);
 
     // padrao vazio
     chk("padrao vazio casa vazio", casa("", ""));
@@ -89,6 +91,11 @@ core main() {
     chk("erro escape no fim", erro_de("a\\") == 1);
     chk("erro intervalo invertido", erro_de("[z-a]") == 7);
     chk("padrao valido nao tem erro", erro_de("(a|b)*[c-e]+\\d?") == 0);
+    // limite RE_MAX_NOS (20000): 9000 "a?" passam de 20000 nos
+    forge muitos: obsidian = "";
+    forge q: stone = 0;
+    while (q < 9000) { muitos = muitos + "a?"; q = q + 1; }
+    chk("erro de limite de nos (8)", erro_de(muitos) == 8);
 
     // desempenho: sem retrocesso catastrofico
     forge longo: obsidian = "";

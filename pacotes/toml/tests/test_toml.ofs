@@ -38,6 +38,8 @@ core main() {
     forge ch7: Array<obsidian> = [];
     forge va7: Array<obsidian> = [];
     chk("chave vazia erra", toml_parse(" = 1\n", ch7, va7) == -1);
+    chk("secao sem ] erra na linha 1", toml_parse("[secao\n", [], []) == -1);
+    chk("aspas abertas no meio do valor erram", toml_parse("a = \"ab\n", [], []) == -1);
     chk("valor vazio erra", toml_parse("a =\n", [], []) == -1);
 
     forge ch8: Array<obsidian> = [];

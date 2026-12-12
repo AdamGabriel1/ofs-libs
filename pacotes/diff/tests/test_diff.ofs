@@ -113,6 +113,12 @@ core main() {
     chk("unificado: linha inserida", ofs_str_eq(ofs_array_get(uni, 2 + 4), "+seis"));
     chk("unificado: contexto antes", ofs_str_eq(ofs_array_get(uni, 2 + 1), " 4"));
     chk("unificado: so o contexto de 2 linhas", ofs_array_len(uni) == 9);
+    // contexto 0 mostra so as mudancas; negativo trata como 0 (antes sumia com as mudancas)
+    forge uni0: Array<obsidian> = diff.unificado(diff.diff_textos(antes, depois), "a.txt", "b.txt", 0);
+    chk("unificado: contexto 0 bloco", ofs_str_eq(ofs_array_get(uni0, 2), "@@ -6,1 +6,1 @@"));
+    chk("unificado: contexto 0 so mudancas", ofs_array_len(uni0) == 5);
+    forge uniNeg: Array<obsidian> = diff.unificado(diff.diff_textos(antes, depois), "a.txt", "b.txt", -1);
+    chk("unificado: contexto -1 nao apaga mudancas", ofs_array_len(uniNeg) == 5);
 
     // arquivo grande: 5000 linhas, 20 trocas espacadas
     forge grande_a: Array<obsidian> = [];

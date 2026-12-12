@@ -1,0 +1,26 @@
+// Inteiros big-endian de 16 bits: ida e volta de cod_put16be / cod_get16be.
+attach {F:../lib/cod_bytes.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge p: *stone = ofs_alloc(4) as *stone;
+    cod_zero(p, 4);
+    forge ok: bool = true;
+    forge v: stone = 0;
+    while (v <= 65535) {
+        cod_put16be(p, 1, v);
+        if (cod_get16be(p, 1) != v) { ok = false; }
+        if (cod_get8(p, 1) != v / 256 || cod_get8(p, 2) != v % 256) { ok = false; }
+        v = v + 257;
+    }
+    chk("put16be/get16be ida e volta (passo 257)", ok);
+    cod_put16be(p, 0, 4660);
+    chk("put16be grava 0x12 0x34 (big-endian)", cod_get8(p, 0) == 18 && cod_get8(p, 1) == 52);
+    ofs_free(p);
+}

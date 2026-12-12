@@ -358,7 +358,7 @@ vein re_busca(re: Re, s: obsidian, inicio: stone) -> ReMatch {
     m.ok = false;
     m.ini = 0;
     m.fim = 0;
-    if (!re.ok) { return m; }
+    if (!re.ok || inicio < 0) { return m; }
 
     forge n: stone = ofs_str_len(s);
     forge np: stone = ofs_array_len(re.pk);

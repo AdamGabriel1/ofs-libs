@@ -2,7 +2,7 @@
 
 Serialização binária [MessagePack](https://msgpack.org) em OFS: escrita e leitura de nil, bool, inteiros, float64, string, binário, array e map.
 
-- Código: `lib/msgpack.ofs`. Entrada: `lib/msgpack.ofs`.
+- Código e entrada: `lib/msgpack.ofs`.
 - Testes: `bash pacotes/msgpack/tests/run.sh`.
 - Estado: beta. Sem dependências além de `strbuf` (stdlib).
 - Decisão de escopo: `docs/adr/0001-escopo.md`.
@@ -31,5 +31,7 @@ Erros: `Item.ok == false` e `Leitor.erro == true` (com `Leitor.motivo`). `msgpac
 
 ## Limites
 
-- float32, extensões e timestamps: não suportados (erro).
+- float32 (0xca) na leitura: não aceito, devolve erro. A escrita só produz float64.
+- extensões e timestamps: não suportados (erro).
 - uint64 acima de 2^63-1 e str com byte 0x00: erro.
+- `pack_array`, `pack_map` e `pack_str` recusam tamanhos acima de 2^32-1 (retornam `false`, nada escrito; `pack_str` retorna `bool`).

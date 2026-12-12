@@ -64,7 +64,7 @@ Isso difere do Perl/PCRE, que pega a primeira alternativa que casa (`a|ab` em `a
 bash pacotes/regex/tests/run.sh   # a partir da raiz; usa `ofs` do PATH
 ```
 
-39 verificações em `tests/test_regex.ofs`, cobrindo casamento inteiro, busca, quantificadores, classes,
+42 verificações em `tests/test_regex.ofs`, cobrindo casamento inteiro, busca, quantificadores, classes,
 escapes, alternativas, erros de compilação e um caso de retrocesso catastrófico (`(a*)*b` sobre 2000 `a`).
 
 ## Bug conhecido do runtime do ofs (não do regex)
@@ -90,8 +90,9 @@ core main() {
 - `ofs run` com `OFS_OPT=0` às vezes passa e às vezes trava; `ofs build` do mesmo fonte gera binário que roda e imprime `false`.
 - O motor de regex não é a causa provável: o mesmo código compila e executa via `ofs build`.
   Não alterado no `ofs` (fora do escopo deste repositório).
-- `bash pacotes/regex/tests/run.sh` reporta isso como `FAIL test_regex (exit 139)`. Com `OFSCC_MAX_CPU_SECONDS=900`
-  (padrão de `tests/suite_lib.sh`) o caso reproduz com mais frequência.
+- O contorno `OFS_CRYSTALLIZE=0` já é o padrão de `tests/suite_lib.sh`, então `bash pacotes/regex/tests/run.sh`
+  passa sem configuração. O crash aparece só com `OFS_CRYSTALLIZE=1` (cache de bibliotecas ligado), e o
+  runner reporta `FAIL test_regex (exit 139)` nesse caso.
 
 ## Limitações
 

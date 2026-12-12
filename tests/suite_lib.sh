@@ -3,8 +3,12 @@
 # Uso, a partir do run.sh de cada projeto:
 #     source "$(cd "$(dirname "$0")/../../.." && pwd)/tests/suite_lib.sh"   # run.sh em pacotes/<nome>/tests/
 #
-# Criterio por arquivo de teste: exit 0, nenhuma linha "FAIL" e pelo menos MIN linhas "PASS".
-# Sem MIN explicito, o minimo e 1.
+# Criterio de FAIL por arquivo de teste (suite_run_test); PASS exige o contrario de todos:
+#   - exit code de `timeout 600 ofs run` diferente de 0 (inclui estouro do tempo, exit 124);
+#   - alguma linha da saida que comece com "FAIL" (sem espaco: "FAIL" solto tambem conta);
+#   - menos de MIN linhas que comecem com "PASS " (com espaco) na saida.
+# Sem MIN explicito, o minimo e 1. Arquivo com MIN=0 nao e aceito: MIN precisa ser >= 1.
+# Saida do ofs vai para stdout (com o resumo PASS/FAIL no fim), e o run.sh da suite decide o codigo final.
 #
 # O ofs usado e o do PATH (em /usr/bin). Nao ha carregamento de ofs.env nem de ~/.local/bin.
 # OFSCC_MAX_CPU_SECONDS: /usr/bin/ofs limita o CPU a 60 s; o padrao aqui e 900.

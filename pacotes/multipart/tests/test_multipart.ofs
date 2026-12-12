@@ -15,6 +15,13 @@ vein bytes_de(s: obsidian) -> Array<stone> {
     return out;
 }
 
+vein repete(c: obsidian, n: stone) -> obsidian {
+    forge out = "";
+    forge i = 0;
+    while (i < n) { out = out + c; i = i + 1; }
+    return out;
+}
+
 vein iguais(a: Array<stone>, b: Array<stone>) -> bool {
     if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
     forge i = 0;
@@ -105,6 +112,15 @@ core main() {
     // parte vazia
     forge vazia = multipart.parse(CT, bytes_de("--BOUND\r\nContent-Disposition: form-data; name=\"v\"\r\n\r\n\r\n--BOUND--\r\n"), 10, 10);
     chk("parte vazia: ok e conteudo vazio", vazia.ok && ofs_array_len(vazia.partes) == 1 && ofs_array_len(ofs_array_get(vazia.partes, 0).conteudo) == 0);
+
+    // cabecalho gigante: 9000 bytes de cabecalho falham com erro de limite; 8192 passa
+    forge pref = "Content-Disposition: form-data; name=\"a\"; x=";
+    forge gigante = "--BOUND\r\n" + pref + repete("a", 9000 - ofs_str_len(pref)) + "\r\n\r\nabc\r\n--BOUND--\r\n";
+    forge rg = multipart.parse(CT, bytes_de(gigante), 100, 100000);
+    chk("cabecalho acima do limite: falha", !rg.ok);
+    chk("cabecalho acima do limite: erro claro", rg.erro == "cabecalhos da parte acima do limite de 8192 bytes");
+    forge no_limite = "--BOUND\r\n" + pref + repete("a", 8192 - ofs_str_len(pref)) + "\r\n\r\nabc\r\n--BOUND--\r\n";
+    chk("cabecalho de 8192 bytes: passa", multipart.parse(CT, bytes_de(no_limite), 100, 100000).ok);
 
     echo("FIM");
 }

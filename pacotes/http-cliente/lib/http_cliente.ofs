@@ -93,6 +93,8 @@ namespace http {
             u.caminho = ofs_str_substr(resto, barra, m - barra);
         }
         if (ofs_str_contains(auth, "@")) { return u; }
+        // ? # [ no host: nao e host valido aqui (IPv6 com [ nao e suportado).
+        if (ofs_str_contains(auth, "?") || ofs_str_contains(auth, "#") || ofs_str_contains(auth, "[")) { return u; }
         forge dp: stone = indice(auth, 0, 58);
         if (dp >= 0) {
             forge la: stone = ofs_str_len(auth);
@@ -107,14 +109,16 @@ namespace http {
         return u;
     }
 
-    // Aplica o mesmo prazo a envio e recebimento (ms).
-    fracture vein prazo(fd: stone, ms: stone) -> void {
+    // Aplica o mesmo prazo a envio e recebimento (ms). 0 = ok; -1 = o SO recusou a opcao.
+    fracture vein prazo(fd: stone, ms: stone) -> stone {
         forge tv: *stone = ofs_alloc(16);
         *tv = ms / 1000;
         *(fault_step(tv, 1)) = (ms % 1000) * 1000;
-        setsockopt(fd as i32, 1, 20, tv, 16);
-        setsockopt(fd as i32, 1, 21, tv, 16);
+        forge r1: stone = setsockopt(fd as i32, 1, 20, tv, 16) as stone;
+        forge r2: stone = setsockopt(fd as i32, 1, 21, tv, 16) as stone;
         ofs_free(tv);
+        if (r1 != 0 || r2 != 0) { return -1; }
+        return 0;
     }
 
     // Envia todo o texto (laco sobre send parcial, MSG_NOSIGNAL). 0 = ok; -1 = erro.
@@ -278,7 +282,10 @@ namespace http {
         if (!u.ok) { return erro("url_invalida"); }
         forge fd: stone = net.tcp_connect_host(u.host, u.porta);
         if (fd < 0) { return erro("conexao"); }
-        prazo(fd, ms);
+        if (prazo(fd, ms) < 0) {
+            sock_fecha(fd);
+            return erro("prazo_invalido");
+        }
         forge host_cab: obsidian = u.host;
         if (u.porta != 80) { host_cab = host_cab + ":" + ofs_stone_to_obsidian(u.porta); }
         forge req: obsidian = metodo + " " + u.caminho + " HTTP/1.1\r\nHost: " + host_cab + "\r\n";
@@ -306,6 +313,35 @@ namespace http {
         return r;
     }
 
+    // Nome do cabecalho (antes do ':'); linha sem ':' devolve a propria linha.
+    vein cab_nome(l: obsidian) -> obsidian {
+        forge dp: stone = indice(l, 0, 58);
+        if (dp < 0) { return l; }
+        return ofs_str_substr(l, 0, dp);
+    }
+
+    // Cabecalhos de credencial nao seguem para outro host (ver mesma_origem).
+    vein sem_credenciais(cabs: Array<obsidian>) -> Array<obsidian> {
+        forge out: Array<obsidian> = [];
+        forge i: stone = 0;
+        while (i < ofs_array_len(cabs)) {
+            forge l: obsidian = ofs_array_get(cabs, i);
+            forge nome: obsidian = cab_nome(l);
+            if (!ci_eq(nome, "Authorization") && !ci_eq(nome, "Cookie") && !ci_eq(nome, "Proxy-Authorization")) {
+                ofs_array_push(out, l);
+            }
+            i = i + 1;
+        }
+        return out;
+    }
+
+    // Mesmo host e porta: so assim as credenciais seguem no redirecionamento.
+    vein mesma_origem(a: obsidian, b: obsidian) -> bool {
+        forge ua: HttpUrl = url(a);
+        forge ub: HttpUrl = url(b);
+        return ofs_str_eq(ua.host, ub.host) && ua.porta == ub.porta;
+    }
+
     // Monta a URL de Location: absoluta (http://...) ou de caminho (/...), relativa a `base`.
     vein resolve(base: obsidian, loc: obsidian) -> obsidian {
         if (ofs_str_len(loc) >= 7 && ofs_str_eq(ofs_str_substr(loc, 0, 7), "http://")) { return loc; }
@@ -323,7 +359,9 @@ namespace http {
         if (max_redir < 0) { return erro("redirecionamento_invalido"); }
         forge i: stone = 0;
         while (i < ofs_array_len(cabs)) {
-            if (ofs_str_contains(ofs_array_get(cabs, i), "\r") || ofs_str_contains(ofs_array_get(cabs, i), "\n")) {
+            forge l: obsidian = ofs_array_get(cabs, i);
+            // Content-Length e calculado pelo cliente (POST); aceitar o do chamador duplicaria o cabecalho.
+            if (ofs_str_contains(l, "\r") || ofs_str_contains(l, "\n") || ci_eq(cab_nome(l), "Content-Length")) {
                 return erro("cabecalho_invalido");
             }
             i = i + 1;
@@ -331,20 +369,22 @@ namespace http {
         forge atual: obsidian = alvo;
         forge met: obsidian = metodo;
         forge cor: obsidian = corpo;
+        forge cabs_salto: Array<obsidian> = cabs;
         forge salto: stone = 0;
-        forge r: HttpResposta = uma(met, atual, cor, cabs, ms);
+        forge r: HttpResposta = uma(met, atual, cor, cabs_salto, ms);
         while (r.ok && (r.status == 301 || r.status == 302 || r.status == 303 || r.status == 307 || r.status == 308)
                && ofs_str_len(cab_valor(r.cabecalhos, "Location")) > 0) {
             if (salto >= max_redir) { return erro("redirecionamento_excedido"); }
             forge prox: obsidian = resolve(atual, cab_valor(r.cabecalhos, "Location"));
             if (ofs_str_len(prox) == 0) { return erro("redirecionamento_invalido"); }
+            if (!mesma_origem(atual, prox)) { cabs_salto = sem_credenciais(cabs_salto); }
             salto = salto + 1;
             atual = prox;
             if (r.status == 303 || ((r.status == 301 || r.status == 302) && ofs_str_eq(met, "POST"))) {
                 met = "GET";
                 cor = "";
             }
-            r = uma(met, atual, cor, cabs, ms);
+            r = uma(met, atual, cor, cabs_salto, ms);
         }
         return r;
     }

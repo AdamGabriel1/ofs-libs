@@ -40,6 +40,8 @@ core main() {
     chk("ida e volta", texto_unicode.codificar(texto_unicode.decodificar("ação€😀")) == "ação€😀");
     chk("grafema com combinante", texto_unicode.contar("e" + bytes([204, 129])) == 2);
     chk("grafemas ignoram combinante", texto_unicode.contar_graferas("e" + bytes([204, 129])) == 1);
+    // U+064E (fatha arabe) fica fora das faixas de _combinante: conta como grafema proprio
+    chk("marca arabe U+064E conta como grafema", texto_unicode.contar_graferas("a" + bytes([217, 142])) == 2);
 
     // sequencias invalidas
     chk("byte solto 0xFF invalido", !texto_unicode.valido(bytes([255])));
