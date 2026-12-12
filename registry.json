@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "packages": [
     {
       "name": "regex",
@@ -994,6 +994,522 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-multipart-0.1.0/multipart-0.1.0.tar.gz",
           "sha256": "5f8856b5db23fb4f4b2dd2f055c6215d546ef6931394718817b4054c4302ca6d",
           "size": 7985
+        }
+      }
+    },
+    {
+      "name": "oes-odl",
+      "description": "Compila arquivos .oes para CSS e .odl para HTML5 pelas ferramentas oesc e odlc do ofs",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "oes",
+        "odl",
+        "css",
+        "html",
+        "compilador"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/oes_odl.ofs",
+          "file": "oes-odl-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-oes-odl-0.1.0/oes-odl-0.1.0.tar.gz",
+          "sha256": "a871e474108cf414674d180c48e18f7ba000815b218f00f94d1e19b54f98bae9",
+          "size": 6493
+        }
+      }
+    },
+    {
+      "name": "hex",
+      "description": "Codificacao e decodificacao hexadecimal (base16) de bytes para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "hex",
+        "base16",
+        "encoding"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/hex.ofs",
+          "file": "hex-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hex-0.1.0/hex-0.1.0.tar.gz",
+          "sha256": "e5f7965b1f1dab2a50c96d8791b40ef1946f7542a8fcca9763213f945f028664",
+          "size": 5785
+        }
+      }
+    },
+    {
+      "name": "levenshtein",
+      "description": "Distancia de edicao (Levenshtein) por caractere Unicode, com limite maximo e busca de candidatos proximos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "levenshtein",
+        "distancia-de-edicao",
+        "busca-aproximada",
+        "fuzzy"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/levenshtein.ofs",
+          "file": "levenshtein-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-levenshtein-0.1.0/levenshtein-0.1.0.tar.gz",
+          "sha256": "47c885c71bfe8a768e349485a05542c94000c20de4b4d6953440eeed8ed4f3e0",
+          "size": 6303
+        }
+      }
+    },
+    {
+      "name": "random",
+      "description": "Bytes aleatorios seguros e tokens hex/urlsafe sobre random.secure_bytes da stdlib",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "random",
+        "token",
+        "csprng",
+        "jwt",
+        "sessao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/random.ofs",
+          "file": "random-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-random-0.1.0/random-0.1.0.tar.gz",
+          "sha256": "e0f240b6ddda0ff21a4fcf5ed008e6b4752af58dbb936ffe6c564fc351664507",
+          "size": 5268
+        }
+      }
+    },
+    {
+      "name": "texto-unicode",
+      "description": "Validacao UTF-8, contagem de code points e grafemas simples, decodificacao e codificacao de code points",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "unicode",
+        "utf8",
+        "texto",
+        "code-point"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/texto_unicode.ofs",
+          "file": "texto-unicode-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-texto-unicode-0.1.0/texto-unicode-0.1.0.tar.gz",
+          "sha256": "acaccbbda0d6b48d5ae39654248ff40fb766216381d7c77b7e5cf9efa22e7489",
+          "size": 6078
+        }
+      }
+    },
+    {
+      "name": "tabela",
+      "description": "Impressao de tabelas alinhadas em texto (grade ASCII, alinhamento por coluna) para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "tabela",
+        "tabela-texto",
+        "terminal",
+        "alinhamento"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/tabela.ofs",
+          "file": "tabela-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tabela-0.1.0/tabela-0.1.0.tar.gz",
+          "sha256": "901a21c9da0cb04c61ce8db4853eed7ad371bb65202d76c98b8893c62dbb0a4a",
+          "size": 6078
+        }
+      }
+    },
+    {
+      "name": "yaml",
+      "description": "Subconjunto de YAML (mapas, listas e escalares) para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "yaml",
+        "config",
+        "parser"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/yaml.ofs",
+          "file": "yaml-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-yaml-0.1.0/yaml-0.1.0.tar.gz",
+          "sha256": "c10b38a3e8bfdbc963350fde67dfab55f1ceb71bc9425e45de845c65877e4b0c",
+          "size": 7671
+        }
+      }
+    },
+    {
+      "name": "env",
+      "description": "Carrega .env com precedencia sistema > arquivo e interpolacao ${NOME}",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "env",
+        "config",
+        "dotenv"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/env.ofs",
+          "file": "env-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-env-0.1.0/env-0.1.0.tar.gz",
+          "sha256": "55ff9a8b29510d6794238d75872fd342aa270cb1ff773455d44d6d9831abf442",
+          "size": 6069
+        }
+      }
+    },
+    {
+      "name": "estatistica",
+      "description": "Media, variancia, desvio padrao, minimo, maximo, mediana e percentis para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "estatistica",
+        "media",
+        "desvio",
+        "percentil",
+        "mediana"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/estatistica.ofs",
+          "file": "estatistica-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-estatistica-0.1.0/estatistica-0.1.0.tar.gz",
+          "sha256": "185eef28a9f7e79ade80b155339c64296926b6dd74f895b190cac7f0dc5f3982",
+          "size": 6116
+        }
+      }
+    },
+    {
+      "name": "diff",
+      "description": "Diferenca entre textos e linhas pelo algoritmo de Myers, com operacoes igual/inserir/remover e formato unificado simples",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "diff",
+        "myers",
+        "texto",
+        "linhas",
+        "unificado"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/diff.ofs",
+          "file": "diff-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-0.1.0/diff-0.1.0.tar.gz",
+          "sha256": "c6ef9cd57993c0e79e30e63598591288ff1d5617730dd7c67eb35469a8c70548",
+          "size": 7744
+        }
+      }
+    },
+    {
+      "name": "msgpack",
+      "description": "Serializacao binaria MessagePack (pack e unpack) sobre Array<stone> de bytes",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "msgpack",
+        "serialization",
+        "binary",
+        "redis",
+        "websocket"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/msgpack.ofs",
+          "file": "msgpack-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-msgpack-0.1.0/msgpack-0.1.0.tar.gz",
+          "sha256": "7b172eae5939f7e05b52bddc85657ecff5bf1b340cc32bb33ad6d95c10eeb8ee",
+          "size": 7640
+        }
+      }
+    },
+    {
+      "name": "tar",
+      "description": "Leitura e escrita de arquivos tar (formato ustar) sobre memoria crua, sem gzip",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "tar",
+        "ustar",
+        "archive"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/tar.ofs",
+          "file": "tar-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tar-0.1.0/tar-0.1.0.tar.gz",
+          "sha256": "c3c864495c6d3dd8d72ca495b142ae7a4dc463a8a7dac2b381722c67a6832141",
+          "size": 7690
+        }
+      }
+    },
+    {
+      "name": "sqlite",
+      "description": "Cliente sqlite para uso local e testes: abrir, executar, consultar com parametros vinculados",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sqlite",
+        "database",
+        "cliente"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/sqlite.ofs",
+          "file": "sqlite-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sqlite-0.1.0/sqlite-0.1.0.tar.gz",
+          "sha256": "f6585a724a5f7ad8bce4d73556025ddcb42fd977b379fac2562cca84b5541fe6",
+          "size": 6960
+        }
+      }
+    },
+    {
+      "name": "static",
+      "description": "Resolve arquivos estaticos de uma pasta com Content-Type, ETag e Cache-Control, bloqueando path traversal",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "static",
+        "http",
+        "files",
+        "mime",
+        "etag"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/static.ofs",
+          "file": "static-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-static-0.1.0/static-0.1.0.tar.gz",
+          "sha256": "e454c2ee84cceaf6f5564c2bcb36365bebb8c2b13fe3fb3d2a46919b5c20e3f2",
+          "size": 7811
+        }
+      }
+    },
+    {
+      "name": "http-cliente",
+      "description": "Cliente HTTP/1.1 em texto (sem TLS) com GET, POST, cabecalhos, prazo e redirecionamento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "http",
+        "client",
+        "network",
+        "redirect",
+        "timeout"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/http_cliente.ofs",
+          "file": "http-cliente-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.0/http-cliente-0.1.0.tar.gz",
+          "sha256": "5e702a22ae49f75b09cd3ff2216b42a4bb50104dc0b5581f87269e4baf8599b3",
+          "size": 9410
+        }
+      }
+    },
+    {
+      "name": "json",
+      "description": "JSON com linha e coluna nos erros de parse e leitura de campo com validacao de tipo, sobre a stdlib json.ofs",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "json",
+        "parse",
+        "erro",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/json.ofs",
+          "file": "json-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-0.1.0/json-0.1.0.tar.gz",
+          "sha256": "54d6ac5be048b6b0b8516abbc5489498b1709931eeca9fd5c0e4a38dcb07f3eb",
+          "size": 6920
+        }
+      }
+    },
+    {
+      "name": "cor-terminal",
+      "description": "Sequencias ANSI de estilo e cor para terminal (negrito, sublinhado, 256 cores, reset) com modo ligado/desligado definido pelo chamador",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "terminal",
+        "ansi",
+        "cor",
+        "estilo",
+        "256-cores"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/cor_terminal.ofs",
+          "file": "cor-terminal-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cor-terminal-0.1.0/cor-terminal-0.1.0.tar.gz",
+          "sha256": "a17a00702120b90f912879031abefe5bf78de33b8842f43568374764366072ff",
+          "size": 6253
+        }
+      }
+    },
+    {
+      "name": "caminho",
+      "description": "Manipulacao de caminhos com \"/\" para stone: juntar, normalizar, diretorio, nome e extensao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "caminho",
+        "path",
+        "arquivo",
+        "extensao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/caminho.ofs",
+          "file": "caminho-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-0.1.0/caminho-0.1.0.tar.gz",
+          "sha256": "72b0da04c7ee6f69425606906699aa7ab4d044f77d67410dac93d9e9dbece1f5",
+          "size": 6043
+        }
+      }
+    },
+    {
+      "name": "processo",
+      "description": "Executa comando externo com argumentos em lista, captura stdout, stderr, codigo, duracao e tempo limite",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "processo",
+        "process",
+        "subprocesso",
+        "timeout"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/processo.ofs",
+          "file": "processo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-processo-0.1.0/processo-0.1.0.tar.gz",
+          "sha256": "61606977e3fa8f0693540759ae10c84cc0360095da0f17b6b7f4d5457267d0c7",
+          "size": 5947
         }
       }
     }
