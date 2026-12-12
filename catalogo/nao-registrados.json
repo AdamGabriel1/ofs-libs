@@ -8,10 +8,6 @@
     "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },
   {
-    "name": "msgpack",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
-  },
-  {
     "name": "tar",
     "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },

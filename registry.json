@@ -1267,6 +1267,34 @@
           "size": 7744
         }
       }
+    },
+    {
+      "name": "msgpack",
+      "description": "Serializacao binaria MessagePack (pack e unpack) sobre Array<stone> de bytes",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "msgpack",
+        "serialization",
+        "binary",
+        "redis",
+        "websocket"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/msgpack.ofs",
+          "file": "msgpack-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-msgpack-0.1.0/msgpack-0.1.0.tar.gz",
+          "sha256": "7b172eae5939f7e05b52bddc85657ecff5bf1b340cc32bb33ad6d95c10eeb8ee",
+          "size": 7640
+        }
+      }
     }
   ]
 }
