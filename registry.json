@@ -1239,6 +1239,34 @@
           "size": 6116
         }
       }
+    },
+    {
+      "name": "diff",
+      "description": "Diferenca entre textos e linhas pelo algoritmo de Myers, com operacoes igual/inserir/remover e formato unificado simples",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "diff",
+        "myers",
+        "texto",
+        "linhas",
+        "unificado"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/diff.ofs",
+          "file": "diff-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-0.1.0/diff-0.1.0.tar.gz",
+          "sha256": "c6ef9cd57993c0e79e30e63598591288ff1d5617730dd7c67eb35469a8c70548",
+          "size": 7744
+        }
+      }
     }
   ]
 }
