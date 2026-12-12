@@ -1375,6 +1375,34 @@
           "size": 7811
         }
       }
+    },
+    {
+      "name": "http-cliente",
+      "description": "Cliente HTTP/1.1 em texto (sem TLS) com GET, POST, cabecalhos, prazo e redirecionamento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "http",
+        "client",
+        "network",
+        "redirect",
+        "timeout"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/http_cliente.ofs",
+          "file": "http-cliente-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.0/http-cliente-0.1.0.tar.gz",
+          "sha256": "5e702a22ae49f75b09cd3ff2216b42a4bb50104dc0b5581f87269e4baf8599b3",
+          "size": 9410
+        }
+      }
     }
   ]
 }
