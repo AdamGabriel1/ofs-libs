@@ -3,86 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Catálogo de bibliotecas OFS</title>
-<link rel="stylesheet" href="estilo.css">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Bibliotecas abertas para a linguagem OFS. Pesquise, instale com Quarry e contribua pelo GitHub." data-i18n-content="mainMeta">
+<title data-i18n="mainTitle">OFS Libs · Bibliotecas abertas</title>
+<link rel="icon" type="image/png" href="ofs.png">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
-<header>
-  <nav aria-label="Catálogo">
-    <a href="https://github.com/AdamGabriel1/ofs-libs">OFS Libs no GitHub</a>
-    <a href="status.html">Situação dos pacotes</a>
+<header class="site-header">
+  <nav class="nav shell" aria-label="Navegação principal" data-i18n-aria-label="nav">
+    <a class="wordmark" href="./" aria-label="OFS Libs início" data-i18n-aria-label="home"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a>
+    <div class="nav-links">
+      <a class="nav-current" href="./" data-i18n="catalog">Catálogo</a>
+      <a href="publicar.html" data-i18n="publish">Publicar</a>
+      <a href="status.html" data-i18n="status">Status</a>
+      <a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </div>
+    <div class="nav-settings">
+      <select class="language-select" aria-label="Idioma / Language" hidden>
+        <option value="pt-BR" lang="pt-BR">Português</option>
+        <option value="en" lang="en">English</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+      <button class="theme-toggle" type="button" aria-label="Ativar tema escuro" data-i18n-aria-label="enableDark" aria-pressed="false" data-i18n="dark">Tema escuro</button>
+    </div>
   </nav>
-  <h1>Bibliotecas OFS</h1>
-  <p>Encontre bibliotecas da comunidade para instalar com o Quarry.</p>
-  <label class="busca" for="busca">
-    Buscar bibliotecas
-    <input type="search" id="busca" placeholder="Nome, descrição, tag ou autor" aria-controls="lista">
-  </label>
 </header>
+
 <main>
-  <div id="lista"></div>
-  <p id="vazio" role="status" hidden>Nenhuma biblioteca encontrada.</p>
-  <section id="fora">
-    <h2>Fora do registro</h2>
-    <div id="lista-fora"></div>
+  <section class="hero shell">
+    <div class="hero-copy">
+      <p class="eyebrow" data-i18n="openEcosystem">ECOSSISTEMA ABERTO · OFS + QUARRY</p>
+      <h1><span data-i18n="ideas">Boas ideias</span><br><span data-i18n="become">viram bibliotecas.</span></h1>
+      <p class="hero-intro" data-i18n="intro">Ferramentas feitas pela comunidade para criar com OFS. Encontre o pacote certo, instale em segundos ou traga sua própria biblioteca.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="#bibliotecas"><span data-i18n="explore">Explorar bibliotecas</span> <span aria-hidden="true">↓</span></a>
+        <a class="button button-quiet" href="publicar.html"><span data-i18n="contribute">Quero contribuir</span> <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <svg class="hero-orbit" viewBox="0 0 160 160" aria-hidden="true">
+        <g transform="rotate(-24 80 80)">
+          <ellipse class="orbit-track" cx="80" cy="80" rx="65" ry="54"></ellipse>
+          <g class="orbit-satellite" transform="translate(80 26)">
+            <circle r="10"></circle><text transform="rotate(24)">{ }</text>
+          </g>
+          <g class="orbit-satellite" transform="translate(145 80)">
+            <circle r="10"></circle><text transform="rotate(24)">OFS</text>
+          </g>
+          <g class="orbit-satellite" transform="translate(41 123.2)">
+            <circle r="10"></circle><text transform="rotate(24)">Q</text>
+          </g>
+        </g>
+      </svg>
+      <section class="orbit-core" aria-label="Resumo do catálogo" data-i18n-aria-label="overview">
+        <p class="orbit-stat orbit-total"><strong id="stat-publicadas">—</strong><span data-i18n="publishedCount">bibliotecas publicadas</span></p>
+        <p class="orbit-stat"><strong id="stat-tags">—</strong> <span data-i18n="tagCount">áreas de uso</span></p>
+        <p class="orbit-stat orbit-date"><time id="stat-versao">—</time><span data-i18n="updated">registro atualizado</span></p>
+      </section>
+    </div>
+  </section>
+
+  <section class="catalog shell" id="bibliotecas">
+    <div class="section-heading">
+      <div><p class="eyebrow" data-i18n="catalogSection">01 / CATÁLOGO</p><h2 data-i18n="findLibrary">Encontre sua próxima peça.</h2></div>
+      <p class="section-note"><span data-i18n="catalogNote">Pacotes verificados, versões assinadas e instalação pelo Quarry.</span> <a class="text-link" href="https://github.com/AdamGabriel1/ofs-libs/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-i18n="how">Como funciona ↗</a></p>
+    </div>
+
+    <div class="filters" role="search">
+      <label class="search-box" for="busca"><span aria-hidden="true">⌕</span><input type="search" id="busca" placeholder="Buscar por nome, uso ou autor" data-i18n-placeholder="search" autocomplete="off" aria-controls="lista"></label>
+      <label class="filter-label" for="filtro-tag"><span data-i18n="area">ÁREA</span><select id="filtro-tag"><option value="" data-i18n="allTags">Todas as áreas</option></select></label>
+      <label class="filter-label" for="ordem"><span data-i18n="sort">ORDENAR</span><select id="ordem"><option value="recentes" data-i18n="recent">Mais recentes</option><option value="nome" data-i18n="byName">Nome A–Z</option></select></label>
+    </div>
+    <p class="result-count" id="resultado" aria-live="polite"></p>
+    <div class="package-grid" id="lista" aria-live="polite"></div>
+    <div class="empty-state" id="vazio" hidden><span>⌕</span><h3 data-i18n="noResults">Nenhuma biblioteca por aqui.</h3><p data-i18n="tryFilters">Tente outra busca ou remova o filtro selecionado.</p><button class="button button-quiet" id="limpar-filtros" type="button" data-i18n="reset">Limpar filtros</button></div>
+    <div class="error-state" id="erro" role="alert" hidden data-i18n="registryError">Não foi possível carregar o registro agora. Tente novamente em instantes.</div>
+  </section>
+
+  <section class="contribute-band shell">
+    <div class="contribute-mark" aria-hidden="true">+</div>
+    <div><p class="eyebrow" data-i18n="contributeSection">02 / CONTRIBUA</p><h2 data-i18n="yourLibrary">Uma biblioteca sua cabe aqui.</h2><p data-i18n="prSteps">Prepare o pacote, abra um PR no GitHub e acompanhe as validações da CI.</p></div>
+    <a class="button button-light" href="publicar.html"><span data-i18n="proposal">Preparar uma proposta</span> <span aria-hidden="true">↗</span></a>
+  </section>
+
+  <section class="unlisted shell" id="fora" hidden>
+    <div class="section-heading"><div><p class="eyebrow" data-i18n="pendingSection">03 / EM PREPARAÇÃO</p><h2 data-i18n="upcoming">Novas peças no horizonte.</h2></div><a class="text-link" href="status.html" data-i18n="allStatus">Ver status completo ↗</a></div>
+    <div class="unlisted-grid" id="lista-fora"></div>
   </section>
 </main>
-<script src="catalogo.js"></script>
-<script>
-// Página principal: lista do registro, com link para a página de cada pacote, e pacotes fora do registro.
-const lista = document.getElementById('lista');
-const vazio = document.getElementById('vazio');
-const busca = document.getElementById('busca');
-const listaFora = document.getElementById('lista-fora');
-let pacotes = [];
 
-function ultimaVersao(p) {
-  const versao = p.channels && p.channels.latest;
-  return { versao, info: (p.versions || {})[versao] || {} };
-}
-
-function desenha(filtro) {
-  const termo = filtro.trim().toLowerCase();
-  lista.replaceChildren();
-  const achados = pacotes.filter(p => {
-    const alvo = [p.name, p.description, p.author, ...(p.tags || [])].join(' ').toLowerCase();
-    return !termo || alvo.includes(termo);
-  });
-  vazio.hidden = achados.length > 0;
-
-  for (const p of achados) {
-    const { versao, info } = ultimaVersao(p);
-    const card = el('article', undefined, 'pacote');
-    const titulo = el('h2');
-    const link = el('a', p.name);
-    link.href = `pacote.html?nome=${encodeURIComponent(p.name)}`;
-    titulo.append(link);
-    card.append(titulo, el('p', p.description || ''));
-    card.append(tags(p.tags));
-    card.append(el('p', `Versão ${versao || '?'} (canal ${info.channel || '?'}) · ${p.license || 'sem licença'} · autor ${p.author || '?'}`, 'meta'));
-    lista.append(card);
-  }
-}
-
-function desenhaFora(itens) {
-  listaFora.replaceChildren();
-  for (const item of itens) {
-    const card = el('article', undefined, 'pacote fora');
-    card.append(el('h2', item.name));
-    card.append(el('span', 'fora do registro', 'selo'));
-    card.append(el('p', item.motivo || '', 'meta'));
-    listaFora.append(card);
-  }
-}
-
-Promise.all([
-  fetch('../registry.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-  fetch('nao-registrados.json').then(r => (r.ok ? r.json() : [])),
-])
-  .then(([reg, fora]) => { pacotes = reg.packages || []; desenha(busca.value); desenhaFora(fora); })
-  .catch(() => { vazio.textContent = 'Não foi possível ler registry.json.'; vazio.hidden = false; });
-
-busca.addEventListener('input', () => desenha(busca.value));
-</script>
+<footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p data-i18n="footer">Feito em comunidade. Distribuído pelo Quarry.</p><a href="https://github.com/AdamGabriel1/ofs-libs/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="apache">Licença Apache 2.0</a></footer>
+<script src="idiomas.js"></script>
+<script src="catalogo.js?v=4"></script>
 </body>
 </html>

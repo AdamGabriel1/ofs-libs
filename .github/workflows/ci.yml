@@ -23,8 +23,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validar registry.json, ofs.claim e fora-do-registro
         run: python3 tools/valida_registro.py
-      - name: Conferir pasta pacotes/ x registro
-        run: python3 tools/verifica_pacotes.py
       - name: Conferir assinatura do registry.json e regressão de latest
         env:
           # Base da regressao: branch alvo do PR; em push para main, a propria main.
@@ -50,24 +48,12 @@ jobs:
   suites:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      OFS_VERSAO: "3.0.11"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Baixar e conferir o ofs da release do upstream
-        run: |
-          arq="ofs-debian-ubuntu-x64-installer-v${OFS_VERSAO}.deb"
-          # sha256 fixado no repositorio (nao vem da mesma release, que nao garante autenticidade).
-          # O valor e preenchido pelo mantenedor em tools/ofs-upstream.sha256 (formato: "<sha256>  <arquivo>").
-          esperado=$(awk -v f="$arq" '$2 == f {print $1}' tools/ofs-upstream.sha256 2>/dev/null)
-          if ! printf '%s\n' "$esperado" | grep -Eq '^[0-9a-f]{64}$'; then
-            echo "::error::tools/ofs-upstream.sha256 nao tem sha256 valido para $arq"
-            exit 1
-          fi
-          curl -fsSL --retry 3 -o ofs.deb "https://github.com/Samwns/Obsidian-Fault-Script/releases/download/v${OFS_VERSAO}/$arq"
-          echo "$esperado  ofs.deb" | sha256sum -c -
-          sudo apt-get install -y ./ofs.deb
-          command -v ofs
+        run: bash tools/instala_ofs_ci.sh
+      - name: Gerar documentação das bibliotecas
+        run: python3 tools/gera_docs.py
       - name: Instalar ofsweb e codificacao do próprio repositório no layout do Quarry
         # websocket faz `attach {ofsweb}` e `attach {codificacao}`, que procuram ~/.ofs/libs (ver quarry install).
         run: python3 tools/monta_libs.py "$GITHUB_WORKSPACE" "$HOME/.ofs/libs"

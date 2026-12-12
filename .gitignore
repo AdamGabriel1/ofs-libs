@@ -6,3 +6,4 @@ pacotes/ofsweb/tests/.http_server.*
 pacotes/ofsweb/tests/.phase2_pool.*
 pacotes/ofsweb/tests/.security_*
 .pytest_cache/
+/catalogo/documentacao.json
