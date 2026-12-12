@@ -31,7 +31,7 @@ vein cod_sha1_slot_set(p: *stone, i: stone, v: stone) -> void {
 }
 
 // Escreve os 20 bytes do digest em out (big-endian). Devolve 0, ou -1 se faltar memoria.
-vein cod_sha1(data: *stone, len: stone, out: *stone) -> stone {
+vein cod_sha1_seguro(data: *stone, len: stone, out: *stone) -> stone {
     forge nblk: stone = (len + 9 + 63) / 64;
     forge total: stone = nblk * 64;
     forge buf: *stone = ofs_alloc(total) as *stone;
@@ -116,21 +116,24 @@ vein cod_sha1(data: *stone, len: stone, out: *stone) -> stone {
     return 0;
 }
 
-// Digest em hex minusculo (apenas para testes e depuracao). Devolve "" se faltar memoria.
+// API original (sem retorno de erro), mantida para chamadores antigos. Use cod_sha1_seguro para checar falta de memoria.
+vein cod_sha1(data: *stone, len: stone, out: *stone) -> void {
+    cod_sha1_seguro(data, len, out);
+}
+
+// Digest em hex minusculo (apenas para testes e depuracao).
 vein cod_sha1_hex(s: obsidian) -> obsidian {
     forge n: stone = ofs_str_len(s);
     forge digits: obsidian = "0123456789abcdef";
     forge src: *stone = ofs_alloc(n + 1) as *stone;
-    if (src == null) { return ""; }
     forge out: *stone = ofs_alloc(24) as *stone;
-    if (out == null) { ofs_free(src); return ""; }
     cod_zero(src, n + 1);
     forge k: stone = 0;
     while (k < n) {
         cod_put8(src, k, ofs_str_char_at(s, k));
         k = k + 1;
     }
-    if (cod_sha1(src, n, out) != 0) { ofs_free(src); ofs_free(out); return ""; }
+    cod_sha1(src, n, out);
     forge res: obsidian = "";
     k = 0;
     while (k < 20) {
