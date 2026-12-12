@@ -1185,6 +1185,32 @@
           "size": 7671
         }
       }
+    },
+    {
+      "name": "env",
+      "description": "Carrega .env com precedencia sistema > arquivo e interpolacao ${NOME}",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "env",
+        "config",
+        "dotenv"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/env.ofs",
+          "file": "env-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-env-0.1.0/env-0.1.0.tar.gz",
+          "sha256": "55ff9a8b29510d6794238d75872fd342aa270cb1ff773455d44d6d9831abf442",
+          "size": 6069
+        }
+      }
     }
   ]
 }
