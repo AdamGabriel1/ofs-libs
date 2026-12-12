@@ -1,6 +1,6 @@
 # Changelog — codificacao
 
-## Não lançado
+## 0.2.0 — 2026-12-12 (beta)
 
 - Restaurada a assinatura original de `cod_b64_decode(s, out)` (2 argumentos, sem checagem de cap) e de `cod_sha1(data, len, out)` / `cod_sha1_hex(s)` (retorno void / obsidian), para não quebrar chamadores.
 - Novo: `cod_b64_decode_cap(s, out, cap)` com a checagem de capacidade (-1 se `cap` for pequeno demais).
