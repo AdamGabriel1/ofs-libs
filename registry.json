@@ -1077,6 +1077,34 @@
           "size": 6303
         }
       }
+    },
+    {
+      "name": "random",
+      "description": "Bytes aleatorios seguros e tokens hex/urlsafe sobre random.secure_bytes da stdlib",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "random",
+        "token",
+        "csprng",
+        "jwt",
+        "sessao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/random.ofs",
+          "file": "random-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-random-0.1.0/random-0.1.0.tar.gz",
+          "sha256": "e0f240b6ddda0ff21a4fcf5ed008e6b4752af58dbb936ffe6c564fc351664507",
+          "size": 5268
+        }
+      }
     }
   ]
 }
