@@ -1105,6 +1105,33 @@
           "size": 5268
         }
       }
+    },
+    {
+      "name": "texto-unicode",
+      "description": "Validacao UTF-8, contagem de code points e grafemas simples, decodificacao e codificacao de code points",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "unicode",
+        "utf8",
+        "texto",
+        "code-point"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/texto_unicode.ofs",
+          "file": "texto-unicode-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-texto-unicode-0.1.0/texto-unicode-0.1.0.tar.gz",
+          "sha256": "acaccbbda0d6b48d5ae39654248ff40fb766216381d7c77b7e5cf9efa22e7489",
+          "size": 6078
+        }
+      }
     }
   ]
 }
