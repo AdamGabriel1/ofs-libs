@@ -57,7 +57,7 @@ vein ws_chave_valida(key: obsidian) -> bool {
     if (ofs_str_len(key) != 24) { return false; }
     forge kb: *stone = ofs_alloc(32) as *stone;
     cod_zero(kb, 32);
-    forge n: stone = cod_b64_decode(key, kb, 32);
+    forge n: stone = cod_b64_decode_cap(key, kb, 32);
     ofs_free(kb);
     return n == 16;
 }
