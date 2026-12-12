@@ -70,7 +70,7 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.
 
-`compressao` aparece publicado no registro com licença Apache-2.0 no `ofs.claim`, mas o código foi portado do MOON, que não tem licença. Essa licença precisa ser confirmada pelo mantenedor (ver `catalogo/status.json`).
+`compressao` está publicado no registro (0.1.0) com licença Apache 2.0. O DEFLATE foi portado do MOON, e o autor do MOON autorizou a licença Apache 2.0 na PR #1 do repositório (fechada, com o texto do autor). Ver `NOTICE`.
 Os pacotes listados como "fora do registro" têm `ofs.claim` e estão em `catalogo/nao-registrados.json`.
 `websocket` e `redis` declaram `ofsweb` em `[deps]`, então `ofs quarry add` instala as duas dependências juntas.
 
