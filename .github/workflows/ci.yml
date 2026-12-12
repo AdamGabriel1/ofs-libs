@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validar registry.json, ofs.claim e fora-do-registro
         run: python3 tools/valida_registro.py
+      - name: Conferir pasta pacotes/ x registro
+        run: python3 tools/verifica_pacotes.py
       - name: Conferir assinatura do registry.json e regressão de latest
         env:
           # Base da regressao: branch alvo do PR; em push para main, a propria main.
@@ -123,4 +125,10 @@ jobs:
           key: releases-${{ hashFiles('registry.json') }}
           restore-keys: releases-
       - name: Conferir sha256, size e assinatura de cada release
-        run: OFS_RELEASES_CACHE="$HOME/.cache/ofs-releases" python3 tools/verifica_releases.py
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+        run: |
+          # Assinantes vem da base, nao do PR (mesma regra do job registro).
+          git fetch -q --depth=1 origin "$BASE:refs/remotes/origin/$BASE"
+          git show "origin/$BASE:keys/allowed_signers" > "$RUNNER_TEMP/allowed_signers"
+          OFS_RELEASES_CACHE="$HOME/.cache/ofs-releases" python3 tools/verifica_releases.py --assinantes "$RUNNER_TEMP/allowed_signers"
