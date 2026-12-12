@@ -1211,6 +1211,34 @@
           "size": 6069
         }
       }
+    },
+    {
+      "name": "estatistica",
+      "description": "Media, variancia, desvio padrao, minimo, maximo, mediana e percentis para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "estatistica",
+        "media",
+        "desvio",
+        "percentil",
+        "mediana"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/estatistica.ofs",
+          "file": "estatistica-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-estatistica-0.1.0/estatistica-0.1.0.tar.gz",
+          "sha256": "185eef28a9f7e79ade80b155339c64296926b6dd74f895b190cac7f0dc5f3982",
+          "size": 6116
+        }
+      }
     }
   ]
 }
