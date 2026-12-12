@@ -1159,6 +1159,32 @@
           "size": 6078
         }
       }
+    },
+    {
+      "name": "yaml",
+      "description": "Subconjunto de YAML (mapas, listas e escalares) para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "yaml",
+        "config",
+        "parser"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/yaml.ofs",
+          "file": "yaml-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-yaml-0.1.0/yaml-0.1.0.tar.gz",
+          "sha256": "c10b38a3e8bfdbc963350fde67dfab55f1ceb71bc9425e45de845c65877e4b0c",
+          "size": 7671
+        }
+      }
     }
   ]
 }
