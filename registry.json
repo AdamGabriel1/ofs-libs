@@ -1485,6 +1485,33 @@
           "size": 6043
         }
       }
+    },
+    {
+      "name": "processo",
+      "description": "Executa comando externo com argumentos em lista, captura stdout, stderr, codigo, duracao e tempo limite",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "processo",
+        "process",
+        "subprocesso",
+        "timeout"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/processo.ofs",
+          "file": "processo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-processo-0.1.0/processo-0.1.0.tar.gz",
+          "sha256": "61606977e3fa8f0693540759ae10c84cc0360095da0f17b6b7f4d5457267d0c7",
+          "size": 5947
+        }
+      }
     }
   ]
 }
