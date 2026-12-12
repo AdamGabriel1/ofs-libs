@@ -61,7 +61,7 @@ def conteudo(raiz: Path = RAIZ) -> str:
 def main() -> int:
     alvo = RAIZ / "catalogo" / "status.json"
     try:
-        novo = conteudo()
+        novo = conteudo(RAIZ)  # RAIZ lido em runtime: o mesmo que alvo usa
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         print(f"ERRO ao gerar o status: {e}")
         return 1

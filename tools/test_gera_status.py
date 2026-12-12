@@ -42,9 +42,7 @@ def test_situacoes(raiz):
 
 
 def test_checar_detecta_divergencia(raiz, monkeypatch):
-    original = gs.conteudo
     monkeypatch.setattr(gs, "RAIZ", raiz)
-    monkeypatch.setattr(gs, "conteudo", lambda: original(raiz))
     monkeypatch.setattr(sys, "argv", ["gera_status.py", "--checar"])
     alvo = raiz / "catalogo" / "status.json"
 
@@ -53,14 +51,12 @@ def test_checar_detecta_divergencia(raiz, monkeypatch):
     alvo.write_text("[]\n", encoding="utf-8")  # commitado mas fora de date
     assert gs.main() == 1
 
-    alvo.write_text(original(raiz), encoding="utf-8")
+    alvo.write_text(gs.conteudo(raiz), encoding="utf-8")
     assert gs.main() == 0
 
 
 def test_main_escreve_status(raiz, monkeypatch, capsys):
-    original = gs.conteudo
     monkeypatch.setattr(gs, "RAIZ", raiz)
-    monkeypatch.setattr(gs, "conteudo", lambda: original(raiz))
     monkeypatch.setattr(sys, "argv", ["gera_status.py"])
 
     assert gs.main() == 0
@@ -72,10 +68,20 @@ def test_main_escreve_status(raiz, monkeypatch, capsys):
 
 
 def test_main_checar_imprime_mensagem(raiz, monkeypatch, capsys):
-    original = gs.conteudo
     monkeypatch.setattr(gs, "RAIZ", raiz)
-    monkeypatch.setattr(gs, "conteudo", lambda: original(raiz))
     monkeypatch.setattr(sys, "argv", ["gera_status.py", "--checar"])
 
     assert gs.main() == 1
     assert "desatualizado" in capsys.readouterr().out
+
+
+def test_main_usa_a_raiz_recebida_nao_a_real(raiz, monkeypatch, capsys):
+    """Com RAIZ apontando para tmp, a contagem e o arquivo vêm de tmp, não do repositório real."""
+    monkeypatch.setattr(gs, "RAIZ", raiz)
+    monkeypatch.setattr(sys, "argv", ["gera_status.py"])
+
+    assert gs.main() == 0
+
+    escrito = json.loads((raiz / "catalogo" / "status.json").read_text(encoding="utf-8"))
+    assert sorted(i["name"] for i in escrito) == ["fora", "publicado", "solta"]
+    assert "escrito catalogo/status.json (3 pasta(s))" in capsys.readouterr().out
