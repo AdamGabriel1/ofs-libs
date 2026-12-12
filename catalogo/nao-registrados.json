@@ -1,9 +1,5 @@
 [
   {
-    "name": "oes-odl",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
-  },
-  {
     "name": "caminho",
     "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   },

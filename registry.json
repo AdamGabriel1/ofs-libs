@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "packages": [
     {
       "name": "regex",
@@ -994,6 +994,34 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-multipart-0.1.0/multipart-0.1.0.tar.gz",
           "sha256": "5f8856b5db23fb4f4b2dd2f055c6215d546ef6931394718817b4054c4302ca6d",
           "size": 7985
+        }
+      }
+    },
+    {
+      "name": "oes-odl",
+      "description": "Compila arquivos .oes para CSS e .odl para HTML5 pelas ferramentas oesc e odlc do ofs",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "oes",
+        "odl",
+        "css",
+        "html",
+        "compilador"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/oes_odl.ofs",
+          "file": "oes-odl-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-oes-odl-0.1.0/oes-odl-0.1.0.tar.gz",
+          "sha256": "a871e474108cf414674d180c48e18f7ba000815b218f00f94d1e19b54f98bae9",
+          "size": 6493
         }
       }
     }
