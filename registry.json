@@ -1295,6 +1295,32 @@
           "size": 7640
         }
       }
+    },
+    {
+      "name": "tar",
+      "description": "Leitura e escrita de arquivos tar (formato ustar) sobre memoria crua, sem gzip",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "tar",
+        "ustar",
+        "archive"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/tar.ofs",
+          "file": "tar-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tar-0.1.0/tar-0.1.0.tar.gz",
+          "sha256": "c3c864495c6d3dd8d72ca495b142ae7a4dc463a8a7dac2b381722c67a6832141",
+          "size": 7690
+        }
+      }
     }
   ]
 }
