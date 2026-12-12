@@ -1403,6 +1403,33 @@
           "size": 9410
         }
       }
+    },
+    {
+      "name": "json",
+      "description": "JSON com linha e coluna nos erros de parse e leitura de campo com validacao de tipo, sobre a stdlib json.ofs",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "json",
+        "parse",
+        "erro",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/json.ofs",
+          "file": "json-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-0.1.0/json-0.1.0.tar.gz",
+          "sha256": "54d6ac5be048b6b0b8516abbc5489498b1709931eeca9fd5c0e4a38dcb07f3eb",
+          "size": 6920
+        }
+      }
     }
   ]
 }
