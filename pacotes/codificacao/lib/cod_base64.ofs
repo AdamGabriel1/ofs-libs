@@ -11,10 +11,15 @@ vein cod_b64_val(c: stone) -> stone {
     return -1;
 }
 
+// API original: sem checagem de capacidade (out precisa ter 3 * len(s) / 4 bytes). Use cod_b64_decode_cap.
+vein cod_b64_decode(s: obsidian, out: *stone) -> stone {
+    return cod_b64_decode_cap(s, out, 1152921504606846976);
+}
+
 // Decodifica s (Base64 padrao, com padding) em out. Devolve o numero de bytes, ou -1 se s for
 // invalido (comprimento nao multiplo de 4, caractere fora do alfabeto, padding no meio) ou se
 // cap (tamanho de out) for menor que 3 * len(s) / 4. Padding com bits de sobra e aceito (README).
-vein cod_b64_decode(s: obsidian, out: *stone, cap: stone) -> stone {
+vein cod_b64_decode_cap(s: obsidian, out: *stone, cap: stone) -> stone {
     forge n: stone = ofs_str_len(s);
     if (n == 0 || (n & 3) != 0) { return -1; }
     if (n / 4 * 3 > cap) { return -1; }

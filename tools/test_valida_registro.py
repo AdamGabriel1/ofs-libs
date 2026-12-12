@@ -137,3 +137,25 @@ def test_versao_do_claim_ausente_do_registro_e_pega():
     p["versions"] = {"9.9.9": dict(p["versions"]["0.1.0"])}
     p["channels"] = {"latest": "9.9.9", "beta": "9.9.9"}
     assert any("ofs.claim" in e and "ausente" in e for e in _erros(reg))
+
+
+def test_main_valida_a_raiz_recebida_nao_a_real(repo_minimo, monkeypatch, capsys):
+    """Pasta órfã só existe no repo temporário: main() precisa acusá-la, não olhar pacotes/ real."""
+    (repo_minimo / "pacotes" / "orfa").mkdir()
+    arq = repo_minimo / "registry.json"
+    monkeypatch.setattr("sys.argv", ["valida_registro.py", str(arq)])
+    assert v.main() == 1
+    assert "pacotes/orfa sem ofs.claim" in capsys.readouterr().out
+
+
+def test_main_repo_temporario_limpo_sai_com_0(repo_minimo, monkeypatch, capsys):
+    # Registro vazio e pacotes/ vazio no tmp: nada do repositório real deve aparecer.
+    monkeypatch.setattr("sys.argv", ["valida_registro.py", str(repo_minimo / "registry.json")])
+    assert v.main() == 0
+    assert capsys.readouterr().out.startswith("OK 0 pacote(s)")
+
+
+def test_valida_pastas_e_fora_usam_raiz_passada(repo_minimo):
+    (repo_minimo / "pacotes" / "solta").mkdir()
+    assert any("solta" in e for e in v.valida_pastas(repo_minimo))
+    assert v.valida_fora_do_registro(repo_minimo) == []

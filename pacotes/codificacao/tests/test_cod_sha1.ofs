@@ -8,7 +8,7 @@ vein chk(nome: obsidian, passou: bool) {
 // Digest de bytes com NUL (cod_sha1_hex nao serve: obsidian termina no NUL). Calcula com sha1sum.
 vein sha_bytes_hex(data: *stone, n: stone) -> obsidian {
     forge dig: *stone = ofs_alloc(20) as *stone;
-    forge rc: stone = cod_sha1(data, n, dig);
+    forge rc: stone = cod_sha1_seguro(data, n, dig);
     forge digits: obsidian = "0123456789abcdef";
     forge res: obsidian = "";
     forge k: stone = 0;

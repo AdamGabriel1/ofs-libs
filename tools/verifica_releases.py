@@ -88,10 +88,14 @@ def confere(nome: str, ver: str, v: dict, tmp: Path) -> list[str]:
     return erros
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    global ASSINANTES
     ap = argparse.ArgumentParser()
     ap.add_argument("--pacote")
-    args = ap.parse_args()
+    ap.add_argument("--assinantes", help="allowed_signers de referência (padrão: keys/allowed_signers deste repositório)")
+    args = ap.parse_args(argv)
+    if args.assinantes:
+        ASSINANTES = Path(args.assinantes)
     try:
         reg = json.loads((RAIZ / "registry.json").read_text(encoding="utf-8"))
         alvos = [p for p in reg["packages"] if not args.pacote or p["name"] == args.pacote]

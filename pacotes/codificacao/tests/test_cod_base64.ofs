@@ -44,11 +44,11 @@ core main() {
         cod_put8(bb, 0, v);
         cod_put8(bb, 1, 255 - v);
         cod_put8(bb, 2, v);
-        forge m: stone = cod_b64_decode(cod_b64_encode(bb, 1), back, 4);
+        forge m: stone = cod_b64_decode_cap(cod_b64_encode(bb, 1), back, 4);
         if (m != 1 || cod_get8(back, 0) != v) { ok = false; }
-        m = cod_b64_decode(cod_b64_encode(bb, 2), back, 4);
+        m = cod_b64_decode_cap(cod_b64_encode(bb, 2), back, 4);
         if (m != 2 || cod_get8(back, 0) != v || cod_get8(back, 1) != 255 - v) { ok = false; }
-        m = cod_b64_decode(cod_b64_encode(bb, 3), back, 4);
+        m = cod_b64_decode_cap(cod_b64_encode(bb, 3), back, 4);
         if (m != 3 || cod_get8(back, 2) != v) { ok = false; }
         v = v + 1;
     }
