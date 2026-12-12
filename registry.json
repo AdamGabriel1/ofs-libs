@@ -1430,6 +1430,34 @@
           "size": 6920
         }
       }
+    },
+    {
+      "name": "cor-terminal",
+      "description": "Sequencias ANSI de estilo e cor para terminal (negrito, sublinhado, 256 cores, reset) com modo ligado/desligado definido pelo chamador",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "terminal",
+        "ansi",
+        "cor",
+        "estilo",
+        "256-cores"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/cor_terminal.ofs",
+          "file": "cor-terminal-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cor-terminal-0.1.0/cor-terminal-0.1.0.tar.gz",
+          "sha256": "a17a00702120b90f912879031abefe5bf78de33b8842f43568374764366072ff",
+          "size": 6253
+        }
+      }
     }
   ]
 }

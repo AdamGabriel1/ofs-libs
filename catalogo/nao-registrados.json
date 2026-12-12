@@ -6,9 +6,5 @@
   {
     "name": "processo",
     "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
-  },
-  {
-    "name": "cor-terminal",
-    "motivo": "Pacote novo, ainda não publicado no Quarry (publicação exige tools/publica.sh e chave de release)."
   }
 ]
