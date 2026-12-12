@@ -1050,6 +1050,33 @@
           "size": 5785
         }
       }
+    },
+    {
+      "name": "levenshtein",
+      "description": "Distancia de edicao (Levenshtein) por caractere Unicode, com limite maximo e busca de candidatos proximos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "levenshtein",
+        "distancia-de-edicao",
+        "busca-aproximada",
+        "fuzzy"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/levenshtein.ofs",
+          "file": "levenshtein-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-levenshtein-0.1.0/levenshtein-0.1.0.tar.gz",
+          "sha256": "47c885c71bfe8a768e349485a05542c94000c20de4b4d6953440eeed8ed4f3e0",
+          "size": 6303
+        }
+      }
     }
   ]
 }
