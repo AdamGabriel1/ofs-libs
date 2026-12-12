@@ -1347,6 +1347,34 @@
           "size": 6960
         }
       }
+    },
+    {
+      "name": "static",
+      "description": "Resolve arquivos estaticos de uma pasta com Content-Type, ETag e Cache-Control, bloqueando path traversal",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "static",
+        "http",
+        "files",
+        "mime",
+        "etag"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/static.ofs",
+          "file": "static-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-static-0.1.0/static-0.1.0.tar.gz",
+          "sha256": "e454c2ee84cceaf6f5564c2bcb36365bebb8c2b13fe3fb3d2a46919b5c20e3f2",
+          "size": 7811
+        }
+      }
     }
   ]
 }
