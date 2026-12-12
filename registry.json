@@ -1132,6 +1132,33 @@
           "size": 6078
         }
       }
+    },
+    {
+      "name": "tabela",
+      "description": "Impressao de tabelas alinhadas em texto (grade ASCII, alinhamento por coluna) para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "tabela",
+        "tabela-texto",
+        "terminal",
+        "alinhamento"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/tabela.ofs",
+          "file": "tabela-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tabela-0.1.0/tabela-0.1.0.tar.gz",
+          "sha256": "901a21c9da0cb04c61ce8db4853eed7ad371bb65202d76c98b8893c62dbb0a4a",
+          "size": 6078
+        }
+      }
     }
   ]
 }
