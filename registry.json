@@ -1458,6 +1458,33 @@
           "size": 6253
         }
       }
+    },
+    {
+      "name": "caminho",
+      "description": "Manipulacao de caminhos com \"/\" para stone: juntar, normalizar, diretorio, nome e extensao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "caminho",
+        "path",
+        "arquivo",
+        "extensao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-11",
+          "channel": "beta",
+          "main": "lib/caminho.ofs",
+          "file": "caminho-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-0.1.0/caminho-0.1.0.tar.gz",
+          "sha256": "72b0da04c7ee6f69425606906699aa7ab4d044f77d67410dac93d9e9dbece1f5",
+          "size": 6043
+        }
+      }
     }
   ]
 }
