@@ -9,7 +9,7 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 - Novo pacote `datas` (parser e formatação ISO 8601, 26 testes), publicado no Quarry em 0.1.0 (beta).
 - Pacotes novos fora do registro: `oes-odl` e 18 bibliotecas (commit `7247582`). Lista completa no `README.md`.
 - `json` e `cor-terminal` com `CHANGELOG.md`, `docs/adr/` e testes (commit `ab6af0f`).
-- `compressao` passa a ter `ofs.claim` (licença `SEM-LICENCA`, fora do registro até a autorização do autor do MOON). Conferir: o `ofs.claim` atual e `registry.json` dizem Apache-2.0 e publicado.
+- `compressao` passa a ter `ofs.claim` com licença Apache-2.0, autorizada pelo autor do MOON na PR #1. Publicado no Quarry em 0.1.0.
 - `redis/tests/run.sh`: porta 19601 ocupada mostra o processo dono.
 - Publicado no Quarry o pacote `multipart` em 0.1.0 (beta).
 - Novas versões 0.1.1 no Quarry (publicações de 2026-12-09/10): `semver`, `url`, `ratelimit`, `retry`, `migra` e `sqlcli`.
@@ -35,4 +35,4 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 - Publicados no Quarry, versão 0.1.0 (beta): `url`, `csv`, `log`, `retry`, `uuid`, `ratelimit`, `jwt`, `hmac`, `migra`. Cada release é assinada com a chave `ofs-libs release` e conferida por `tools/verifica_releases.py`.
 - `pacotes/url/ofs.claim` adicionado (faltava para o `ofs quarry publish`).
-- `compressao`: falta de memória na tabela CRC-32 vira erro 13 (antes não era tratada). Continua fora do registro até o autor do MOON autorizar o uso do código.
+- `compressao`: falta de memória na tabela CRC-32 vira erro 13 (antes não era tratada). Nota de licença: a autorização do autor do MOON para o DEFLATE sob Apache 2.0 está na PR #1; o pacote foi publicado depois (0.1.0).
