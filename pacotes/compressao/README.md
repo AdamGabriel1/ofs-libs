@@ -108,7 +108,7 @@ Adler-32 (8), sobra (11).
 ## Testes
 
 ```
-bash tests/run.sh
+bash pacotes/compressao/tests/run.sh
 ```
 
 Cada `tests/test_*.ofs` roda com `ofs run`. A suite passa quando há pelo menos um `PASS`, nenhum `FAIL`

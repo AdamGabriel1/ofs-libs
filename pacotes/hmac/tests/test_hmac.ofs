@@ -16,11 +16,15 @@ core main() {
     chk("fox (referencia)", hmac_sha256("key", "The quick brown fox jumps over the lazy dog") == "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8");
     chk("chave longa (100 bytes) bate com referencia", hmac_sha256(repete("k", 100), "dados") == "1a4d7869ebaf0b2318e57d171cb8a8c37056e8b6839f42d183b9b33fae1226b2");
     chk("chave de exatos 64 bytes bate com referencia", hmac_sha256(repete("k", 64), "dados") == "331ad34d29669906890e0e8854f4b782bc445ec4f2604ee17beff2991427a20a");
-    chk("mensagem vazia bate com referencia", hmac_sha256("key", "") == "5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0");
+    chk("chave de 65 bytes (passa do bloco) bate com referencia", hmac_sha256(repete("k", 65), "dados") == "2bfc005f1ad8b0851c729fdd61ce8eb0a1d3bf5a6a27850f764e441af90eb89d");
+    chk("RFC 4231 caso 1", hmac_sha256(repete("\x0b", 20), "Hi There") == "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
+    chk("RFC 4231 caso 3", hmac_sha256(repete("\xaa", 20), repete("\xdd", 50)) == "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe");
+    chk("mensagem vazia bate com referencia",hmac_sha256("key", "") == "5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0");
     chk("comparacao constante igual", hmac_igual_ct("abc", "abc"));
     chk("comparacao constante diferente", !hmac_igual_ct("abc", "abd"));
     chk("comparacao tamanhos diferentes", !hmac_igual_ct("abc", "ab"));
     chk("comparacao de strings vazias e igual", hmac_igual_ct("", ""));
     chk("comparacao com vazio e diferente", !hmac_igual_ct("", "a"));
+    chk("comparacao constante diferente so no primeiro byte", !hmac_igual_ct("xbc", "abc") && !hmac_igual_ct("abc", "xbc"));
     chk("hmac com chave vazia bate com referencia (hashlib)", hmac_sha256("", "The quick brown fox jumps over the lazy dog") == "fb011e6154a19b9a4c767373c305275a5a69e8b68b0b4c9200c383dced19a416");
 }

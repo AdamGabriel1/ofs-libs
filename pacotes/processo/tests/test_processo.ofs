@@ -35,6 +35,34 @@ core main() {
     chk("tempo: ok falso", !rt.ok);
     chk("tempo: duracao menor que 10 s", rt.duracao_ms < 10000);
 
+    // SIGKILL externo antes do limite: a stdlib reporta sinal como -9; nao e tempo esgotado
+    forge k: Array<obsidian> = [];
+    ofs_array_push(k, "-c");
+    ofs_array_push(k, "kill -9 $$");
+    forge rk: ProcessoResultado = processo.executar("sh", k, 10);
+    chk("sigkill: codigo -9", rk.codigo == -9);
+    chk("sigkill: sem tempo esgotado", !rk.tempo_esgotado);
+
+    // filho que sai com 137 logo, antes do limite: nao e tempo esgotado
+    forge e137: Array<obsidian> = [];
+    ofs_array_push(e137, "-c");
+    ofs_array_push(e137, "exit 137");
+    forge r137: ProcessoResultado = processo.executar("sh", e137, 10);
+    chk("exit 137: codigo 137", r137.codigo == 137);
+    chk("exit 137: sem tempo esgotado", !r137.tempo_esgotado);
+
+    // comando inexistente: timeout devolve 127, nao e tempo esgotado
+    forge n: Array<obsidian> = [];
+    forge rn: ProcessoResultado = processo.executar("comando_que_nao_existe_ofs", n, 10);
+    chk("inexistente: ok falso", !rn.ok);
+    chk("inexistente: codigo 127", rn.codigo == 127);
+    chk("inexistente: sem tempo esgotado", !rn.tempo_esgotado);
+
+    // cmd que comeca com "-" e tratado como programa, nao como opcao do timeout (cmd "--help" sem "--" imprimiria ajuda)
+    forge o: Array<obsidian> = [];
+    forge ro: ProcessoResultado = processo.executar("--help", o, 10);
+    chk("cmd com traco: tratado como programa", ro.codigo == 127);
+
     // argumentos com espaco chegam inteiros, sem divisao por shell
     forge s: Array<obsidian> = [];
     ofs_array_push(s, "-c");

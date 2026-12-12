@@ -13,8 +13,10 @@ vein log_define_nivel(n: stone) -> void {
     log_limite = n;
 }
 
-// Marca um nome de campo como sensivel: o valor sai como "***".
+// Marca um nome de campo como sensivel: o valor sai como "***". Sem diferenciar maiusculas; repetido e ignorado.
+// A mensagem (msg) nao e redigida: nao coloque segredos nela.
 vein log_sensivel(nome: obsidian) -> void {
+    if (log_eh_sensivel(nome)) { return; }
     ofs_array_push(log_sensiveis, nome);
 }
 
@@ -25,13 +27,45 @@ vein log_nivel_nome(n: stone) -> obsidian {
     return "erro";
 }
 
+// a e b iguais ignorando caixa ASCII.
+vein log_iguais_ci(a: obsidian, b: obsidian) -> bool {
+    if (ofs_str_len(a) != ofs_str_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(a)) {
+        forge x: stone = ofs_str_char_at(a, i);
+        forge y: stone = ofs_str_char_at(b, i);
+        if (x >= 65 && x <= 90) { x = x + 32; }
+        if (y >= 65 && y <= 90) { y = y + 32; }
+        if (x != y) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
 vein log_eh_sensivel(nome: obsidian) -> bool {
     forge i: stone = 0;
     while (i < ofs_array_len(log_sensiveis)) {
-        if (ofs_str_eq(ofs_array_get(log_sensiveis, i), nome)) { return true; }
+        if (log_iguais_ci(ofs_array_get(log_sensiveis, i), nome)) { return true; }
         i = i + 1;
     }
     return false;
+}
+
+// Modo texto: troca quebra de linha e controles por escape ou espaco, como o JSON, para uma entrada
+// nao virar varias linhas.
+vein log_texto_seguro(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 10) { out = out + "\\n"; }
+        else if (c == 13) { out = out + "\\r"; }
+        else if (c == 9) { out = out + "\\t"; }
+        else if (c < 32 || c == 127) { out = out + " "; }
+        else { out = out + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return out;
 }
 
 vein log_json_escapa(s: obsidian) -> obsidian {
@@ -52,14 +86,16 @@ vein log_json_escapa(s: obsidian) -> obsidian {
 }
 
 // Linha de log. json=true: {"ts":..,"nivel":"..","msg":"..",chave:"valor"}; senao: "ts nivel msg chave=valor".
+// chaves e valores de tamanhos diferentes: devolve "" (nada a emitir).
 vein log_formata(nivel: stone, msg: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>, json: bool) -> obsidian {
+    if (ofs_array_len(chaves) != ofs_array_len(valores)) { return ""; }
     forge ts: obsidian = ofs_stone_to_obsidian(chrono.unix());
     forge nome: obsidian = log_nivel_nome(nivel);
     forge out: obsidian = "";
     if (json) {
         out = "{\"ts\":" + ts + ",\"nivel\":\"" + nome + "\",\"msg\":\"" + log_json_escapa(msg) + "\"";
     } else {
-        out = ts + " " + nome + " " + msg;
+        out = ts + " " + nome + " " + log_texto_seguro(msg);
     }
     forge i: stone = 0;
     while (i < ofs_array_len(chaves)) {
@@ -69,7 +105,7 @@ vein log_formata(nivel: stone, msg: obsidian, chaves: Array<obsidian>, valores: 
         if (json) {
             out = out + ",\"" + log_json_escapa(k) + "\":\"" + log_json_escapa(v) + "\"";
         } else {
-            out = out + " " + k + "=" + v;
+            out = out + " " + log_texto_seguro(k) + "=" + log_texto_seguro(v);
         }
         i = i + 1;
     }
@@ -78,9 +114,12 @@ vein log_formata(nivel: stone, msg: obsidian, chaves: Array<obsidian>, valores: 
 }
 
 // Imprime se o nivel for igual ou maior que o limite. Devolve true se imprimiu.
+// Chaves e valores de tamanhos diferentes: nao imprime e devolve false.
 vein log_emite(nivel: stone, msg: obsidian, chaves: Array<obsidian>, valores: Array<obsidian>, json: bool) -> bool {
     if (nivel < log_limite) { return false; }
-    echo(log_formata(nivel, msg, chaves, valores, json));
+    forge linha: obsidian = log_formata(nivel, msg, chaves, valores, json);
+    if (ofs_str_len(linha) == 0) { return false; }
+    echo(linha);
     return true;
 }
 

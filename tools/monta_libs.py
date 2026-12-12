@@ -4,29 +4,15 @@ Uso: python3 tools/monta_libs.py [RAIZ] [DESTINO]
   RAIZ    raiz do repositorio (padrao: a pasta acima de tools/)
   DESTINO pasta de libs (padrao: ~/.ofs/libs)
 """
+import re
 import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from valida_registro import NOME_RE, caminho_seguro, le_claim  # noqa: E402
+
 RAIZ_PADRAO = Path(__file__).resolve().parent.parent
-
-
-def le_claim(caminho):
-    """Le o ofs.claim (chave = valor, secoes [nome]) e devolve {secao: {chave: valor}}."""
-    secoes = {"": {}}
-    atual = secoes[""]
-    for num, linha in enumerate(caminho.read_text(encoding="utf-8").splitlines(), 1):
-        linha = linha.strip()
-        if not linha or linha.startswith("#"):
-            continue
-        if linha.startswith("[") and linha.endswith("]"):
-            atual = secoes.setdefault(linha[1:-1].strip(), {})
-            continue
-        if "=" not in linha:
-            raise ValueError(f"{caminho}:{num}: linha sem '=': {linha!r}")
-        chave, valor = linha.split("=", 1)
-        atual[chave.strip()] = valor.strip()
-    return secoes
 
 
 def pacotes_da_raiz(raiz):
@@ -45,18 +31,29 @@ def dependencias(claims):
     return sorted(nomes)
 
 
+def _tem_link(pasta):
+    # Link dentro do pacote poderia copiar arquivo de fora da pasta: recusa em vez de seguir.
+    alvos = [pasta / "lib", pasta / "ofs.claim", pasta / "LICENSE", *(pasta / "lib").rglob("*")]
+    return any(p.is_symlink() for p in alvos)
+
+
 def monta(raiz, destino):
     claims = pacotes_da_raiz(raiz)
     for nome in dependencias(claims):
+        if not re.fullmatch(NOME_RE, nome):
+            raise ValueError(f"nome de dependencia invalido: {nome!r}")
         if nome not in claims:
             raise ValueError(f"dependencia {nome!r} nao tem pacotes/{nome}/ofs.claim")
         pasta = raiz / "pacotes" / nome
         main = claims[nome][""].get("main")
-        if not main or not (pasta / main).is_file():
+        if not main or not caminho_seguro(main) or not (pasta / main).is_file():
             raise ValueError(f"{nome}: main {main!r} ausente em pacotes/{nome}")
+        if _tem_link(pasta):
+            raise ValueError(f"{nome}: pacotes/{nome} tem link simbolico; recusado")
         alvo = destino / nome
+        shutil.rmtree(alvo, ignore_errors=True)  # sem resto de versao anterior
         alvo.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(pasta / "lib", alvo / "lib", dirs_exist_ok=True)
+        shutil.copytree(pasta / "lib", alvo / "lib")
         for arq in ("ofs.claim", "LICENSE"):
             shutil.copy2(pasta / arq, alvo / arq)
         (destino / f"{nome}.ofs").write_text(
@@ -70,7 +67,7 @@ def main(argv):
     destino = Path(argv[1]).expanduser().resolve() if len(argv) > 1 else Path.home() / ".ofs" / "libs"
     try:
         nomes = monta(raiz, destino)
-    except (OSError, ValueError) as erro:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as erro:
         print(f"monta_libs: {erro}", file=sys.stderr)
         return 1
     print(f"monta_libs: {len(nomes)} pacote(s) em {destino}: {', '.join(nomes)}")

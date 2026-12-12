@@ -24,6 +24,7 @@ tabela_imprime(cab, celulas, 2, alin);
 
 - Sem array de arrays: as células são fatiadas por `linha * ncols + coluna`.
 - Largura conta caracteres UTF-8 (bytes que não são continuação), não largura visual: caracteres de largura dupla (CJK, emoji) ocupam uma coluna a menos do que na tela.
+- Célula com `\n` ou `\t` quebra a grade: o caractere conta como largura 1 e sai literal, então a linha vira duas e as bordas não fecham. Limpe as células antes de passar.
 - Sem quebra de linha automática, truncamento, cores ou bordas duplas.
 - Entradas inválidas (zero colunas, células que não fecham linhas, cabeçalho com outro número de colunas) devolvem texto vazio.
 - Não depende de `cli`: a biblioteca gera texto e não lê argumentos.

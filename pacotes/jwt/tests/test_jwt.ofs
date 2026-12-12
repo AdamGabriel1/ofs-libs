@@ -24,4 +24,23 @@ core main() {
     chk("segredo vazio nao aceita token de outro segredo", !jwt_verifica(tok, "", 0).ok);
     chk("exp nao numerico rejeita (falha fechada)", !jwt_verifica(jwt_assina("{\"exp\":\"abc\"}", "k"), "k", 0).ok);
     chk("exp com espaco apos dois-pontos", jwt_exp("{\"exp\": 100}") == 100);
+
+    // segredo vazio: token forjado com HMAC de chave vazia tem de ser rejeitado
+    forge cab0: obsidian = jwt_b64u(jwt_bytes_de("{\"alg\":\"HS256\",\"typ\":\"JWT\"}"));
+    forge ent0: obsidian = cab0 + "." + jwt_b64u(jwt_bytes_de("{\"sub\":\"1\"}"));
+    forge tok0: obsidian = ent0 + "." + jwt_b64u(jwt_bytes_de_hex(hmac_sha256("", ent0)));
+    chk("segredo vazio rejeita token assinado com vazio", !jwt_verifica(tok0, "", 0).ok);
+    chk("segredo vazio: assina devolve vazio", ofs_str_len(jwt_assina("{\"sub\":\"1\"}", "")) == 0);
+
+    // exp com 20 digitos estoura o stone: tem de virar erro (-2), nunca um numero qualquer
+    chk("exp de 20 digitos e erro", jwt_exp("{\"exp\":99999999999999999999}") == -2);
+    chk("token com exp de 20 digitos rejeita", !jwt_verifica(jwt_assina("{\"exp\":99999999999999999999}", "k"), "k", 0).ok);
+    chk("exp de 18 digitos aceita como numero", jwt_exp("{\"exp\":999999999999999999}") == 999999999999999999);
+    chk("exp negativo rejeita", !jwt_verifica(jwt_assina("{\"exp\":-5}", "k"), "k", 0).ok);
+    chk("exp null rejeita", !jwt_verifica(jwt_assina("{\"exp\":null}", "k"), "k", 1).ok);
+
+    // payload nao ASCII: cada byte >= 128 vira "?" (limite documentado)
+    chk("texto nao ASCII vira ? por byte", jwt_texto(jwt_bytes_de("é")) == "??");
+    forge vn: JwtRes = jwt_verifica(jwt_assina("{\"nome\":\"é\"}", "k"), "k", 0);
+    chk("payload nao ASCII vem com ?", vn.ok && ofs_str_eq(vn.payload, "{\"nome\":\"??\"}"));
 }

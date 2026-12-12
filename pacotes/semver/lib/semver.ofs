@@ -14,8 +14,8 @@ vein sv_num(s: obsidian, i: stone) -> SvNum {
         v = v * 10 + (ofs_str_char_at(s, k) - 48);
         k = k + 1;
     }
-    // Zero a esquerda nao existe na especificacao (so "0" isolado).
-    if (k > i && (k - i == 1 || ofs_str_char_at(s, i) != 48)) { r.ok = true; r.valor = v; r.prox = k; }
+    // Zero a esquerda nao existe na especificacao (so "0" isolado). Mais de 18 digitos estoura stone.
+    if (k > i && k - i <= 18 && (k - i == 1 || ofs_str_char_at(s, i) != 48)) { r.ok = true; r.valor = v; r.prox = k; }
     return r;
 }
 
@@ -27,10 +27,10 @@ vein semver_parse(s: obsidian) -> Semver {
     if (!a.ok) { return r; }
     forge b: SvNum = sv_num(s, a.prox + 1);
     if (!b.ok || ofs_str_char_at(s, a.prox) != 46) { return r; }
-    forge c: SvNum = sv_num(s, b.prox + 1);
-    if (!c.ok || ofs_str_char_at(s, b.prox) != 46) { return r; }
-    r.major = a.valor; r.minor = b.valor; r.patch = c.valor; r.ok = true;
-    forge i: stone = c.prox;
+    forge ch: SvNum = sv_num(s, b.prox + 1);
+    if (!ch.ok || ofs_str_char_at(s, b.prox) != 46) { return r; }
+    r.major = a.valor; r.minor = b.valor; r.patch = ch.valor; r.ok = true;
+    forge i: stone = ch.prox;
     if (i < n && ofs_str_char_at(s, i) == 45) {
         forge ini: stone = i + 1;
         forge fim: stone = ini;
@@ -38,8 +38,8 @@ vein semver_parse(s: obsidian) -> Semver {
         if (fim == ini) { r.ok = false; return r; }
         forge k: stone = ini;
         while (k < fim) {
-            forge c: stone = ofs_str_char_at(s, k);
-            if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 46)) { r.ok = false; return r; }
+            forge ch: stone = ofs_str_char_at(s, k);
+            if (!((ch >= 48 && ch <= 57) || (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) || ch == 45 || ch == 46)) { r.ok = false; return r; }
             k = k + 1;
         }
         r.pre = ofs_str_substr(s, ini, fim - ini);
@@ -171,7 +171,7 @@ vein sv_comparador(v: Semver, t: obsidian) -> bool {
 }
 
 // Verdadeiro se `versao` (semver valido) casa com a faixa. Faixa vazia ou "*" casa com tudo.
-// Versao invalida nunca casa.
+// Versao invalida nunca casa. Operador colado a versao: ">1.0.0" vale, "> 1.0.0" nao (vira faixa invalida).
 vein semver_satisfaz(versao: obsidian, faixa: obsidian) -> bool {
     forge v: Semver = semver_parse(versao);
     if (!v.ok) { return false; }

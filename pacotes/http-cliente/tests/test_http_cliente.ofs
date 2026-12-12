@@ -27,6 +27,10 @@ core main() {
     chk("url com porta invalida recusada", !http.url("http://h:99999/").ok && !http.url("http://h:/").ok);
     chk("url com userinfo recusada", !http.url("http://u@h/").ok);
     chk("url com CRLF recusada", !http.url("http://127.0.0.1/a\r\nX: y").ok);
+    chk("url com ? no host recusada", !http.url("http://h?x/").ok);
+    chk("url com # no host recusada", !http.url("http://h#x/").ok);
+    chk("url com [ no host recusada", !http.url("http://[::1]/").ok);
+    chk("url com ? no caminho aceita", http.url("http://h/a?x=1").ok);
 
     // GET simples
     forge r1: HttpResposta = http.obter(base + "/ok", sem_cab(), 2000, 5);
@@ -59,6 +63,25 @@ core main() {
     chk("loop para em redirecionamento_excedido", !r9.ok && ofs_str_eq(r9.erro, "redirecionamento_excedido"));
     forge r10: HttpResposta = http.obter(base + "/redir", sem_cab(), 2000, 0);
     chk("max_redir 0 nao segue redirecionamento", !r10.ok && ofs_str_eq(r10.erro, "redirecionamento_excedido"));
+
+    // Credenciais: somem ao trocar de host no redirecionamento, ficam no mesmo host
+    forge cred: Array<obsidian> = [];
+    ofs_array_push(cred, "Authorization: Bearer x");
+    ofs_array_push(cred, "Cookie: s=1");
+    forge r17: HttpResposta = http.obter(base + "/cruza", cred, 2000, 5);
+    chk("redirect para outro host nao reenvia Authorization/Cookie", r17.ok && ofs_str_contains(r17.corpo, "GET /eco HTTP/1.1")
+        && !ofs_str_contains(r17.corpo, "Authorization") && !ofs_str_contains(r17.corpo, "Cookie"));
+    forge r18: HttpResposta = http.obter(base + "/cruza_mesmo", cred, 2000, 5);
+    chk("redirect no mesmo host mantem Authorization", r18.ok && ofs_str_contains(r18.corpo, "Authorization: Bearer x"));
+
+    // Content-Length do chamador e recusado (nao duplica o calculado)
+    forge cl: Array<obsidian> = [];
+    ofs_array_push(cl, "content-length: 3");
+    forge r19: HttpResposta = http.enviar(base + "/eco", "dados", cl, 2000, 5);
+    chk("Content-Length do chamador recusado", !r19.ok && ofs_str_eq(r19.erro, "cabecalho_invalido"));
+
+    // Falha ao aplicar prazo (fd invalido) vira erro de prazo_invalido
+    chk("setsockopt em fd invalido devolve -1", http.prazo(-1, 1000) < 0);
 
     // Prazo, chunked, conexao recusada
     forge r11: HttpResposta = http.obter(base + "/lento", sem_cab(), 200, 5);

@@ -9,10 +9,23 @@ attach {xenolith:arpa/inet.h}
 attach {xenolith:unistd.h}
 attach {xenolith:string.h}
 attach {xenolith:time.h}
+attach {xenolith:stdlib.h}
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
 
 namespace sock {
+    // realpath(3): caminho com todos os links resolvidos (PATH_MAX). "" se nao existe.
+    vein real_path(path: obsidian) -> obsidian {
+        forge out: *stone = ofs_alloc(4096);
+        forge texto: obsidian = "";
+        fracture {
+            forge r = realpath(path, out as obsidian) as stone;
+            if (r != 0) { texto = ofs_str_substr(out as obsidian, 0, ofs_str_len(out as obsidian)); }
+        }
+        ofs_free(out);
+        return texto;
+    }
+
     // Ordem de bytes de rede (big-endian) de uma porta.
     vein port_be(port: stone) -> stone {
         forge p = port & 65535;
@@ -55,17 +68,21 @@ namespace sock {
             forge one: *stone = ofs_alloc(8);
             *one = 1;
             setsockopt(s as i32, 1, 2, one, 4);
+            ofs_free(one);
             forge addr: *stone = ofs_alloc(16);
             forge port_net = port_be(port);
             // inet_addr devolve in_addr_t (u32) como i32: mascara para 64 bits.
             // Texto invalido vira 4294967295 (INADDR_NONE).
             forge ip_net = (inet_addr(host) as stone) & 4294967295;
             if (ip_net == 4294967295) {
+                ofs_free(addr);
                 close(s as i32);
                 return -1;
             }
             *addr = 2 + (port_net * 65536) + (ip_net * 4294967296);
-            if (bind(s as i32, addr as *stone, 16) != 0) {
+            forge bound = bind(s as i32, addr as *stone, 16);
+            ofs_free(addr);
+            if (bound != 0) {
                 close(s as i32);
                 return -1;
             }

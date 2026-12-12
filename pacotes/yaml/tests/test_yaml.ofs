@@ -85,4 +85,59 @@ core main() {
     forge c19: Array<obsidian> = [];
     forge v19: Array<obsidian> = [];
     chk("ausente vazio", yaml_parse("a: 1\n", c19, v19) == 1 && yaml_get(c19, v19, "nada") == "" && !yaml_tem(c19, "nada"));
+
+    forge c20: Array<obsidian> = [];
+    forge v20: Array<obsidian> = [];
+    chk("erro no fim com quebra final aponta a linha 1", yaml_parse("a:\n", c20, v20) == -1);
+
+    forge c21: Array<obsidian> = [];
+    forge v21: Array<obsidian> = [];
+    chk("aspa solta em escalar plano erra", yaml_parse("a: x\"y\n", c21, v21) == -1);
+
+    forge c22: Array<obsidian> = [];
+    forge v22: Array<obsidian> = [];
+    chk("valor plano com '- ' ou '? ' erra", yaml_parse("a: - x\n", c22, v22) == -1 && yaml_parse("a: ? x\n", c22, v22) == -1);
+
+    forge c23: Array<obsidian> = [];
+    forge v23: Array<obsidian> = [];
+    chk("valor plano com '-' numerico passa", yaml_parse("a: -1\n", c23, v23) == 1 && yaml_get(c23, v23, "a") == "-1");
+
+    forge c24: Array<obsidian> = [];
+    forge v24: Array<obsidian> = [];
+    chk("arrays de saida sao esvaziados no reuso", yaml_parse("a: 1\nb: 2\n", c24, v24) == 2 && yaml_parse("c: 3\n", c24, v24) == 1 && !yaml_tem(c24, "a") && yaml_get(c24, v24, "c") == "3");
+
+    forge c25: Array<obsidian> = [];
+    forge v25: Array<obsidian> = [];
+    chk("reuso depois de erro", yaml_parse("x: 1\nsem dois pontos\n", c25, v25) == -2 && yaml_parse("y: 2\n", c25, v25) == 1 && !yaml_tem(c25, "x"));
+
+    forge c26: Array<obsidian> = [];
+    forge v26: Array<obsidian> = [];
+    chk("texto de 1 MiB passa", yaml_parse("a: " + repete_rapido("x", 1048570) + "\n", c26, v26) == 1);
+
+    forge c27: Array<obsidian> = [];
+    forge v27: Array<obsidian> = [];
+    chk("texto acima de 1 MiB devolve -1", yaml_parse("a: " + repete_rapido("x", 1048577) + "\n", c27, v27) == -1);
+
+    forge c28: Array<obsidian> = [];
+    forge v28: Array<obsidian> = [];
+    chk("profundidade 64 passa", yaml_parse(aninhado(63), c28, v28) == 1);
+
+    forge c29: Array<obsidian> = [];
+    forge v29: Array<obsidian> = [];
+    chk("profundidade 65 erra na linha 65", yaml_parse(aninhado(64), c29, v29) == -65);
+}
+
+// Repete `c` ate `n` bytes por duplicacao (concatenacao ingenua seria quadratica).
+vein repete_rapido(c: obsidian, n: stone) -> obsidian {
+    forge s: obsidian = c;
+    while (ofs_str_len(s) < n) { s = s + s; }
+    return ofs_str_substr(s, 0, n);
+}
+
+// Mapa com `m` niveis de chave aninhada, e um par folha no nivel m.
+vein aninhado(m: stone) -> obsidian {
+    forge d: obsidian = "";
+    forge i: stone = 0;
+    while (i < m) { d = d + repete_rapido(" ", 2 * i) + "k" + ("" + i) + ":\n"; i = i + 1; }
+    return d + repete_rapido(" ", 2 * m) + "v: 1\n";
 }

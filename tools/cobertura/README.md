@@ -7,8 +7,8 @@ Cobertura de linhas para programas OFS: mostra, por arquivo, quantas linhas exec
 
 ## Uso
 
-    python3 lib/cobertura.py <programa.ofs>
-    python3 lib/cobertura.py <pasta_de_testes>  [--raiz DIR] [--ofs BIN]
+    python3 tools/cobertura/lib/cobertura.py <programa.ofs>
+    python3 tools/cobertura/lib/cobertura.py <pasta_de_testes>  [--raiz DIR] [--ofs BIN]
 
 - Pasta: roda cada `*.ofs` da pasta e soma as linhas tocadas.
 - Medidos: todos os `.ofs` do pacote (pai de `tests/`, ou `--raiz`), exceto pastas `tests`.

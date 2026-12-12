@@ -45,13 +45,13 @@ for t in "$pasta"/*.ofs; do
     if [ -z "$motivo" ]; then
         ok=$((ok + 1))
         echo "OK     $nome"
-        linhas_html+="<tr class=ok><td>$nome</td><td>ok</td></tr>"$'\n'
+        linhas_html+="<tr class=ok><td>$(echo "$nome" | esc)</td><td>ok</td></tr>"$'\n'
     else
         falha=$((falha + 1))
         echo "FALHA  $nome ($motivo)"
         [ -s "$tmp/diff" ] && cat "$tmp/diff"
         [ -f "$esperado" ] || : > "$tmp/diff"
-        linhas_html+="<tr class=falha><td>$nome</td><td>$(echo "$motivo" | esc)</td></tr>"$'\n'
+        linhas_html+="<tr class=falha><td>$(echo "$nome" | esc)</td><td>$(echo "$motivo" | esc)</td></tr>"$'\n'
         linhas_html+="<tr><td colspan=2><pre>$(cat "$tmp/diff" 2>/dev/null | esc)</pre></td></tr>"$'\n'
     fi
 done

@@ -310,7 +310,9 @@ fracture vein redis_ler_resposta(c: RedisConn, prazo: stone, prof: stone) -> Red
         r.itens = [];
         forge i: stone = 0;
         while (i < num.valor) {
-            forge filho: RedisReply = redis_ler_resposta(c, prazo, prof + 1);
+            // cada item conta 1 byte no total (sem isso, array de inteiros passa max_total)
+            forge filho: RedisReply = redis_resposta_falha();
+            if (redis_reserva(c, 1) == 0) { filho = redis_ler_resposta(c, prazo, prof + 1); }
             if (filho.status != 0) {
                 // libera os filhos ja lidos e zera r: o chamador nao pode liberar de novo
                 redis_liberar(r);

@@ -60,6 +60,17 @@ core main() {
     ofstest_igual_num("pasta-link p/ fora 404", static__resolve(dir, "linkdir/segredo.txt", "").status, 404);
     ofstest_igual_num("link interno 200", static__resolve(dir, "ok.txt", "").status, 200);
     ofstest_igual("link interno corpo", static__resolve(dir, "ok.txt", "").body, "texto");
+    ofstest_igual_num("link absoluto p/ fora 404", static__resolve(dir, "abs.txt", "").status, 404);
+
+    // FIFO dentro de pub: volta 404 sem travar (run.sh cria o FIFO; suite_run_test tem timeout de 600 s)
+    ofstest_igual_num("fifo 404 sem travar", static__resolve(dir, "fifo", "").status, 404);
+
+    // Acima de 16 MiB: 404 sem ler o conteudo
+    ofstest_igual_num("acima de 16 MiB 404", static__resolve(dir, "grande.bin", "").status, 404);
+
+    // If-None-Match so casa ETag exato (README): lista e W/ nao geram 304
+    ofstest_igual_num("If-None-Match lista nao 304", static__resolve(dir, "app.css", c.etag + ", \"outro\"").status, 200);
+    ofstest_igual_num("If-None-Match W/ nao 304", static__resolve(dir, "app.css", "W/" + c.etag).status, 200);
 
     ofstest_resumo();
 }

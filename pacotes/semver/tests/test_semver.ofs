@@ -48,4 +48,6 @@ core main() {
     chk("rejeita zero a esquerda no pre", !semver_parse("1.0.0-01").ok && semver_parse("1.0.0-0").ok);
     chk("rejeita identificador pre vazio", !semver_parse("1.0.0-a..b").ok && !semver_parse("1.0.0-a.").ok);
     chk("rejeita build vazio", !semver_parse("1.2.3+").ok && semver_parse("1.2.3+build").ok);
+    chk("rejeita numero com mais de 18 digitos", !semver_parse("99999999999999999999.0.0").ok && semver_parse("999999999999999999.0.0").ok);
+    chk("espaco depois do operador nao casa", !semver_satisfaz("1.0.0", "> 1.0.0") && semver_satisfaz("1.0.1", ">1.0.0"));
 }

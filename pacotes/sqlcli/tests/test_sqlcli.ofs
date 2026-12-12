@@ -26,5 +26,22 @@ core main() {
     echo("rc drop com query_only (0 = recusado): " + ofs_stone_to_obsidian(sqlcli_imprime(db, "DROP TABLE pessoas")));
     sqlite.close(db);
     echo("rc conta apos bloqueios: " + ofs_stone_to_obsidian(sqlcli_executa(caminho, mig, "SELECT COUNT(*) FROM pessoas")));
+
+    // Sem --migracoes (migracoes = "") a consulta nao cria migra_historico
+    forge sem: obsidian = fs.join(dir, "sem_migracoes.db");
+    echo("rc sem migracoes: " + ofs_stone_to_obsidian(sqlcli_executa(sem, "", "SELECT 1")));
+    forge db3: *stone = sqlite.open(sem);
+    forge st3: *stone = sqlite.prepare(db3, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'migra_historico'");
+    sqlite.step(st3);
+    echo("migra_historico sem migracoes: " + ofs_stone_to_obsidian(sqlite.col_int(st3, 0)));
+    sqlite.finalize(st3);
+    sqlite.close(db3);
+
+    // Arquivo com fim de linha CRLF: mesmos blocos e mesmo resultado
+    forge mig_crlf: obsidian = "CREATE TABLE pessoas (id INTEGER PRIMARY KEY, nome TEXT);\r\nINSERT INTO pessoas (nome) VALUES ('ana'), ('bruno');\r\n---\r\nINSERT INTO pessoas (nome) VALUES ('carla');\r\n";
+    echo("blocos crlf: " + ofs_stone_to_obsidian(ofs_array_len(sqlcli_migracoes(mig_crlf))));
+    echo("bloco 2 crlf: " + ofs_array_get(sqlcli_migracoes(mig_crlf), 1));
+    forge crlf: obsidian = fs.join(dir, "crlf.db");
+    echo("rc crlf: " + ofs_stone_to_obsidian(sqlcli_executa(crlf, mig_crlf, "SELECT COUNT(*) FROM pessoas")));
     fs.remove_all(dir);
 }

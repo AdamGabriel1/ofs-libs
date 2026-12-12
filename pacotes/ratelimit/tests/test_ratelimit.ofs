@@ -4,6 +4,15 @@ vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
 }
 
+vein erro_em(capacidade: stone, taxa: stone, tamanho: stone) -> bool {
+    seismic {
+        rl_nova(capacidade, taxa, tamanho);
+    } catch (e: obsidian) {
+        return true;
+    }
+    return false;
+}
+
 core main() {
     forge r: RateLimit = rl_nova(2, 1, 10);
     chk("primeiras duas passam", rl_permite(r, "a", 0) && rl_permite(r, "a", 0));
@@ -25,4 +34,8 @@ core main() {
     chk("recarga fracionada acumula (12 de 2 + 10)", liberados == 12);
     forge q: RateLimit = rl_nova(1, 1, 1);
     chk("lru descarta chave antiga e reinicia cheia", rl_permite(q, "x", 0) && rl_permite(q, "y", 0) && rl_permite(q, "x", 0));
+    chk("erro para tamanho 0", erro_em(1, 1, 0));
+    chk("erro para capacidade 0", erro_em(0, 1, 10));
+    chk("erro para taxa negativa", erro_em(1, -1, 10));
+    chk("aceita taxa 0", !erro_em(1, 0, 10));
 }

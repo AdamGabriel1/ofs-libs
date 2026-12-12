@@ -46,6 +46,15 @@ core main() {
     forge e2: SqliteRes = sqlite_executa(db, "INSERT INTO pessoas (nome) VALUES (?)", p4);
     chk("mais parametros que '?' da erro", !e2.ok && e2.erro != "");
 
+    // varias instrucoes: recusadas antes do prepare, o segundo DELETE nao roda
+    forge m1: SqliteRes = sqlite_executa(db, "INSERT INTO pessoas (nome) VALUES ('x'); DELETE FROM pessoas", []);
+    chk("duas instrucoes com ';' recusadas", !m1.ok && m1.erro != "");
+    forge c4b: SqliteRes = sqlite_consulta(db, "SELECT COUNT(*) AS n FROM pessoas", []);
+    chk("recusa nao executou nada", ofs_array_get(c4b.linhas, 0).get_or("n", "") == "2");
+    // ';' dentro de literal e de comentario nao conta como separador
+    forge s1: SqliteRes = sqlite_consulta(db, "SELECT 'a;b' AS x /* ; */ -- ;", []);
+    chk("';' dentro de literal e comentario passa", s1.ok && ofs_array_get(s1.linhas, 0).get_or("x", "") == "a;b");
+
     sqlite_fecha(db);
 
     // arquivo temporario: dado gravado persiste ao reabrir

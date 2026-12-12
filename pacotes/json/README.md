@@ -31,7 +31,8 @@ echo(idade.valor);
 ```
 
 - `jsonx.parse(texto) -> stone`: raiz ou `-1`.
-- `jsonx.last_error() -> obsidian`: vazio após parse bem-sucedido.
+- `jsonx.last_error() -> obsidian`: erro do **último `parse`** (não guarda erros de `ler_*`). Vazio se o último `parse` deu certo. Cada `parse` sobrescreve o anterior, então leia logo após a chamada.
+- Se a mensagem da stdlib não trouxer posição, `last_error()` devolve a mensagem original, sem linha e coluna inventadas.
 - `jsonx.posicao(texto, byte) -> JsonPosicao`: `linha` e `coluna` (1-based) de um byte.
 - `jsonx.ler_texto(o, chave) -> JsonTexto`, `ler_inteiro -> JsonInteiro`, `ler_bool -> JsonBool`: campos `ok`, `erro`, `valor`.
 

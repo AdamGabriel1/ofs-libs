@@ -18,6 +18,8 @@ Nao consulta o disco: nao verifica existencia nem resolve links simbolicos. Cami
 
 Regras da normalizacao: remove `.`, segmentos vazios (barras duplicadas e final) e resolve `..`. Em caminho absoluto, `..` acima da raiz some. Em relativo sem o que desfazer, `..` fica. Vazio relativo vira `.`.
 
+`caminho_dir` nao normaliza: `caminho_dir("a//b")` devolve `"a/"`. Normalize antes com `caminho_normaliza` se precisar.
+
 Extensao: so conta o ultimo ponto do nome. Ponto inicial (`.bashrc`) nao e extensao.
 
 ## Uso

@@ -1,6 +1,7 @@
 // Sec-WebSocket-Accept da RFC 6455 secao 1.3 (etapa 3).
 attach {codificacao}
 attach {F:../lib/ws_aceite.ofs}
+attach {F:../lib/ws_client.ofs}
 
 vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
@@ -9,4 +10,9 @@ vein chk(nome: obsidian, passou: bool) {
 core main() {
     chk("accept RFC 6455", ws_accept_key("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
     chk("accept chave diferente", ws_accept_key("x3JJHMbDL1EzLkh9GBhXDw==") != "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
+    chk("path '/' valido", ws_path_valido("/"));
+    chk("path sem barra inicial rejeitado", !ws_path_valido("chat"));
+    chk("path vazio rejeitado", !ws_path_valido(""));
+    chk("path com espaco rejeitado", !ws_path_valido("/a b"));
+    chk("path com CRLF (injecao) rejeitado", !ws_path_valido("/a\r\nHost: x"));
 }

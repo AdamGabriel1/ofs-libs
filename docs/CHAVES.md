@@ -6,7 +6,7 @@ As releases são assinadas com `ssh-keygen -Y sign -n ofs-quarry`. Quem tem a ch
 
 - Tipo: ed25519, principal `ofs-libs`.
 - Fingerprint (SHA256): `SHA256:8f20dKQL8askV+lvdIFpI5/jcs2ZpxLQK20BVGL1kSg`
-- Chave pública: `keys/allowed_signers` (no repositório). A máquina de quem consome o Quarry usa `~/.config/ofs/allowed_signers` (`OFS_QUARRY_ALLOWED_SIGNERS` aponta outro caminho, se preciso).
+- Chave pública: `keys/allowed_signers` (no repositório). É a única raiz de confiança usada por `tools/publica.sh` e pelos verificadores. A cópia `~/.config/ofs/allowed_signers` da máquina de quem consome o Quarry serve só ao consumidor (`OFS_QUARRY_ALLOWED_SIGNERS` aponta outro caminho, se preciso); não a use como referência ao publicar.
 - Chave privada: `~/.ssh/ofs-libs-release`, com senha. Fica somente na máquina do mantenedor.
 
 ## Quem pode assinar
@@ -15,7 +15,7 @@ Somente quem tem a chave privada. Hoje é um único mantenedor. Não há assinat
 
 ## Como usar a chave com segurança
 
-- Carregue a chave no agente só pelo tempo de uma publicação: `ssh-add ~/.ssh/ofs-libs-release` e depois `ssh-add -d` ao terminar.
+- Carregue a chave no agente só pelo tempo de uma publicação, com confirmação por uso: `ssh-add -c ~/.ssh/ofs-libs-release` e depois `ssh-add -d ~/.ssh/ofs-libs-release` ao terminar. É o mesmo comando que `tools/publica.sh` sugere.
 - Não cole a chave privada em chat, issue, PR ou log. Se ela apareceu em algum lugar, trate como vazada (ver abaixo).
 
 ## Rotação (rotina)

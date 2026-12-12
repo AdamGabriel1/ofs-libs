@@ -79,9 +79,10 @@ namespace msgpack {
         _put_be(b, bits, 8);
     }
 
-    // Bytes da string (obsidian, terminada em NUL; o NUL nao entra).
-    vein pack_str(b: Array<stone>, s: obsidian) -> void {
+    // Bytes da string (obsidian, terminada em NUL; o NUL nao entra). Falso se passar de 2^32-1 (nada escrito).
+    vein pack_str(b: Array<stone>, s: obsidian) -> bool {
         forge n: stone = ofs_str_len(s);
+        if (n > 4294967295) { return false; }
         if (n <= 31) { _put(b, 0xa0 | n); }
         else if (n <= 255) { _put(b, 0xd9); _put(b, n); }
         else if (n <= 65535) { _put(b, 0xda); _put_be(b, n, 2); }
@@ -95,6 +96,7 @@ namespace msgpack {
                 i = i + 1;
             }
         }
+        return true;
     }
 
     // Falso (e nada escrito) se algum byte estiver fora de 0..255.
@@ -117,18 +119,18 @@ namespace msgpack {
         return true;
     }
 
-    // Falso se n < 0. Escreve so o cabecalho; os n itens vem depois.
+    // Falso se n < 0 ou n > 2^32-1. Escreve so o cabecalho; os n itens vem depois.
     vein pack_array(b: Array<stone>, n: stone) -> bool {
-        if (n < 0) { return false; }
+        if (n < 0 || n > 4294967295) { return false; }
         if (n <= 15) { _put(b, 0x90 | n); }
         else if (n <= 65535) { _put(b, 0xdc); _put_be(b, n, 2); }
         else { _put(b, 0xdd); _put_be(b, n, 4); }
         return true;
     }
 
-    // Falso se n < 0. Escreve so o cabecalho; os 2n itens (chave, valor) vem depois.
+    // Falso se n < 0 ou n > 2^32-1. Escreve so o cabecalho; os 2n itens (chave, valor) vem depois.
     vein pack_map(b: Array<stone>, n: stone) -> bool {
-        if (n < 0) { return false; }
+        if (n < 0 || n > 4294967295) { return false; }
         if (n <= 15) { _put(b, 0x80 | n); }
         else if (n <= 65535) { _put(b, 0xde); _put_be(b, n, 2); }
         else { _put(b, 0xdf); _put_be(b, n, 4); }

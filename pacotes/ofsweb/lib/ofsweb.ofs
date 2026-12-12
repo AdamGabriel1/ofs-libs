@@ -154,7 +154,9 @@ namespace ofsweb {
     }
 
     // Pasta de arquivos estaticos (ex.: "public/"); vazio desliga.
+    // A barra final e acrescentada aqui, para que "public" e "public/" sirvam o mesmo arquivo.
     vein static_dir(a: App, dir: obsidian) -> void {
+        if (ofs_str_len(dir) > 0 && !ends_with(dir, "/")) { a.pub = dir + "/"; return; }
         a.pub = dir;
     }
 
@@ -371,11 +373,33 @@ namespace ofsweb {
         forge i: stone = 0;
         while (i < ofs_array_len(a.befores)) {
             forge bh: BeforeHook = ofs_array_get(a.befores, i);
-            forge early = bh.h(req);
+            forge early = run_before(bh, req);
             if (early.status != 0) { return run_afters(a, req, early); }
             i = i + 1;
         }
         return run_afters(a, req, route_dispatch(a, req));
+    }
+
+    // Hook que lanca (L-2, como o handler) vira 500 generico; a mensagem vai so para o stderr.
+    vein run_before(bh: BeforeHook, req: Request) -> Response {
+        forge res: Response = text(0, "");
+        tremor {
+            res = bh.h(req);
+        } catch (e: obsidian) {
+            sock.err_line("ofsweb: erro no hook before: " + e + "\n");
+            res = text(500, "Internal Server Error");
+        }
+        return res;
+    }
+
+    vein run_after(ah: AfterHook, req: Request, res: Response) -> Response {
+        forge out: Response = text(500, "Internal Server Error");
+        tremor {
+            out = ah.h(req, res);
+        } catch (e: obsidian) {
+            sock.err_line("ofsweb: erro no hook after: " + e + "\n");
+        }
+        return out;
     }
 
     vein run_afters(a: App, req: Request, res: Response) -> Response {
@@ -383,7 +407,7 @@ namespace ofsweb {
         forge i: stone = 0;
         while (i < ofs_array_len(a.afters)) {
             forge ah: AfterHook = ofs_array_get(a.afters, i);
-            out = ah.h(req, out);
+            out = run_after(ah, req, out);
             i = i + 1;
         }
         if (ofs_str_len(a.csp) > 0) {
@@ -493,6 +517,8 @@ namespace ofsweb {
         if (ofs_str_len(mime) == 0) { return text(404, "Not Found"); }
         forge full = a.pub + rel;
         if (!fs__exists(full) || is_dir(full)) { return text(404, "Not Found"); }
+        // link simbolico que sai de a.pub responde 404 (mesma regra do pacote static)
+        if (!dentro_da_pasta(a.pub, full)) { return text(404, "Not Found"); }
         // acima do teto (I-2) nao e lido: 404 sem carregar o arquivo na memoria
         if (fs__size(full) > static_max) { return text(404, "Not Found"); }
         return respond(200, mime, fs__read(full));
@@ -507,6 +533,19 @@ namespace ofsweb {
             i = i + 1;
         }
         return false;
+    }
+
+    // Verdadeiro se `cheio`, com links resolvidos, fica dentro de `dir` (com links resolvidos).
+    // shortcut: a checagem e pelo caminho, nao pelo fd aberto; trocar um link entre a checagem
+    // e a leitura ainda passa. Upgrade: abrir o arquivo e conferir o fd.
+    vein dentro_da_pasta(dir: obsidian, cheio: obsidian) -> bool {
+        forge rd = sock.real_path(dir);
+        forge rf = sock.real_path(cheio);
+        if (ofs_str_len(rd) == 0 || ofs_str_len(rf) == 0) { return false; }
+        forge pref = rd;
+        if (!ends_with(pref, "/")) { pref = pref + "/"; }
+        if (ofs_str_len(rf) <= ofs_str_len(pref)) { return false; }
+        return ofs_str_eq(ofs_str_substr(rf, 0, ofs_str_len(pref)), pref);
     }
 
     // fs__exists abre diretorios com sucesso; so a leitura falha (EISDIR, -1).
@@ -558,7 +597,8 @@ namespace ofsweb {
     }
 
     // Sessao da requisicao: reaproveita o cookie ofs_sid se existir na memoria;
-    // senao cria uma nova (fresh = true; o id so vai ao cliente via session_cookie).
+    // senao sorteia um id novo (fresh = true). A entrada so entra na memoria no
+    // primeiro session_set, assim requisicoes sem uso de sessao nao enchem o store.
     vein session(a: App, req: Request) -> SessionRef {
         forge s: SessionRef;
         forge sid = cookie(req, "ofs_sid");
@@ -571,12 +611,6 @@ namespace ofsweb {
         } else {
             s.sid = random.secure_bytes(16);
             s.fresh = true;
-            forge e: SessEntry;
-            e.sid = s.sid;
-            e.keys = [];
-            e.vals = [];
-            if (ofs_array_len(a.sess) >= sess_max) { _sess_remove(a, 0); }
-            ofs_array_push(a.sess, e);
         }
         a.lock.unlock();
         return s;
@@ -603,21 +637,29 @@ namespace ofsweb {
     vein session_set(a: App, s: SessionRef, key: obsidian, val: obsidian) -> void {
         a.lock.lock();
         forge i = _sess_find(a, s.sid);
-        if (i >= 0) {
-            forge e: SessEntry = ofs_array_get(a.sess, i);
-            forge k: stone = 0;
-            forge done = false;
-            while (k < ofs_array_len(e.keys)) {
-                if (ofs_str_eq(ofs_array_get(e.keys, k), key)) {
-                    ofs_array_set(e.vals, k, val);
-                    done = true;
-                }
-                k = k + 1;
+        if (i < 0) {
+            // primeira escrita: cria a entrada (o id e sorteado pelo servidor em session)
+            if (ofs_array_len(a.sess) >= sess_max) { _sess_remove(a, 0); }
+            forge novo: SessEntry;
+            novo.sid = s.sid;
+            novo.keys = [];
+            novo.vals = [];
+            ofs_array_push(a.sess, novo);
+            i = ofs_array_len(a.sess) - 1;
+        }
+        forge e: SessEntry = ofs_array_get(a.sess, i);
+        forge k: stone = 0;
+        forge done = false;
+        while (k < ofs_array_len(e.keys)) {
+            if (ofs_str_eq(ofs_array_get(e.keys, k), key)) {
+                ofs_array_set(e.vals, k, val);
+                done = true;
             }
-            if (!done) {
-                ofs_array_push(e.keys, key);
-                ofs_array_push(e.vals, val);
-            }
+            k = k + 1;
+        }
+        if (!done) {
+            ofs_array_push(e.keys, key);
+            ofs_array_push(e.vals, val);
         }
         a.lock.unlock();
     }
@@ -1121,8 +1163,8 @@ namespace ofsweb {
                         return 0;
                     }
                     forge st = chunked_scan(buf, hdr_end, len, a.body_s);
-                    if (st == -1) { send_status(client, 400); return; }
-                    if (st == -2) { send_status(client, 413); return; }
+                    if (st == -1) { send_status(client, 400); return 0; }
+                    if (st == -2) { send_status(client, 413); return 0; }
                     if (st == 1) {
                         respond_chunked(a, client, raw, buf, hdr_end);
                         return 0;

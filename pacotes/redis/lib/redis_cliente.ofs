@@ -90,7 +90,8 @@ fracture vein redis_fechar(c: RedisConn) -> void {
     c.status = -1;
 }
 
-// Argumento a partir de texto (copia com comprimento; o texto nao pode conter NUL).
+// Argumento a partir de texto (copia com comprimento). Texto obsidian termina em NUL: um NUL no
+// meio ja chega truncado antes desta vein, e aqui nao ha como detectar. Para dado com NUL, use redis_arg_bytes.
 // Falha de alocacao: len = -1 (redis_comando_ate devolve -1 sem I/O).
 vein redis_arg_texto(s: obsidian) -> RedisArg {
     forge n: stone = ofs_str_len(s);
@@ -248,6 +249,7 @@ vein redis_comando(c: RedisConn, args: Array<RedisArg>) -> RedisReply {
 }
 
 // AUTH senha (comando AUTH com um argumento). Quem chama libera a resposta com redis_liberar.
+// A senha vai em texto puro no socket (sem TLS): use so em loopback ou tunel confiavel.
 vein redis_auth(c: RedisConn, senha: obsidian) -> RedisReply {
     forge args: Array<RedisArg> = [];
     ofs_array_push(args, redis_arg_texto("AUTH"));

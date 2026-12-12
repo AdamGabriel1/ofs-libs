@@ -11,6 +11,8 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 - `json` e `cor-terminal` com `CHANGELOG.md`, `docs/adr/` e testes (commit `ab6af0f`).
 - `compressao` passa a ter `ofs.claim` (licença `SEM-LICENCA`, fora do registro até a autorização do autor do MOON). Conferir: o `ofs.claim` atual e `registry.json` dizem Apache-2.0 e publicado.
 - `redis/tests/run.sh`: porta 19601 ocupada mostra o processo dono.
+- Publicado no Quarry o pacote `multipart` em 0.1.0 (beta).
+- Novas versões 0.1.1 no Quarry (publicações de 2026-12-09/10): `semver`, `url`, `ratelimit`, `retry`, `migra` e `sqlcli`.
 
 ### Validador e CI
 

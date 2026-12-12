@@ -17,6 +17,18 @@ vein confere(nome: obsidian, html: obsidian, trecho: obsidian) -> stone {
     return 1;
 }
 
+// Conta 1 se `trecho` estiver em `html` (o contrario de confere).
+vein nao_confere(nome: obsidian, html: obsidian, trecho: obsidian) -> stone {
+    forge n = ofs_str_len(trecho);
+    forge i = 0;
+    while (i + n <= ofs_str_len(html)) {
+        if (ofs_str_substr(html, i, n) == trecho) { echo("FALHOU " + nome + ": achei " + trecho); return 1; }
+        i++;
+    }
+    echo("ok " + nome + ": sem " + trecho);
+    return 0;
+}
+
 core main() {
     forge todos: Array<obsidian> = process.args();
     forge tmp: obsidian = ofs_array_get(todos, 1);
@@ -40,6 +52,10 @@ core main() {
     erros = erros + confere("migra.html", mg, "<h1>migra</h1>");
     // "#foo" sem espaco nao e titulo: deve sair como paragrafo, sem perder caractere.
     erros = erros + confere("md_to_body", md_to_body("#foo\n# Ok"), "<p>#foo</p>");
+    // esquema perigoso vira "#", inclusive com tab no meio; HTML cru no texto sai escapado.
+    erros = erros + confere("md_inline js", md_inline("[x](javascript:1)"), "href=\"#\"");
+    erros = erros + confere("md_inline js tab", md_inline("[x](JaVa\tscript:1)"), "href=\"#\"");
+    erros = erros + nao_confere("md_inline <b>", md_inline("<b>"), "<b>");
     if (erros > 0) { echo("FALHARAM " + ofs_stone_to_obsidian(erros) + " conferencias"); ofs_exit(1); }
     echo("todas as conferencias passaram");
 }

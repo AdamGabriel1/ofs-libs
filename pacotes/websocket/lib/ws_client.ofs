@@ -24,8 +24,23 @@ vein ws_abre_tcp(host: obsidian, port: stone) -> stone {
     return fd;
 }
 
+// Path da linha GET: comeca com '/' e nao tem bytes de controle nem espaco (<= 32), senao
+// a linha de requisicao sai malformada ou permite injetar cabecalhos. true = valido.
+vein ws_path_valido(path: obsidian) -> bool {
+    forge n: stone = ofs_str_len(path);
+    if (n == 0) { return false; }
+    if (ofs_str_char_at(path, 0) != 47) { return false; }
+    forge k: stone = 0;
+    while (k < n) {
+        if (ofs_str_char_at(path, k) <= 32) { return false; }
+        k = k + 1;
+    }
+    return true;
+}
+
 // Como ws_connect, mas o handshake precisa terminar ate o instante prazo (sock.mono_ms).
 vein ws_connect_ate(host: obsidian, port: stone, path: obsidian, prazo: stone) -> stone {
+    if (!ws_path_valido(path)) { return -1; }
     forge fd: stone = ws_abre_tcp(host, port);
     if (fd < 0) { return -1; }
     forge kb: *stone = ofs_alloc(16) as *stone;

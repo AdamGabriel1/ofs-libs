@@ -74,8 +74,9 @@ vein datas_2(n: stone) -> obsidian {
     return ofs_str_substr(d, n / 10, 1) + ofs_str_substr(d, n % 10, 1);
 }
 
-// Formata de volta para ISO 8601: "AAAA-MM-DD" ou "AAAA-MM-DDTHH:MM:SS[Z]" quando ha hora.
+// Formata de volta para ISO 8601: "AAAA-MM-DD" ou "AAAA-MM-DDTHH:MM:SS[Z]" quando ha hora. Se !r.ok, devolve "".
 vein datas_formata(r: DataRes) -> obsidian {
+    if (!r.ok) { return ""; }
     forge d: obsidian = "0123456789";
     forge ano: obsidian = ofs_str_substr(d, r.ano / 1000, 1) + ofs_str_substr(d, (r.ano / 100) % 10, 1)
         + ofs_str_substr(d, (r.ano / 10) % 10, 1) + ofs_str_substr(d, r.ano % 10, 1);

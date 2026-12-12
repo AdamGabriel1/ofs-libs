@@ -33,8 +33,10 @@ Cada fato foi conferido no código antes de virar decisão. Divergências estão
 Fatos novos achados na verificação, que mudam o desenho:
 
 1. `ofsweb_sock.ofs` tem `set_recv_timeout`, `mono_ms`, `recv_into`, `send_all`, `tcp_listen`,
-   `tcp_accept` e `tcp_close`. Não tem conexão de cliente (`connect`) nem `set_send_timeout`.
-   Por isso a conexão usa `net.tcp_connect_host` (Obsidian), e o envio não tem prazo próprio.
+   `tcp_accept` e `tcp_close`. Não tem conexão de cliente (`connect`) nem `set_send_timeout` próprio.
+   `set_recv_timeout` ajusta também `SO_SNDTIMEO` (ver README, seção Prazo), então o envio tem
+   limite por operação com granularidade de 1 s, aplicado com o restante do prazo do comando.
+   A conexão usa `net.tcp_connect_host` (Obsidian), que tem o limite de 15 s por operação.
 2. `SO_RCVTIMEO` tem granularidade de 1 s (comentário em `ws_recv_ate`). O prazo em milissegundos
    de cada `recv` tem precisão de até 1 s.
 3. Cada `ws_recv_ate` faz duas chamadas de sistema por `recv` (`setsockopt` mais `recv`). Isso

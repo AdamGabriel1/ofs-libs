@@ -38,7 +38,7 @@ INSERT INTO pessoas (nome) VALUES ('carla');
 - Mudança de esquema (CREATE, ALTER, DROP, INSERT, UPDATE, DELETE, PRAGMA...) só entra por migração. Quem quer mudar o esquema escreve um bloco em `--migracoes`.
 - Camada 2: depois das migrações, a conexão recebe `PRAGMA query_only = ON` antes de rodar o SELECT. Com isso o sqlite recusa qualquer escrita (`attempt to write a readonly database`), mesmo que a checagem textual deixasse passar. Não há como montar um SELECT que escreva por essa API (`prepare` compila só a primeira instrução e SELECT não escreve), então o teste de `query_only` chama `sqlcli_imprime` direto com INSERT e DROP, pulando a checagem textual.
 - Não há modo somente leitura por arquivo no sqlite; `query_only` é o modo somente leitura desta ferramenta, ativo só durante a consulta (as migrações escrevem antes).
-- - A checagem textual é uma barreira a mais, não a garantia: a garantia é o `query_only`.
+- A checagem textual é uma barreira a mais, não a garantia: a garantia é o `query_only`.
 - Comentários SQL são ignorados pela checagem de `;`: `--` até o fim da linha e `/* ... */`. Aspas e `;` dentro deles não contam. Assim `SELECT 1 -- it's fine` e `SELECT 1 /* ; */` rodam, e `SELECT 1 -- x` seguido de `; DELETE ...` em outra linha é recusado.
 
 ## Limitações
@@ -48,4 +48,6 @@ INSERT INTO pessoas (nome) VALUES ('carla');
 - Sem lock entre processos (herdado do `migra`): use um processo por banco.
 - Valores são impressos como texto (`col_text`), sem cabeçalho de colunas.
 - Depende de `libsqlite3` instalada (`sqlite.available()`).
+- Arquivo de migrações é lido com `fs.read`, que corta no primeiro byte NUL: migração com NUL é truncada sem aviso. `shortcut: fs.read sem leitura por bytes; upgrade quando houver primitiva.`
+- `\r\n` no arquivo de migrações vira `\n` antes de dividir os blocos; `\r` sozinho fica.
 - Pendência de republicação: o `ofs.claim` declara `[deps]` `migra` e `cli`, mas o registro não reflete essas dependências. O claim não foi alterado; republicar antes de instalar o pacote de fora do repositório.

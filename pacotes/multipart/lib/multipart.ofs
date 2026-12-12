@@ -38,6 +38,7 @@ namespace multipart {
         return " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
     }
 
+    // shortcut: concatenacao quadratica char a char; custo limitado pelo tamanho do cabecalho (8192) e do Content-Type, upgrade com StringBuilder/ofs_str_* em bloco se forem aceitos cabecalhos maiores.
     vein _baixa(s: obsidian) -> obsidian {
         forge out = "";
         forge i = 0;
@@ -85,11 +86,14 @@ namespace multipart {
         return out;
     }
 
-    // Primeira posicao >= ini onde `pat` aparece em `c`, ou -1.
-    vein _acha(c: Array<stone>, pat: Array<stone>, ini: stone) -> stone {
+    // Tamanho maximo do bloco de cabecalhos de uma parte (bytes, sem o CRLFCRLF final).
+    vein _max_cabecalho() -> stone { return 8192; }
+
+    // Primeira posicao >= ini onde `pat` aparece em `c` terminando ate `lim` (exclusivo), ou -1.
+    vein _acha(c: Array<stone>, pat: Array<stone>, ini: stone, lim: stone) -> stone {
         forge m = ofs_array_len(pat);
         forge i = ini;
-        while (i + m <= ofs_array_len(c)) {
+        while (i + m <= lim) {
             forge j = 0;
             while (j < m && ofs_array_get(c, i + j) == ofs_array_get(pat, j)) { j = j + 1; }
             if (j == m) { return i; }
@@ -205,7 +209,7 @@ namespace multipart {
         forge sep_prox = _bytes("\r\n--" + b);
         forge n = ofs_array_len(corpo);
 
-        forge pos = _acha(corpo, dl, 0);
+        forge pos = _acha(corpo, dl, 0, n);
         if (pos < 0) { return _falha("corpo truncado: delimitador ausente"); }
         pos = pos + ofs_array_len(dl);
 
@@ -220,15 +224,21 @@ namespace multipart {
                 if (ofs_array_get(corpo, pos) != 13 || ofs_array_get(corpo, pos + 1) != 10) {
                     return _falha("formato invalido apos o delimitador");
                 }
-                forge fim_cab = _acha(corpo, sep_cab, pos);
-                if (fim_cab < 0) { return _falha("corpo truncado: cabecalhos da parte"); }
+                // busca limitada: cabecalho gigante falha sem varrer o corpo inteiro
+                forge lim_cab = pos + 2 + _max_cabecalho() + 4;
+                if (lim_cab > n) { lim_cab = n; }
+                forge fim_cab = _acha(corpo, sep_cab, pos, lim_cab);
+                if (fim_cab < 0) {
+                    if (lim_cab < n) { return _falha("cabecalhos da parte acima do limite de 8192 bytes"); }
+                    return _falha("corpo truncado: cabecalhos da parte");
+                }
                 forge hs = _texto(corpo, pos + 2, fim_cab);
                 forge hl = _baixa(hs);
                 forge ini = fim_cab + 4;
-                forge prox = _acha(corpo, sep_prox, ini);
+                forge prox = _acha(corpo, sep_prox, ini, n);
                 // "\r\n--BOUND" dentro do conteudo nao fecha a parte se nao vier CRLF ou "--" depois
                 while (prox >= 0 && !_fim_delim(corpo, prox + ofs_array_len(sep_prox))) {
-                    prox = _acha(corpo, sep_prox, prox + 1);
+                    prox = _acha(corpo, sep_prox, prox + 1, n);
                 }
                 if (prox < 0) { return _falha("corpo truncado: parte sem fim"); }
 

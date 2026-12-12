@@ -95,6 +95,13 @@ core main() {
     msgpack.pack_map(c1, 1);
     chk("array 3 = 93; array 16 = dc 00 10; map 1 = 81", igual(c1, [0x93, 0xdc, 0x00, 0x10, 0x81]));
 
+    forge c2: Array<stone> = [];
+    chk("array 2^32-1 = dd ff ff ff ff", msgpack.pack_array(c2, 4294967295) && igual(c2, [0xdd, 0xff, 0xff, 0xff, 0xff]));
+    forge c3: Array<stone> = [];
+    chk("array acima de 2^32-1 recusado sem escrever", !msgpack.pack_array(c3, 4294967296) && ofs_array_len(c3) == 0);
+    forge c4: Array<stone> = [];
+    chk("map acima de 2^32-1 recusado sem escrever", !msgpack.pack_map(c4, 4294967296) && ofs_array_len(c4) == 0);
+
     // ---- unpack: round-trip e referencia ----
     forge r0: Array<stone> = [0xc0, 0xc3];
     forge rd: Leitor = msgpack.leitor(r0);
@@ -151,4 +158,7 @@ core main() {
 
     forge e6: Leitor = msgpack.leitor([0xc4, 5, 1]);
     chk("bin truncado da erro", !msgpack.leia(e6).ok && e6.erro);
+
+    forge e7: Leitor = msgpack.leitor([0xca, 0x3f, 0x80, 0, 0]);
+    chk("float32 (0xca) nao aceito da erro", !msgpack.leia(e7).ok && e7.erro);
 }

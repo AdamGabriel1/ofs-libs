@@ -31,4 +31,11 @@ core main() {
     acerta_em = 1;
     forge u: RetryRes = retry_executa(1, 1, 0, tenta_depois);
     chk("uma tentativa que da certo", u.ok && u.feitas == 1);
+    chamadas = 0;
+    forge z: RetryRes = retry_executa(0, 1, 0, sempre_falha);
+    chk("tentativas 0 nao executa", !z.ok && z.feitas == 0 && chamadas == 0);
+    chamadas = 0;
+    acerta_em = 2;
+    forge nb: RetryRes = retry_executa(3, -50, 0, tenta_depois);
+    chk("base negativa vira zero e ainda tenta", nb.ok && nb.feitas == 2 && chamadas == 2);
 }

@@ -2,6 +2,9 @@
 attach {F:../lib/cod_base64.ofs}
 attach {F:../lib/cod_bytes.ofs}
 
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
 vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
 }
@@ -32,4 +35,24 @@ core main() {
     cod_put8(bb, 1, 0);
     cod_put8(bb, 2, 254);
     chk("b64 binario FF 00 FE", cod_b64_encode(bb, 3) == "/wD+");
+
+    // Ida e volta: cada valor de byte com 1, 2 e 3 bytes (cobre padding "==" e "=").
+    forge back: *stone = ofs_alloc(4) as *stone;
+    forge ok: bool = true;
+    forge v: stone = 0;
+    while (v < 256) {
+        cod_put8(bb, 0, v);
+        cod_put8(bb, 1, 255 - v);
+        cod_put8(bb, 2, v);
+        forge m: stone = cod_b64_decode(cod_b64_encode(bb, 1), back, 4);
+        if (m != 1 || cod_get8(back, 0) != v) { ok = false; }
+        m = cod_b64_decode(cod_b64_encode(bb, 2), back, 4);
+        if (m != 2 || cod_get8(back, 0) != v || cod_get8(back, 1) != 255 - v) { ok = false; }
+        m = cod_b64_decode(cod_b64_encode(bb, 3), back, 4);
+        if (m != 3 || cod_get8(back, 2) != v) { ok = false; }
+        v = v + 1;
+    }
+    chk("b64 ida e volta para todos os valores de byte", ok);
+    ofs_free(back);
+    ofs_free(bb);
 }

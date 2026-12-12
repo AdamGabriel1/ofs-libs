@@ -94,7 +94,7 @@ vein jwt_b64u_dec(s: obsidian) -> UrlBytes {
     return r;
 }
 
-// Bytes ASCII de volta para texto ("?" para o que nao e imprimivel).
+// Bytes ASCII de volta para texto. Limite: cada byte >= 128 (UTF-8 nao ASCII) vira um "?".
 vein jwt_texto(b: Array<stone>) -> obsidian {
     forge out: obsidian = "";
     forge i: stone = 0;
@@ -108,7 +108,9 @@ vein jwt_texto(b: Array<stone>) -> obsidian {
 }
 
 // Monta header.payload.assinatura. `claims_json` e o JSON do payload, ja em texto.
+// Segredo vazio devolve "" (HMAC com chave vazia seria forjavel por qualquer um).
 vein jwt_assina(claims_json: obsidian, segredo: obsidian) -> obsidian {
+    if (ofs_str_len(segredo) == 0) { return ""; }
     forge cab: obsidian = jwt_b64u(jwt_bytes_de("{\"alg\":\"HS256\",\"typ\":\"JWT\"}"));
     forge corpo: obsidian = jwt_b64u(jwt_bytes_de(claims_json));
     forge entrada: obsidian = cab + "." + corpo;
@@ -116,7 +118,8 @@ vein jwt_assina(claims_json: obsidian, segredo: obsidian) -> obsidian {
     return entrada + "." + sig;
 }
 
-// Valor numerico de "exp" no JSON (ou -1 se ausente).
+// Valor numerico de "exp" no JSON: -1 se ausente, -2 se invalido (nao numerico ou
+// com mais de 18 digitos, para nao estourar o stone de 64 bits).
 vein jwt_exp(json: obsidian) -> stone {
     forge chave: obsidian = "\"exp\":";
     forge n: stone = ofs_str_len(json);
@@ -126,11 +129,14 @@ vein jwt_exp(json: obsidian) -> stone {
         if (ofs_str_eq(ofs_str_substr(json, i, m), chave)) {
             forge v: stone = 0;
             forge k: stone = i + m;
+            forge digitos: stone = 0;
             while (k < n && ofs_str_char_at(json, k) == 32) { k = k + 1; }
             while (k < n && ofs_str_char_at(json, k) >= 48 && ofs_str_char_at(json, k) <= 57) {
                 v = v * 10 + (ofs_str_char_at(json, k) - 48);
                 k = k + 1;
+                digitos = digitos + 1;
             }
+            if (digitos == 0 || digitos > 18) { return -2; }
             return v;
         }
         i = i + 1;
@@ -139,9 +145,11 @@ vein jwt_exp(json: obsidian) -> stone {
 }
 
 // Verifica o token. ok=true so com assinatura valida, alg HS256 e (sem exp ou exp > agora).
+// Segredo vazio, exp invalido (jwt_exp == -2) ou exp ilegivel rejeitam.
 vein jwt_verifica(token: obsidian, segredo: obsidian, agora: stone) -> JwtRes {
     forge r: JwtRes;
     r.ok = false; r.payload = "";
+    if (ofs_str_len(segredo) == 0) { return r; }
     forge p1: stone = -1;
     forge p2: stone = -1;
     forge i: stone = 0;
@@ -162,7 +170,7 @@ vein jwt_verifica(token: obsidian, segredo: obsidian, agora: stone) -> JwtRes {
     if (!hmac_igual_ct(esperado, sig)) { return r; }
     forge json: obsidian = jwt_texto(corpo.bytes);
     forge exp: stone = jwt_exp(json);
-    if (exp >= 0 && exp <= agora) { return r; }
+    if (exp < -1 || (exp >= 0 && exp <= agora)) { return r; }
     r.ok = true;
     r.payload = json;
     return r;

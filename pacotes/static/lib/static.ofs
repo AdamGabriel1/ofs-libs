@@ -18,6 +18,8 @@ attach {xenolith}
 
 // realpath(3) do libc: resolve links de todos os componentes do caminho. Saida em `out` (PATH_MAX).
 rift vein _st_realpath(path: obsidian, out: *stone) -> *stone bind "realpath" abi c
+// open(2) direto para pedir O_NONBLOCK: xen_open so aceita modo 0/1 e um FIFO sem escritor travaria nele.
+rift vein _st_open(path: obsidian, flags: i32, mode: i32) -> i32 bind "open" abi c
 
 monolith StaticResp { status: stone  mime: obsidian  etag: obsidian  cache: obsidian  body: obsidian }
 
@@ -66,15 +68,18 @@ namespace static {
         return 0;
     }
 
-    // Verdadeiro se o caminho existe e e diretorio. fs.exists abre diretorios; so a leitura falha.
-    vein e_diretorio(path: obsidian) -> bool {
-        forge fd = xen_open(path, 0);
+    // Verdadeiro se o caminho e arquivo comum legivel. Abre sem bloquear: FIFO e socket dao ESPIPE no
+    // lseek, pasta da EISDIR no read. Chamar so depois de dentro_da_pasta (nao abre o que esta fora).
+    // shortcut: O_RDONLY|O_NONBLOCK = 2048 (Linux); upgrade: stat(2) e checar S_ISREG.
+    vein arquivo_comum(path: obsidian) -> bool {
+        forge fd = _st_open(path, 2048 as i32, 0 as i32) as stone;
         if (fd < 0) { return false; }
+        forge fim = xen_seek(fd, 0, 2);
         forge buf: *stone = ofs_alloc(1);
         forge r = xen_read(fd, buf, 1);
         xen_close(fd);
         ofs_free(buf);
-        return r < 0;
+        return fim >= 0 && r >= 0;
     }
 
     vein _byte(p: *stone, off: stone) -> stone {
@@ -148,7 +153,8 @@ namespace static {
         forge base = dir;
         if (!ends_with(base, "/")) { base = base + "/"; }
         forge cheio = base + alvo;
-        if (!fs__exists(cheio) || e_diretorio(cheio) || !dentro_da_pasta(dir, cheio)) { return erro(404, "Not Found"); }
+        // contencao antes de qualquer open: o caminho de fora nunca e aberto
+        if (!dentro_da_pasta(dir, cheio) || !arquivo_comum(cheio)) { return erro(404, "Not Found"); }
         if (fs__size(cheio) > teto_bytes) { return erro(404, "Not Found"); }
         forge etag = "\"" + sha256__file(cheio) + "\"";
         forge mime = mime_of(alvo);

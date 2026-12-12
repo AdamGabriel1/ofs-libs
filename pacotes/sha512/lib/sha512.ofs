@@ -4,6 +4,7 @@
 //   forge h = sha512.str("abc")                        // 128 hex minusculos
 //   forge h2 = sha512.bytes(ptr, n)                    // ptr = endereco (stone) de n bytes
 //
+// NAO e concorrente: estado global (_h, _buf, _total). Uma chamada por vez.
 // Palavras de 64 bits em `u64`: a soma wrapa modulo 2^64 e `>>` e logico
 // (verificado em tests/test_sha512.ofs). Os vetores de teste vem do FIPS 180-4
 // e do sha512sum do coreutils.
@@ -182,7 +183,10 @@ namespace sha512 {
         return out;
     }
 
+    // `base` e um ponteiro sem checagem: validar o endereco e responsabilidade do chamador.
+    // n < 0 devolve "" (um hash valido tem 128 caracteres).
     vein bytes(base: stone, n: stone) -> obsidian {
+        if (n < 0) { return ""; }
         init();
         forge i: stone = 0;
         while (i < n) {

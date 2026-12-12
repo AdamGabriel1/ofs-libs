@@ -16,12 +16,12 @@ redis_limites_padrao() -> RedisLimites
 redis_limites_validos(lim: RedisLimites) -> stone  // 1 valido, 0 invalido (tetos abaixo)
 redis_conectar(host: obsidian, port: stone, lim: RedisLimites) -> RedisConn   // status -1 se a config for invalida ou a conexao falhar
 redis_fechar(c: RedisConn)
-redis_arg_texto(s: obsidian) -> RedisArg          // copia; texto sem NUL
+redis_arg_texto(s: obsidian) -> RedisArg          // copia; texto obsidian termina em NUL (NUL no meio chega truncado)
 redis_arg_bytes(p: *stone, n: stone) -> RedisArg  // copia; aceita NUL
 redis_arg_liberar(a: RedisArg) / redis_args_liberar(args: Array<RedisArg>)
 redis_comando(c, args: Array<RedisArg>) -> RedisReply
 redis_comando_ate(c, args, prazo_ms_absoluto) -> RedisReply
-redis_auth(c, senha: obsidian) -> RedisReply
+redis_auth(c, senha: obsidian) -> RedisReply   // AUTH; ver aviso de senha abaixo
 redis_select(c, db: stone) -> RedisReply
 redis_get(c, chave: obsidian) -> RedisReply          // GET
 redis_set(c, chave: obsidian, valor: obsidian) -> RedisReply   // SET
@@ -63,6 +63,12 @@ onde nao cabe, `prazo_ms <= 0` ou `max_total <= 0` devolve status -1 sem conecta
 
 Linha de protocolo (`+`, `-`, `:`, `$`, `*`) tem no maximo 64 KiB. Comprimento negativo so aceita
 `-1` (nulo).
+
+## Senha e transporte
+
+`redis_auth` envia a senha em **texto puro** no socket: o cliente nao tem TLS. Use somente em
+loopback (`127.0.0.1`) ou em tunel confiavel (ex.: SSH). Nao conecte a um Redis remoto em claro.
+Nao ha mudanca de comportamento: o aviso e so documentacao.
 
 ## Prazo
 

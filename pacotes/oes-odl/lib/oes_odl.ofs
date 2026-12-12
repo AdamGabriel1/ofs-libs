@@ -21,13 +21,25 @@ namespace oes_odl {
         return r;
     }
 
+    // Os 4 ultimos bytes de `caminho` iguais a `ext` (minusculas), sem diferenciar maiusculas.
+    // shortcut: ofs_str_lower devolve string vazia no runtime atual; trocar por ofs_str_lower quando corrigido.
+    vein _sufixo_igual(caminho: obsidian, n: stone, ext: obsidian) -> bool {
+        forge i = 0;
+        while (i < 4) {
+            forge c = ofs_str_char_at(caminho, n - 4 + i);
+            if (c >= 65 && c <= 90) { c = c + 32; }
+            if (c != ofs_str_char_at(ext, i)) { return false; }
+            i++;
+        }
+        return true;
+    }
+
     // Devolve ".oes", ".odl" ou "" conforme o sufixo do caminho.
     vein _extensao(caminho: obsidian) -> obsidian {
         forge n = ofs_str_len(caminho);
         if (n < 4) { return ""; }
-        forge sufixo = ofs_str_substr(caminho, n - 4, 4);
-        if (ofs_str_eq(sufixo, ".oes")) { return ".oes"; }
-        if (ofs_str_eq(sufixo, ".odl")) { return ".odl"; }
+        if (_sufixo_igual(caminho, n, ".oes")) { return ".oes"; }
+        if (_sufixo_igual(caminho, n, ".odl")) { return ".odl"; }
         return "";
     }
 
@@ -37,14 +49,21 @@ namespace oes_odl {
         return dir;
     }
 
+    // Saida da ferramenta limitada a 2 KiB para a mensagem de erro nao crescer sem limite.
+    vein _trunca(s: obsidian) -> obsidian {
+        if (ofs_str_len(s) <= 2048) { return s; }
+        return ofs_str_substr(s, 0, 2048) + "... (truncado)";
+    }
+
     vein _compila(entrada: obsidian, saida: obsidian, ferramenta: obsidian, var_in: obsidian, var_out: obsidian) -> OdlResultado {
         forge caminho_ferramenta = fs.join(_ferramentas(), ferramenta);
         if (!fs.is_file(caminho_ferramenta)) { return _falha("ferramenta nao encontrada: " + caminho_ferramenta); }
 
-        // remove a saida antiga: senao uma falha silenciosa pareceria sucesso
-        fs.remove(saida);
+        // compila em temporario: a saida anterior so e trocada em sucesso; o temporario velho sai antes
+        forge tmp = saida + ".tmp";
+        fs.remove(tmp);
         env.set(var_in, entrada);
-        env.set(var_out, saida);
+        env.set(var_out, tmp);
         forge argv: Array<obsidian> = [];
         ofs_array_push(argv, "run");
         ofs_array_push(argv, caminho_ferramenta);
@@ -52,9 +71,19 @@ namespace oes_odl {
         env.unset(var_in);
         env.unset(var_out);
 
-        if (p.exit_code != 0) { return _falha("falha ao compilar " + entrada + ": " + p.stdout + p.stderr); }
+        if (p.exit_code != 0) {
+            fs.remove(tmp);
+            return _falha("falha ao compilar " + entrada + ": " + _trunca(p.stdout + p.stderr));
+        }
         // as ferramentas saem com 0 mesmo quando nao gravam a saida (ex.: diretorio inexistente)
-        if (!fs.is_file(saida) || fs.size(saida) == 0) { return _falha("falha ao compilar " + entrada + ": saida nao foi gerada em " + saida); }
+        if (!fs.is_file(tmp) || fs.size(tmp) == 0) {
+            fs.remove(tmp);
+            return _falha("falha ao compilar " + entrada + ": saida nao foi gerada em " + saida);
+        }
+        if (!fs.rename(tmp, saida)) {
+            fs.remove(tmp);
+            return _falha("falha ao gravar " + saida);
+        }
 
         forge ok: OdlResultado;
         ok.ok = true;

@@ -27,9 +27,10 @@ core main() {
     chk("v4 nao repete", a != b);
     chk("v4 tem 36 caracteres", ofs_str_len(a) == 36);
     chk("v7 formato valido", uuid_valida(uuid_v7()));
-    forge p: obsidian = uuid_v7();
-    forge q: obsidian = uuid_v7();
-    chk("v7 ordena por tempo (prefixo)", uuid_prefixo_ms(p) <= uuid_prefixo_ms(q));
+    // v7 ordena por milissegundo: casos com valores fixos (sem depender do relogio).
+    chk("v7 ms maior tem prefixo maior", uuid_prefixo_ms("017f22e2-79b1-7cc3-8000-000000000000") > uuid_prefixo_ms("017f22e2-79b0-7cc3-8000-000000000000"));
+    chk("v7 mesmo ms tem mesmo prefixo", uuid_prefixo_ms("017f22e2-79b0-7abc-9000-111111111111") == uuid_prefixo_ms("017f22e2-79b0-7cc3-8000-000000000000"));
+    chk("v7 ms menor tem prefixo menor", uuid_prefixo_ms("017f22e2-79af-7cc3-8000-000000000000") < uuid_prefixo_ms("017f22e2-79b0-7cc3-8000-000000000000"));
     chk("rejeita versao errada", !uuid_valida("123e4567-e89b-12d3-a456-426614174000"));
     chk("aceita v4 conhecido", uuid_valida("123e4567-e89b-42d3-a456-426614174000"));
     chk("rejeita maiuscula", !uuid_valida("123E4567-e89b-42d3-a456-426614174000"));

@@ -13,6 +13,7 @@ core main() {
     chk("junta com a vazio", caminho_junta("", "b/c") == "b/c");
     chk("junta com a vazio e b absoluto fica absoluto", caminho_junta("", "/b") == "/b");
     chk("junta com ..", caminho_junta("a/b", "../c") == "a/c");
+    chk("junta com a terminando em duas barras", caminho_junta("a//", "b") == "a/b");
 
     // normaliza
     chk("normaliza remove ponto", caminho_normaliza("./a/./b") == "a/b");
@@ -38,6 +39,7 @@ core main() {
     chk("dir de arquivo na raiz relativa", caminho_dir("c.txt") == ".");
     chk("dir de arquivo na raiz absoluta", caminho_dir("/c.txt") == "/");
     chk("dir de pasta absoluta", caminho_dir("/a/b") == "/a");
+    chk("dir nao normaliza barras duplicadas", caminho_dir("a//b") == "a/");
 
     // arquivo e nome
     chk("arquivo com extensao", caminho_arquivo("a/b/c.txt") == "c.txt");
@@ -48,6 +50,7 @@ core main() {
     chk("nome sem extensao fica igual", caminho_nome("a/Makefile") == "Makefile");
     chk("nome sem pasta", caminho_nome("c.txt") == "c");
     chk("nome de vazio e vazio", caminho_nome("") == "");
+    chk("nome com ponto final fica sem o ponto", caminho_nome("a/b.") == "b");
 
     // extensao
     chk("extensao simples", caminho_extensao("a/b/c.txt") == "txt");

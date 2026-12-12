@@ -55,7 +55,7 @@ No cabeçalho `@@ -a,b +c,d @@`, `a` e `c` são o número da primeira linha do b
 ## Limites
 
 - Memória: o trace do Myers guarda cópias de `v`, com total de cerca de D² inteiros, onde D é o número de linhas inseridas mais removidas. Com diferenças pequenas (centenas de linhas) é desprezível. Com D na casa de milhares, cresce rápido.
-- Tempo: O((N+M)·D). Medido: 5000 linhas com 20 trocas (D = 40) levam cerca de 1,5 s no total da suíte no `ofs run`.
+- Tempo: O((N+M)·D). Não há medição de tempo registrada.
 - Sem genéricos: a API é fixa em `obsidian` (linhas) e `DiffOp`.
 
 ## Tipos suportados

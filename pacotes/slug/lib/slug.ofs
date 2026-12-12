@@ -22,8 +22,8 @@ vein _indice(lista: Array<obsidian>, c: obsidian) -> stone {
     return -1;
 }
 
-// Converte o texto (ja sem acentos) em slug, sem limite de tamanho.
-vein _slug_base(s: obsidian) -> obsidian {
+// Converte o texto em slug, sem limite de tamanho.
+vein slug(s: obsidian) -> obsidian {
     forge de: Array<obsidian> = utf8.chars(_de());
     forge para: Array<obsidian> = utf8.chars(_para());
     forge chars: Array<obsidian> = utf8.chars(s);
@@ -48,15 +48,11 @@ vein _slug_base(s: obsidian) -> obsidian {
     return out;
 }
 
-vein slug(s: obsidian) -> obsidian {
-    return _slug_base(s);
-}
-
 // Igual a slug, mas com no maximo `tamanho` bytes (o slug e ASCII, entao bytes = caracteres).
 // Corta no ultimo '-' que cabe no limite. Se a primeira palavra ja passa do limite,
 // corta no meio da palavra. tamanho <= 0 significa sem limite.
 vein slug_max(s: obsidian, tamanho: stone) -> obsidian {
-    forge out: obsidian = _slug_base(s);
+    forge out: obsidian = slug(s);
     if (tamanho <= 0 || ofs_str_len(out) <= tamanho) { return out; }
     forge k: stone = tamanho;
     while (k > 0 && ofs_str_char_at(out, k) != 45) { k = k - 1; }

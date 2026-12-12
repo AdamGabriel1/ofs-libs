@@ -72,6 +72,7 @@ vein caminho_junta(a: obsidian, b: obsidian) -> obsidian {
 }
 
 // Diretorio: tudo antes da ultima "/". "/x" -> "/", "x" -> ".".
+// Nao normaliza: barras duplicadas ficam, "a//b" -> "a/". Use caminho_normaliza antes se precisar.
 vein caminho_dir(p: obsidian) -> obsidian {
     forge pos: stone = caminho_ultima_barra(p);
     if (pos == ofs_str_len(p)) { return "."; }

@@ -13,8 +13,15 @@ function tags(lista) {
   return p;
 }
 
-const temaSalvo = localStorage.getItem('ofs-libs-theme');
-if (temaSalvo === 'dark') document.documentElement.dataset.theme = 'dark';
+// Armazenamento pode estar bloqueado (modo privado, iframe, cookies off): a página segue sem ele.
+function lerTema() {
+  try { return localStorage.getItem('ofs-libs-theme'); } catch { return null; }
+}
+function salvarTema(valor) {
+  try { localStorage.setItem('ofs-libs-theme', valor); } catch { /* tema vale só nesta visita */ }
+}
+
+if (lerTema() === 'dark') document.documentElement.dataset.theme = 'dark';
 
 document.addEventListener('DOMContentLoaded', () => {
   const nav = document.querySelector('header nav');
@@ -36,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   button.addEventListener('click', () => {
     const dark = document.documentElement.dataset.theme !== 'dark';
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    localStorage.setItem('ofs-libs-theme', dark ? 'dark' : 'light');
+    salvarTema(dark ? 'dark' : 'light');
     update();
   });
   update();

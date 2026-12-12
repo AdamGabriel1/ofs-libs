@@ -1,33 +1,29 @@
 """Testes de gera_status sem rede. Rodar: python3 -m pytest tools/test_gera_status.py"""
 import json
 import sys
-from pathlib import Path
 
 import pytest
 
-RAIZ = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RAIZ / "tools"))
-
-import gera_status as gs  # noqa: E402
+import gera_status as gs
+from conftest import escreve_registro
 
 
 @pytest.fixture
-def raiz(tmp_path):
-    """Repo mínimo: 'publicado' no registro, 'fora' em nao-registrados, 'solta' sem situação."""
-    (tmp_path / "pacotes" / "publicado").mkdir(parents=True)
-    (tmp_path / "pacotes" / "publicado" / "ofs.claim").write_text(
+def raiz(repo_minimo):
+    """'publicado' no registro, 'fora' em nao-registrados, 'solta' sem situação."""
+    (repo_minimo / "pacotes" / "publicado").mkdir()
+    (repo_minimo / "pacotes" / "publicado" / "ofs.claim").write_text(
         "name = publicado\nversion = 0.1.0\nlicense = MIT\n", encoding="utf-8")
-    (tmp_path / "pacotes" / "fora").mkdir()
-    (tmp_path / "pacotes" / "solta").mkdir()
-    (tmp_path / "registry.json").write_text(json.dumps({"version": "2", "packages": [{
+    (repo_minimo / "pacotes" / "fora").mkdir()
+    (repo_minimo / "pacotes" / "solta").mkdir()
+    escreve_registro(repo_minimo, [{
         "name": "publicado",
         "channels": {"latest": "0.1.0", "beta": "0.1.0"},
         "versions": {"0.1.0": {}},
-    }]}), encoding="utf-8")
-    (tmp_path / "catalogo").mkdir()
-    (tmp_path / "catalogo" / "nao-registrados.json").write_text(
+    }])
+    (repo_minimo / "catalogo" / "nao-registrados.json").write_text(
         json.dumps([{"name": "fora", "motivo": "sem licença"}]), encoding="utf-8")
-    return tmp_path
+    return repo_minimo
 
 
 def _por_nome(itens):
@@ -59,3 +55,27 @@ def test_checar_detecta_divergencia(raiz, monkeypatch):
 
     alvo.write_text(original(raiz), encoding="utf-8")
     assert gs.main() == 0
+
+
+def test_main_escreve_status(raiz, monkeypatch, capsys):
+    original = gs.conteudo
+    monkeypatch.setattr(gs, "RAIZ", raiz)
+    monkeypatch.setattr(gs, "conteudo", lambda: original(raiz))
+    monkeypatch.setattr(sys, "argv", ["gera_status.py"])
+
+    assert gs.main() == 0
+
+    escrito = json.loads((raiz / "catalogo" / "status.json").read_text(encoding="utf-8"))
+    assert _por_nome(escrito)["publicado"]["situacao"] == "publicado"
+    assert _por_nome(escrito)["fora"]["situacao"] == "fora do registro"
+    assert "escrito catalogo/status.json" in capsys.readouterr().out
+
+
+def test_main_checar_imprime_mensagem(raiz, monkeypatch, capsys):
+    original = gs.conteudo
+    monkeypatch.setattr(gs, "RAIZ", raiz)
+    monkeypatch.setattr(gs, "conteudo", lambda: original(raiz))
+    monkeypatch.setattr(sys, "argv", ["gera_status.py", "--checar"])
+
+    assert gs.main() == 1
+    assert "desatualizado" in capsys.readouterr().out

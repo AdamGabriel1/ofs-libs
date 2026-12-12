@@ -7,22 +7,39 @@
 attach {sqlite}
 attach {F:../../migra/lib/migra.ofs}
 
+// Troca "\r\n" por "\n" (arquivo de migracoes salvo no Windows). Um "\r" sozinho fica.
+vein sqlcli_sem_crlf(texto: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(texto);
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(texto, i) == 13 && i + 1 < n && ofs_str_char_at(texto, i + 1) == 10) {
+            i = i + 1;
+        } else {
+            out = out + ofs_str_substr(texto, i, 1);
+            i = i + 1;
+        }
+    }
+    return out;
+}
+
 // Divide o texto de migracoes nos blocos separados por "\n---\n". Blocos vazios sao ignorados.
 vein sqlcli_migracoes(texto: obsidian) -> Array<obsidian> {
     forge out: Array<obsidian> = [];
-    forge n: stone = ofs_str_len(texto);
+    forge limpo: obsidian = sqlcli_sem_crlf(texto);
+    forge n: stone = ofs_str_len(limpo);
     forge ini: stone = 0;
     forge i: stone = 0;
     while (i + 5 <= n) {
-        if (ofs_str_substr(texto, i, 5) == "\n---\n") {
-            if (i > ini) { ofs_array_push(out, ofs_str_substr(texto, ini, i - ini)); }
+        if (ofs_str_substr(limpo, i, 5) == "\n---\n") {
+            if (i > ini) { ofs_array_push(out, ofs_str_substr(limpo, ini, i - ini)); }
             i = i + 5;
             ini = i;
         } else {
             i = i + 1;
         }
     }
-    if (n > ini) { ofs_array_push(out, ofs_str_substr(texto, ini, n - ini)); }
+    if (n > ini) { ofs_array_push(out, ofs_str_substr(limpo, ini, n - ini)); }
     return out;
 }
 
@@ -106,11 +123,14 @@ vein sqlcli_executa(caminho: obsidian, migracoes: obsidian, sql: obsidian) -> st
     }
     forge db: *stone = sqlite.open(caminho);
     if (db == null) { echo("ERRO nao abriu o banco: " + caminho); return 1; }
-    forge r: MigraRes = migra_aplica(db, sqlcli_migracoes(migracoes));
-    if (!r.ok) {
-        echo("ERRO migracao " + r.erro);
-        sqlite.close(db);
-        return 1;
+    // Sem --migracoes nao toca no banco: nada de tabela migra_historico criada na consulta.
+    if (migracoes != "") {
+        forge r: MigraRes = migra_aplica(db, sqlcli_migracoes(migracoes));
+        if (!r.ok) {
+            echo("ERRO migracao " + r.erro);
+            sqlite.close(db);
+            return 1;
+        }
     }
     // Depois das migracoes (que escrevem): a consulta roda so em leitura.
     if (!sqlite.exec(db, "PRAGMA query_only = ON")) {

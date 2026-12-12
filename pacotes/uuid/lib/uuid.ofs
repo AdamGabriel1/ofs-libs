@@ -1,4 +1,5 @@
-// uuid: UUID v4 (aleatorio) e v7 (ordenado por tempo), formato 8-4-4-4-12 em minusculas.
+// uuid: UUID v4 (aleatorio) e v7 (ordenado por milissegundo, sem contador monotonico: dentro do
+// mesmo ms a ordem nao e garantida), formato 8-4-4-4-12 em minusculas.
 // Aleatoriedade: random.secure_bytes (getrandom/urandom da stdlib). Sem entropia, o programa para.
 // uuid_valida confere formato e versao.
 

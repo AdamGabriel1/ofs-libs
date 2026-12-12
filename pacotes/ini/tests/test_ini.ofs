@@ -80,6 +80,22 @@ core main() {
     forge v13: Array<obsidian> = [];
     chk("texto vazio sem pares", ini_parse("", s13, c13, v13) == 0 && !ini_tem(s13, c13, "", ""));
 
+    // ']' dentro do nome da secao e erro
+    forge s15: Array<obsidian> = [];
+    forge c15: Array<obsidian> = [];
+    forge v15: Array<obsidian> = [];
+    chk("secao com ] interno e erro", ini_parse("[a]b]\n", s15, c15, v15) == -1);
+    forge s16: Array<obsidian> = [];
+    forge c16: Array<obsidian> = [];
+    forge v16: Array<obsidian> = [];
+    chk("secao terminada em ]] e erro", ini_parse("[a]]\n", s16, c16, v16) == -1);
+
+    // comentario colado no valor (sem espaco antes) corta o valor
+    forge s17: Array<obsidian> = [];
+    forge c17: Array<obsidian> = [];
+    forge v17: Array<obsidian> = [];
+    chk("comentario sem espaco corta o valor", ini_parse("x=abc#fim\n", s17, c17, v17) == 1 && ini_get(s17, c17, v17, "", "x") == "abc");
+
     // apostrofo dentro de valor sem aspas nao impede o comentario
     forge s14: Array<obsidian> = [];
     forge c14: Array<obsidian> = [];

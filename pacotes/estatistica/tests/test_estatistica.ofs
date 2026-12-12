@@ -106,6 +106,20 @@ core main() {
     // p fora de 0..100 e erro explicito
     chk("p negativo sem valor", !estatistica.percentil(v, -1.0).ok);
     chk("p acima de 100 sem valor", !estatistica.percentil(v, 100.5).ok);
+    forge pnan: f64 = 0.0;
+    pnan = pnan / pnan;
+    chk("p NaN sem valor", !estatistica.percentil(v, pnan).ok);
+
+    // valores repetidos na ordenacao: mediana e p50 nao mudam com a ordem
+    forge rep: Array<f64> = [];
+    ofs_array_push(rep, 5.0);
+    ofs_array_push(rep, 5.0);
+    ofs_array_push(rep, 1.0);
+    ofs_array_push(rep, 5.0);
+    ofs_array_push(rep, 1.0);
+    chk("repetidos: mediana e 5", perto(estatistica.mediana(rep).valor, 5.0));
+    chk("repetidos: minimo e 1", perto(estatistica.minimo(rep).valor, 1.0));
+    chk("repetidos: p25 e 1", perto(estatistica.percentil(rep, 25.0).valor, 1.0));
 
     // valores negativos e fracionarios
     forge n2: Array<f64> = [];

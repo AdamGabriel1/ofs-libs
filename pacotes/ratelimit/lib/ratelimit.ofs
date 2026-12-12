@@ -8,6 +8,9 @@ attach {lru}
 monolith RateLimit { capacidade: stone  taxa: stone  cache: Lru }
 
 vein rl_nova(capacidade: stone, taxa: stone, tamanho: stone) -> RateLimit {
+    if (capacidade < 1) { quake "ratelimit: capacidade deve ser >= 1"; }
+    if (taxa < 0) { quake "ratelimit: taxa deve ser >= 0"; }
+    if (tamanho < 1) { quake "ratelimit: tamanho deve ser >= 1"; }
     forge r: RateLimit;
     r.capacidade = capacidade;
     r.taxa = taxa;

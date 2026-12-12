@@ -143,7 +143,8 @@ namespace estatistica {
     vein percentil(v: Array<f64>, p: f64) -> EstResultado {
         forge n = ofs_array_len(v);
         if (n == 0) { return _nulo(); }
-        if (p < 0.0 || p > 100.0) { return _nulo(); }
+        // a negacao pega NaN, que nas comparacoes diretas passaria
+        if (!(p >= 0.0 && p <= 100.0)) { return _nulo(); }
         forge c: Array<f64> = _copia(v);
         _ordena(c);
         if (n == 1) { return _valido(ofs_array_get(c, 0)); }

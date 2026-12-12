@@ -118,6 +118,24 @@ core main() {
     redis_liberar(r10);
     redis_fechar(c10);
 
+    // T24 max_total conta itens de array: "*3" de inteiros soma 3 bytes; com 2 recusa, com 3 aceita
+    forge lt3: RedisLimites = redis_limites_padrao();
+    lt3.max_total = 2;
+    forge c11: RedisConn = redis_conectar("127.0.0.1", 19601, lt3);
+    forge r11: RedisReply = cmd(c11, "LRANGE", "cen_lista3");
+    chk("T24 max_total conta itens de array: 3 itens acima de 2 e -1", r11.status == -1);
+    redis_liberar(r11);
+    redis_fechar(c11);
+
+    forge lt4: RedisLimites = redis_limites_padrao();
+    lt4.max_total = 3;
+    forge c12: RedisConn = redis_conectar("127.0.0.1", 19601, lt4);
+    forge r12: RedisReply = cmd(c12, "LRANGE", "cen_lista3");
+    chk("T24 max_total conta itens de array: 3 itens no teto sao aceitos",
+        r12.status == 0 && ofs_array_len(r12.itens) == 3);
+    redis_liberar(r12);
+    redis_fechar(c12);
+
     // Configuracao invalida: nenhum socket e aberto, status -1
     forge bad: RedisLimites = redis_limites_padrao();
     bad.max_bulk = 536870913;

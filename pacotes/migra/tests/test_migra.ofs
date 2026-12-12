@@ -29,5 +29,23 @@ core main() {
     chk("falha na versao 3 e reportada", !r3.ok && r3.erro != "");
     chk("rollback desfaz a parte que deu certo", !tabela_existe(db, "tmp_ok"));
     chk("versao falha nao entra no historico", migra_atual(db) == 2);
+
+    // Erro de migra_atual (step != 100): view que estoura em tempo de execucao ao ler o historico.
+    forge db2: *stone = sqlite.open(caminho);
+    sqlite.exec(db2, "CREATE VIEW migra_historico AS SELECT abs(-9223372036854775808) AS versao");
+    forge r4: MigraRes = migra_aplica(db2, m);
+    chk("step com erro: migra_aplica ok=false e aplicadas=0", !r4.ok && r4.aplicadas == 0 && r4.erro != "");
+    chk("step com erro: migra_atual devolve -1", migra_atual(db2) == -1);
+    sqlite.close(db2);
+
+    // Banco invalido (null): erro no prepare, sem nada aplicado.
+    forge r5: MigraRes = migra_aplica(null, m);
+    chk("db invalido: ok=false e aplicadas=0", !r5.ok && r5.aplicadas == 0);
+
+    // Historico com buraco (versoes 1, 2 e 10): COUNT != MAX, nada e aplicado.
+    sqlite.exec(db, "INSERT INTO migra_historico (versao) VALUES (10)");
+    chk("historico com buraco devolve -1", migra_atual(db) == -1);
+    forge r6: MigraRes = migra_aplica(db, m);
+    chk("historico com buraco: ok=false e aplicadas=0", !r6.ok && r6.aplicadas == 0);
     sqlite.close(db);
 }

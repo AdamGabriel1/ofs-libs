@@ -5,7 +5,9 @@ claim rift
 //   /redir     302 -> /ok                 /redir303  303 -> /eco
 //   /r307      307 -> /eco                /abs       301 -> URL absoluta /ok no mesmo servidor
 //   /loop      302 -> /loop               /lento     200 apos 1 s (estoura o prazo de 200 ms do teste)
-//   /chunked   200 com Transfer-Encoding: chunked   outros: 404
+//   /chunked   200 com Transfer-Encoding: chunked
+//   /cruza     302 -> http://localhost:<porta>/eco (outro host, mesmo servidor)   /cruza_mesmo  302 -> /eco
+//   outros: 404
 // Envio com MSG_NOSIGNAL: cliente que fechou cedo nao derruba o servidor.
 attach {ofsweb}
 attach {xenolith:sys/socket.h}
@@ -72,6 +74,8 @@ fracture vein srv_trata(fd: stone, porta: obsidian) -> void {
     else if (ofs_str_eq(caminho, "/r307")) { srv_redir(fd, "307 Temporary Redirect", "/eco"); }
     else if (ofs_str_eq(caminho, "/abs")) { srv_redir(fd, "301 Moved Permanently", "http://127.0.0.1:" + porta + "/ok"); }
     else if (ofs_str_eq(caminho, "/loop")) { srv_redir(fd, "302 Found", "/loop"); }
+    else if (ofs_str_eq(caminho, "/cruza")) { srv_redir(fd, "302 Found", "http://localhost:" + porta + "/eco"); }
+    else if (ofs_str_eq(caminho, "/cruza_mesmo")) { srv_redir(fd, "302 Found", "/eco"); }
     else if (ofs_str_eq(caminho, "/lento")) {
         usleep(1000000);
         srv_resp(fd, "200 OK", "", "tarde");

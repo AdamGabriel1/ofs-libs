@@ -2,8 +2,7 @@
 
 Projeto comunitário de bibliotecas para a linguagem [OFS](https://github.com/Samwns/Obsidian-Fault-Script). Reúne pacotes de uso geral (HTTP, parsers, formatos de dados, criptografia, testes e outros) e os distribui pelo gerenciador de pacotes Quarry.
 
-Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
-`lib/` (código), `tests/run.sh` (suíte), `ofs.claim` (manifesto do Quarry), `README.md`, `docs/adr/` (decisões).
+Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (suíte), `ofs.claim` (manifesto do Quarry) e `README.md`. A pasta `docs/adr/` (decisões) pode existir.
 
 - Catálogo online: `catalogo/` (GitHub Pages, branch `main`, raiz do repositório; a página fica em `https://adamgabriel1.github.io/ofs-libs/catalogo/`). A página lê `../registry.json` (o registro na raiz do site, `/ofs-libs/registry.json`). Isso funciona porque o Pages serve a raiz do repositório; se o Pages passar a publicar só `catalogo/`, esse caminho quebra.
 - Registro do Quarry: `registry.json` (formato 2). Pacotes publicados como releases `quarry-<nome>-<versão>`.
@@ -20,24 +19,24 @@ Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
 | `compressao` | publicado, 0.1.0 (beta) | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
 | `websocket` | publicado, latest 0.2.0 (beta 0.1.0) | Servidor e cliente WebSocket (RFC 6455) em loopback. Depende de `ofsweb` e `codificacao` | `pacotes/websocket/` | `bash pacotes/websocket/tests/run.sh` |
 | `redis` | publicado, 0.1.0 (beta) | Cliente Redis RESP2. Depende de `ofsweb`; testes usam servidor falso na porta 19601 | `pacotes/redis/` | `bash pacotes/redis/tests/run.sh` |
-| `semver` | publicado, 0.1.0 (beta) | Versões e faixas semver (`^`, `~`, comparadores) | `pacotes/semver/` | `bash pacotes/semver/tests/run.sh` |
+| `semver` | publicado, 0.1.1 (beta) | Versões e faixas semver (`^`, `~`, comparadores) | `pacotes/semver/` | `bash pacotes/semver/tests/run.sh` |
 | `toml` | publicado, 0.1.0 (beta) | Subconjunto de TOML para ofs.claim e configs | `pacotes/toml/` | `bash pacotes/toml/tests/run.sh` |
 | `ofstest` | publicado, 0.1.0 (beta) | Harness de testes com PASS/FAIL e resumo | `pacotes/ofstest/` | `bash pacotes/ofstest/tests/run.sh` |
 | `templates` | publicado, 0.1.0 (beta) | Substituição de `{{campos}}` com escape HTML | `pacotes/templates/` | `bash pacotes/templates/tests/run.sh` |
 | `codificacao` | publicado, 0.1.0 (beta) | Base64 e SHA-1 sobre bytes | `pacotes/codificacao/` | `bash pacotes/codificacao/tests/run.sh` |
 | `lru` | publicado, 0.1.0 (beta) | Cache LRU de tamanho limitado | `pacotes/lru/` | `bash pacotes/lru/tests/run.sh` |
-| `url` | publicado, 0.1.0 (beta) | Percent-encoding, decodificação estrita e divisão de URL/query | `pacotes/url/` | `bash pacotes/url/tests/run.sh` |
+| `url` | publicado, 0.1.1 (beta) | Percent-encoding, decodificação estrita e divisão de URL/query | `pacotes/url/` | `bash pacotes/url/tests/run.sh` |
 | `csv` | publicado, 0.1.0 (beta) | Leitura e escrita de CSV (RFC 4180) | `pacotes/csv/` | `bash pacotes/csv/tests/run.sh` |
 | `log` | publicado, 0.1.0 (beta) | Logger com níveis, texto ou JSON e redação de campos sensíveis | `pacotes/log/` | `bash pacotes/log/tests/run.sh` |
-| `retry` | publicado, 0.1.0 (beta) | Retry com backoff exponencial, jitter e prazo absoluto | `pacotes/retry/` | `bash pacotes/retry/tests/run.sh` |
+| `retry` | publicado, 0.1.1 (beta) | Retry com backoff exponencial, jitter e prazo absoluto | `pacotes/retry/` | `bash pacotes/retry/tests/run.sh` |
 | `uuid` | publicado, 0.1.0 (beta) | UUID v4 e v7 com validação, sobre `random.secure_bytes` | `pacotes/uuid/` | `bash pacotes/uuid/tests/run.sh` |
-| `ratelimit` | publicado, 0.1.0 (beta) | Token bucket por chave, sobre `lru` | `pacotes/ratelimit/` | `bash pacotes/ratelimit/tests/run.sh` |
+| `ratelimit` | publicado, 0.1.1 (beta) | Token bucket por chave, sobre `lru` | `pacotes/ratelimit/` | `bash pacotes/ratelimit/tests/run.sh` |
 | `hmac` | publicado, 0.1.0 (beta) | HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib | `pacotes/hmac/` | `bash pacotes/hmac/tests/run.sh` |
 | `jwt` | publicado, 0.1.0 (beta) | JWT HS256 com `exp` e comparação em tempo constante | `pacotes/jwt/` | `bash pacotes/jwt/tests/run.sh` |
-| `migra` | publicado, 0.1.0 (beta) | Migrações versionadas para sqlite, cada uma em transação | `pacotes/migra/` | `bash pacotes/migra/tests/run.sh` |
+| `migra` | publicado, 0.1.1 (beta) | Migrações versionadas para sqlite, cada uma em transação | `pacotes/migra/` | `bash pacotes/migra/tests/run.sh` |
 | `cli` | publicado, 0.1.0 (beta) | Leitura de argumentos (`--opcao=valor`, flags, posicionais) | `pacotes/cli/` | `bash pacotes/cli/tests/run.sh` |
 | `datas` | publicado, 0.1.0 (beta) | Parser e formatação de datas ISO 8601, com ano bissexto | `pacotes/datas/` | `bash pacotes/datas/tests/run.sh` |
-| `sqlcli` | publicado, 0.1.0 (beta) | CLI de consultas SELECT em sqlite, com migrações via `migra` (publicado) | `pacotes/sqlcli/` | `bash pacotes/sqlcli/tests/run.sh` |
+| `sqlcli` | publicado, 0.1.1 (beta) | CLI de consultas SELECT em sqlite, com migrações via `migra` (publicado) | `pacotes/sqlcli/` | `bash pacotes/sqlcli/tests/run.sh` |
 | `docsite` | publicado, 0.1.0 (beta) | Gera um site estático com índice e página por pacote, a partir dos README | `pacotes/docsite/` | `bash pacotes/docsite/tests/run.sh` |
 | `glob` | publicado, 0.1.0 (beta) | Casamento de caminhos com `*`, `**` e `?` | `pacotes/glob/` | `bash pacotes/glob/tests/run.sh` |
 | `slug` | publicado, 0.1.0 (beta) | Texto para slug de URL, com remoção de acentos (alfabeto latino) | `pacotes/slug/` | `bash pacotes/slug/tests/run.sh` |
@@ -54,7 +53,7 @@ Cada biblioteca fica em `pacotes/<nome>/` com o mesmo formato:
 | `levenshtein` | fora do registro, 0.1.0 (beta) | Distância de edição (Levenshtein) e busca aproximada, por caractere Unicode | `pacotes/levenshtein/` | `bash pacotes/levenshtein/tests/run.sh` |
 | `random` | fora do registro, 0.1.0 (beta) | Bytes aleatórios seguros e tokens (hex e urlsafe) sobre `random.secure_bytes` | `pacotes/random/` | `bash pacotes/random/tests/run.sh` |
 | `texto-unicode` | fora do registro, 0.1.0 (beta) | Validação UTF-8, contagem de code points e grafemas simples, e codificação de code points | `pacotes/texto-unicode/` | `bash pacotes/texto-unicode/tests/run.sh` |
-| `multipart` | fora do registro, 0.1.0 (beta) | Parser de `multipart/form-data` sobre bytes, com limites por parte e total | `pacotes/multipart/` | `bash pacotes/multipart/tests/run.sh` |
+| `multipart` | publicado, 0.1.0 (beta) | Parser de `multipart/form-data` sobre bytes, com limites por parte e total | `pacotes/multipart/` | `bash pacotes/multipart/tests/run.sh` |
 | `tabela` | fora do registro, 0.1.0 (beta) | Impressão de tabelas alinhadas no terminal, com grade ASCII | `pacotes/tabela/` | `bash pacotes/tabela/tests/run.sh` |
 | `yaml` | fora do registro, 0.1.0 (beta) | Subconjunto de YAML: mapas por indentação, listas, escalares e comentários | `pacotes/yaml/` | `bash pacotes/yaml/tests/run.sh` |
 | `env` | fora do registro, 0.1.0 (beta) | Carrega `.env` com precedência para variável do sistema, com interpolação `${NOME}` opcional | `pacotes/env/` | `bash pacotes/env/tests/run.sh` |

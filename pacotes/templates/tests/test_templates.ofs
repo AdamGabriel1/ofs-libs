@@ -17,4 +17,8 @@ core main() {
     chk("chaves vazias", tpl_render("x{{a}}y", [], []) == "xy");
     chk("valores menores que chaves viram vazio", tpl_render("x{{cor}}y", ch, ["Ana"]) == "xy");
     chk("html_esc direto", tpl_html_esc("a<b") == "a&lt;b");
+    chk("marcador nao fechado antes de outro {{ sai literal", tpl_render("x {{a} y {{nome}}", ch, va) == "x {{a} y {{nome}}");
+    chk("atributo entre aspas escapa", tpl_render("<a title=\"{{nome}}\">", ch, ["a\"b"]) == "<a title=\"a&quot;b\">");
+    // limite documentado: atributo sem aspas nao e protegido pelo escape (espaco passa)
+    chk("atributo sem aspas nao escapa espaco (limite)", tpl_render("<a class={{nome}}>", ch, ["a b"]) == "<a class=a b>");
 }

@@ -1,7 +1,7 @@
 // glob: casa caminho com padrao glob e lista os arquivos de uma pasta que casam.
 // `*` nao cruza "/", `**` cruza pastas ("**/" tambem casa zero pastas), `?` casa um caractere que nao e "/".
 // Caminho e padrao usam "/". Sem classes [..] nem alternativas {a,b}.
-// shortcut: casamento por backtracking sem memoizacao, padroes com muitos "**" podem ser lentos, upgrade se virar gargalo.
+// shortcut: casamento por backtracking sem memoizacao, padroes com muitos "*" ou "**" podem ser lentos (pior caso n^k, k = curingas), upgrade se virar gargalo.
 
 attach {fs}
 

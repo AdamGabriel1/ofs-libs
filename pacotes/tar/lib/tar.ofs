@@ -11,7 +11,8 @@
 claim rift
 
 // ok=false com erro: 1 bloco truncado, 2 checksum invalido, 3 campo octal invalido,
-// 4 prefixo ustar nao suportado, 5 caminho perigoso (.. ou absoluto), 6 dados alem do fim.
+// 4 prefixo ustar nao suportado, 5 caminho perigoso (.. ou absoluto), 6 dados alem do fim,
+// 7 typeflag nao suportado (aceitos: 0, 48 arquivo, 53 diretorio).
 // fim=true: bloco de zeros (marca o fim do arquivo).
 // tipo: typeflag (48 arquivo, 53 diretorio). nome_pos/dados sao deslocamentos no buffer.
 monolith TarEntrada { ok: bool  fim: bool  erro: stone  tipo: stone  nome_pos: stone  nome_len: stone  tamanho: stone  dados: stone  prox: stone }
@@ -189,9 +190,14 @@ namespace tar {
             r.erro = 6;
             return r;
         }
+        forge tipo: stone = ler_b(base, pos + 156);
+        if (tipo == 0) { tipo = 48; }
+        if (tipo != 48 && tipo != 53) {
+            r.erro = 7;
+            return r;
+        }
         r.ok = true;
-        r.tipo = ler_b(base, pos + 156);
-        if (r.tipo == 0) { r.tipo = 48; }
+        r.tipo = tipo;
         r.nome_pos = pos;
         r.nome_len = nlen;
         r.tamanho = tam;
@@ -201,8 +207,10 @@ namespace tar {
     }
 
     // grava uma entrada em out (cap bytes) na posicao pos. nome e dados sao enderecos de memoria.
-    // tipo: 48 arquivo, 53 diretorio. Devolve a posicao seguinte, ou -1 se recusar (nome, tamanho, espaco).
+    // tipo: 48 arquivo, 53 diretorio. dados precisa ter n bytes. Devolve a posicao seguinte,
+    // ou -1 se recusar (nome, tamanho, espaco, buffer nulo). -1 encadeado como pos tambem da -1.
     vein escrever_entrada(out: stone, cap: stone, pos: stone, nome: stone, nome_len: stone, dados: stone, n: stone, tipo: stone) -> stone {
+        if (out == 0 || (dados == 0 && n > 0)) { return -1; }
         if (nome_len <= 0 || nome_len > 100) { return -1; }
         if (!caminho_seguro(nome, nome_len)) { return -1; }
         forge k: stone = 0;
@@ -249,7 +257,7 @@ namespace tar {
 
     // grava o bloco de fim (dois blocos de zeros). Devolve a posicao seguinte, ou -1 se faltar espaco.
     vein escrever_fim(out: stone, cap: stone, pos: stone) -> stone {
-        if (pos < 0 || pos + 1024 > cap) { return -1; }
+        if (out == 0 || pos < 0 || pos + 1024 > cap) { return -1; }
         forge i: stone = 0;
         while (i < 1024) {
             escrever_b(out, pos + i, 0);

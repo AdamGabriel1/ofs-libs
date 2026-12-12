@@ -19,6 +19,6 @@ Curingas:
 
 ## Limites
 
-Sem classes `[..]` nem alternativas `{a,b}`. Caminhos não são normalizados (`./x` não casa `x`). `glob_list` não entra em pastas com link simbólico (herdado de `fs.walk`). Padrões com muitos `**` usam backtracking sem memória (ver `shortcut` em `lib/glob.ofs`).
+Sem classes `[..]` nem alternativas `{a,b}`. Caminhos não são normalizados (`./x` não casa `x`). `glob_list` não entra em pastas com link simbólico (herdado de `fs.walk`). Padrões com muitos `*` ou `**` usam backtracking sem memória (ver `shortcut` em `lib/glob.ofs`). No pior caso o custo cresce com n^k, em que k é o número de curingas e n o tamanho do caminho: padrões como `*a*a*a*a*a*b` contra um caminho longo sem `b` ficam lentos (medido: 8 `*` contra 22 caracteres levou cerca de 18 s, incluindo a inicialização do `ofs`). Limite conhecido, não corrigido: não use padrões de entrada não confiável com muitos curingas.
 
 Licença: Apache 2.0 (`LICENSE`).

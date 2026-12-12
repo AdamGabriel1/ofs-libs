@@ -57,5 +57,30 @@ core main() {
     chk("erro: saida impossivel falha", !r5.ok);
     chk("erro: mensagem de falha de compilacao", contem(r5.erro, "falha ao compilar"));
 
+    // extensao em maiusculas
+    fs.write(fs.join(tmp, "TEMA.OES"), fs.read("../exemplos/tema.oes"));
+    forge r6 = oes_odl.compila(fs.join(tmp, "TEMA.OES"), fs.join(tmp, "maiusc.css"));
+    chk("extensao .OES em maiusculas compila", r6.ok);
+
+    // falha nao apaga a saida anterior: ferramenta falsa que sai com 0 e nao grava nada
+    forge previo: obsidian = fs.join(tmp, "previo.css");
+    fs.write(previo, "PREVIO");
+    forge ferr: obsidian = fs.join(tmp, "ferr");
+    fs.mkdir_all(ferr);
+    fs.write(fs.join(ferr, "oesc.ofs"), "core main() { echo(\"nada\"); }");
+    env.set("OES_ODL_FERRAMENTAS", ferr);
+    forge r7 = oes_odl.compila("../exemplos/tema.oes", previo);
+    env.unset("OES_ODL_FERRAMENTAS");
+    chk("falha de compilacao devolve erro", !r7.ok);
+    chk("saida anterior preservada apos falha", fs.read(previo) == "PREVIO");
+    chk("temporario removido apos falha", !fs.is_file(previo + ".tmp"));
+
+    // mensagem de erro limitada a 2 KiB
+    forge longo: obsidian = "";
+    forge k = 0;
+    while (k < 3000) { longo = longo + "x"; k++; }
+    forge cortado: obsidian = oes_odl._trunca(longo);
+    chk("erro truncado em 2 KiB", ofs_str_len(cortado) < 2100 && ofs_str_len(cortado) > 2048);
+
     fs.remove_all(tmp);
 }

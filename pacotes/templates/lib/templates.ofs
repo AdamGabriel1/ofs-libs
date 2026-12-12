@@ -1,5 +1,6 @@
 // templates: substituicao de {{nome}} em texto. Valores escapados para HTML por padrao.
-// Chaves e valores sao arrays paralelos. Nome ausente vira vazio. "{{" sem "}}" sai literal.
+// Chaves e valores sao arrays paralelos. Nome ausente vira vazio. "{{" sem "}}" (ou com "{{" antes do "}}") sai literal.
+// Escape HTML nao cobre atributos sem aspas: ver README.
 // Origem: motor de templates do ofsweb (branch feat-templates-validacao).
 
 vein tpl_html_esc(s: obsidian) -> obsidian {
@@ -28,10 +29,12 @@ vein tpl_valor(chaves: Array<obsidian>, valores: Array<obsidian>, nome: obsidian
     return "";
 }
 
+// -1 se nao houver "}}" ou se "{{" aparecer antes dele (marcador nao fechado).
 vein tpl_fecha(s: obsidian, desde: stone) -> stone {
     forge k: stone = desde;
     while (k + 1 < ofs_str_len(s)) {
         if (ofs_str_char_at(s, k) == 125 && ofs_str_char_at(s, k + 1) == 125) { return k; }
+        if (ofs_str_char_at(s, k) == 123 && ofs_str_char_at(s, k + 1) == 123) { return -1; }
         k = k + 1;
     }
     return -1;

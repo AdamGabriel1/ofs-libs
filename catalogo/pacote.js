@@ -2,6 +2,11 @@
 const nome = new URLSearchParams(location.search).get('nome') || '';
 const repo = 'https://github.com/AdamGabriel1/ofs-libs';
 
+// Só https: evita javascript:, data: e http: vindos do registro.
+function ehHttps(url) {
+  try { return new URL(url).protocol === 'https:'; } catch { return false; }
+}
+
 function link(texto, href) {
   const a = el('a', texto);
   a.href = href;
@@ -38,7 +43,7 @@ fetch('../registry.json')
 
     const links = document.getElementById('links');
     links.append(link('Código e README', `${repo}/tree/main/pacotes/${p.name}`), ' · ');
-    if (v.url) links.append(link('Download da versão', v.url), ' · ');
+    if (ehHttps(v.url)) links.append(link('Download da versão', v.url), ' · ');
     links.append(link('Histórico de releases', `${repo}/releases`));
 
     document.getElementById('detalhe').hidden = false;

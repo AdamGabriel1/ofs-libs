@@ -24,4 +24,7 @@ Vetores do FIPS 180-4 para `""` e `"abc"`, a mensagem de 112 bytes (padding que 
 
 Sem API de arquivo nem streaming: a mensagem inteira precisa estar em memória.
 
+- **Não concorrente**: o estado (buffer e contadores) é global ao módulo. Uma chamada por vez; chamadas em paralelo se corrompem.
+- `bytes(base, n)`: `base` é um endereço sem checagem, e validá-lo é responsabilidade do chamador. `n < 0` devolve `""`.
+
 Licença: Apache 2.0 (`LICENSE`).

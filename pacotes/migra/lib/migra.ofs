@@ -7,15 +7,18 @@ attach {sqlite}
 
 monolith MigraRes { ok: bool  aplicadas: stone  erro: obsidian }
 
-// Maior versao ja registrada (0 se nenhuma).
+// Maior versao ja registrada (0 se nenhuma). -1 em erro ou se o historico tiver buraco.
 vein migra_atual(db: *stone) -> stone {
     sqlite.exec(db, "CREATE TABLE IF NOT EXISTS migra_historico (versao INTEGER PRIMARY KEY)");
-    forge st: *stone = sqlite.prepare(db, "SELECT COALESCE(MAX(versao), 0) FROM migra_historico");
+    forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*), COALESCE(MAX(versao), 0) FROM migra_historico");
     if (st == null) { return -1; }
     // Erro no step nao pode virar versao 0: repetiria todas as migracoes.
     if (sqlite.step(st) != 100) { sqlite.finalize(st); return -1; }
-    forge v: stone = sqlite.col_int(st, 0);
+    forge n: stone = sqlite.col_int(st, 0);
+    forge v: stone = sqlite.col_int(st, 1);
     sqlite.finalize(st);
+    // Versoes sao inteiros positivos distintos: COUNT == MAX so se forem 1..MAX, sem buraco.
+    if (n != v) { return -1; }
     return v;
 }
 
@@ -24,11 +27,12 @@ vein migra_aplica(db: *stone, migracoes: Array<obsidian>) -> MigraRes {
     forge r: MigraRes;
     r.ok = true; r.aplicadas = 0; r.erro = "";
     forge atual: stone = migra_atual(db);
-    if (atual < 0) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+    if (atual < 0) { r.ok = false; r.erro = "migra_historico invalido ou ilegivel: " + sqlite.errmsg(db); return r; }
     forge i: stone = atual;
     while (i < ofs_array_len(migracoes)) {
         forge versao: stone = i + 1;
-        if (!sqlite.exec(db, "BEGIN")) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
+        // IMMEDIATE pega o lock de escrita ja no BEGIN, reduzindo a janela de corrida entre processos.
+        if (!sqlite.exec(db, "BEGIN IMMEDIATE")) { r.ok = false; r.erro = sqlite.errmsg(db); return r; }
         if (!sqlite.exec(db, ofs_array_get(migracoes, i))) {
             r.erro = "versao " + ofs_stone_to_obsidian(versao) + ": " + sqlite.errmsg(db);
             sqlite.exec(db, "ROLLBACK");

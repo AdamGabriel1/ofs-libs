@@ -158,6 +158,15 @@ core main() {
     forge r8: WsFrame = ws_frame_read(con, dst, 1048576);
     chk("le comprimento com bit alto e status 2", r8.status == 2);
 
+    // comprimento de 64 bits 0x0000000080000000 (2 GiB, sem bit alto): acima do limite -> status 1
+    forge h9: *stone = ofs_alloc(16) as *stone;
+    cod_zero(h9, 16);
+    cod_put8(h9, 0, 130); cod_put8(h9, 1, 127);
+    cod_put8(h9, 6, 128);
+    ws_send_raw_bytes(cli, h9, 10);
+    forge r9: WsFrame = ws_frame_read(con, dst, 1048576);
+    chk("le comprimento 0x80000000 status 1", r9.status == 1 && r9.len == 2147483648);
+
     sock.tcp_close(con);
     sock.tcp_close(cli);
     sock.tcp_close(srv);

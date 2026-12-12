@@ -14,4 +14,6 @@ Leitura de argumentos de linha de comando.
 
 Sem `--nome valor` com espaço e sem subcomandos.
 
+Em `-abc`, cada caractere vira flag, inclusive `=` e dígitos: `-n=5` e `-x5` não dão valor. Para valor use `--nome=valor`. `--=x` (sem nome) vai para posicionais.
+
 Licença: Apache 2.0 (`LICENSE`).

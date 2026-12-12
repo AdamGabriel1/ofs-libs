@@ -19,11 +19,17 @@ core main() {
     chk("http maiusculo aceito", markdown_html("[a](HTTP://ex.com)") == "<p><a href=\"HTTP://ex.com\">a</a></p>\n");
     chk("caminho relativo aceito", markdown_html("[a](docs/x.md)") == "<p><a href=\"docs/x.md\">a</a></p>\n");
     chk("ftp vira texto", markdown_html("[a](ftp://ex.com)") == "<p>[a](ftp://ex.com)</p>\n");
+    chk("protocolo relativo vira texto", markdown_html("[x](//evil.com)") == "<p>[x](//evil.com)</p>\n");
+    chk("caminho absoluto de site continua link", markdown_html("[x](/docs)") == "<p><a href=\"/docs\">x</a></p>\n");
 
     // Bloco de codigo: marcacao dentro nao e interpretada.
     chk("bloco de codigo sem marcacao", markdown_html("```\n<b>**x**</b> [a](javascript:x)\n```") == "<pre><code>&lt;b&gt;**x**&lt;/b&gt; [a](javascript:x)</code></pre>\n");
     chk("bloco de codigo com 2 linhas", markdown_html("```\n# nao\n- nao\n```") == "<pre><code># nao\n- nao</code></pre>\n");
     chk("codigo inline sem enfase", markdown_html("use `a*b*`") == "<p>use <code>a*b*</code></p>\n");
+    // cerca sem fechamento: o bloco vai ate o fim (comportamento documentado no README)
+    chk("cerca sem fechamento vai ate o fim", markdown_html("```\nabc") == "<pre><code>abc</code></pre>\n");
+    chk("cerca sem fechamento nao interpreta titulo", markdown_html("```\n# nao\n- nao") == "<pre><code># nao\n- nao</code></pre>\n");
+    chk("texto depois de cerca aberta vira codigo", markdown_html("```\na\n\nb") == "<pre><code>a\n\nb</code></pre>\n");
 
     // Titulos.
     chk("titulo h1", markdown_html("# Topo") == "<h1>Topo</h1>\n");

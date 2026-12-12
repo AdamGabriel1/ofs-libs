@@ -12,6 +12,8 @@ Compara versões e avalia faixas como `^0.1.0` e `>=1.2.0 <2.0.0`. Usado para re
 
 ## Limites
 
+Operador colado à versão (`>=1.2.0`). Espaço entre operador e versão (`>= 1.2.0`) é rejeitado: a faixa não casa. Número com mais de 18 dígitos é rejeitado (não cabe em `stone` sem estouro).
+
 Pre-release é comparado identificador por identificador. Zero à esquerda em número (`01.2.3`, `1.0.0-01`) e identificador vazio são rejeitados; o conteúdo do build (`+...`) não é validado além de não ser vazio.
 
 Licença: Apache 2.0 (`LICENSE`).

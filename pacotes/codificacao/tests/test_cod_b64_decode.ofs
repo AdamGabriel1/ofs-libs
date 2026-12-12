@@ -12,15 +12,18 @@ core main() {
     forge out: *stone = ofs_alloc(64) as *stone;
     cod_zero(out, 64);
 
-    chk("decodifica chave da RFC em 16 bytes", cod_b64_decode("dGhlIHNhbXBsZSBub25jZQ==", out) == 16);
+    chk("decodifica chave da RFC em 16 bytes", cod_b64_decode("dGhlIHNhbXBsZSBub25jZQ==", out, 64) == 16);
     chk("primeiro byte da chave da RFC (t)", cod_get8(out, 0) == 116);
-    chk("decodifica foo", cod_b64_decode("Zm9v", out) == 3 && cod_get8(out, 0) == 102 && cod_get8(out, 2) == 111);
-    chk("decodifica fo com padding", cod_b64_decode("Zm8=", out) == 2 && cod_get8(out, 1) == 111);
-    chk("24 caracteres sem padding decodificam 18 bytes", cod_b64_decode("AAAAAAAAAAAAAAAAAAAAAAAA", out) == 18);
-    chk("rejeita tamanho nao multiplo de 4", cod_b64_decode("Zm9", out) == -1);
-    chk("rejeita caractere fora do alfabeto", cod_b64_decode("Zm!v", out) == -1);
-    chk("rejeita padding no meio", cod_b64_decode("Zm=v", out) == -1);
-    chk("rejeita padding antes do fim", cod_b64_decode("Zm9=Zm9=", out) == -1);
-    chk("rejeita vazio", cod_b64_decode("", out) == -1);
+    chk("decodifica foo", cod_b64_decode("Zm9v", out, 64) == 3 && cod_get8(out, 0) == 102 && cod_get8(out, 2) == 111);
+    chk("decodifica fo com padding", cod_b64_decode("Zm8=", out, 64) == 2 && cod_get8(out, 1) == 111);
+    chk("24 caracteres sem padding decodificam 18 bytes", cod_b64_decode("AAAAAAAAAAAAAAAAAAAAAAAA", out, 64) == 18);
+    chk("rejeita tamanho nao multiplo de 4", cod_b64_decode("Zm9", out, 64) == -1);
+    chk("rejeita caractere fora do alfabeto", cod_b64_decode("Zm!v", out, 64) == -1);
+    chk("rejeita padding no meio", cod_b64_decode("Zm=v", out, 64) == -1);
+    chk("rejeita padding antes do fim", cod_b64_decode("Zm9=Zm9=", out, 64) == -1);
+    chk("rejeita vazio", cod_b64_decode("", out, 64) == -1);
+    chk("rejeita cap menor que 3*len/4", cod_b64_decode("Zm9v", out, 2) == -1);
+    chk("aceita cap igual a 3*len/4", cod_b64_decode("Zm9v", out, 3) == 3);
+    chk("aceita padding com bits de sobra (politica maleavel)", cod_b64_decode("Zm9=", out, 64) == 2 && cod_get8(out, 1) == 111);
     ofs_free(out);
 }

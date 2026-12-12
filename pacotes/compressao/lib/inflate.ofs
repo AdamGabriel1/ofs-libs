@@ -221,7 +221,9 @@ namespace inflate {
             i++;
         }
         if (inf.erro != 0) { bytes.liberar(lens); return false; }
-        if (_construir(inf.cont_c, inf.simb_c, lens, 19) != 0) {
+        forge rc_c: stone = _construir(inf.cont_c, inf.simb_c, lens, 19);
+        if (rc_c == -1000) { bytes.liberar(lens); return _falha(inf, 13); }
+        if (rc_c != 0) {
             bytes.liberar(lens);
             return _falha(inf, 6);
         }
@@ -273,7 +275,7 @@ namespace inflate {
         bytes.liberar(dl);
         bytes.liberar(lens);
         if (r == -1000) { return _falha(inf, 13); }
-        if (r != 0 && (r < 0 || ndist !=bytes.ler_stone(inf.cont_d, 0) + bytes.ler_stone(inf.cont_d, 1))) {
+        if (r != 0 && (r < 0 || ndist != bytes.ler_stone(inf.cont_d, 0) + bytes.ler_stone(inf.cont_d, 1))) {
             return _falha(inf, 6);
         }
         return true;

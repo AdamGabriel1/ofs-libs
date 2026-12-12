@@ -25,7 +25,7 @@ texto_unicode.codificar([233, 97])      // "éa"
 ## Limitacoes
 
 - **Sem normalizacao NFC/NFD.** A linguagem OFS nao tem tabelas de normalizacao Unicode. O pacote nao normaliza texto.
-- **Grafemas simples, nao UAX #29.** `contar_graferas` descarta marcas combinantes e ZWJ. Emoji com ZWJ (familia, profissoes) conta mais de 1; Hangul e pares de indicadores regionais contam por code point.
+- **Grafemas simples, nao UAX #29.** `contar_graferas` descarta apenas as faixas de `_combinante` (e ZWJ). Marcas fora dessas faixas, como U+064E (fatha arabe), contam como grafema proprio. Emoji com ZWJ (familia, profissoes) conta mais de 1; Hangul e pares de indicadores regionais contam por code point.
 - A biblioteca `utf8` da stdlib ja oferece `len`, `valid`, `chars`, `sub` e `encode`. Este pacote adiciona a API de decodificacao, codificacao e grafemas com retornos de erro explicitos.
 
 Decisoes em [docs/adr/0001-escopo.md](docs/adr/0001-escopo.md).
