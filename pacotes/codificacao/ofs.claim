@@ -1,5 +1,5 @@
 name = codificacao
-version = 0.1.0
+version = 0.2.0
 description = Base64 (RFC 4648) e SHA-1 (FIPS 180-4) sobre bytes
 author = AdamGabriel1
 license = Apache-2.0
