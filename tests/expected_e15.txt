@@ -1,0 +1,10 @@
+before-throw status=500 body=Internal Server Error
+before-throw vaza=false
+after-throw status=500 body=Internal Server Error
+sessao sem set=0
+sessao apos set=1
+sessao valor=ana
+sessao reaproveitada=true
+cookie crlf extra_len=0
+cookie ok=true
+static_dir=public/

@@ -1,0 +1,74 @@
+attach {F:../lib/ofsweb.ofs}
+
+// Correcoes E15 em processo: hooks que lancam (500 generico), sessao criada so no
+// primeiro session_set, cookie com CR/LF recusado e static_dir com barra final.
+// Cada linha impressa e comparada com tests/expected_e15.txt.
+
+vein yn(b: bool) -> obsidian {
+    if (b) { return "true"; }
+    return "false";
+}
+
+vein contains(s: obsidian, sub: obsidian) -> bool {
+    forge n = ofs_str_len(s);
+    forge m = ofs_str_len(sub);
+    forge i: stone = 0;
+    while (i + m <= n) {
+        if (ofs_str_eq(ofs_str_substr(s, i, m), sub)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+vein ok_handler(req: Request) -> Response {
+    return ofsweb.text(200, "ok");
+}
+
+vein boom_before(req: Request) -> Response {
+    if (ofs_str_len(req.path) > 0) { throw "segredo antes"; }
+    return ofsweb.text(0, "");
+}
+
+vein boom_after(req: Request, res: Response) -> Response {
+    if (res.status == 200) { throw "segredo depois"; }
+    return res;
+}
+
+core main() {
+    // E15-2: hook before que lanca -> 500 generico, handler nao roda
+    forge a = ofsweb.app();
+    ofsweb.get(a, "/ok", ok_handler);
+    ofsweb.before(a, boom_before);
+    forge r1 = ofsweb.dispatch(a, ofsweb.parse("GET /ok HTTP/1.1\r\n\r\n"));
+    echo("before-throw status=" + ofs_stone_to_obsidian(r1.status) + " body=" + r1.body);
+    echo("before-throw vaza=" + yn(contains(r1.body, "segredo")));
+
+    // E15-2: hook after que lanca -> 500 generico
+    forge b = ofsweb.app();
+    ofsweb.get(b, "/ok", ok_handler);
+    ofsweb.after(b, boom_after);
+    forge r2 = ofsweb.dispatch(b, ofsweb.parse("GET /ok HTTP/1.1\r\n\r\n"));
+    echo("after-throw status=" + ofs_stone_to_obsidian(r2.status) + " body=" + r2.body);
+
+    // E15-3: sessao so entra na memoria no primeiro session_set
+    forge c = ofsweb.app();
+    forge s0 = ofsweb.session(c, ofsweb.parse("GET /x HTTP/1.1\r\n\r\n"));
+    echo("sessao sem set=" + ofs_stone_to_obsidian(ofs_array_len(c.sess)));
+    ofsweb.session_set(c, s0, "usuario", "ana");
+    echo("sessao apos set=" + ofs_stone_to_obsidian(ofs_array_len(c.sess)));
+    echo("sessao valor=" + ofsweb.session_get(c, s0, "usuario"));
+    forge s1 = ofsweb.session(c, ofsweb.parse("GET /x HTTP/1.1\r\nCookie: ofs_sid=" + s0.sid + "\r\n\r\n"));
+    echo("sessao reaproveitada=" + yn(!s1.fresh));
+
+    // E15: cookie com CR/LF nao grava nada; cookie valido grava
+    forge rr = ofsweb.text(200, "x");
+    forge rc = ofsweb.set_cookie(rr, "sid", "a\r\nX-Injetado: 1");
+    echo("cookie crlf extra_len=" + ofs_stone_to_obsidian(ofs_str_len(rc.extra)));
+    forge rok = ofsweb.set_cookie(rr, "sid", "abc");
+    echo("cookie ok=" + yn(contains(rok.extra, "Set-Cookie: sid=abc")));
+
+    // E15-6: static_dir normaliza a barra final
+    forge d = ofsweb.app();
+    ofsweb.static_dir(d, "public");
+    echo("static_dir=" + d.pub);
+}

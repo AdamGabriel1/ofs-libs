@@ -124,7 +124,7 @@ O script termina com status 1 se alguma verificação falhar. Execute `PATH=$HOM
 - **Caminhos:** o casamento de rotas ignora segmentos vazios e a barra final. Segmentos de rota são decodificados por percentual antes do casamento (o padrão não é); `%2F` não separa segmento, então `/x%2Fy` não casa `/x/y`. Nos estáticos, barras repetidas são mantidas, pois o sistema de arquivos as trata como equivalentes.
 - **Quebra de compatibilidade (ADR 0001):** o caminho é decodificado por percentual antes do casamento, então um `%` literal em rota ou nome de arquivo deixa de casar. `/a%20b` não casa mais a rota `/a%20b`, e o arquivo `a%20b.css` não é mais servido em `/a%20b.css`. Para alcançar um `%` literal, codifique como `%25`: a requisição `/a%2520b` (ou `/a%2520b.css`) casa a rota `/a%20b` (ou serve `a%20b.css`).
 - **Linha de requisição malformada:** responde 400.
-- **Não implementado:** HTTPS, pipelining (um segundo pedido no mesmo pacote fecha a conexão), trailers de chunked, rotas por regex e sessões fora da memória (somem ao reiniciar). Outras codificações de `Transfer-Encoding` respondem 501.
+- **Não implementado:** HTTPS, pipelining (um segundo pedido no mesmo pacote fecha a conexão), trailers de chunked, rotas por regex. Outras codificações de `Transfer-Encoding` respondem 501.
 
 ## Novidades da fase 2
 
@@ -146,3 +146,13 @@ Testes: `tests/test_phase2.ofs` (em processo) e `tests/test_phase2.sh` (socket).
 - **Concorrência:** `serve_pool(app, porta, workers)`, só com build nativo (`ofs build`). Os handlers precisam ser thread-safe.
 
 Testes: `tests/test_phase2.ofs` e `tests/test_phase2.sh` (inclui keep-alive, pipelining e `serve_pool`).
+
+## Sessões em disco (opcional)
+
+- **Padrão: memória.** Sem configuração, as sessões ficam na memória do processo e somem ao reiniciar.
+- **Disco:** `session_store(app, "pasta")` grava um arquivo por sessão nessa pasta. A pasta é criada com modo `0700` e os arquivos saem com `0600`. `session_store(app, "")` volta para a memória.
+- **Expiração:** `session_ttl(app, segundos)` (padrão 1800). A sessão expira esse tempo após a última gravação (`session_set`), nos dois armazenamentos.
+- **Id:** 32 dígitos hexadecimais (128 bits). Todo cookie `ofs_sid` é validado antes de qualquer leitura; id inválido é tratado como sessão inexistente.
+- **Limite:** no disco, LF e US (0x1F) em chaves e valores viram espaço.
+
+Testes: `tests/test_sessions.ofs` (criar, reler, id inválido, expirar) e `tests/test_sessions.sh` (permissões).

@@ -9,10 +9,27 @@ attach {xenolith:arpa/inet.h}
 attach {xenolith:unistd.h}
 attach {xenolith:string.h}
 attach {xenolith:time.h}
+attach {xenolith:stdlib.h}
+claim rift
+rift vein _sock_mkdir(path: obsidian, mode: i32) -> i32 bind "mkdir" abi c
+rift vein _sock_chmod(path: obsidian, mode: i32) -> i32 bind "chmod" abi c
+attach {xenolith:fcntl.h}
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
 
 namespace sock {
+    // realpath(3): caminho com todos os links resolvidos (PATH_MAX). "" se nao existe.
+    vein real_path(path: obsidian) -> obsidian {
+        forge out: *stone = ofs_alloc(4096);
+        forge texto: obsidian = "";
+        fracture {
+            forge r = realpath(path, out as obsidian) as stone;
+            if (r != 0) { texto = ofs_str_substr(out as obsidian, 0, ofs_str_len(out as obsidian)); }
+        }
+        ofs_free(out);
+        return texto;
+    }
+
     // Ordem de bytes de rede (big-endian) de uma porta.
     vein port_be(port: stone) -> stone {
         forge p = port & 65535;
@@ -30,8 +47,8 @@ namespace sock {
         fracture {
             setsockopt(fd as i32, 1, 20, tv, 16);
             setsockopt(fd as i32, 1, 21, tv, 16);
+            ofs_free(tv);
         }
-        ofs_free(tv);
     }
 
     // Milissegundos de CLOCK_MONOTONIC (prazo total por conexao, H-1).
@@ -55,17 +72,21 @@ namespace sock {
             forge one: *stone = ofs_alloc(8);
             *one = 1;
             setsockopt(s as i32, 1, 2, one, 4);
+            ofs_free(one);
             forge addr: *stone = ofs_alloc(16);
             forge port_net = port_be(port);
             // inet_addr devolve in_addr_t (u32) como i32: mascara para 64 bits.
             // Texto invalido vira 4294967295 (INADDR_NONE).
             forge ip_net = (inet_addr(host) as stone) & 4294967295;
             if (ip_net == 4294967295) {
+                ofs_free(addr);
                 close(s as i32);
                 return -1;
             }
             *addr = 2 + (port_net * 65536) + (ip_net * 4294967296);
-            if (bind(s as i32, addr as *stone, 16) != 0) {
+            forge bound = bind(s as i32, addr as *stone, 16);
+            ofs_free(addr);
+            if (bound != 0) {
                 close(s as i32);
                 return -1;
             }
@@ -83,10 +104,10 @@ namespace sock {
             forge client_addr: *stone = ofs_alloc(16);
             forge len_ptr: *stone = ofs_alloc(8);
             *len_ptr = 16;
-            forge cfd = accept(server_fd as i32, client_addr, len_ptr as *u32) as stone;
+            forge fd = accept(server_fd as i32, client_addr, len_ptr as *u32) as stone;
             ofs_free(client_addr);
             ofs_free(len_ptr);
-            return cfd;
+            return fd;
         }
     }
 
@@ -120,5 +141,32 @@ namespace sock {
         fracture {
             write(2, msg, ofs_str_len(msg));
         }
+    }
+
+    // Pasta do store de sessoes com modo 0700 (criada agora ou ja existente). false se nao der.
+    vein private_dir(path: obsidian) -> bool {
+        _sock_mkdir(path, 448 as i32);
+        return _sock_chmod(path, 448 as i32) == 0;
+    }
+
+    // Grava `texto` em `path` (cria ou trunca) com modo 0600. false se falhar.
+    vein write_private(path: obsidian, texto: obsidian) -> bool {
+        forge fd = creat(path, 384 as i32);
+        if (fd < 0) { return false; }
+        _sock_chmod(path, 384 as i32);
+        forge total = ofs_str_len(texto);
+        forge sent: stone = 0;
+        while (sent < total) {
+            forge n = write(fd as i32, (((texto as stone) + sent) as obsidian), total - sent);
+            if (n <= 0) { break; }
+            sent = sent + n;
+        }
+        close(fd as i32);
+        return sent == total;
+    }
+
+    // Remove o arquivo (sem erro se nao existir).
+    vein drop_file(path: obsidian) -> void {
+        unlink(path);
     }
 }

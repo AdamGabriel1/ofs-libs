@@ -17,6 +17,7 @@ pub="tests/.security_pub.$$"
 errlog="tests/.security_err.$$"
 mkdir -p "$pub"
 cp tests/fixtures/pub/index.css tests/fixtures/pub/.x.css "$pub/"
+mkdir -p "$pub/pasta.css"   # diretorio com extensao servivel: is_dir -> 404
 head -c 16777217 /dev/zero > "$pub/big.css"   # 16 MiB + 1 byte
 sed -e "s/__PORT__/$port/" -e "s|__PUB__|$pub/|" tests/security_server.tpl.ofs > "$server"
 
@@ -183,6 +184,15 @@ expect_body() {
 
 # L-1: "..%2f" e decodificado para "../" e barrado por has_dotdot (400)
 expect_status "L-1 ..%2f decodificado e barrado -> 400" 'HTTP/1.1 400' 'GET /..%2findex.css HTTP/1.1\r\nHost: t\r\n\r\n'
+# is_dir (vazamento corrigido): diretorio com extensao servivel -> 404 em todas as
+# requisicoes, e arquivo comum continua 200. Nao mede o vazamento; so guarda o caminho.
+dir_bad=0
+for _ in $(seq 1 200); do
+  r=$(request 'GET /pasta.css HTTP/1.1\r\nHost: t\r\n\r\n')
+  [[ "$r" == 'HTTP/1.1 404'* ]] || dir_bad=$((dir_bad + 1))
+done
+if [[ $dir_bad -eq 0 ]]; then pass "is_dir 200 requisicoes a diretorio -> 404 (sem vazamento visivel)"; else fail "is_dir: $dir_bad de 200 requisicoes a diretorio nao deram 404"; fi
+expect_status "is_dir arquivo comum apos as requisicoes -> 200" 'HTTP/1.1 200' 'GET /index.css HTTP/1.1\r\nHost: t\r\n\r\n'
 
 # S-04: decodificacao de percentual no caminho
 expect_status "S-04 %41 casa a rota /A" 'HTTP/1.1 200' 'GET /%41 HTTP/1.1\r\nHost: t\r\n\r\n'
@@ -217,5 +227,16 @@ if [[ "$resp" == 'HTTP/1.1 200'* ]] && [[ "$resp" == *'v=a?b' ]] && [[ "$resp" !
 else
   fail "S-04 LF bruto no caminho de rota (resposta: $(head -n 1 <<<"$resp"))"
 fi
+
+# E15-1: link simbolico que sai de public/ nao serve o alvo; link interno continua valido
+outside="$(mktemp -d)"
+printf 'SEGREDO-LINK\n' > "$outside/segredo.css"
+ln -s "$outside/segredo.css" "$pub/vaza.css"
+ln -s index.css "$pub/interno.css"
+expect_status "E15-1 link para fora de public/ -> 404" 'HTTP/1.1 404' 'GET /vaza.css HTTP/1.1\r\nHost: t\r\n\r\n'
+resp=$(request 'GET /vaza.css HTTP/1.1\r\nHost: t\r\n\r\n')
+if ! grep -q 'SEGREDO-LINK' <<<"$resp"; then pass "E15-1 conteudo do alvo externo nao vaza"; else fail "E15-1 link externo vazou o conteudo"; fi
+expect_status "E15-1 link interno continua 200" 'HTTP/1.1 200' 'GET /interno.css HTTP/1.1\r\nHost: t\r\n\r\n'
+rm -rf "$outside"
 
 exit $status

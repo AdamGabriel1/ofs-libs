@@ -23,6 +23,7 @@ check() {
 check tests/test_core.ofs tests/expected.txt
 check tests/test_bugs.ofs tests/expected_bugs.txt
 check tests/test_must.ofs tests/expected_must.txt
+check tests/test_e15.ofs tests/expected_e15.txt
 if bash tests/test_idle.sh; then :; else status=1; fi
 if bash tests/test_http.sh; then :; else status=1; fi
 if bash tests/test_body_bytes.sh; then :; else status=1; fi
@@ -30,4 +31,5 @@ if bash tests/test_security.sh; then :; else status=1; fi
 if bash tests/test_site.sh; then :; else status=1; fi
 check tests/test_phase2.ofs tests/expected_phase2.txt
 if bash tests/test_phase2.sh; then :; else status=1; fi
+if bash tests/test_sessions.sh; then :; else status=1; fi
 exit $status

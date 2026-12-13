@@ -1,0 +1,65 @@
+attach {F:../lib/ofsweb.ofs}
+attach {xenolith}
+
+// Sessoes: memoria (padrao) e disco (session_store). Criar, reler, id invalido e expirar.
+// Saida comparada com tests/expected_sessions.txt; tests/test_sessions.sh confere permissoes.
+
+vein yn(b: bool) -> obsidian {
+    if (b) { return "true"; }
+    return "false";
+}
+
+vein req(cookie: obsidian) -> Request {
+    if (ofs_str_len(cookie) == 0) { return ofsweb.parse("GET / HTTP/1.1\r\nHost: t\r\n\r\n"); }
+    return ofsweb.parse("GET / HTTP/1.1\r\nHost: t\r\nCookie: ofs_sid=" + cookie + "\r\n\r\n");
+}
+
+core main() {
+    // memoria (padrao): criar, reler, id invalido
+    forge a = ofsweb.app();
+    echo("padrao sdir=[" + a.sdir + "] ttl=" + ofs_stone_to_obsidian(a.sttl));
+    forge s = ofsweb.session(a, req(""));
+    echo("mem criar fresh=" + yn(s.fresh) + " id32=" + yn(ofs_str_len(s.sid) == 32));
+    ofsweb.session_set(a, s, "user", "ana");
+    forge s2 = ofsweb.session(a, req(s.sid));
+    echo("mem reler fresh=" + yn(s2.fresh) + " user=[" + ofsweb.session_get(a, s2, "user") + "]");
+    forge ruim: SessionRef;
+    ruim.sid = "../../etc";
+    ruim.fresh = false;
+    echo("mem id invalido get=[" + ofsweb.session_get(a, ruim, "user") + "]");
+    forge s3 = ofsweb.session(a, req("../../etc"));
+    echo("mem cookie invalido fresh=" + yn(s3.fresh));
+
+    // memoria: expirar
+    ofsweb.session_ttl(a, 1);
+    ofsweb.session_set(a, s, "user", "ana");
+    xen_sleep_ns(2500000000);
+    echo("mem expirada get=[" + ofsweb.session_get(a, s2, "user") + "]");
+
+    // disco: criar, reler, id invalido
+    forge d = ofsweb.app();
+    echo("disco store ok=" + yn(ofsweb.session_store(d, "tests/.sessoes_teste")) + " sdir=" + d.sdir);
+    forge t = ofsweb.session(d, req(""));
+    ofsweb.session_set(d, t, "user", "bia");
+    ofsweb.session_set(d, t, "cidade", "Recife");
+    forge t2 = ofsweb.session(d, req(t.sid));
+    echo("disco reler fresh=" + yn(t2.fresh) + " user=[" + ofsweb.session_get(d, t2, "user") + "] cidade=[" + ofsweb.session_get(d, t2, "cidade") + "]");
+    forge ruim2: SessionRef;
+    ruim2.sid = "../../etc/passwd";
+    ruim2.fresh = false;
+    echo("disco id invalido get=[" + ofsweb.session_get(d, ruim2, "user") + "]");
+    forge t3 = ofsweb.session(d, req("../../etc/passwd"));
+    echo("disco cookie invalido fresh=" + yn(t3.fresh));
+
+    // disco: sessao de outra requisicao continua valida; expira apos o prazo sem gravacao
+    forge outra = ofsweb.session(d, req(""));
+    ofsweb.session_set(d, outra, "k", "v");
+    ofsweb.session_ttl(d, 1);
+    ofsweb.session_set(d, t, "user", "bia");
+    xen_sleep_ns(2500000000);
+    echo("disco expirada get=[" + ofsweb.session_get(d, t2, "user") + "]");
+    echo("disco expirada fresh=" + yn(ofsweb.session(d, req(t.sid)).fresh));
+
+    // volta para memoria
+    echo("volta memoria ok=" + yn(ofsweb.session_store(d, "")) + " sdir=[" + d.sdir + "]");
+}
