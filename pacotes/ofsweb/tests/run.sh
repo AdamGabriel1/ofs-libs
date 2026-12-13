@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Roda os testes do ofsweb e compara a saida com o esperado.
 # Requer: OFS (ofs/dist/ofs do repositorio da linguagem) e OFS_RUNTIME (magma.o).
-# test_core.ofs: regressao (deve passar). test_bugs.ofs: reproducoes de bugs
-# conhecidos (falha ate a correcao; ver expected_bugs.txt).
+# test_core.ofs: regressao (deve passar). test_bugs.ofs: regressao dos bugs
+# corrigidos BUG-01 a BUG-05 (ver expected_bugs.txt).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OFS="${OFS:-ofs}"

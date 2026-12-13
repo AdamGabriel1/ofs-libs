@@ -1,98 +1,65 @@
 # Ideias de novas bibliotecas
 
-Lista de bibliotecas que ainda não existem no Quarry. Não é compromisso: cada ideia precisa de
+Lista de bibliotecas que ainda não existem no repositório. Não é compromisso: cada ideia precisa de
 pedido, escopo e testes antes de virar pacote (ver `docs/PROCESSO-DE-RELEASE.md`).
 
-Data: 2026-12-09.
+Data: 2026-12-10. Revisada contra `pacotes/` (53 pacotes presentes).
 
-Já existem (não repetir): regex, pcombinator, ofsweb, websocket, redis, codificacao, semver, toml,
-ofstest, templates, lru, cli, url, csv, log, retry, uuid, ratelimit, jwt, hmac, migra, datas, glob,
-slug, heap, ini, sha512, markdown, cron, oop, compressao, sqlcli, docsite.
+## Já existem (não repetir)
 
-## Formatos de dados
+Todos os pacotes de `pacotes/`:
 
-- **json**: leitura e escrita de JSON com erros de posição. Base para APIs e configuração.
-- **yaml**: subconjunto de YAML (mapas, listas, escalares). Complementa toml e ini.
-- **base64 / hex**: codificação e decodificação. Pequeno, usado por jwt e hmac.
-- **msgpack**: serialização binária compacta, útil com redis e websocket.
+caminho, cli, codificacao (inclui base64 e sha1), compressao, cor-terminal, cron, csv, datas, diff,
+docsite, env, estatistica, glob, heap, hex, hmac, http-cliente, ini, json, jwt, levenshtein, log, lru,
+markdown, migra, msgpack, multipart, oes-odl, ofstest, ofsweb, oop, pcombinator, processo, random,
+ratelimit, redis, regex, retry, semver, sha512, slug, sqlcli, sqlite, static, tabela, tar, templates,
+texto-unicode, toml, url, uuid, websocket, yaml.
 
-## Rede e web
+## Recomendadas
 
-- **http-cliente**: cliente HTTP/1.1 com timeout e redirecionamento. Hoje não há cliente HTTP no conjunto.
-- **multipart**: parser de `multipart/form-data` para o ofsweb (upload de arquivos).
-- **cookies-sessao**: cookies assinados e sessão para o ofsweb. Depende de hmac e ofsweb.
-- **static**: servir arquivos estáticos com `Content-Type` e cache para o ofsweb.
-- **mqtt**: cliente MQTT 3.1.1, para IoT, junto com websocket.
+Vêm da análise de 2026-12-10 (agente `research`), já cruzada com os pacotes acima. Ordem: da mais
+para a menos valiosa.
 
-## Banco de dados
+1. **senha**: hash de senha com PBKDF2-HMAC-SHA256 sobre `hmac` e `sha256` da stdlib. Complexidade média. Precisa de revisão de segurança antes de uso real.
+2. **cookies-assinados**: gerar e validar `Cookie`/`Set-Cookie` com HMAC, sem estado no servidor. Complexidade pequena. Fica fora da sessão do `ofsweb` (que já tem `ofs_sid` em memória), para não duplicar.
+3. **colecoes**: fila FIFO, pilha e conjunto. Complexidade pequena. `heap` e `lru` não cobrem isso; é base para 4 e 6.
+4. **fila-trabalhos**: fila com trabalhadores, tentativas e agendamento, em memória. Complexidade média. Reaproveita `retry` e `cron`; Redis fica para depois.
+5. **maquina-estados**: tabela de transições que recusa transições inválidas. Complexidade pequena a média. Útil para pedidos, conexões e protocolos.
+6. **eventos**: emissor e assinante com cancelamento de inscrição. Complexidade pequena. Desacopla `log`, `websocket` e a aplicação.
+7. **decimal**: aritmética inteira com escala, para valores monetários sem `float`. Complexidade média. Falta confirmar a largura do tipo inteiro na especificação da linguagem antes de implementar.
+8. **bench**: medição de tempo de funções com `mono_ms`. Complexidade pequena. Dá base para decisões de performance.
+9. **mqtt**: cliente MQTT 3.1.1 sobre TCP. Complexidade grande. Para IoT, junto com `websocket`.
+10. **etl**: pipeline de extração, transformação e carga em etapas declaradas, compondo `csv`, `json` e `sqlcli`. Complexidade grande. É composição, não duplica nenhum pacote.
 
-- **sqlite**: cliente para SQLite. Complementa sqlcli para uso local e testes.
-- **postgres**: cliente de wire protocol. Depende de sqlcli para a interface comum.
-- **migra-cli**: comando de linha de comando sobre migra (aplicar, reverter, listar). Depende de cli e migra.
+## Descartadas por enquanto
 
-## Segurança e criptografia
+- **observa-arquivos**: a linguagem não tem `stat`/mtime (ver `static` e `datas`).
+- **data-hora-fuso**: depende de ler tzdata, e `fs.read` corta em NUL.
+- **cookies-sessao** (como estava): duplicava o `ofsweb`. Substituída por **cookies-assinados**.
+- **ssg**: seria evolução direta de `docsite`, não biblioteca nova.
+- **testes-bdd** e **automacao-cli**: viáveis, mas se sobrepõem a `ofstest`, `cli` e `toml` e têm menor valor.
+- **funcional** e **imutavel**: exigem genéricos ou closures que os exemplos atuais não mostram.
 
-- **senha**: hash de senha com PBKDF2 ou scrypt, sobre hmac e sha512. Precisa de revisão de segurança.
-- **aead**: criptografia autenticada (AES-GCM ou ChaCha20-Poly1305). Alto risco: só com revisão do security.
-- **random**: gerador de bytes aleatórios seguro e tokens. Pequeno e útil para jwt e sessão.
+## Sem avaliação ainda
 
-## Texto e utilitários
+Não foram analisadas na revisão de 2026-12-10. Ficam como registro, sem prioridade:
 
-- **diff**: diferença entre textos e linhas (algoritmo Myers). Útil para ofstest e docsite.
-- **levenshtein**: distância de edição e busca aproximada. Pequeno.
-- **texto-unicode**: normalização e contagem de caracteres UTF-8. Base para csv e markdown.
-- **tabela**: impressão de tabelas alinhadas no terminal. Usa cli.
-- **cor-terminal**: cores e estilos ANSI. Usada por cli e log.
+- **aead** (AES-GCM ou ChaCha20-Poly1305): alto risco; só com revisão de segurança.
+- **postgres**: cliente de wire protocol, usando a interface de `sqlcli`.
+- **migra-cli**: comando de linha sobre `migra`. Confirmar se já não é coberto por `migra`.
+- **orm-leve** e **ofsweb-app**: frameworks. Só depois que as bibliotecas base estiverem estáveis.
+- **logica**, **atores**, **reativo**, **genericos**, **dados-orientado (ECS)**, **declarativo-regras**: paradigmas. Cada um precisa de confirmação de que a linguagem suporta o que usa.
 
-## Sistema e arquivos
+## Compromisso pendente (fora desta lista)
 
-- **caminho**: manipulação de caminhos (juntar, normalizar, extensão). Base para glob e migra.
-- **processo**: executar comandos externos com captura de saída e tempo limite.
-- **tar**: leitura e escrita de tar. Complementa compressao e a empacotagem do Quarry.
-- **observa-arquivos**: observar mudanças em arquivos, para watch e recarga em desenvolvimento.
-- **env**: carregar variáveis de `.env` com precedência clara. Complementa toml e ini.
-
-## Matemática e dados
-
-- **estatistica**: média, desvio, percentis. Pequeno, útil para performance e logs.
-- **data-hora-fuso**: fusos horários. Estender datas, que hoje cobre o básico.
-- **fracao / decimal**: aritmética exata para valores monetários. Alto cuidado: dinheiro não usa float.
-
-## Frameworks
-
-Frameworks montam uma forma de trabalhar sobre bibliotecas. Só valem depois que as bibliotecas
-base (ofsweb, cli, sqlcli, migra) estiverem estáveis.
-
-- **ofsweb-app**: framework web completo sobre o ofsweb: rotas com parâmetros, middleware, erros padronizados e um modo de desenvolvimento. Evolui o MVP atual.
-- **orm-leve**: mapeamento simples de tabelas para registros, sobre sqlcli. Sem relacionamentos automáticos no começo.
-- **fila-trabalhos**: fila de tarefas com trabalhadores, tentativas (retry) e agendamento (cron). Junta retry, cron e redis.
-- **etl**: pipeline de extração, transformação e carga em etapas declaradas. Usa csv, json e sqlcli.
-- **ssg**: gerador de sites estáticos a partir de markdown e templates. Evolui docsite.
-- **testes-bdd**: escrita de testes em linguagem natural sobre ofstest.
-- **automacao-cli**: aplicação de linha de comando completa (subcomandos, ajuda, configuração) sobre cli e toml.
-
-## Outros paradigmas (além de POO)
-
-Hoje o repositório tem `oop`. Os paradigmas abaixo podem virar pacotes próprios. Cada um precisa de
-confirmação de que a linguagem OFS suporta o que a biblioteca usa (funções de primeira classe,
-closures, corrotinas etc.) antes de começar.
-
-- **funcional**: `mapear`, `filtrar`, `reduzir`, composição de funções e funções parciais. Sem efeitos colaterais nas funções da biblioteca.
-- **imutavel**: estruturas imutáveis (lista, mapa, registro) com operações que devolvem cópias. Base para o paradigma funcional e para testes mais previsíveis.
-- **logica**: programação lógica com fatos, regras e unificação, no estilo Prolog. Útil para validação declarativa e regras de negócio.
-- **atores**: processos isolados que trocam mensagens por caixa de correio. Base para fila-trabalhos e websocket.
-- **reativo**: fluxos de eventos com operadores (filtrar, agrupar por tempo, combinar). Usa a ideia de streams de forma enxuta.
-- **eventos**: emissor e assinante de eventos, com ordem e cancelamento de inscrição. Pequeno, usado por log e websocket.
-- **maquina-estados**: máquinas de estado declaradas em tabela de transições, com validação de transições inválidas. Útil para pedidos, conexões e protocolos.
-- **genericos**: contêineres e algoritmos parametrizados por tipo ou por função de comparação. Complementa heap e lru.
-- **dados-orientado (ECS)**: entidades como identificadores e componentes em tabelas, com sistemas que processam lotes. Útil para jogos e simulações.
-- **declarativo-regras**: regras condicionais avaliadas sobre dados, com explicação do resultado. Parecido com lógica, mais simples.
+O pacote `compressao` diz no README que foi portado do MOON, que não tem licença. A Apache 2.0 do
+`ofs.claim` e do `registry.json` precisa ser confirmada pelo mantenedor. Não é uma ideia de biblioteca,
+mas é o risco mais alto encontrado na revisão.
 
 ## Como escolher a próxima
 
-1. Ligada a algo que já existe e que o usuário já usa (sqlcli, ofsweb, cli).
+1. Ligada a algo que já existe e que o usuário já usa (`sqlcli`, `ofsweb`, `cli`).
 2. Pequena o suficiente para caber em um ciclo de teste e release.
 3. Sem dependência nova de terceiros (a regra do projeto).
 
-Sugestão de início: **json**, **base64**, **caminho** e **random**. São pequenas, sem risco alto e
-destravam outras (jwt, glob, migra e sessão).
+Sugestão de início: **colecoes**, **cookies-assinados** e **senha** (esta com revisão de segurança).
