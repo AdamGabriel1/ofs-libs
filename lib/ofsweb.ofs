@@ -517,6 +517,7 @@ namespace ofsweb {
         forge buf: *stone = ofs_alloc(1);
         forge r = xen_read(fd, buf, 1);
         xen_close(fd);
+        ofs_free(buf);
         return r < 0;
     }
 
@@ -948,7 +949,10 @@ namespace ofsweb {
     // Atende requisicoes em um loop; cada conexao fecha apos a resposta.
     vein serve(a: App, port: stone) -> stone {
         forge server = sock.tcp_listen(a.host, port, 16);
-        if (server < 0) { return 2; }
+        if (server < 0) {
+            sock.err_line("ofsweb: nao foi possivel escutar em " + a.host + ":" + ofs_stone_to_obsidian(port) + "\n");
+            return 2;
+        }
         echo("ofsweb: escutando em http://" + a.host + ":" + ofs_stone_to_obsidian(port));
         while (true) {
             forge client = sock.tcp_accept(server);
@@ -1000,8 +1004,9 @@ namespace ofsweb {
             fracture {
                 memset(buf, 0, cap);
             }
-            if (handle_request(a, client, buf, cap) == 0) { return; }
+            if (handle_request(a, client, buf, cap) == 0) { break; }
         }
+        ofs_free(buf);
     }
 
     // Le UM pedido de `client` e responde. Devolve 1 se a conexao pode seguir aberta.
@@ -1254,10 +1259,12 @@ namespace ofsweb {
             res = dispatch(a, req);
             if (ofs_str_eq(req.method, "HEAD")) {
                 sock.send_all(client, serialize_head(res));
+                ofs_free(dec);
                 return;
             }
         }
         sock.send_all(client, serialize(res));
+        ofs_free(dec);
     }
 
     // Posicao logo apos o primeiro \r\n\r\n dentro dos primeiros hdr_max bytes, ou -1.

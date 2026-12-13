@@ -110,7 +110,7 @@ El script termina con estado 1 si alguna verificación falla. Ejecute `PATH=$HOM
 - **Dos tiempos de espera por conexión:** `idle_timeout` (por defecto 5 s) limita la espera entre dos lecturas. `total_timeout` (por defecto 30 s) limita la petición completa: un cliente que envía un byte a la vez se corta al pasar el plazo, así que no mantiene ocupado el único servidor indefinidamente. Ambos se desactivan con `0`.
 - **Cabeceras:** `header(req, "Nombre")` lee cualquier cabecera (sin distinguir mayúsculas). `Request.query` sigue siendo la cadena sin procesar.
 - **Errores de handler:** un `throw` recibe 500 con el texto genérico `Internal Server Error`, y el mensaje se escribe en stderr. Un fallo nativo (por ejemplo, un segmentation fault) no se captura y termina el proceso.
-- **Cabeceras de seguridad:** `Content-Security-Policy` no se envía, y las tres cabeceras anteriores no son configurables por la aplicación.
+- **Cabeceras de seguridad:** `Content-Security-Policy` solo se envía si se configura con `content_security_policy(app, policy)` (ver Phase 2 additions), y las tres cabeceras anteriores no son configurables por la aplicación.
 - **Archivos estáticos:**
   - solo `GET`;
   - una ruta que termina en `/` se convierte en `index.html`;
