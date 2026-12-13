@@ -17,3 +17,11 @@ if diff -u "$here/expected/logsum.txt" "$tmp.out"; then
 else
   echo "FAIL test_logsum"; rm -f "$tmp.out"; exit 1
 fi
+# nivel desconhecido: avisa no stderr e nao imprime linhas
+"${OFS:-ofs}" run "$root/tools/logsum.ofs" FOO < "$tmp" > "$tmp.foo" 2> "$tmp.err"
+if grep -q "nivel desconhecido 'FOO'" "$tmp.err" && ! grep -q "^20" "$tmp.foo"; then
+  echo "PASS test_logsum_nivel_desconhecido"
+else
+  echo "FAIL test_logsum_nivel_desconhecido"; cat "$tmp.err"; exit 1
+fi
+rm -f "$tmp.foo" "$tmp.err"

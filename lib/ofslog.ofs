@@ -1,8 +1,9 @@
 // ofslog: logging estruturado com niveis e linhas chave=valor.
 //
 // Formato de cada linha:
-//   <ts> <NIVEL> <mensagem>[ chave=valor ...]
-// Valores com espaco, '=' ou aspas vao entre aspas duplas (aspas internas viram apostrofo).
+//   <ts> <NIVEL> "<mensagem>"[ chave=valor ...]
+// A mensagem sempre vai entre aspas duplas; valores com espaco, '=' ou aspas tambem.
+// Aspas internas viram apostrofo.
 // O campo <ts> e livre (o chamador passa "-" se nao quiser horario).
 // A saida vai para a saida padrao (echo).
 
@@ -49,8 +50,8 @@ namespace ofslog {
         return false;
     }
 
-    vein _quote_value(v: obsidian) -> obsidian {
-        if (!_needs_quote(v)) { return v; }
+    // sempre entre aspas; aspas internas viram apostrofo
+    vein _cita(v: obsidian) -> obsidian {
         forge n = ofs_str_len(v);
         forge out = "\"";
         forge i = 0;
@@ -66,14 +67,20 @@ namespace ofslog {
         return out + "\"";
     }
 
+    vein _quote_value(v: obsidian) -> obsidian {
+        if (!_needs_quote(v)) { return v; }
+        return _cita(v);
+    }
+
     // campo "chave=valor" com espaco antes, pronto para concatenar em fields
     vein field(k: obsidian, v: obsidian) -> obsidian {
         return " " + k + "=" + _quote_value(v);
     }
 
     // monta a linha sem emitir
+    // a mensagem sempre vai entre aspas: logexport depende disso para achar o fim dela
     vein line(level: stone, ts: obsidian, msg: obsidian, fields: obsidian) -> obsidian {
-        return ts + " " + level_name(level) + " " + msg + fields;
+        return ts + " " + level_name(level) + " " + _cita(msg) + fields;
     }
 
     // a linha de nivel 'level' sai se ele alcanca o minimo

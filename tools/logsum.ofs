@@ -5,16 +5,27 @@
 //
 // Linhas sem nivel valido sao contadas como "invalidas".
 
+claim rift
+
 attach {F:../lib/ofslog.ofs}
 attach {io}
 attach {process}
 
+extern vein write(fd: i32, buf: *stone, n: stone) -> stone
+
+// nivel minimo para imprimir linhas; 0 (sem argumento ou nivel desconhecido) nao imprime nenhuma
 vein _min_from_args() -> stone {
+    // argv[0] e o ofscc; o argumento do usuario, se houver, e o ultimo
     forge argv = process.args();
     forge n = ofs_array_len(argv);
-    if (n == 0) { return 0; }
+    if (n <= 1) { return 0; }
     forge last: obsidian = ofs_array_get(argv, n - 1);
-    return ofslog.parse_level(last);
+    forge nivel = ofslog.parse_level(last);
+    if (nivel == 0) {
+        forge aviso = "logsum: nivel desconhecido '" + last + "' (use DEBUG, INFO, WARN ou ERROR)\n";
+        write(2, aviso, ofs_str_len(aviso));
+    }
+    return nivel;
 }
 
 core main() {
