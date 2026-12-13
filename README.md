@@ -2,6 +2,8 @@
 
 Fase 1: utilitário real, logging estruturado e testes com propriedades, tudo em OFS.
 
+> **Sobreposição:** o pacote publicado `log` (`ofs-libs/pacotes/log`, Quarry 0.1.0 beta) cobre o mesmo domínio com API diferente (níveis, modo JSON, redação de campos sensíveis, testes no catálogo). Ele é o **canônico** para novos usos. Este repositório (`ofslog`) continua disponível sem mudança de API; não há migração automática.
+
 ## Conteúdo
 
 | Caminho | O que é |
