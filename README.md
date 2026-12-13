@@ -111,7 +111,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 - **Chunked bodies:** `Transfer-Encoding: chunked` is decoded (hex size, extensions ignored, bodies split across packets). The decoded body is limited by `limits`; raw bytes count against the header+body buffer.
 - **Headers:** `header(req, "Name")` reads any request header (case-insensitive). `Request.query` is still the raw string.
 - **Handler errors:** a `throw` gets 500 with the generic text `Internal Server Error`, and the message is written to stderr. A native failure (for example a segmentation fault) is not caught and ends the process.
-- **Security headers:** `Content-Security-Policy` is not sent, and the three headers above cannot be configured by the application.
+- **Security headers:** `Content-Security-Policy` is sent only when set with `content_security_policy(app, policy)` (see Phase 2 additions), and the three headers above cannot be configured by the application.
 - **Static files:**
   - only `GET`;
   - a path ending in `/` maps to `index.html`;
