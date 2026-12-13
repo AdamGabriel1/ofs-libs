@@ -3,6 +3,9 @@ attach {F:../lib/ofsprop.ofs}
 
 // Propriedades do ofslog, com entradas aleatorias de semente fixa.
 core main() {
+    // start zera a contagem: tem que vir antes de qualquer check
+    ofsprop.start(42);
+
     // 1. todo nivel sai com nome e volta igual
     forge niveis: Array<stone> = [10, 20, 30, 40];
     cycle (n in niveis) {
@@ -10,7 +13,6 @@ core main() {
     }
 
     // 2. linha gerada tem nivel recuperavel, mesmo com mensagem e campos aleatorios
-    ofsprop.start(42);
     cycle (fog i = 0; i < 300; i++) {
         forge nivel = niveis[ofsprop.int_in(0, 3)];
         forge msg = "m" + ofsprop.text(12);
@@ -23,6 +25,10 @@ core main() {
     ofsprop.check("valor vazio entre aspas", ofslog.field("k", "") == " k=\"\"", "k vazio");
     ofsprop.check("valor com espaco entre aspas", ofslog.field("k", "a b") == " k=\"a b\"", "k=a b");
     ofsprop.check("aspas internas viram apostrofo", ofslog.field("k", "say \"x\"") == " k=\"say 'x'\"", "aspas");
+
+    // 3b. mensagem sempre entre aspas, mesmo com '=' e espaco (logexport depende disso)
+    ofsprop.check("msg com = e espaco entre aspas", ofslog.line(ofslog.WARN, "-", "conexao x=1 falhou", "") == "- WARN \"conexao x=1 falhou\"", "conexao x=1 falhou");
+    ofsprop.check("msg vazia entre aspas", ofslog.line(ofslog.WARN, "-", "", "") == "- WARN \"\"", "vazia");
 
     // 4. linha sem nivel valido devolve 0
     ofsprop.check("sem nivel", ofslog.level_of_line("so-uma-palavra") == 0, "so-uma-palavra");

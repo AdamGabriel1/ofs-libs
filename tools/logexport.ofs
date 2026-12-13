@@ -5,20 +5,26 @@
 // Uma linha JSON por evento, com "nivel", "mensagem", "ts" e os campos chave=valor.
 // Todos os valores saem como texto. Linhas sem nivel valido sao descartadas
 // (use logsum para contar as invalidas).
-// Mensagem: texto livre ate o primeiro campo chave=valor, ou entre aspas se comecar com ".
+// Mensagem: entre aspas (como o ofslog sempre escreve). Sem aspas, aceita texto ate o
+// primeiro campo chave=valor, o que so funciona se a mensagem nao tiver '=' nem espacos antes dele.
 
 attach {F:../lib/ofslog.ofs}
 attach {io}
 
-// escapa aspas e barras para uso dentro de uma string JSON
+// escapa aspas, barras e controles (0x00-0x1F) para uso dentro de uma string JSON
 vein _esc(s: obsidian) -> obsidian {
     forge n = ofs_str_len(s);
+    forge hex = "0123456789abcdef";
     forge out = "";
     forge i = 0;
     while (i < n) {
         forge c = ofs_str_char_at(s, i);
         if (c == 34) { out = out + "\\\""; }
         else if (c == 92) { out = out + "\\\\"; }
+        else if (c == 10) { out = out + "\\n"; }
+        else if (c == 13) { out = out + "\\r"; }
+        else if (c == 9) { out = out + "\\t"; }
+        else if (c < 32) { out = out + "\\u00" + ofs_str_substr(hex, c / 16, 1) + ofs_str_substr(hex, c % 16, 1); }
         else { out = out + ofs_str_substr(s, i, 1); }
         i = i + 1;
     }

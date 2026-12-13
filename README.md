@@ -1,12 +1,12 @@
 # ofs-logging
 
-Fase 1 do plano em `../IDEIAS-OFS.md`: utilitário real, logging estruturado e testes com propriedades, tudo em OFS.
+Fase 1: utilitário real, logging estruturado e testes com propriedades, tudo em OFS.
 
 ## Conteúdo
 
 | Caminho | O que é |
 |---------|---------|
-| `lib/ofslog.ofs` | Logging estruturado: níveis (DEBUG, INFO, WARN, ERROR), filtro por nível, linhas `ts NIVEL mensagem chave=valor` e leitura do nível de uma linha. |
+| `lib/ofslog.ofs` | Logging estruturado: níveis (DEBUG, INFO, WARN, ERROR), filtro por nível, linhas `ts NIVEL "mensagem" chave=valor` e leitura do nível de uma linha. |
 | `lib/ofsprop.ofs` | Testes com propriedades: semente fixa, geradores de inteiro e texto, contagem de casos e falhas. Sem shrinking ainda. |
 | `tools/logsum.ofs` | Utilitário: lê logs no formato do ofslog pela entrada padrão, conta por nível e, com um argumento de nível (ex.: `WARN`), imprime as linhas a partir dele. |
 | `tests/` | Testes de propriedades (`test_ofslog.ofs`), teste do utilitário (`test_logsum.sh`) e a suíte `run.sh`. |
@@ -33,7 +33,7 @@ core main() {
 bash tests/run.sh
 ```
 
-Última execução: `test_ofslog` com 305 casos e 0 falhas; `test_logsum` igual ao esperado.
+Última execução: `test_ofslog` com 313 casos e 0 falhas; `test_logsum` e `test_logexport` iguais ao esperado.
 
 ## Limitações
 
@@ -41,3 +41,7 @@ bash tests/run.sh
 - Mensagens com quebra de linha quebram o formato de uma linha por registro.
 - `ofsprop` não faz shrinking: mostra o primeiro caso que falhou, não o menor.
 - O `process.args()` é usado só para o argumento de nível do `logsum`.
+
+## Licença
+
+Apache-2.0 (texto integral em `LICENSE`).
