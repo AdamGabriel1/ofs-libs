@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Roda os testes do ofsweb e compara a saida com o esperado.
-# Requer: OFS (ofs/dist/ofs do repositorio da linguagem) e OFS_RUNTIME (magma.o).
-# test_core.ofs: regressao (deve passar). test_bugs.ofs: regressao dos bugs
-# corrigidos BUG-01 a BUG-05 (ver expected_bugs.txt).
+# Requer o binario `ofs` no PATH (ou em $OFS); o runtime magma.o e localizado pelo proprio ofs.
+# test_core.ofs: regressao. test_bugs.ofs: regressao dos BUG-01..05 corrigidos (ver expected_bugs.txt).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OFS="${OFS:-ofs}"
@@ -32,4 +31,5 @@ if bash tests/test_security.sh; then :; else status=1; fi
 if bash tests/test_site.sh; then :; else status=1; fi
 check tests/test_phase2.ofs tests/expected_phase2.txt
 if bash tests/test_phase2.sh; then :; else status=1; fi
+if bash tests/test_sessions.sh; then :; else status=1; fi
 exit $status

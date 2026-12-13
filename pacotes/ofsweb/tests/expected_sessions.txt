@@ -1,0 +1,13 @@
+padrao sdir=[] ttl=1800
+mem criar fresh=true id32=true
+mem reler fresh=false user=[ana]
+mem id invalido get=[]
+mem cookie invalido fresh=true
+mem expirada get=[]
+disco store ok=true sdir=tests/.sessoes_teste
+disco reler fresh=false user=[bia] cidade=[Recife]
+disco id invalido get=[]
+disco cookie invalido fresh=true
+disco expirada get=[]
+disco expirada fresh=true
+volta memoria ok=true sdir=[]

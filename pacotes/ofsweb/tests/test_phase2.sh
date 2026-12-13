@@ -185,6 +185,25 @@ else
   fail "keep-alive segunda (eof=$ka_eof, resposta: ${ka2:0:160})"
 fi
 
+# teto de 100 pedidos por conexao: o 100o responde Connection: close e a conexao fecha
+exec 3<>/dev/tcp/127.0.0.1/$port
+teto_ok=1
+for i in $(seq 1 99); do
+  printf 'GET /hello HTTP/1.1\r\nHost: t\r\n\r\n' >&3
+  read_response
+  if [[ "$RESP" != *"Connection: keep-alive"* ]]; then teto_ok=0; break; fi
+done
+printf 'GET /hello HTTP/1.1\r\nHost: t\r\n\r\n' >&3
+read_response
+ultimo="$RESP"
+read -t 2 -r _ <&3; teto_eof=$?
+exec 3<&-
+if [ "$teto_ok" -eq 1 ] && [[ "$ultimo" == *"Connection: close"* ]] && [ "$teto_eof" -eq 1 ]; then
+  pass "keep-alive: 100o pedido da conexao responde Connection: close"
+else
+  fail "keep-alive teto (99 ok=$teto_ok, ultimo: ${ultimo:0:160}, eof=$teto_eof)"
+fi
+
 # HTTP/1.0 sem keep-alive explicito fecha depois da resposta
 exec 3<>/dev/tcp/127.0.0.1/$port
 printf 'GET /hello HTTP/1.0\r\nHost: t\r\n\r\n' >&3

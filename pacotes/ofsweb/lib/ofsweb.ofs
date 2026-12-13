@@ -53,6 +53,7 @@ monolith AfterHook {
 // Sessao em memoria (ver session/session_get/session_set).
 monolith SessEntry {
     sid:  obsidian
+    exp:  stone
     keys: Array<obsidian>
     vals: Array<obsidian>
 }
@@ -75,6 +76,8 @@ monolith App {
     total_s: stone
     hdr_s:   stone
     body_s:  stone
+    sdir:    obsidian
+    sttl:    stone
 }
 
 namespace ofsweb {
@@ -92,6 +95,8 @@ namespace ofsweb {
         a.total_s = 30;
         a.hdr_s = 8192;
         a.body_s = 65536;
+        a.sdir = "";
+        a.sttl = 1800;
         return a;
     }
 
@@ -556,6 +561,7 @@ namespace ofsweb {
         forge buf: *stone = ofs_alloc(1);
         forge r = xen_read(fd, buf, 1);
         xen_close(fd);
+        ofs_free(buf);
         return r < 0;
     }
 
@@ -570,10 +576,11 @@ namespace ofsweb {
         return false;
     }
 
-    // ----- sessoes em memoria (fase 2) -------------------------------------
-    // Store global do App; acesso protegido por trava (clasp) para uso com plume.
-    // O id vai no cookie "ofs_sid" (HttpOnly, SameSite=Lax); 128 bits aleatorios.
-    // Dados somem ao reiniciar o processo. Limite: sess_max sessoes (a mais antiga sai).
+    // ----- sessoes (fase 2) -------------------------------------------------
+    // Padrao: memoria (store do App). session_store(a, dir) troca para disco: um arquivo
+    // por sessao, pasta 0700 e arquivo 0600. O id tem 32 digitos hex (128 bits) e e
+    // validado em toda leitura. Cookie "ofs_sid" (HttpOnly, SameSite=Lax). A sessao expira
+    // sttl segundos apos a ultima gravacao (session_set). Acesso sempre com a trava (clasp).
 
     // Remove a entrada i (copia as demais para um array novo).
     vein _sess_remove(a: App, i: stone) -> void {
@@ -596,20 +603,166 @@ namespace ofsweb {
         return -1;
     }
 
-    // Sessao da requisicao: reaproveita o cookie ofs_sid se existir na memoria;
-    // senao sorteia um id novo (fresh = true). A entrada so entra na memoria no
-    // primeiro session_set, assim requisicoes sem uso de sessao nao enchem o store.
+    // Id valido: exatamente 32 digitos hex minusculos (o que _sess_new_id gera).
+    vein sid_valido(sid: obsidian) -> bool {
+        if (ofs_str_len(sid) != 32) { return false; }
+        forge i: stone = 0;
+        while (i < 32) {
+            forge c = ofs_str_char_at(sid, i);
+            if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102))) { return false; }
+            i = i + 1;
+        }
+        return true;
+    }
+
+    vein _sess_new_id() -> obsidian {
+        forge raw = random.secure_bytes(16);
+        forge out: obsidian = "";
+        forge i: stone = 0;
+        while (i < 16) {
+            forge b = ofs_str_char_at(raw, i);
+            out = out + hex_digit(b / 16) + hex_digit(b - (b / 16) * 16);
+            i = i + 1;
+        }
+        return out;
+    }
+
+    // Decimal em texto -> numero (so os digitos contam).
+    vein _sess_num(s: obsidian) -> stone {
+        forge n: stone = 0;
+        forge i: stone = 0;
+        while (i < ofs_str_len(s)) {
+            forge c = ofs_str_char_at(s, i);
+            if (c >= 48 && c <= 57) { n = n * 10 + (c - 48); }
+            i = i + 1;
+        }
+        return n;
+    }
+
+    // No disco, LF e US (0x1F) separam o registro; viram espaco no texto gravado.
+    vein _sess_seguro(s: obsidian) -> obsidian {
+        forge out: obsidian = "";
+        forge i: stone = 0;
+        while (i < ofs_str_len(s)) {
+            forge c = ofs_str_char_at(s, i);
+            if (c == 10 || c == 31) { out = out + " "; }
+            else { out = out + ofs_str_substr(s, i, 1); }
+            i = i + 1;
+        }
+        return out;
+    }
+
+    // Le a sessao `sid` da memoria ou do disco. Id invalido, ausente ou expirado vira
+    // registro com sid "". Arquivo de disco: 1a linha = expiracao (epoca); depois "chave US valor".
+    vein _sess_load(a: App, sid: obsidian) -> SessEntry {
+        forge vazio: SessEntry;
+        vazio.sid = "";
+        vazio.exp = 0;
+        vazio.keys = [];
+        vazio.vals = [];
+        if (!sid_valido(sid)) { return vazio; }
+        if (ofs_str_len(a.sdir) == 0) {
+            forge i = _sess_find(a, sid);
+            if (i < 0) { return vazio; }
+            forge m: SessEntry = ofs_array_get(a.sess, i);
+            if (m.exp < xen_time()) {
+                _sess_remove(a, i);
+                return vazio;
+            }
+            return m;
+        }
+        forge path = a.sdir + "/" + sid;
+        if (!fs__exists(path) || is_dir(path)) { return vazio; }
+        forge linhas = split(fs__read(path), 10);
+        if (ofs_array_len(linhas) == 0) { return vazio; }
+        forge e: SessEntry;
+        e.sid = sid;
+        e.exp = _sess_num(ofs_array_get(linhas, 0));
+        e.keys = [];
+        e.vals = [];
+        if (e.exp < xen_time()) {
+            sock.drop_file(path);
+            return vazio;
+        }
+        forge i: stone = 1;
+        while (i < ofs_array_len(linhas)) {
+            forge par = split(ofs_array_get(linhas, i), 31);
+            if (ofs_array_len(par) > 0) {
+                forge v: obsidian = "";
+                if (ofs_array_len(par) > 1) { v = ofs_array_get(par, 1); }
+                ofs_array_push(e.keys, ofs_array_get(par, 0));
+                ofs_array_push(e.vals, v);
+            }
+            i = i + 1;
+        }
+        return e;
+    }
+
+    // Grava o registro na memoria (insere ou troca) ou no disco (arquivo 0600).
+    vein _sess_save(a: App, e: SessEntry) -> void {
+        if (ofs_str_len(a.sdir) == 0) {
+            forge i = _sess_find(a, e.sid);
+            if (i >= 0) {
+                ofs_array_set(a.sess, i, e);
+                return;
+            }
+            if (ofs_array_len(a.sess) >= sess_max) { _sess_remove(a, 0); }
+            ofs_array_push(a.sess, e);
+            return;
+        }
+        forge texto = ofs_stone_to_obsidian(e.exp) + "\n";
+        forge k: stone = 0;
+        while (k < ofs_array_len(e.keys)) {
+            texto = texto + _sess_seguro(ofs_array_get(e.keys, k)) + "\x1f"
+                + _sess_seguro(ofs_array_get(e.vals, k)) + "\n";
+            k = k + 1;
+        }
+        sock.write_private(a.sdir + "/" + e.sid, texto);
+    }
+
+    // Apaga a sessao da memoria ou do disco (id invalido nao toca em nada).
+    vein _sess_drop(a: App, sid: obsidian) -> void {
+        if (!sid_valido(sid)) { return; }
+        if (ofs_str_len(a.sdir) == 0) {
+            forge i = _sess_find(a, sid);
+            if (i >= 0) { _sess_remove(a, i); }
+        } else {
+            sock.drop_file(a.sdir + "/" + sid);
+        }
+    }
+
+    // Store em disco na pasta `dir` (cria com modo 0700). "" volta para a memoria.
+    // Devolve false se a pasta nao puder ser criada ou ajustada.
+    vein session_store(a: App, dir: obsidian) -> bool {
+        a.lock.lock();
+        forge ok = true;
+        if (ofs_str_len(dir) == 0) {
+            a.sdir = "";
+        } else {
+            ok = sock.private_dir(dir);
+            if (ok) { a.sdir = dir; }
+        }
+        a.lock.unlock();
+        return ok;
+    }
+
+    // Segundos sem gravacao ate a sessao expirar (padrao 1800). Valores <= 0 mantem o padrao.
+    vein session_ttl(a: App, segundos: stone) -> void {
+        if (segundos > 0) { a.sttl = segundos; }
+    }
+
+    // Sessao da requisicao: reaproveita o cookie ofs_sid se ele for valido e existir;
+    // senao sorteia um id novo (fresh = true). A entrada so entra no store no primeiro session_set.
     vein session(a: App, req: Request) -> SessionRef {
         forge s: SessionRef;
         forge sid = cookie(req, "ofs_sid");
-        s.sid = "";
-        s.fresh = true;
         a.lock.lock();
-        if (ofs_str_len(sid) > 0 && _sess_find(a, sid) >= 0) {
-            s.sid = sid;
+        forge e: SessEntry = _sess_load(a, sid);
+        if (ofs_str_len(e.sid) > 0) {
+            s.sid = e.sid;
             s.fresh = false;
         } else {
-            s.sid = random.secure_bytes(16);
+            s.sid = _sess_new_id();
             s.fresh = true;
         }
         a.lock.unlock();
@@ -619,35 +772,29 @@ namespace ofsweb {
     // Valor guardado na sessao, ou "" se ausente.
     vein session_get(a: App, s: SessionRef, key: obsidian) -> obsidian {
         a.lock.lock();
-        forge out = "";
-        forge i = _sess_find(a, s.sid);
-        if (i >= 0) {
-            forge e: SessEntry = ofs_array_get(a.sess, i);
-            forge k: stone = 0;
-            while (k < ofs_array_len(e.keys)) {
-                if (ofs_str_eq(ofs_array_get(e.keys, k), key)) { out = ofs_array_get(e.vals, k); }
-                k = k + 1;
-            }
+        forge out: obsidian = "";
+        forge e: SessEntry = _sess_load(a, s.sid);
+        forge k: stone = 0;
+        while (k < ofs_array_len(e.keys)) {
+            if (ofs_str_eq(ofs_array_get(e.keys, k), key)) { out = ofs_array_get(e.vals, k); }
+            k = k + 1;
         }
         a.lock.unlock();
         return out;
     }
 
-    // Grava chave=valor na sessao (sobrescreve se a chave ja existir).
+    // Grava chave=valor na sessao (sobrescreve se a chave ja existir) e renova a expiracao.
     vein session_set(a: App, s: SessionRef, key: obsidian, val: obsidian) -> void {
         a.lock.lock();
-        forge i = _sess_find(a, s.sid);
-        if (i < 0) {
-            // primeira escrita: cria a entrada (o id e sorteado pelo servidor em session)
-            if (ofs_array_len(a.sess) >= sess_max) { _sess_remove(a, 0); }
-            forge novo: SessEntry;
-            novo.sid = s.sid;
-            novo.keys = [];
-            novo.vals = [];
-            ofs_array_push(a.sess, novo);
-            i = ofs_array_len(a.sess) - 1;
+        forge e: SessEntry = _sess_load(a, s.sid);
+        if (ofs_str_len(e.sid) == 0) {
+            if (!sid_valido(s.sid)) {
+                a.lock.unlock();
+                return;
+            }
+            e.sid = s.sid;
         }
-        forge e: SessEntry = ofs_array_get(a.sess, i);
+        e.exp = xen_time() + a.sttl;
         forge k: stone = 0;
         forge done = false;
         while (k < ofs_array_len(e.keys)) {
@@ -661,14 +808,14 @@ namespace ofsweb {
             ofs_array_push(e.keys, key);
             ofs_array_push(e.vals, val);
         }
+        _sess_save(a, e);
         a.lock.unlock();
     }
 
-    // Remove a sessao da memoria e expira o cookie no cliente.
+    // Remove a sessao do store e expira o cookie no cliente.
     vein session_end(a: App, s: SessionRef, r: Response) -> Response {
         a.lock.lock();
-        forge i = _sess_find(a, s.sid);
-        if (i >= 0) { _sess_remove(a, i); }
+        _sess_drop(a, s.sid);
         a.lock.unlock();
         return clear_cookie(r, "ofs_sid");
     }
@@ -1071,7 +1218,10 @@ namespace ofsweb {
     // Atende requisicoes em um loop; cada conexao fecha apos a resposta.
     vein serve(a: App, port: stone) -> stone {
         forge server = sock.tcp_listen(a.host, port, 16);
-        if (server < 0) { return 2; }
+        if (server < 0) {
+            sock.err_line("ofsweb: nao foi possivel escutar em " + a.host + ":" + ofs_stone_to_obsidian(port) + "\n");
+            return 2;
+        }
         echo("ofsweb: escutando em http://" + a.host + ":" + ofs_stone_to_obsidian(port));
         while (true) {
             forge client = sock.tcp_accept(server);
@@ -1119,17 +1269,20 @@ namespace ofsweb {
     vein handle_client(a: App, client: stone) -> void {
         forge cap = a.hdr_s + a.body_s + 1;
         forge buf: *stone = ofs_alloc(cap);
+        // teto de pedidos por conexao: um cliente nao monopoliza o servidor sequencial
+        forge pedidos: stone = 0;
         while (true) {
             fracture {
                 memset(buf, 0, cap);
             }
+            pedidos = pedidos + 1;
             // buffer por conexao: liberado ao fim da conexao (ofs_alloc nao tem coletor)
-            if (handle_request(a, client, buf, cap) == 0) { ofs_free(buf); return; }
+            if (handle_request(a, client, buf, cap, pedidos >= 100) == 0) { ofs_free(buf); return; }
         }
     }
 
     // Le UM pedido de `client` e responde. Devolve 1 se a conexao pode seguir aberta.
-    vein handle_request(a: App, client: stone, buf: *stone, cap: stone) -> stone {
+    vein handle_request(a: App, client: stone, buf: *stone, cap: stone, ultimo: bool) -> stone {
         forge raw: obsidian = null;
         fracture {
             raw = buf as obsidian;
@@ -1182,7 +1335,7 @@ namespace ofsweb {
                     }
                     if (len >= hdr_end + clen) {
                         // so mantem a conexao se nao sobrou byte (sem pipelining)
-                        forge ka = keep_alive(raw, hdr_end) && len == hdr_end + clen;
+                        forge ka = keep_alive(raw, hdr_end) && len == hdr_end + clen && !ultimo;
                         respond_request(a, client, raw, buf, hdr_end, clen, ka);
                         if (ka) { return 1; }
                         return 0;

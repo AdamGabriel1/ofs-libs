@@ -10,6 +10,10 @@ attach {xenolith:unistd.h}
 attach {xenolith:string.h}
 attach {xenolith:time.h}
 attach {xenolith:stdlib.h}
+claim rift
+rift vein _sock_mkdir(path: obsidian, mode: i32) -> i32 bind "mkdir" abi c
+rift vein _sock_chmod(path: obsidian, mode: i32) -> i32 bind "chmod" abi c
+attach {xenolith:fcntl.h}
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
 
@@ -137,5 +141,32 @@ namespace sock {
         fracture {
             write(2, msg, ofs_str_len(msg));
         }
+    }
+
+    // Pasta do store de sessoes com modo 0700 (criada agora ou ja existente). false se nao der.
+    vein private_dir(path: obsidian) -> bool {
+        _sock_mkdir(path, 448 as i32);
+        return _sock_chmod(path, 448 as i32) == 0;
+    }
+
+    // Grava `texto` em `path` (cria ou trunca) com modo 0600. false se falhar.
+    vein write_private(path: obsidian, texto: obsidian) -> bool {
+        forge fd = creat(path, 384 as i32);
+        if (fd < 0) { return false; }
+        _sock_chmod(path, 384 as i32);
+        forge total = ofs_str_len(texto);
+        forge sent: stone = 0;
+        while (sent < total) {
+            forge n = write(fd as i32, (((texto as stone) + sent) as obsidian), total - sent);
+            if (n <= 0) { break; }
+            sent = sent + n;
+        }
+        close(fd as i32);
+        return sent == total;
+    }
+
+    // Remove o arquivo (sem erro se nao existir).
+    vein drop_file(path: obsidian) -> void {
+        unlink(path);
     }
 }

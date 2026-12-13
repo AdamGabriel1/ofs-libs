@@ -6,6 +6,7 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ### Pacotes
 
+- `ofsweb`: o canônico passa a ser o repositório `ofsweb/` (git próprio). `pacotes/ofsweb` vira espelho de `lib/`, `tests/` e `examples/`, com aviso de depreciação no README e no CHANGELOG. Antes de espelhar, as correções que só existiam aqui (hooks, link simbólico, sessão lazy, liberação de memória, `req.body` de chunked) foram trazidas para o canônico. Sessões em disco opcionais (`session_store`, `session_ttl`).
 - Novo pacote `datas` (parser e formatação ISO 8601, 29 checagens), publicado no Quarry em 0.1.0 (beta).
 - Pacotes novos fora do registro: `oes-odl` e 18 bibliotecas (commit `7247582`). Lista completa no `README.md`.
 - `json` e `cor-terminal` com `CHANGELOG.md`, `docs/adr/` e testes (commit `ab6af0f`).
@@ -30,6 +31,7 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 - `README.md`: descrição do projeto como catálogo comunitário de bibliotecas para OFS; tabela de pacotes atualizada a partir de `catalogo/status.json` (situação e versão), com as linhas de `datas`, `json` e `cor-terminal`; seção "Como propor uma nova biblioteca".
 - `docs/adr/INDICE.md`: linhas de `cor-terminal` e `json`.
+- Sobreposição de logging: o repositório `ofs-logging` (`ofslog`) tem nota no README apontando o pacote `log` (`pacotes/log`) como canônico para novos usos. `ofslog` segue sem mudança de API e sem migração automática.
 
 ## 2026-12-07
 

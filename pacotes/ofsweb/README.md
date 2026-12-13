@@ -1,5 +1,9 @@
 # ofsweb
 
+> **Pacote depreciado nesta cópia.** O código canônico do ofsweb é o repositório `ofsweb/` (git próprio).
+> Esta pasta é um espelho de `lib/`, `tests/` e `examples/`: não edite nada aqui; faça a mudança no canônico e sincronize.
+
+
 HTTP microframework for [OFS](https://github.com/Samwns/Obsidian-Fault-Script) (MVP).
 
 - Routing by method and pattern, with `:name` parameters (`/api/users/:id`). The first matching route wins; a path that matches with another method returns 405 with an `Allow` header. Route matching ignores repeated slashes and a trailing slash (`//hello` and `/hello/` match `/hello`).
@@ -35,7 +39,7 @@ core main() {
 }
 ```
 
-Full example: `examples/site/app.ofs` (routes `GET /api/health` and `POST /api/contato`, static files from `examples/site/public/`, port 8081). Run it from the repository root with `ofs run examples/site/app.ofs`, because `static_dir` uses a path relative to the working directory.
+Full example: `examples/app.ofs` (routes `/`, `/api/users/:id`, `POST /api/echo`, static files). Run it from the repository root, because `static_dir` uses a path relative to the working directory and `public/` is not versioned.
 
 ### API in use
 
@@ -49,9 +53,6 @@ Full example: `examples/site/app.ofs` (routes `GET /api/health` and `POST /api/c
 | `ofsweb.text` / `json` / `html` / `respond` | Response builders. |
 | `ofsweb.param(req, name)` | Route parameter value, or `""`. |
 | `ofsweb.json_str(s)` | JSON string escaping. |
-| `ofsweb.html_esc(s)` | HTML escaping (`& < > " '`) for text and attributes. |
-| `ofsweb.render(tpl, chaves, valores)` | Replaces `{{nome}}` with the escaped value (missing name gives empty text; unclosed `{{` is kept literal). |
-| `ofsweb.exige` / `exige_tamanho` / `exige_inteiro` / `exige_email` | Form validation: each adds `campo: mensagem` to the `erros` array when the check fails. |
 | `ofsweb.body_len(req)` | Body size in bytes (the `Content-Length` announced by the client). |
 | `ofsweb.body_byte(req, i)` | Byte `i` of the body as 0..255, or -1 outside `0..body_len-1`. Works with NUL bytes. |
 | `ofsweb.serve(app, port)` | Starts the server loop on `127.0.0.1` (returns 2 if the port cannot be bound). |
@@ -61,7 +62,7 @@ The request body is available in two forms:
 - `req.body` is a string cut to the `Content-Length` announced by the client, but it ends at the first NUL byte (`obsidian` semantics). It can therefore be shorter than the body.
 - `ofsweb.body_len(req)` and `ofsweb.body_byte(req, i)` read the complete body as bytes, NUL included. Use them for binary data or any body that may contain NUL.
 
-Request headers are read with `ofsweb.header(req, "Name")` (case-insensitive; see Phase 2).
+Request headers are not exposed to handlers (see limitations).
 
 ## Requirements
 
@@ -77,7 +78,7 @@ set -a; . ~/.local/bin/ofs.env; set +a
 ## Run
 
 ```bash
-ofs run examples/site/app.ofs # serves on http://127.0.0.1:8081
+ofs run examples/app.ofs      # serves on http://127.0.0.1:8080
 bash tests/run.sh             # test suite
 ```
 
@@ -88,10 +89,8 @@ bash tests/run.sh             # test suite
 `tests/run.sh` runs, in order:
 
 - `tests/test_core.ofs` (routing, parsing, serialization; regression, compared with `tests/expected.txt`);
-- `tests/test_bugs.ofs` (bugs corrigidos BUG-01 a BUG-05, compared with `tests/expected_bugs.txt`);
+- `tests/test_bugs.ofs` (former bugs BUG-01 to BUG-05, compared with `tests/expected_bugs.txt`);
 - `tests/test_must.ofs` (json_str, dotfiles and static-file rules, compared with `tests/expected_must.txt`);
-- `tests/test_phase2.ofs` (in-process, compared with `tests/expected_phase2.txt`) and `tests/test_phase2.sh` (sockets: keep-alive, pipelining, `serve_pool`);
-- `tests/test_site.sh` (real socket: the `examples/site` app);
 - `tests/test_idle.sh` (real socket: an idle connection is closed, and the next request gets 200);
 - `tests/test_http.sh` (real socket: bind on `127.0.0.1` only; body by `Content-Length` sent in two packets; 65536-byte body accepted; 413 above the limit; POST without `Content-Length` gets an empty body; 431 for headers without a blank line);
 - `tests/test_body_bytes.sh` (real socket: a body with NUL bytes is read whole through `body_byte`, including a NUL split across two packets; `Transfer-Encoding` chunked is decoded and calls the handler);
@@ -113,10 +112,10 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 - **No `Content-Length`:** the body is empty.
 - **Threads:** `serve` is sequential. `serve_pool(app, port, workers)` uses `workers` plumes and needs `ofs build` (native); under `ofs run` the accept loop never returns.
 - **Two timeouts per connection:** `idle_timeout` (default 5 s) limits the wait between two reads. `total_timeout` (default 30 s) limits the whole request: a client that drips one byte at a time is cut off when the deadline passes, so it cannot keep the single server busy indefinitely. Both can be disabled with `0`.
-- **Chunked bodies:** `Transfer-Encoding: chunked` is decoded (hex size, extensions ignored, bodies split across packets). The decoded body is limited by `limits`; raw bytes count against the header+body buffer.  The raw bytes (size lines and CRLFs included) are kept in one buffer per connection, so the decoded limit is not the only bound: the raw form must fit in the same header+body buffer.
+- **Chunked bodies:** `Transfer-Encoding: chunked` is decoded (hex size, extensions ignored, bodies split across packets). The decoded body is limited by `limits`; raw bytes count against the header+body buffer.
 - **Headers:** `header(req, "Name")` reads any request header (case-insensitive). `Request.query` is still the raw string.
 - **Handler errors:** a `throw` gets 500 with the generic text `Internal Server Error`, and the message is written to stderr. A native failure (for example a segmentation fault) is not caught and ends the process.
-- **Security headers:** the three headers above cannot be changed by the application. `Content-Security-Policy` is off by default; `content_security_policy(app, policy)` enables it (see Phase 2).
+- **Security headers:** `Content-Security-Policy` is sent only when set with `content_security_policy(app, policy)` (see Phase 2 additions), and the three headers above cannot be configured by the application.
 - **Static files:**
   - only `GET`;
   - a path ending in `/` maps to `index.html`;
@@ -126,12 +125,10 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
   - `%2F` in a static path becomes `/` (a directory separator), unlike route segments (see ADR 0001, item 3);
   - a `..` segment returns 400;
   - directories return 404;
-  - a symbolic link whose target (file or folder, after `realpath`) is outside the static folder returns 404; a link that stays inside is served. The check is by path, not by the open file: a link swapped between the check and the read still passes (race, see `dentro_da_pasta`);
   - files larger than 16 MiB (16777216 bytes) return 404 without being read; smaller files are read whole into memory for each request.
 - **Paths:** route matching ignores empty segments and a trailing slash. Route segments are percent-decoded before matching (the pattern is not), and `%2F` does not split a segment: `/x%2Fy` does not match `/x/y`. Static paths keep repeated slashes, which the file system treats as equivalent.
 - **Compatibility change (ADR 0001):** paths are percent-decoded before matching, so a literal `%` in a route or file name no longer matches. `/a%20b` is no longer matched by a route `/a%20b`, and a file `a%20b.css` is no longer served under `/a%20b.css`. To reach a literal `%`, encode it as `%25`: request `/a%2520b` (or `/a%2520b.css`) matches the route `/a%20b` (or serves `a%20b.css`).
 - **Malformed request line:** responds 400.
-- **Memory:** each request leaks about 7.5 KB of temporary strings from the runtime (`ofs_alloc` has no collector). The connection buffer is freed when the connection closes. The growth is linear, so a long-running server needs a restart from time to time until the runtime has a collector. Details in `CHANGELOG.md`.
 - **Not implemented:** HTTPS, pipelining (a second request in the same packet closes the connection), chunked trailers, regex routes, and sessions outside memory (they are lost on restart). Other `Transfer-Encoding` codings respond 501.
 
 ## Phase 2 additions
