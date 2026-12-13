@@ -88,7 +88,7 @@ bash tests/run.sh             # test suite
 `tests/run.sh` runs, in order:
 
 - `tests/test_core.ofs` (routing, parsing, serialization; regression, compared with `tests/expected.txt`);
-- `tests/test_bugs.ofs` (former bugs BUG-01 to BUG-05, compared with `tests/expected_bugs.txt`);
+- `tests/test_bugs.ofs` (bugs corrigidos BUG-01 a BUG-05, compared with `tests/expected_bugs.txt`);
 - `tests/test_must.ofs` (json_str, dotfiles and static-file rules, compared with `tests/expected_must.txt`);
 - `tests/test_phase2.ofs` (in-process, compared with `tests/expected_phase2.txt`) and `tests/test_phase2.sh` (sockets: keep-alive, pipelining, `serve_pool`);
 - `tests/test_site.sh` (real socket: the `examples/site` app);

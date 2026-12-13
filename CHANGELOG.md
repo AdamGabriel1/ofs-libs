@@ -6,7 +6,7 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ### Pacotes
 
-- Novo pacote `datas` (parser e formatação ISO 8601, 26 testes), publicado no Quarry em 0.1.0 (beta).
+- Novo pacote `datas` (parser e formatação ISO 8601, 29 checagens), publicado no Quarry em 0.1.0 (beta).
 - Pacotes novos fora do registro: `oes-odl` e 18 bibliotecas (commit `7247582`). Lista completa no `README.md`.
 - `json` e `cor-terminal` com `CHANGELOG.md`, `docs/adr/` e testes (commit `ab6af0f`).
 - `compressao` passa a ter `ofs.claim` com licença Apache-2.0, autorizada pelo autor do MOON na PR #1. Publicado no Quarry em 0.1.0.
