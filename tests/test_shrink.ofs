@@ -1,0 +1,95 @@
+attach {F:../lib/ofsprop.ofs}
+
+// reduz um inteiro que falha em "x < 10" ate o menor que ainda falha
+vein menor_falha_lt10(x: stone) -> stone {
+    ofsprop.shrink_int_begin(x);
+    while (ofsprop.shrink_next()) {
+        ofsprop.shrink_feedback(!(ofsprop.shrink_value() < 10));
+    }
+    return ofsprop.shrink_result();
+}
+
+// reduz um inteiro que falha em "x > -10" (falha para x <= -10)
+vein menor_falha_gt_menos10(x: stone) -> stone {
+    ofsprop.shrink_int_begin(x);
+    while (ofsprop.shrink_next()) {
+        ofsprop.shrink_feedback(!(ofsprop.shrink_value() > -10));
+    }
+    return ofsprop.shrink_result();
+}
+
+vein soma(xs: Array<stone>) -> stone {
+    forge s = 0;
+    forge n = ofs_array_len(xs);
+    cycle (fog i = 0; i < n; i++) { s = s + ofs_array_get(xs, i); }
+    return s;
+}
+
+core main() {
+    ofsprop.start(42);
+
+    // API original: contagem de casos e falhas continua igual
+    ofsprop.check("verdade", true, "-");
+    ofsprop.check("falsa", false, "caso");
+    ofsprop.check("verdade 2", true, "-");
+    ofsprop.check("contagem", ofsprop.report("api") == 1, "-");
+    ofsprop.start(42);
+
+    // 1. exemplo do enunciado: x < 10 falha, o minimo que falha e 10
+    forge m = menor_falha_lt10(873);
+    ofsprop.check("x<10 de 873 reduz a 10", m == 10, "m=" + m);
+    ofsprop.counterexample("x < 10", m);
+
+    // 2. para todo x que falha (10..300), o minimo e 10
+    cycle (fog x = 10; x <= 300; x++) {
+        ofsprop.check("x<10 de cada x em 10..300 reduz a 10", menor_falha_lt10(x) == 10, "x=" + x);
+    }
+
+    // 3. amostras aleatorias de semente fixa: toda falha reduz a 10
+    cycle (fog i = 0; i < 200; i++) {
+        forge x = ofsprop.int_in(0, 1000);
+        if (!(x < 10)) {
+            ofsprop.check("amostra aleatoria reduz a 10", menor_falha_lt10(x) == 10, "x=" + x);
+        }
+    }
+
+    // 4. negativos: falha para x <= -10, o minimo (em modulo) e -10
+    ofsprop.check("negativo -873 reduz a -10", menor_falha_gt_menos10(-873) == -10, "-873");
+    ofsprop.check("-10 ja e minimo", menor_falha_gt_menos10(-10) == -10, "-10");
+
+    // 5. lista: soma < 100 falha para [60,70,5]; o minimo com esta reducao e [30,70]
+    forge xs: Array<stone> = [60, 70, 5];
+    ofsprop.shrink_list_begin(xs);
+    while (ofsprop.shrink_next()) {
+        forge c: Array<stone> = [];
+        ofsprop.shrink_list(c);
+        ofsprop.shrink_feedback(soma(c) >= 100);
+    }
+    forge r: Array<stone> = [];
+    ofsprop.shrink_result_list(r);
+    ofsprop.check("lista reduz a [30,70]", ofs_array_len(r) == 2 && ofs_array_get(r, 0) == 30 && ofs_array_get(r, 1) == 70, "len=" + ofs_array_len(r));
+    ofsprop.counterexample_list("soma < 100", r);
+
+    // 5b. remocao de blocos: "tamanho < 3" falha para [5,5,5,5,5]; minimo e [0,0,0]
+    forge big: Array<stone> = [5, 5, 5, 5, 5];
+    ofsprop.shrink_list_begin(big);
+    while (ofsprop.shrink_next()) {
+        forge c2: Array<stone> = [];
+        ofsprop.shrink_list(c2);
+        ofsprop.shrink_feedback(ofs_array_len(c2) >= 3);
+    }
+    forge r2: Array<stone> = [];
+    ofsprop.shrink_result_list(r2);
+    ofsprop.check("lista 5 elementos reduz a [0,0,0]", ofs_array_len(r2) == 3 && soma(r2) == 0, "len=" + ofs_array_len(r2));
+
+    ofsprop.report("ofsprop-shrink");
+
+    // 6. saida JSON: contraexemplos e falha com aspas/barra em linhas JSON (falha de proposito)
+    ofsprop.start(7);
+    ofsprop.json(true);
+    ofsprop.counterexample("x < 10", m);
+    ofsprop.counterexample_list("soma < 100", r);
+    ofsprop.check("json com aspas e barra", false, "a\"b\\c");
+    ofsprop.report("json");
+    ofsprop.json(false);
+}
