@@ -1,0 +1,79 @@
+attach {F:../lib/vetores.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Igualdade de ponto flutuante com tolerancia.
+vein perto(a: crystal, b: crystal) -> bool {
+    forge d: crystal = a - b;
+    if (d < 0.0) { d = 0.0 - d; }
+    return d < 0.000000001;
+}
+
+core main() {
+    forge a: Array<crystal> = [1.0, 2.0, 3.0];
+    forge b: Array<crystal> = [4.0, 5.0, 6.0];
+
+    // produto escalar: 1*4 + 2*5 + 3*6 = 32
+    forge pe: VetResultado = vetores.produto_escalar(a, b);
+    chk("produto escalar conhecido e 32", pe.ok && perto(pe.valor, 32.0));
+
+    // norma de (3,4) = 5
+    forge t: Array<crystal> = [3.0, 4.0];
+    forge nt: VetResultado = vetores.norma(t);
+    chk("norma de (3,4) e 5", nt.ok && perto(nt.valor, 5.0));
+
+    // cosseno de vetores iguais = 1, ortogonais = 0, opostos = -1
+    forge ci: VetResultado = vetores.cosseno(a, a);
+    chk("cosseno de vetores iguais e 1", ci.ok && perto(ci.valor, 1.0));
+    forge e1: Array<crystal> = [1.0, 0.0];
+    forge e2: Array<crystal> = [0.0, 1.0];
+    forge co: VetResultado = vetores.cosseno(e1, e2);
+    chk("cosseno de ortogonais e 0", co.ok && perto(co.valor, 0.0));
+    forge menos: Array<crystal> = [-1.0, 0.0];
+    forge cn: VetResultado = vetores.cosseno(e1, menos);
+    chk("cosseno de opostos e -1", cn.ok && perto(cn.valor, -1.0));
+    forge d11: Array<crystal> = [1.0, 1.0];
+    forge c45: VetResultado = vetores.cosseno(e1, d11);
+    chk("cosseno de 45 graus e 1/raiz(2)", c45.ok && perto(c45.valor, 0.7071067811865476));
+
+    // tamanhos diferentes: erro explicito
+    forge curto: Array<crystal> = [1.0, 2.0];
+    chk("tamanhos diferentes: produto escalar e erro", !vetores.produto_escalar(a, curto).ok);
+    chk("tamanhos diferentes: cosseno e erro", !vetores.cosseno(a, curto).ok);
+
+    // lista vazia: erro
+    forge vazio: Array<crystal> = [];
+    chk("vazio: norma e erro", !vetores.norma(vazio).ok);
+
+    // norma zero: cosseno e erro, nao NaN
+    forge zero: Array<crystal> = [0.0, 0.0];
+    chk("norma zero: cosseno e erro", !vetores.cosseno(zero, d11).ok);
+    chk("norma zero nos dois lados: cosseno e erro", !vetores.cosseno(zero, zero).ok);
+
+    // NaN na entrada: erro
+    forge pnan: crystal = 0.0;
+    pnan = pnan / pnan;
+    forge comnan: Array<crystal> = [];
+    ofs_array_push(comnan, 1.0);
+    ofs_array_push(comnan, pnan);
+    chk("NaN na entrada: produto escalar e erro", !vetores.produto_escalar(comnan, e1).ok);
+
+    // top-k: scores [0.2, 0.9, 0.5, 0.9, 0.1]
+    forge s: Array<crystal> = [0.2, 0.9, 0.5, 0.9, 0.1];
+    forge top: VetTopK = vetores.top_k(s, 3);
+    chk("top-k: devolve 3 indices", top.ok && ofs_array_len(top.indices) == 3);
+    chk("top-k: ordem 1,3,2 (empate vai ao menor indice)", top.ok && ofs_array_get(top.indices, 0) == 1 && ofs_array_get(top.indices, 1) == 3 && ofs_array_get(top.indices, 2) == 2);
+    forge todos: VetTopK = vetores.top_k(s, 5);
+    chk("top-k com k = n ordena tudo", todos.ok && ofs_array_get(todos.indices, 0) == 1 && ofs_array_get(todos.indices, 4) == 4);
+    chk("top-k: k maior que a lista e erro", !vetores.top_k(s, 6).ok);
+    chk("top-k: k zero e erro", !vetores.top_k(s, 0).ok);
+    chk("top-k: entrada preservada", ofs_array_get(s, 0) == 0.2 && ofs_array_len(s) == 5);
+
+    // top-k com NaN nos scores: erro
+    forge snan: Array<crystal> = [];
+    ofs_array_push(snan, 0.5);
+    ofs_array_push(snan, pnan);
+    chk("top-k: NaN nos scores e erro", !vetores.top_k(snan, 1).ok);
+}

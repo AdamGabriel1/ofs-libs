@@ -1,0 +1,122 @@
+// OFS vetores: produto escalar, norma, similaridade cosseno e top-k sobre Array<crystal> (f64).
+// So matematica sobre listas de numeros; sem embeddings.
+//
+// Erro e sinalizado por `ok` false (valor 0.0; indices vazios no top-k). Entradas que
+// nao tem resultado valido viram erro: tamanhos diferentes, lista vazia, norma zero no
+// cosseno, NaN ou infinito nas entradas, e k fora de 1..n.
+//
+//   attach {F:lib/vetores.ofs}
+//   forge a: Array<crystal> = [3.0, 4.0];
+//   forge n: VetResultado = vetores.norma(a);   // n.ok == true, n.valor == 5.0
+
+claim rift
+
+monolith VetResultado { ok: bool  valor: crystal }
+monolith VetTopK { ok: bool  indices: Array<stone> }
+
+namespace vetores {
+
+    vein _nulo() -> VetResultado {
+        forge r: VetResultado;
+        r.ok = false;
+        r.valor = 0.0;
+        return r;
+    }
+
+    vein _valido(x: crystal) -> VetResultado {
+        forge r: VetResultado;
+        r.ok = true;
+        r.valor = x;
+        return r;
+    }
+
+    vein _nulo_topk() -> VetTopK {
+        forge r: VetTopK;
+        forge vazio: Array<stone> = [];
+        r.ok = false;
+        r.indices = vazio;
+        return r;
+    }
+
+    vein produto_escalar(a: Array<crystal>, b: Array<crystal>) -> VetResultado {
+        forge n = ofs_array_len(a);
+        if (n == 0 || n != ofs_array_len(b)) { return _nulo(); }
+        forge s: crystal = 0.0;
+        forge i = 0;
+        while (i < n) {
+            forge x: crystal = ofs_array_get(a, i);
+            forge y: crystal = ofs_array_get(b, i);
+            // x - x e 0 so para numero finito: pega NaN e infinito
+            if (x - x != 0.0 || y - y != 0.0) { return _nulo(); }
+            s = s + x * y;
+            i = i + 1;
+        }
+        return _valido(s);
+    }
+
+    vein norma(a: Array<crystal>) -> VetResultado {
+        forge r: VetResultado = produto_escalar(a, a);
+        if (!r.ok) { return r; }
+        return _valido(ofs_sqrt(r.valor));
+    }
+
+    vein cosseno(a: Array<crystal>, b: Array<crystal>) -> VetResultado {
+        forge na: VetResultado = norma(a);
+        forge nb: VetResultado = norma(b);
+        if (!na.ok || !nb.ok) { return _nulo(); }
+        // cosseno indefinido com norma zero: erro explicito, nao NaN
+        if (na.valor == 0.0 || nb.valor == 0.0) { return _nulo(); }
+        forge d: VetResultado = produto_escalar(a, b);
+        if (!d.ok) { return _nulo(); }
+        forge c: crystal = d.valor / (na.valor * nb.valor);
+        // erro de arredondamento pode passar de 1 ou -1 em poucos ulps
+        if (c > 1.0) { c = 1.0; }
+        if (c < -1.0) { c = -1.0; }
+        return _valido(c);
+    }
+
+    // true se o indice a deve vir antes de b: maior score, e em empate o menor indice.
+    vein _melhor(s: Array<crystal>, a: stone, b: stone) -> bool {
+        forge sa: crystal = ofs_array_get(s, a);
+        forge sb: crystal = ofs_array_get(s, b);
+        return sa > sb || (sa == sb && a < b);
+    }
+
+    // Indices dos k maiores valores, do maior para o menor. Selecao parcial, O(n * k).
+    // A entrada nao e alterada.
+    vein top_k(scores: Array<crystal>, k: stone) -> VetTopK {
+        forge n = ofs_array_len(scores);
+        if (k < 1 || k > n) { return _nulo_topk(); }
+        forge ordem: Array<stone> = [];
+        forge i = 0;
+        while (i < n) {
+            forge x: crystal = ofs_array_get(scores, i);
+            if (x - x != 0.0) { return _nulo_topk(); }
+            ofs_array_push(ordem, i);
+            i = i + 1;
+        }
+        forge p = 0;
+        while (p < k) {
+            forge melhor = p;
+            forge q = p + 1;
+            while (q < n) {
+                if (_melhor(scores, ofs_array_get(ordem, q), ofs_array_get(ordem, melhor))) { melhor = q; }
+                q = q + 1;
+            }
+            forge t: stone = ofs_array_get(ordem, p);
+            ofs_array_set(ordem, p, ofs_array_get(ordem, melhor));
+            ofs_array_set(ordem, melhor, t);
+            p = p + 1;
+        }
+        forge res: Array<stone> = [];
+        i = 0;
+        while (i < k) {
+            ofs_array_push(res, ofs_array_get(ordem, i));
+            i = i + 1;
+        }
+        forge r: VetTopK;
+        r.ok = true;
+        r.indices = res;
+        return r;
+    }
+}

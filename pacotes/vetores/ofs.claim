@@ -1,0 +1,9 @@
+name = vetores
+version = 0.1.0
+description = Produto escalar, norma, similaridade cosseno e top-k sobre listas de f64 para stone
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/vetores.ofs
+channel = beta
+tags = vetores, produto escalar, norma, cosseno, top-k, similaridade
+include = lib
