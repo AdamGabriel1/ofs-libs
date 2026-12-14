@@ -119,6 +119,15 @@ core main() {
     chk("unificado: contexto 0 so mudancas", ofs_array_len(uni0) == 5);
     forge uniNeg: Array<obsidian> = diff.unificado(diff.diff_textos(antes, depois), "a.txt", "b.txt", -1);
     chk("unificado: contexto -1 nao apaga mudancas", ofs_array_len(uniNeg) == 5);
+    // bloco so de insercao/remocao (0 linhas num lado): a e a linha anterior, como no GNU
+    forge uIni: Array<obsidian> = diff.unificado(diff.diff_textos("b\nc", "a\nb\nc"), "a", "b", 0);
+    chk("insercao pura no inicio: @@ -0,0 +1,1 @@", ofs_str_eq(ofs_array_get(uIni, 2), "@@ -0,0 +1,1 @@"));
+    forge uMeio: Array<obsidian> = diff.unificado(diff.diff_textos("a\nc", "a\nb\nc"), "a", "b", 0);
+    chk("insercao pura no meio: @@ -1,0 +2,1 @@", ofs_str_eq(ofs_array_get(uMeio, 2), "@@ -1,0 +2,1 @@"));
+    forge uFim: Array<obsidian> = diff.unificado(diff.diff_textos("a\nb", "a\nb\nc"), "a", "b", 0);
+    chk("insercao pura no fim: @@ -2,0 +3,1 @@", ofs_str_eq(ofs_array_get(uFim, 2), "@@ -2,0 +3,1 @@"));
+    forge uRem: Array<obsidian> = diff.unificado(diff.diff_textos("a\nb\nc", "a\nc"), "a", "b", 0);
+    chk("remocao pura no meio: @@ -2,1 +1,0 @@", ofs_str_eq(ofs_array_get(uRem, 2), "@@ -2,1 +1,0 @@"));
 
     // arquivo grande: 5000 linhas, 20 trocas espacadas
     forge grande_a: Array<obsidian> = [];

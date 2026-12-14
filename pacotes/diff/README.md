@@ -45,7 +45,7 @@ Aplicar as operações ao antigo, na ordem, gera o novo. `diff.tem_mudancas(ops)
  8
 ```
 
-No cabeçalho `@@ -a,b +c,d @@`, `a` e `c` são o número da primeira linha do bloco em cada lado. O `contexto` é o número de linhas iguais antes e depois de cada mudança. Blocos cujo contexto se sobrepõe são fundidos. Num bloco só de inserção (`b` = 0), o GNU diff usa a linha anterior em `a`; aqui `a` é sempre a primeira linha do bloco.
+No cabeçalho `@@ -a,b +c,d @@`, `a` e `c` são o número da primeira linha do bloco em cada lado. Quando o lado tem 0 linhas (bloco só de inserção ou só de remoção), `a` ou `c` é a linha anterior ao bloco, como no GNU diff (ex.: `@@ -0,0 +1,1 @@` insere no início). O `contexto` é o número de linhas iguais antes e depois de cada mudança. Blocos cujo contexto se sobrepõe são fundidos.
 
 ## Textos e linhas
 

@@ -166,7 +166,7 @@ namespace diff {
     // Formato unificado simples: cabecalho "--- antes" / "+++ depois" e blocos "@@ -a,b +c,d @@".
     // Linhas: " " igual, "+" inserida, "-" removida. `contexto` = linhas iguais antes e depois de
     // cada mudanca. Devolve uma linha por elemento, sem quebra de linha no final.
-    // Nota: o inicio de bloco e a linha anterior ao bloco +1, sem ajuste especial para blocos vazios.
+    // Num lado sem linhas (0), o inicio e a linha anterior, como no GNU diff.
     vein unificado(ops: Array<DiffOp>, rotulo_antes: obsidian, rotulo_depois: obsidian, contexto: stone) -> Array<obsidian> {
         forge out: Array<obsidian> = [];
         ofs_array_push(out, "--- " + rotulo_antes);
@@ -217,7 +217,12 @@ namespace diff {
                     if (t1 != 2) { nb = nb + 1; }
                     i = i + 1;
                 }
-                ofs_array_push(out, "@@ -" + (ca + 1) + "," + na + " +" + (cb + 1) + "," + nb + " @@");
+                // GNU: com 0 linhas num lado, o inicio e a linha anterior ao bloco (ca/cb), nao a seguinte.
+                forge sa = ca + 1;
+                if (na == 0) { sa = ca; }
+                forge sb = cb + 1;
+                if (nb == 0) { sb = cb; }
+                ofs_array_push(out, "@@ -" + sa + "," + na + " +" + sb + "," + nb + " @@");
                 forge q = s;
                 while (q < i) {
                     forge op = ofs_array_get(ops, q);
