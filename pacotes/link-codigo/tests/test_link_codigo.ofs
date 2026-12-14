@@ -1,0 +1,68 @@
+attach {F:../lib/link_codigo.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein repete(c: obsidian, n: stone) -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) { s = s + c; i = i + 1; }
+    return s;
+}
+
+// texto pseudoaleatorio imprimivel (LCG): comprime mal, entao o fragmento estoura o teto
+vein aleatorio(n: stone) -> obsidian {
+    forge tab: obsidian = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+    forge s: obsidian = "";
+    forge x: stone = 12345;
+    forge i: stone = 0;
+    while (i < n) {
+        x = (x * 1103515245 + 12345) % 2147483648;
+        s = s + ofs_str_substr(tab, (x / 65536) % 95, 1);
+        i = i + 1;
+    }
+    return s;
+}
+
+vein so_base64url(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95)) { return false; }
+        i = i + 1;
+    }
+    return ofs_str_len(s) > 0;
+}
+
+vein ida_volta(fonte: obsidian) -> bool {
+    forge e: LinkCodigo = link_codifica(fonte);
+    if (!e.ok) { return false; }
+    forge d: LinkCodigo = link_decodifica(e.valor);
+    return d.ok && d.valor == fonte;
+}
+
+core main() {
+    forge prog: obsidian = "core main() {\n\techo(\"ola\");\n}\n";
+    chk("ida e volta de programa com tab e quebras", ida_volta(prog));
+    chk("ida e volta de uma letra", ida_volta("a"));
+    chk("ida e volta de texto repetido", ida_volta(repete("ab", 300)));
+    chk("ida e volta no teto exato (2048 bytes)", ida_volta(repete("x", 2048)));
+    chk("ida e volta com CR e tab", ida_volta("a\tb\rc"));
+    chk("fragmento so tem base64url (sem + / =)", so_base64url(link_codifica(prog).valor));
+    chk("fragmento de entrada com bytes variados e base64url", so_base64url(link_codifica(repete("xyz!~>?", 50)).valor));
+    chk("entrada vazia e erro 1", !link_codifica("").ok && link_codifica("").erro == 1);
+    chk("entrada acima do teto (2049 bytes) e erro 2", link_codifica(repete("x", 2049)).erro == 2);
+    chk("texto aleatorio acima do teto do fragmento e erro 8", link_codifica(aleatorio(2048)).erro == 8);
+    chk("fonte com acento (nao ASCII) e erro 7", link_codifica("olá").erro == 7);
+    chk("fragmento vazio e erro 3", link_decodifica("").erro == 3);
+    chk("fragmento com + e erro 4", link_decodifica("ab+c").erro == 4);
+    chk("fragmento com / e erro 4", link_decodifica("ab/c").erro == 4);
+    chk("fragmento com = e erro 4", link_decodifica("abc=").erro == 4);
+    chk("fragmento com caractere fora do alfabeto e erro 4", link_decodifica("@@@@").erro == 4);
+    chk("fragmento com %2B (decodifica para +) e erro 4", link_decodifica("abc%2B").erro == 4);
+    chk("fragmento com percent-encoding invalido e erro 4", link_decodifica("%zz").erro == 4);
+    chk("fragmento com um caractere (tamanho 1 mod 4) e erro 5", link_decodifica("a").erro == 5);
+    chk("base64 valido com zlib invalido e erro 6", link_decodifica("QUJD").erro == 6);
+    chk("fragmento acima do teto de URL (2001 chars) e erro 8", link_decodifica(repete("A", 2001)).erro == 8);
+}

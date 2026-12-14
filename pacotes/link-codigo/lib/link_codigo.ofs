@@ -1,0 +1,128 @@
+// link-codigo: codifica um programa-fonte em fragmento de URL (zlib + base64url) e decodifica de volta.
+// Composicao: compressao (zlib.comprimir/descomprimir), codificacao (cod_b64_*, cod_put8/cod_get8) e
+// url (url_decodifica, para o fragmento vindo do navegador). Ver ../README.md.
+// shortcut: fonte so aceita ASCII imprimivel e \t \n \r (bytes >= 128 e outros controles dao erro 7),
+// porque o ofs nao monta string a partir de byte bruto; subir quando houver essa funcao.
+// shortcut: caminhos relativos ate o pacote ser publicado; depois trocar por attach {compressao} e attach {url}.
+
+attach {codificacao}
+attach {F:../../url/lib/url.ofs}
+attach {F:../../compressao/lib/compressao.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+monolith LinkCodigo { ok: bool  erro: stone  valor: obsidian }
+
+// Teto de entrada em bytes da fonte. 2048 garante fragmento <= 2000 chars para texto de codigo comum.
+vein lc_teto_entrada() -> stone {
+    return 2048;
+}
+
+// Teto do fragmento em caracteres (cabe em URLs de navegadores antigos, com folga).
+vein lc_teto_fragmento() -> stone {
+    return 2000;
+}
+
+// Erros: 1 vazio, 2 acima do teto de entrada/decodificado, 3 fragmento vazio, 4 caractere invalido
+// (inclui + / = e percent-encoding invalido), 5 base64 invalido, 6 zlib invalido, 7 texto nao ASCII,
+// 8 fragmento acima do teto de URL.
+vein lc_erro(codigo: stone) -> LinkCodigo {
+    forge r: LinkCodigo;
+    r.ok = false; r.erro = codigo; r.valor = "";
+    return r;
+}
+
+vein lc_texto(b: stone) -> bool {
+    return b == 9 || b == 10 || b == 13 || (b >= 32 && b <= 126);
+}
+
+vein lc_char(b: stone) -> obsidian {
+    if (b == 9) { return "\t"; }
+    if (b == 10) { return "\n"; }
+    if (b == 13) { return "\r"; }
+    return ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", b - 32, 1);
+}
+
+vein lc_b64url_char(c: stone) -> bool {
+    return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95;
+}
+
+// Fonte -> fragmento (sem '#'): base64url de zlib(fonte), sem padding.
+fracture vein link_codifica(fonte: obsidian) -> LinkCodigo {
+    forge n: stone = ofs_str_len(fonte);
+    if (n == 0) { return lc_erro(1); }
+    if (n > lc_teto_entrada()) { return lc_erro(2); }
+    forge src: *stone = ofs_alloc(n + 1) as *stone;
+    cod_zero(src, n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(fonte, i);
+        if (!lc_texto(c)) { ofs_free(src); return lc_erro(7); }
+        cod_put8(src, i, c);
+        i = i + 1;
+    }
+    forge z: Saida = zlib.comprimir(src as stone, n);
+    ofs_free(src);
+    if (!z.ok) { return lc_erro(6); }
+    forge b64: obsidian = cod_b64_encode(z.ptr as *stone, z.len);
+    saida_liberar(z);
+    forge out: obsidian = "";
+    i = 0;
+    while (i < ofs_str_len(b64)) {
+        forge c: obsidian = ofs_str_substr(b64, i, 1);
+        if (c == "+") { out = out + "-"; }
+        else if (c == "/") { out = out + "_"; }
+        else if (c != "=") { out = out + c; }
+        i = i + 1;
+    }
+    if (ofs_str_len(out) > lc_teto_fragmento()) { return lc_erro(8); }
+    forge r: LinkCodigo;
+    r.ok = true; r.erro = 0; r.valor = out;
+    return r;
+}
+
+// Fragmento (sem '#') -> fonte. O fragmento passa por url_decodifica antes da checagem do alfabeto.
+fracture vein link_decodifica(fragmento: obsidian) -> LinkCodigo {
+    if (ofs_str_len(fragmento) == 0) { return lc_erro(3); }
+    if (ofs_str_len(fragmento) > lc_teto_fragmento()) { return lc_erro(8); }
+    forge ud: UrlRes = url_decodifica(fragmento);
+    if (!ud.ok) { return lc_erro(4); }
+    forge f: obsidian = ud.valor;
+    forge m: stone = ofs_str_len(f);
+    if (m == 0) { return lc_erro(3); }
+    forge std: obsidian = "";
+    forge i: stone = 0;
+    while (i < m) {
+        forge c: stone = ofs_str_char_at(f, i);
+        if (!lc_b64url_char(c)) { return lc_erro(4); }
+        if (c == 45) { std = std + "+"; }
+        else if (c == 95) { std = std + "/"; }
+        else { std = std + ofs_str_substr(f, i, 1); }
+        i = i + 1;
+    }
+    if (m % 4 == 1) { return lc_erro(5); }
+    while (ofs_str_len(std) % 4 != 0) { std = std + "="; }
+    forge cap: stone = (ofs_str_len(std) / 4) * 3 + 3;
+    forge buf: *stone = ofs_alloc(cap + 1) as *stone;
+    cod_zero(buf, cap + 1);
+    forge nb: stone = cod_b64_decode_cap(std, buf, cap);
+    if (nb < 0) { ofs_free(buf); return lc_erro(5); }
+    forge z: Saida = zlib.descomprimir(buf as stone, nb);
+    ofs_free(buf);
+    if (!z.ok) { return lc_erro(6); }
+    if (z.len == 0) { saida_liberar(z); return lc_erro(1); }
+    if (z.len > lc_teto_entrada()) { saida_liberar(z); return lc_erro(2); }
+    forge txt: obsidian = "";
+    i = 0;
+    while (i < z.len) {
+        forge b: stone = cod_get8(z.ptr as *stone, i);
+        if (!lc_texto(b)) { saida_liberar(z); return lc_erro(7); }
+        txt = txt + lc_char(b);
+        i = i + 1;
+    }
+    saida_liberar(z);
+    forge r: LinkCodigo;
+    r.ok = true; r.erro = 0; r.valor = txt;
+    return r;
+}
