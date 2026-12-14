@@ -1,0 +1,68 @@
+attach {F:../lib/frontmatter.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // Com front matter: metadados (inclusive lista) e corpo sem o bloco.
+    forge c1: Array<obsidian> = [];
+    forge v1: Array<obsidian> = [];
+    forge k1: Array<obsidian> = [];
+    forge r1: stone = frontmatter_separa("---\ntitulo: Ola\ntags:\n  - a\n  - b\n---\n# Corpo\n", k1, c1, v1);
+    chk("com bloco: conta de pares", r1 == 3);
+    chk("com bloco: titulo", yaml_get(c1, v1, "titulo") == "Ola");
+    chk("com bloco: lista", yaml_get(c1, v1, "tags.1") == "b");
+    chk("com bloco: corpo sem o bloco", ofs_array_get(k1, 0) == "# Corpo\n");
+
+    // Sem front matter: corpo inteiro e metadados vazios.
+    forge c2: Array<obsidian> = [];
+    forge v2: Array<obsidian> = [];
+    forge k2: Array<obsidian> = [];
+    forge r2: stone = frontmatter_separa("# Topo\ntexto\n", k2, c2, v2);
+    chk("sem bloco: devolve 0", r2 == 0);
+    chk("sem bloco: corpo inteiro", ofs_array_get(k2, 0) == "# Topo\ntexto\n");
+    chk("sem bloco: sem metadados", ofs_array_len(c2) == 0);
+
+    // Bloco sem fechamento: erro.
+    forge c3: Array<obsidian> = [];
+    forge v3: Array<obsidian> = [];
+    forge k3: Array<obsidian> = [];
+    chk("sem fechamento: erro -1", frontmatter_separa("---\ntitulo: x\n", k3, c3, v3) == -1);
+    chk("sem fechamento sem newline: erro -1", frontmatter_separa("---\ntitulo: x", k3, c3, v3) == -1);
+    chk("so abertura: erro -1", frontmatter_separa("---\n", k3, c3, v3) == -1);
+
+    // Corpo com "---" no meio nao fecha o bloco.
+    forge c4: Array<obsidian> = [];
+    forge v4: Array<obsidian> = [];
+    forge k4: Array<obsidian> = [];
+    forge r4: stone = frontmatter_separa("---\na: 1\n---\nx\n---\ny", k4, c4, v4);
+    chk("--- no corpo: conta de pares", r4 == 1);
+    chk("--- no corpo: corpo preservado", ofs_array_get(k4, 0) == "x\n---\ny");
+
+    // CRLF: fechamento com CR e corpo com CRLF preservado.
+    forge c5: Array<obsidian> = [];
+    forge v5: Array<obsidian> = [];
+    forge k5: Array<obsidian> = [];
+    forge r5: stone = frontmatter_separa("---\r\ntitulo: Ola\r\n---\r\ncorpo\r\n", k5, c5, v5);
+    chk("CRLF: conta de pares", r5 == 1);
+    chk("CRLF: titulo", yaml_get(c5, v5, "titulo") == "Ola");
+    chk("CRLF: corpo com CRLF", ofs_array_get(k5, 0) == "corpo\r\n");
+
+    // Erro de YAML dentro do bloco: -(linha+1), linha 1 aqui.
+    forge c6: Array<obsidian> = [];
+    forge v6: Array<obsidian> = [];
+    forge k6: Array<obsidian> = [];
+    chk("YAML invalido: erro -2 na linha 1", frontmatter_separa("---\n: x\n---\nc", k6, c6, v6) == -2);
+
+    // Bloco vazio, e fechamento sem newline final.
+    forge c7: Array<obsidian> = [];
+    forge v7: Array<obsidian> = [];
+    forge k7: Array<obsidian> = [];
+    forge r7: stone = frontmatter_separa("---\n---\nc", k7, c7, v7);
+    chk("bloco vazio: 0 pares", r7 == 0);
+    chk("bloco vazio: corpo", ofs_array_get(k7, 0) == "c");
+    forge r8: stone = frontmatter_separa("---\na: 1\n---", k7, c7, v7);
+    chk("fechamento no fim: 1 par", r8 == 1);
+    chk("fechamento no fim: corpo vazio", ofs_array_get(k7, 0) == "");
+}

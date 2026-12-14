@@ -1,0 +1,11 @@
+name = frontmatter
+version = 0.1.0
+description = Separa o bloco inicial "---" (metadados YAML) do corpo Markdown, devolvendo metadados e corpo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/frontmatter.ofs
+channel = beta
+tags = frontmatter, markdown, yaml, metadados
+include = lib
+[deps]
+yaml = ^0.1.0

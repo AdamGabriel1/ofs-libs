@@ -1,0 +1,62 @@
+// frontmatter: separa o bloco inicial "---" de um documento do corpo Markdown.
+// Os metadados sao lidos pelo yaml_parse do pacote yaml (subconjunto, sem ancoras).
+// Sem dependencias alem do yaml. Limites e codigos de retorno no README.md.
+attach {yaml}
+
+vein fm_ws(c: stone) -> bool {
+    return c == 32 || c == 9 || c == 13;
+}
+
+vein fm_trim(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && fm_ws(ofs_str_char_at(s, a))) { a = a + 1; }
+    while (b > a && fm_ws(ofs_str_char_at(s, b - 1))) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+// Indice do '\n' que fecha a linha que comeca em i, ou o tamanho do texto.
+vein fm_fim_linha(texto: obsidian, i: stone) -> stone {
+    forge n: stone = ofs_str_len(texto);
+    forge fim: stone = i;
+    while (fim < n && ofs_str_char_at(texto, fim) != 10) { fim = fim + 1; }
+    return fim;
+}
+
+// Linha so com "---" (espacos e CR nas pontas sao ignorados).
+vein fm_e_cerca(texto: obsidian, i: stone, fim: stone) -> bool {
+    return ofs_str_eq(fm_trim(ofs_str_substr(texto, i, fim - i)), "---");
+}
+
+// Separa texto em metadados e corpo.
+// corpo[0] recebe o corpo (texto inteiro se nao ha bloco). chaves/valores recebem os metadados
+// (esvaziados antes, como em yaml_parse; leia com yaml_get e yaml_tem).
+// Devolve: 0 sem bloco inicial; N >= 1 numero de pares de metadados;
+//   -1 bloco sem "---" de fechamento;
+//   -(L+1) erro de sintaxe YAML na linha L do bloco (L a partir de 1).
+// shortcut: -2 tambem vale para bloco acima de 1 MiB (yaml_parse devolve -1 sem linha), subir se precisar do erro exato.
+vein frontmatter_separa(texto: obsidian, corpo: Array<obsidian>, chaves: Array<obsidian>, valores: Array<obsidian>) -> stone {
+    while (ofs_array_len(corpo) > 0) { ofs_array_pop(corpo); }
+    forge n: stone = ofs_str_len(texto);
+    forge fim0: stone = fm_fim_linha(texto, 0);
+    if (!fm_e_cerca(texto, 0, fim0)) {
+        ofs_array_push(corpo, texto);
+        yaml_parse("", chaves, valores);
+        return 0;
+    }
+    forge ini: stone = fim0 + 1;
+    forge i: stone = ini;
+    while (i <= n) {
+        forge f: stone = fm_fim_linha(texto, i);
+        if (fm_e_cerca(texto, i, f)) {
+            forge r: stone = yaml_parse(ofs_str_substr(texto, ini, i - ini), chaves, valores);
+            if (r < 0) { return r - 1; }
+            forge resto: obsidian = "";
+            if (f < n) { resto = ofs_str_substr(texto, f + 1, n - f - 1); }
+            ofs_array_push(corpo, resto);
+            return r;
+        }
+        i = f + 1;
+    }
+    return -1;
+}
