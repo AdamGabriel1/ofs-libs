@@ -1,0 +1,71 @@
+// progresso: barra, percentual e spinner para saida de terminal.
+// Depende de cor-terminal (cores). OFS nao tem isatty: o chamador informa o modo com progresso_ativa(tty).
+// Sem tty: progresso_quadro devolve "" e progresso_final imprime so a linha final, sem codigos de controle.
+// shortcut: progresso_quadro devolve o texto do quadro e nao escreve; o OFS nao tem escrita sem quebra de linha verificada, o chamador escreve.
+
+attach {F:../../cor-terminal/lib/cor_terminal.ofs}
+
+forge progresso_tty_on: bool = false;
+
+// Define o modo. Com tty, a cor ainda depende de NO_COLOR (cor-terminal).
+vein progresso_ativa(tty: bool) -> void {
+    progresso_tty_on = tty;
+    cor_ativa(tty && cor_modo_ambiente());
+}
+
+vein progresso_tty() -> bool {
+    return progresso_tty_on;
+}
+
+// Percentual inteiro de 0 a 100. Total <= 0 ou atual <= 0 da 0; atual acima do total e limitado a 100.
+vein progresso_percentual(atual: stone, total: stone) -> stone {
+    if (total <= 0 || atual <= 0) { return 0; }
+    if (atual >= total) { return 100; }
+    return atual * 100 / total;
+}
+
+vein progresso_repete(s: obsidian, n: stone) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        out = out + s;
+        i = i + 1;
+    }
+    return out;
+}
+
+// Barra de `largura` celulas entre colchetes, ex.: "[#####-----]". Parte cheia arredonda para baixo.
+vein progresso_barra(atual: stone, total: stone, largura: stone) -> obsidian {
+    if (largura <= 0) { return ""; }
+    forge cheias: stone = progresso_percentual(atual, total) * largura / 100;
+    forge preench: obsidian = cor_fg_256(progresso_repete("#", cheias), 2);
+    return "[" + preench + progresso_repete("-", largura - cheias) + "]";
+}
+
+// Linha completa: rotulo, barra e percentual. Ex.: "baixa [##--] 50%".
+vein progresso_linha(rotulo: obsidian, atual: stone, total: stone, largura: stone) -> obsidian {
+    return rotulo + " " + progresso_barra(atual, total, largura) + " " + ofs_stone_to_obsidian(progresso_percentual(atual, total)) + "%";
+}
+
+// Quadro do spinner: "|", "/", "-", "\" em ciclo. Indice negativo tambem cai no ciclo.
+vein progresso_spinner(i: stone) -> obsidian {
+    forge quadros: obsidian = "|/-\\";
+    forge k: stone = i - (i / 4) * 4;
+    if (k < 0) { k = k + 4; }
+    return ofs_str_substr(quadros, k, 1);
+}
+
+// Texto de um quadro animado: CR, linha e apagar ate o fim. Sem tty devolve "" (nada a escrever).
+vein progresso_quadro(linha: obsidian) -> obsidian {
+    if (!progresso_tty_on) { return ""; }
+    return "\u000d" + linha + "\u001b[K";
+}
+
+// Linha final, sempre com quebra. Com tty sobrescreve o quadro; sem tty sai texto puro.
+vein progresso_final(linha: obsidian) -> void {
+    if (progresso_tty_on) {
+        echo(progresso_quadro(linha));
+    } else {
+        echo(linha);
+    }
+}

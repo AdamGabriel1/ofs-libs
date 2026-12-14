@@ -1,0 +1,63 @@
+attach {F:../lib/progresso.ofs}
+
+vein chk(nome: obsidian, obtido: obsidian, esperado: obsidian) {
+    if (obtido == esperado) { echo("PASS " + nome); } else { echo("FAIL " + nome + " obtido=[" + obtido + "] esperado=[" + esperado + "]"); }
+}
+
+vein sim_nao(b: bool) -> obsidian {
+    if (b) { return "sim"; }
+    return "nao";
+}
+
+// Verdadeiro se a string tem ESC (27), o inicio de qualquer sequencia de controle.
+vein tem_esc(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == 27) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+core main() {
+    progresso_ativa(false);
+
+    // percentual: 0%, 50%, 100%
+    chk("percentual 0", ofs_stone_to_obsidian(progresso_percentual(0, 100)), "0");
+    chk("percentual 50", ofs_stone_to_obsidian(progresso_percentual(50, 100)), "50");
+    chk("percentual 100", ofs_stone_to_obsidian(progresso_percentual(100, 100)), "100");
+
+    // valor acima de 100% e limitado; total zero e atual negativo nao quebram
+    chk("percentual acima de 100 e limitado", ofs_stone_to_obsidian(progresso_percentual(150, 100)), "100");
+    chk("total zero da 0", ofs_stone_to_obsidian(progresso_percentual(5, 0)), "0");
+    chk("atual negativo da 0", ofs_stone_to_obsidian(progresso_percentual(-3, 100)), "0");
+
+    // largura da barra: 0%, metade, cheia, acima de 100% (limitada)
+    chk("barra 0% largura 10", progresso_barra(0, 100, 10), "[----------]");
+    chk("barra 50% largura 10", progresso_barra(50, 100, 10), "[#####-----]");
+    chk("barra 100% largura 10", progresso_barra(100, 100, 10), "[##########]");
+    chk("barra acima de 100% fica cheia", progresso_barra(150, 100, 10), "[##########]");
+    chk("barra largura 4 em 50%", progresso_barra(1, 2, 4), "[##--]");
+    chk("barra largura 0 vazia", progresso_barra(1, 2, 0), "");
+
+    // linha completa
+    chk("linha com rotulo e percentual", progresso_linha("baixa", 1, 2, 4), "baixa [##--] 50%");
+
+    // spinner: ciclo de 4 quadros, inclusive indice negativo
+    chk("spinner ciclo", progresso_spinner(0) + progresso_spinner(1) + progresso_spinner(2) + progresso_spinner(3) + progresso_spinner(4), "|/-\\|");
+    chk("spinner negativo", progresso_spinner(-1), "\\");
+
+    // modo nao-terminal: nenhum quadro e nenhum ESC na linha
+    chk("nao-terminal sem quadro", progresso_quadro("x"), "");
+    chk("nao-terminal linha sem ESC", sim_nao(tem_esc(progresso_linha("baixa", 1, 2, 4))), "nao");
+    progresso_final("pronto");
+
+    // modo terminal: quadro comeca com CR e apaga a linha (ESC)
+    progresso_ativa(true);
+    forge q: obsidian = progresso_quadro("x");
+    chk("terminal quadro comeca com CR", sim_nao(ofs_str_char_at(q, 0) == 13), "sim");
+    chk("terminal quadro tem ESC de apagar", sim_nao(tem_esc(q)), "sim");
+    progresso_final("feito");
+
+    progresso_ativa(false);
+}

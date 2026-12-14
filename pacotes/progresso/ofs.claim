@@ -1,0 +1,9 @@
+name = progresso
+version = 0.1.0
+description = Barra de progresso, percentual e spinner para saida de terminal; animacao so com tty informado pelo chamador
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/progresso.ofs
+channel = beta
+tags = progresso, barra, spinner, terminal, cli
+include = lib
