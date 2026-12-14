@@ -1,0 +1,159 @@
+// https_cliente: cliente HTTPS/1.1 sobre OpenSSL do sistema (ligado por OFS_LINK_LIBS="-lssl -lcrypto").
+// Reusa o http-cliente para URL, cabecalhos, prazo e interpretacao da resposta. Sem redirecionamento.
+// Verificacao: cadeia de certificados do sistema + nome do host (SSL_set1_host). Sem criptografia escrita aqui.
+claim rift
+attach {net}
+attach {xenolith:string.h}
+attach {F:../../http-cliente/lib/http_cliente.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein TLS_client_method() -> *stone
+extern vein SSL_CTX_new(metodo: *stone) -> *stone
+extern vein SSL_CTX_free(ctx: *stone) -> void
+extern vein SSL_CTX_set_default_verify_paths(ctx: *stone) -> i32
+extern vein SSL_CTX_load_verify_locations(ctx: *stone, arquivo: obsidian, diretorio: stone) -> i32
+extern vein SSL_CTX_set_verify(ctx: *stone, modo: stone, cb: stone) -> void
+extern vein SSL_new(ctx: *stone) -> *stone
+extern vein SSL_free(ssl: *stone) -> void
+extern vein SSL_set_fd(ssl: *stone, fd: stone) -> i32
+extern vein SSL_ctrl(ssl: *stone, cmd: stone, larg: stone, parg: obsidian) -> stone
+extern vein SSL_set1_host(ssl: *stone, host: obsidian) -> i32
+extern vein SSL_connect(ssl: *stone) -> i32
+extern vein SSL_write(ssl: *stone, buf: obsidian, n: stone) -> i32
+extern vein SSL_read(ssl: *stone, buf: obsidian, n: stone) -> i32
+extern vein SSL_shutdown(ssl: *stone) -> i32
+
+namespace https {
+    // SSL_VERIFY_PEER = 1; SSL_CTRL_SET_TLSEXT_HOSTNAME = 55; TLSEXT_NAMETYPE_host_name = 0.
+    forge verifica_par: stone = 1;
+
+    // "https://host[:porta][/caminho]". Porta padrao 443. Reusa http.url depois de trocar o esquema.
+    vein url(s: obsidian) -> HttpUrl {
+        forge n: stone = ofs_str_len(s);
+        forge u: HttpUrl;
+        u.ok = false;
+        u.host = "";
+        u.porta = 443;
+        u.caminho = "/";
+        if (n < 9 || !ofs_str_eq(ofs_str_substr(s, 0, 8), "https://")) { return u; }
+        forge resto: obsidian = ofs_str_substr(s, 8, n - 8);
+        forge barra: stone = http.indice(resto, 0, 47);
+        forge auth: obsidian = resto;
+        if (barra >= 0) { auth = ofs_str_substr(resto, 0, barra); }
+        // Porta explicita: a conversao para http:// nao pode mudar o padrao 80 para 443.
+        forge t: HttpUrl = http.url("http://" + resto);
+        if (!t.ok) { return u; }
+        if (!ofs_str_contains(auth, ":")) { t.porta = 443; }
+        return t;
+    }
+
+    // Um pedido HTTPS. Conexao, handshake TLS, envio, leitura ate o fim e fecho.
+    // shortcut: sem seguir 3xx (volta como resposta), quando um chamador precisar de redirecionamento (portar o laco do http-cliente com verificacao de host).
+    // arquivo_ca: PEM de CA extra (vazio = so o armazem do sistema). `fracture vein`: ponteiros SSL/buf.
+    fracture vein pedido(metodo: obsidian, alvo: obsidian, corpo: obsidian, cabs: Array<obsidian>, ms: stone, arquivo_ca: obsidian) -> HttpResposta {
+        forge u: HttpUrl = url(alvo);
+        if (!u.ok) { return http.erro("url_invalida"); }
+        if (ms <= 0) { return http.erro("timeout_invalido"); }
+        forge i: stone = 0;
+        while (i < ofs_array_len(cabs)) {
+            forge l: obsidian = ofs_array_get(cabs, i);
+            if (ofs_str_contains(l, "\r") || ofs_str_contains(l, "\n") || http.ci_eq(http.cab_nome(l), "Content-Length")) {
+                return http.erro("cabecalho_invalido");
+            }
+            i = i + 1;
+        }
+        forge fd: stone = net.tcp_connect_host(u.host, u.porta);
+        if (fd < 0) { return http.erro("conexao"); }
+        if (http.prazo(fd, ms) < 0) {
+            http.sock_fecha(fd);
+            return http.erro("prazo_invalido");
+        }
+        forge ctx: *stone = SSL_CTX_new(TLS_client_method());
+        if ((ctx as stone) == 0) {
+            http.sock_fecha(fd);
+            return http.erro("tls_contexto");
+        }
+        SSL_CTX_set_default_verify_paths(ctx);
+        if (ofs_str_len(arquivo_ca) > 0 && SSL_CTX_load_verify_locations(ctx, arquivo_ca, 0) != 1) {
+            fecha(null, ctx, fd);
+            return http.erro("tls_ca");
+        }
+        SSL_CTX_set_verify(ctx, verifica_par, 0);
+        forge ssl: *stone = SSL_new(ctx);
+        // Ordem: nome para verificar e SNI antes do handshake; set_fd por ultimo.
+        if ((ssl as stone) == 0 || SSL_set1_host(ssl, u.host) != 1
+            || SSL_ctrl(ssl, 55, 0, u.host) == 0 || SSL_set_fd(ssl, fd) != 1) {
+            fecha(ssl, ctx, fd);
+            return http.erro("tls_contexto");
+        }
+        if (SSL_connect(ssl) != 1) {
+            fecha(ssl, ctx, fd);
+            return http.erro("tls_handshake");
+        }
+        forge host_cab: obsidian = u.host;
+        if (u.porta != 443) { host_cab = host_cab + ":" + ofs_stone_to_obsidian(u.porta); }
+        forge req: obsidian = metodo + " " + u.caminho + " HTTP/1.1\r\nHost: " + host_cab + "\r\n";
+        forge j: stone = 0;
+        while (j < ofs_array_len(cabs)) {
+            req = req + ofs_array_get(cabs, j) + "\r\n";
+            j = j + 1;
+        }
+        if (ofs_str_eq(metodo, "POST")) {
+            req = req + "Content-Length: " + ofs_stone_to_obsidian(ofs_str_len(corpo)) + "\r\n";
+        }
+        req = req + "Connection: close\r\n\r\n" + corpo;
+        if (SSL_write(ssl, req, ofs_str_len(req)) <= 0) {
+            fecha(ssl, ctx, fd);
+            return http.erro("envio");
+        }
+        // Buffer fixo do limite da resposta: sem crescimento. Fim da conexao = SSL_read <= 0.
+        // shortcut: resposta fixa de 16 MiB (resposta_grande acima), quando um chamador precisar de corpo maior (crescer buffer ou streaming).
+        // shortcut: sem close_notify o fim e aceito e um prazo vencido pode truncar a resposta, como no http-cliente; upgrade: SSL_get_error.
+        forge cap: stone = http.max_resposta;
+        forge buf: *stone = ofs_alloc(cap + 1);
+        forge len: stone = 0;
+        while (len < cap) {
+            forge n: stone = SSL_read(ssl, (((buf as stone) + len) as obsidian), cap - len) as stone;
+            if (n <= 0) { break; }
+            len = len + n;
+        }
+        fecha(ssl, ctx, fd);
+        if (len >= cap) {
+            ofs_free(buf);
+            return http.erro("resposta_grande");
+        }
+        memset(((buf as stone) + len) as *stone, 0, 1);
+        forge r: HttpResposta = http.interpreta(http.txt_de(buf));
+        ofs_free(buf);
+        return r;
+    }
+
+    fracture vein fecha(ssl: *stone, ctx: *stone, fd: stone) -> void {
+        if ((ssl as stone) != 0) {
+            SSL_shutdown(ssl);
+            SSL_free(ssl);
+        }
+        SSL_CTX_free(ctx);
+        http.sock_fecha(fd);
+    }
+
+    // GET de `url_alvo` (https://). cabs: linhas "Nome: valor". ms: prazo por operacao em milissegundos.
+    vein obter(url_alvo: obsidian, cabs: Array<obsidian>, ms: stone) -> HttpResposta {
+        return pedido("GET", url_alvo, "", cabs, ms, "");
+    }
+
+    // POST de `corpo` (https://). O chamador define Content-Type em cabs.
+    vein enviar(url_alvo: obsidian, corpo: obsidian, cabs: Array<obsidian>, ms: stone) -> HttpResposta {
+        return pedido("POST", url_alvo, corpo, cabs, ms, "");
+    }
+
+    // Como obter/enviar, mais a CA do PEM `arquivo_ca` (ex.: servidor de teste). Erro tls_ca se o arquivo nao carrega.
+    vein obter_ca(url_alvo: obsidian, cabs: Array<obsidian>, ms: stone, arquivo_ca: obsidian) -> HttpResposta {
+        return pedido("GET", url_alvo, "", cabs, ms, arquivo_ca);
+    }
+
+    vein enviar_ca(url_alvo: obsidian, corpo: obsidian, cabs: Array<obsidian>, ms: stone, arquivo_ca: obsidian) -> HttpResposta {
+        return pedido("POST", url_alvo, corpo, cabs, ms, arquivo_ca);
+    }
+}

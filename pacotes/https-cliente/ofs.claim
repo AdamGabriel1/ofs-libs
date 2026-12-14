@@ -1,0 +1,12 @@
+name = https-cliente
+version = 0.1.0
+description = Cliente HTTPS/1.1 com OpenSSL do sistema (GET e POST), estende http-cliente
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/https_cliente.ofs
+channel = beta
+tags = https, tls, client, network, openssl
+include = lib, README.md
+
+[deps]
+http-cliente = ^0.1.0

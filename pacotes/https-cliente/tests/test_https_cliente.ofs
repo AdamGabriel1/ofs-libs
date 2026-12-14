@@ -1,0 +1,51 @@
+claim rift
+// Testes sem internet: validacao de URL e caminho de erro (conexao recusada em 127.0.0.1:1).
+attach {F:../lib/https_cliente.ofs}
+
+extern vein getenv(name: obsidian) -> obsidian
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein sem_cab() -> Array<obsidian> {
+    forge v: Array<obsidian> = [];
+    return v;
+}
+
+core main() {
+    forge u: HttpUrl = https.url("https://exemplo.test/a?x=1");
+    chk("url https com caminho e porta 443", u.ok && u.porta == 443 && ofs_str_eq(u.caminho, "/a?x=1") && ofs_str_eq(u.host, "exemplo.test"));
+    forge u2: HttpUrl = https.url("https://exemplo.test:8443");
+    chk("url https com porta explicita", u2.ok && u2.porta == 8443 && ofs_str_eq(u2.caminho, "/"));
+    chk("url http recusada", !https.url("http://exemplo.test/").ok);
+    chk("url sem host recusada", !https.url("https:///x").ok);
+    chk("url com porta invalida recusada", !https.url("https://h:99999/").ok);
+    chk("url com userinfo recusada", !https.url("https://u@h/").ok);
+    chk("url com CRLF recusada", !https.url("https://h/a\r\nX: y").ok);
+    chk("url vazia recusada", !https.url("").ok);
+
+    forge r1: HttpResposta = https.obter("http://exemplo.test/", sem_cab(), 2000);
+    chk("esquema http vira url_invalida", !r1.ok && ofs_str_eq(r1.erro, "url_invalida"));
+
+    forge r2: HttpResposta = https.obter("https://127.0.0.1:1/", sem_cab(), 2000);
+    chk("conexao recusada devolve erro conexao", !r2.ok && ofs_str_eq(r2.erro, "conexao"));
+
+    forge r3: HttpResposta = https.obter("https://127.0.0.1:1/", sem_cab(), 0);
+    chk("prazo 0 devolve timeout_invalido", !r3.ok && ofs_str_eq(r3.erro, "timeout_invalido"));
+
+    forge cl: Array<obsidian> = [];
+    ofs_array_push(cl, "Content-Length: 3");
+    forge r4: HttpResposta = https.enviar("https://127.0.0.1:1/", "dados", cl, 2000);
+    chk("Content-Length do chamador recusado", !r4.ok && ofs_str_eq(r4.erro, "cabecalho_invalido"));
+
+    // TLS real: servidor local e CA vindos de tests/run.sh (HTTPS_TESTE_PORTA, HTTPS_TESTE_CA).
+    forge alvo: obsidian = "https://localhost:" + getenv("HTTPS_TESTE_PORTA") + "/";
+    forge ca: obsidian = getenv("HTTPS_TESTE_CA");
+    forge r5: HttpResposta = https.obter_ca(alvo, sem_cab(), 5000, ca);
+    chk("TLS com a CA correta recebe a resposta", r5.ok && r5.status == 200 && ofs_str_eq(r5.corpo, "ola"));
+    forge r6: HttpResposta = https.obter(alvo, sem_cab(), 5000);
+    chk("TLS sem a CA falha com erro de certificado (tls_handshake)", !r6.ok && ofs_str_eq(r6.erro, "tls_handshake"));
+    forge r7: HttpResposta = https.obter_ca(alvo, sem_cab(), 5000, "/nao/existe.pem");
+    chk("CA inexistente devolve tls_ca", !r7.ok && ofs_str_eq(r7.erro, "tls_ca"));
+}
