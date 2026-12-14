@@ -1,0 +1,50 @@
+attach {F:../lib/tokens.ofs}
+attach {strbuf}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Monta uma string de bytes crus (para sequencias invalidas).
+vein bytes(lista: Array<stone>) -> obsidian {
+    forge b: StrBuf = strbuf.create(8);
+    forge i: stone = 0;
+    while (i < ofs_array_len(lista)) {
+        strbuf.append_char(b, ofs_array_get(lista, i));
+        i = i + 1;
+    }
+    forge out: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return out;
+}
+
+core main() {
+    // texto vazio
+    chk("vazio estima 0", tokens.estimar("") == 0);
+    chk("vazio truncar devolve vazio", tokens.truncar("", 5) == "");
+
+    // ASCII: 4 code points por token, arredonda para cima
+    chk("ascii 1 letra = 1 token", tokens.estimar("a") == 1);
+    chk("ascii 4 = 1 token", tokens.estimar("abcd") == 1);
+    chk("ascii 5 = 2 tokens", tokens.estimar("abcde") == 2);
+    chk("ascii truncar cabe inteiro", tokens.truncar("abcd", 1) == "abcd");
+    chk("ascii truncar corta em 4 cps", tokens.truncar("abcdefgh", 1) == "abcd");
+
+    // acentuado: contagem por code point, nao por byte
+    chk("acentuado 4 cps = 1 token", tokens.estimar("ação") == 1);
+    chk("acentuado conta cps e nao bytes", tokens.estimar("ação€😀") == 2);
+    chk("truncar nao corta code point", tokens.truncar("ação€😀", 1) == "ação");
+    chk("truncar acentuado mantem fronteira", tokens.truncar("ação€😀 teste", 2) == "ação€😀 t");
+
+    // limite maior que o texto
+    chk("limite maior devolve texto", tokens.truncar("oi", 10) == "oi");
+    chk("limite maior estimativa", tokens.estimar("oi") == 1);
+
+    // limite zero ou negativo
+    chk("limite zero devolve vazio", tokens.truncar("oi", 0) == "");
+    chk("limite negativo devolve vazio", tokens.truncar("oi", -3) == "");
+
+    // invalido
+    chk("estimar invalido da -1", tokens.estimar(bytes([255])) == -1);
+    chk("truncar invalido devolve vazio", tokens.truncar(bytes([195]), 5) == "");
+}

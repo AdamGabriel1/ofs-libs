@@ -1,0 +1,39 @@
+// tokens: estimativa APROXIMADA de tokens e truncamento para um limite de contexto.
+// NAO e o tokenizador real de nenhum modelo. Regra: 1 token ~ 4 code points (ceil).
+// Contagem por code point via texto-unicode (nao por byte). Texto invalido vira -1 / "".
+//
+//   tokens.estimar("abcde")          // 2
+//   tokens.estimar("ação")           // 1 (4 code points, 6 bytes)
+//   tokens.truncar("ação€😀", 1)     // "ação"
+//
+// Dependencia: pacotes/texto-unicode (attach relativo abaixo).
+
+attach {F:../../texto-unicode/lib/texto_unicode.ofs}
+
+namespace tokens {
+
+    // Estimativa de tokens: ceil(code_points / 4). 0 para texto vazio.
+    // -1 se o texto nao for UTF-8 valido.
+    vein estimar(s: obsidian) -> stone {
+        forge n: stone = texto_unicode.contar(s);
+        if (n < 0) { return -1; }
+        return (n + 3) / 4;
+    }
+
+    // Maior prefixo de no maximo `limite` * 4 code points (o mesmo criterio de estimar).
+    // Corta sempre em fronteira de code point. Devolve o texto inteiro se ja couber.
+    // "" se limite <= 0 ou se o texto nao for UTF-8 valido.
+    vein truncar(s: obsidian, limite: stone) -> obsidian {
+        if (limite <= 0 || !texto_unicode.valido(s)) { return ""; }
+        forge cps: Array<stone> = texto_unicode.decodificar(s);
+        forge max: stone = limite * 4;
+        if (ofs_array_len(cps) <= max) { return s; }
+        forge corte: Array<stone> = [];
+        forge i: stone = 0;
+        while (i < max) {
+            ofs_array_push(corte, ofs_array_get(cps, i));
+            i = i + 1;
+        }
+        return texto_unicode.codificar(corte);
+    }
+}

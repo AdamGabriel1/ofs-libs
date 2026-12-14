@@ -1,0 +1,9 @@
+name = tokens
+version = 0.1.0
+description = Estimativa aproximada de tokens (ceil(code_points / 4)) e truncamento em fronteira de code point. Nao e o tokenizador de nenhum modelo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/tokens.ofs
+channel = beta
+tags = tokens, contexto, llm, estimativa, truncar
+include = lib
