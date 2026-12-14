@@ -1,0 +1,135 @@
+// schema: validacao declarativa de estruturas achatadas, com erro por caminho.
+// Entrada: chaves e valores em arrays paralelos com caminho pontuado ("usuario.idade", "tags.0"),
+// como o toml_parse. Nao faz parse de JSON: quem chama achata o corpo antes.
+// Tipos: "texto", "inteiro", "booleano" e "lista" (itens de um tipo escalar, chaves "caminho.0", "caminho.1").
+// Erros (texto "caminho: mensagem"): "obrigatorio ausente", "esperado inteiro", "chave repetida",
+// "campo desconhecido". Item invalido de lista usa o indice: "ids.2: esperado inteiro".
+// Estrito: chave fora do esquema e erro. Valor nunca e executado nem convertido alem do teste de tipo.
+// shortcut: "texto" aceita qualquer string e entrada e texto, entao "12" passa como texto; sem regex (fora do MVP), subir se precisar.
+// shortcut: inteiro com ate 18 digitos para caber em stone; subir se precisar de inteiro maior.
+
+monolith SchemaCampo { caminho: obsidian  tipo: obsidian  item: obsidian  obrigatorio: bool }
+
+// Campo escalar. `tipo` e "texto", "inteiro" ou "booleano".
+vein schema_campo(caminho: obsidian, tipo: obsidian, obrigatorio: bool) -> SchemaCampo {
+    forge c: SchemaCampo;
+    c.caminho = caminho; c.tipo = tipo; c.item = ""; c.obrigatorio = obrigatorio;
+    return c;
+}
+
+// Lista de itens do tipo `item` (escalar) em "caminho.N".
+vein schema_lista(caminho: obsidian, item: obsidian, obrigatorio: bool) -> SchemaCampo {
+    forge c: SchemaCampo = schema_campo(caminho, "lista", obrigatorio);
+    c.item = item;
+    return c;
+}
+
+vein schema_tipo_escalar(t: obsidian) -> bool {
+    return ofs_str_eq(t, "texto") || ofs_str_eq(t, "inteiro") || ofs_str_eq(t, "booleano");
+}
+
+// Inteiro: sinal opcional '-' seguido de 1 a 18 digitos.
+vein schema_inteiro_ok(v: obsidian) -> bool {
+    forge n: stone = ofs_str_len(v);
+    forge i: stone = 0;
+    if (n > 0 && ofs_str_char_at(v, 0) == 45) { i = 1; }
+    if (n - i < 1 || n - i > 18) { return false; }
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(v, i);
+        if (c < 48 || c > 57) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein schema_valor_ok(tipo: obsidian, v: obsidian) -> bool {
+    if (ofs_str_eq(tipo, "texto")) { return true; }
+    if (ofs_str_eq(tipo, "booleano")) { return ofs_str_eq(v, "true") || ofs_str_eq(v, "false"); }
+    if (ofs_str_eq(tipo, "inteiro")) { return schema_inteiro_ok(v); }
+    return false;
+}
+
+// True se `k` comeca com `p` seguido de "." e um indice decimal (ex.: "ids.3" para "ids").
+vein schema_item_de(k: obsidian, p: obsidian) -> bool {
+    forge np: stone = ofs_str_len(p);
+    if (ofs_str_len(k) <= np + 1 || ofs_str_char_at(k, np) != 46) { return false; }
+    if (!ofs_str_eq(ofs_str_substr(k, 0, np), p)) { return false; }
+    forge i: stone = np + 1;
+    while (i < ofs_str_len(k)) {
+        forge c: stone = ofs_str_char_at(k, i);
+        if (c < 48 || c > 57) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein schema_indice(chaves: Array<obsidian>, k: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(chaves)) {
+        if (ofs_str_eq(ofs_array_get(chaves, i), k)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Chave pertence ao esquema: campo escalar exato, ou item de lista.
+vein schema_conhecida(esquema: Array<SchemaCampo>, k: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(esquema)) {
+        forge c: SchemaCampo = ofs_array_get(esquema, i);
+        if (ofs_str_eq(c.caminho, k)) { return true; }
+        if (ofs_str_eq(c.tipo, "lista") && schema_item_de(k, c.caminho)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Valida `chaves`/`valores` contra `esquema`. Acrescenta "caminho: mensagem" em `erros`.
+// Devolve true se nao houve erro nesta chamada.
+vein schema_valida(esquema: Array<SchemaCampo>, chaves: Array<obsidian>, valores: Array<obsidian>, erros: Array<obsidian>) -> bool {
+    forge antes: stone = ofs_array_len(erros);
+    forge n: stone = ofs_array_len(chaves);
+    if (n != ofs_array_len(valores)) {
+        ofs_array_push(erros, "entrada: chaves e valores de tamanhos diferentes");
+        return false;
+    }
+    forge j: stone = 0;
+    while (j < n) {
+        forge k: obsidian = ofs_array_get(chaves, j);
+        if (schema_indice(chaves, k) != j) { ofs_array_push(erros, k + ": chave repetida"); }
+        else if (!schema_conhecida(esquema, k)) { ofs_array_push(erros, k + ": campo desconhecido"); }
+        j = j + 1;
+    }
+    forge i: stone = 0;
+    while (i < ofs_array_len(esquema)) {
+        forge c: SchemaCampo = ofs_array_get(esquema, i);
+        if (ofs_str_eq(c.tipo, "lista")) {
+            if (!schema_tipo_escalar(c.item)) { ofs_array_push(erros, c.caminho + ": tipo de item desconhecido"); }
+            else {
+                forge tem: bool = false;
+                forge p: stone = 0;
+                while (p < n) {
+                    forge kp: obsidian = ofs_array_get(chaves, p);
+                    if (schema_item_de(kp, c.caminho)) {
+                        tem = true;
+                        if (!schema_valor_ok(c.item, ofs_array_get(valores, p))) { ofs_array_push(erros, kp + ": esperado " + c.item); }
+                    }
+                    p = p + 1;
+                }
+                if (!tem && c.obrigatorio) { ofs_array_push(erros, c.caminho + ": obrigatorio ausente"); }
+            }
+            if (schema_indice(chaves, c.caminho) >= 0) { ofs_array_push(erros, c.caminho + ": esperado lista"); }
+        } else if (!schema_tipo_escalar(c.tipo)) {
+            ofs_array_push(erros, c.caminho + ": tipo de esquema desconhecido");
+        } else {
+            forge idx: stone = schema_indice(chaves, c.caminho);
+            if (idx < 0) {
+                if (c.obrigatorio) { ofs_array_push(erros, c.caminho + ": obrigatorio ausente"); }
+            } else if (!schema_valor_ok(c.tipo, ofs_array_get(valores, idx))) {
+                ofs_array_push(erros, c.caminho + ": esperado " + c.tipo);
+            }
+        }
+        i = i + 1;
+    }
+    return ofs_array_len(erros) == antes;
+}

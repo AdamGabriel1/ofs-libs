@@ -1,0 +1,68 @@
+attach {F:../lib/schema.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge esq: Array<SchemaCampo> = [];
+    ofs_array_push(esq, schema_campo("usuario.nome", "texto", true));
+    ofs_array_push(esq, schema_campo("usuario.idade", "inteiro", true));
+    ofs_array_push(esq, schema_campo("usuario.ativo", "booleano", false));
+    ofs_array_push(esq, schema_lista("ids", "inteiro", false));
+
+    forge ch: Array<obsidian> = ["usuario.nome", "usuario.idade", "usuario.ativo", "ids.0", "ids.1"];
+    forge va: Array<obsidian> = ["Ana", "42", "true", "7", "-3"];
+    forge er: Array<obsidian> = [];
+    chk("tipos corretos passam", schema_valida(esq, ch, va, er) && ofs_array_len(er) == 0);
+
+    forge ch2: Array<obsidian> = ["usuario.nome", "usuario.idade"];
+    forge va2: Array<obsidian> = ["Ana", "quarenta"];
+    forge er2: Array<obsidian> = [];
+    chk("tipo errado: inteiro com texto", !schema_valida(esq, ch2, va2, er2) && ofs_array_get(er2, 0) == "usuario.idade: esperado inteiro");
+
+    forge ch3: Array<obsidian> = ["usuario.idade"];
+    forge va3: Array<obsidian> = ["42"];
+    forge er3: Array<obsidian> = [];
+    chk("obrigatorio ausente", !schema_valida(esq, ch3, va3, er3) && ofs_array_get(er3, 0) == "usuario.nome: obrigatorio ausente");
+
+    forge ch4: Array<obsidian> = ["usuario.nome", "usuario.idade"];
+    forge va4: Array<obsidian> = ["Ana", "42"];
+    forge er4: Array<obsidian> = [];
+    chk("opcional ausente passa", schema_valida(esq, ch4, va4, er4) && ofs_array_len(er4) == 0);
+
+    forge ch5: Array<obsidian> = ["usuario.nome", "usuario.idade", "usuario.ativo"];
+    forge va5: Array<obsidian> = ["Ana", "42", "sim"];
+    forge er5: Array<obsidian> = [];
+    chk("booleano invalido erra", !schema_valida(esq, ch5, va5, er5) && ofs_array_get(er5, 0) == "usuario.ativo: esperado booleano");
+
+    forge ch6: Array<obsidian> = ["usuario.nome", "usuario.idade", "ids.0", "ids.1", "ids.2"];
+    forge va6: Array<obsidian> = ["Ana", "42", "1", "x", "3"];
+    forge er6: Array<obsidian> = [];
+    chk("item de lista invalido tem indice", !schema_valida(esq, ch6, va6, er6) && ofs_array_len(er6) == 1 && ofs_array_get(er6, 0) == "ids.1: esperado inteiro");
+
+    forge ch7: Array<obsidian> = ["usuario.nome", "usuario.idade", "usuario.extra"];
+    forge va7: Array<obsidian> = ["Ana", "42", "x"];
+    forge er7: Array<obsidian> = [];
+    chk("campo desconhecido erra", !schema_valida(esq, ch7, va7, er7) && ofs_array_get(er7, 0) == "usuario.extra: campo desconhecido");
+
+    forge ch8: Array<obsidian> = ["usuario.nome", "usuario.nome", "usuario.idade"];
+    forge va8: Array<obsidian> = ["Ana", "Bia", "42"];
+    forge er8: Array<obsidian> = [];
+    chk("chave repetida erra", !schema_valida(esq, ch8, va8, er8) && ofs_array_get(er8, 0) == "usuario.nome: chave repetida");
+
+    forge ch9: Array<obsidian> = ["usuario.nome", "usuario.idade", "ids"];
+    forge va9: Array<obsidian> = ["Ana", "42", "1"];
+    forge er9: Array<obsidian> = [];
+    chk("lista escrita como escalar erra", !schema_valida(esq, ch9, va9, er9) && ofs_array_get(er9, 0) == "ids: esperado lista");
+
+    forge ch10: Array<obsidian> = ["usuario.idade", "usuario.nome"];
+    forge va10: Array<obsidian> = ["-", "x"];
+    forge er10: Array<obsidian> = [];
+    chk("sinal sem digito erra", !schema_valida(esq, ch10, va10, er10) && ofs_array_get(er10, 0) == "usuario.idade: esperado inteiro");
+
+    forge ch11: Array<obsidian> = ["usuario.nome", "usuario.idade"];
+    forge va11: Array<obsidian> = ["Ana"];
+    forge er11: Array<obsidian> = [];
+    chk("tamanhos diferentes erram", !schema_valida(esq, ch11, va11, er11));
+}

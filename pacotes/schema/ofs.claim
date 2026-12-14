@@ -1,0 +1,9 @@
+name = schema
+version = 0.1.0
+description = Validacao declarativa de estruturas achatadas (tipos, obrigatorios, opcionais, listas) com erro por caminho
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/schema.ofs
+channel = beta
+tags = schema, validacao, json, ferramentas
+include = lib
