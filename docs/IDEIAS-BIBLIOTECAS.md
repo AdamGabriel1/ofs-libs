@@ -52,9 +52,9 @@ Não foram analisadas na revisão de 2026-12-10. Ficam como registro, sem priori
 
 ## Compromisso pendente (fora desta lista)
 
-O pacote `compressao` diz no README que foi portado do MOON, que não tem licença. A Apache 2.0 do
-`ofs.claim` e do `registry.json` precisa ser confirmada pelo mantenedor. Não é uma ideia de biblioteca,
-mas é o risco mais alto encontrado na revisão.
+Resolvido em 2026-12-14: o mantenedor confirmou a licença Apache 2.0 do `compressao`. O trecho portado do
+MOON (`core/image.ofs`) tem a autorização do autor citada em `NOTICE` e no README do pacote. Os pacotes
+`link-codigo` e `compressao` ficam sob Apache 2.0.
 
 ## Como escolher a próxima
 
