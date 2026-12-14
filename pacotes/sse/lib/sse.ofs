@@ -1,0 +1,122 @@
+// sse: leitura e escrita de frames Server-Sent Events (texto puro, sem dependencias).
+// Evento so e emitido ao achar linha em branco depois de campos; bloco truncado nao vira evento.
+// Comentarios (':') e campos desconhecidos sao ignorados. CRLF e LF aceitos.
+// shortcut: CR isolado (sem LF) nao quebra linha no parser; so CRLF e LF. Subir se um servidor real mandar CR puro.
+// shortcut: id vale so no proprio evento (spec manda persistir last event id). Subir se houver reconexao.
+// shortcut: texto inteiro em memoria, sem leitura por partes.
+
+// Verdadeiro se s tem CR ou LF (quebraria o frame ao escrever).
+vein sse_tem_quebra(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 10 || c == 13) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Verdadeiro se s nao e vazio e tem so digitos (usado em retry).
+vein sse_so_digitos(s: obsidian) -> bool {
+    if (ofs_str_len(s) == 0) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Posicao do primeiro ':' de s, ou -1.
+vein sse_dois_pontos(s: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == 58) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Le `texto` e acrescenta cada evento completo aos arrays paralelos tipos, dados, ids e retries.
+// Devolve quantos eventos foram emitidos. Sem `event:` o tipo e "message". Varias `data:` juntam com \n.
+vein sse_parse(texto: obsidian, tipos: Array<obsidian>, dados: Array<obsidian>, ids: Array<obsidian>, retries: Array<obsidian>) -> stone {
+    forge n: stone = ofs_str_len(texto);
+    forge total: stone = 0;
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    forge tipo: obsidian = "";
+    forge dado: obsidian = "";
+    forge tem_dado: bool = false;
+    forge id: obsidian = "";
+    forge retry: obsidian = "";
+    // so LF fecha linha (CR antes dele sai). Trecho sem LF no fim (truncado) nunca e processado.
+    while (i < n) {
+        if (ofs_str_char_at(texto, i) == 10) {
+            forge fim: stone = i;
+            if (fim > ini && ofs_str_char_at(texto, fim - 1) == 13) { fim = fim - 1; }
+            forge linha: obsidian = ofs_str_substr(texto, ini, fim - ini);
+            if (ofs_str_len(linha) == 0) {
+                if (tem_dado) {
+                    if (tipo == "") { tipo = "message"; }
+                    ofs_array_push(tipos, tipo);
+                    ofs_array_push(dados, dado);
+                    ofs_array_push(ids, id);
+                    ofs_array_push(retries, retry);
+                    total = total + 1;
+                }
+                tipo = ""; dado = ""; tem_dado = false; id = ""; retry = "";
+            } else if (ofs_str_char_at(linha, 0) != 58) {
+                forge dp: stone = sse_dois_pontos(linha);
+                forge campo: obsidian = linha;
+                forge valor: obsidian = "";
+                if (dp >= 0) {
+                    campo = ofs_str_substr(linha, 0, dp);
+                    valor = ofs_str_substr(linha, dp + 1, ofs_str_len(linha) - dp - 1);
+                    if (ofs_str_len(valor) > 0 && ofs_str_char_at(valor, 0) == 32) {
+                        valor = ofs_str_substr(valor, 1, ofs_str_len(valor) - 1);
+                    }
+                }
+                if (campo == "data") {
+                    if (tem_dado) { dado = dado + "\n" + valor; } else { dado = valor; }
+                    tem_dado = true;
+                } else if (campo == "event") {
+                    tipo = valor;
+                } else if (campo == "id") {
+                    id = valor;
+                } else if (campo == "retry") {
+                    if (sse_so_digitos(valor)) { retry = valor; }
+                }
+            }
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    return total;
+}
+
+// Frame de um evento: `event:`, `id:` e `retry:` (se nao vazios) e uma linha `data:` por linha de `dado`, mais linha em branco.
+// Devolve "" se tipo, id ou retry tiverem CR/LF, ou se retry nao for so digitos.
+vein sse_formata(tipo: obsidian, dado: obsidian, id: obsidian, retry: obsidian) -> obsidian {
+    if (sse_tem_quebra(tipo) || sse_tem_quebra(id) || sse_tem_quebra(retry)) { return ""; }
+    if (ofs_str_len(retry) > 0 && !sse_so_digitos(retry)) { return ""; }
+    forge out: obsidian = "";
+    if (ofs_str_len(tipo) > 0) { out = out + "event: " + tipo + "\n"; }
+    if (ofs_str_len(id) > 0) { out = out + "id: " + id + "\n"; }
+    if (ofs_str_len(retry) > 0) { out = out + "retry: " + retry + "\n"; }
+    forge n: stone = ofs_str_len(dado);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(dado, i);
+        if (c == 10 || c == 13) {
+            out = out + "data: " + ofs_str_substr(dado, ini, i - ini) + "\n";
+            if (c == 13 && i + 1 < n && ofs_str_char_at(dado, i + 1) == 10) { i = i + 1; }
+            i = i + 1;
+            ini = i;
+        } else {
+            i = i + 1;
+        }
+    }
+    return out + "data: " + ofs_str_substr(dado, ini, n - ini) + "\n\n";
+}

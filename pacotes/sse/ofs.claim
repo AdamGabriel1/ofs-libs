@@ -1,0 +1,9 @@
+name = sse
+version = 0.1.0
+description = Leitura e escrita de frames Server-Sent Events (data, event, id, retry, comentarios)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/sse.ofs
+channel = beta
+tags = sse, eventos, streaming, web
+include = lib

@@ -1,0 +1,112 @@
+attach {F:../lib/sse.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge t: Array<obsidian> = [];
+    forge d: Array<obsidian> = [];
+    forge i: Array<obsidian> = [];
+    forge r: Array<obsidian> = [];
+    forge n: stone = sse_parse("event: ping\ndata: ola\nid: 7\n\n", t, d, i, r);
+    chk("normal: um evento com tipo, dado e id", n == 1 && ofs_array_get(t, 0) == "ping" && ofs_array_get(d, 0) == "ola" && ofs_array_get(i, 0) == "7");
+
+    forge t2: Array<obsidian> = [];
+    forge d2: Array<obsidian> = [];
+    forge i2: Array<obsidian> = [];
+    forge r2: Array<obsidian> = [];
+    forge n2: stone = sse_parse("data: sem tipo\n\n", t2, d2, i2, r2);
+    chk("sem event: vira message", n2 == 1 && ofs_array_get(t2, 0) == "message" && ofs_array_get(d2, 0) == "sem tipo");
+
+    forge t3: Array<obsidian> = [];
+    forge d3: Array<obsidian> = [];
+    forge i3: Array<obsidian> = [];
+    forge r3: Array<obsidian> = [];
+    forge n3: stone = sse_parse("data: a\ndata: b\ndata:c\n\n", t3, d3, i3, r3);
+    chk("multilinhas juntam com \\n", n3 == 1 && ofs_array_get(d3, 0) == "a\nb\nc");
+
+    forge t4: Array<obsidian> = [];
+    forge d4: Array<obsidian> = [];
+    forge i4: Array<obsidian> = [];
+    forge r4: Array<obsidian> = [];
+    forge n4: stone = sse_parse("event: x\r\ndata: y\r\n\r\n", t4, d4, i4, r4);
+    chk("CRLF", n4 == 1 && ofs_array_get(t4, 0) == "x" && ofs_array_get(d4, 0) == "y");
+
+    forge t5: Array<obsidian> = [];
+    forge d5: Array<obsidian> = [];
+    forge i5: Array<obsidian> = [];
+    forge r5: Array<obsidian> = [];
+    forge n5: stone = sse_parse(": oi, comentario\ndata: z\n: outro\n\n", t5, d5, i5, r5);
+    chk("comentarios ignorados", n5 == 1 && ofs_array_get(d5, 0) == "z");
+
+    forge t6: Array<obsidian> = [];
+    forge d6: Array<obsidian> = [];
+    forge i6: Array<obsidian> = [];
+    forge r6: Array<obsidian> = [];
+    forge n6: stone = sse_parse("foo: bar\nqualquer\ndata: k\n\n", t6, d6, i6, r6);
+    chk("campo desconhecido ignorado", n6 == 1 && ofs_array_get(d6, 0) == "k");
+
+    forge t7: Array<obsidian> = [];
+    forge d7: Array<obsidian> = [];
+    forge i7: Array<obsidian> = [];
+    forge r7: Array<obsidian> = [];
+    forge n7: stone = sse_parse("data: a\n", t7, d7, i7, r7);
+    chk("truncado sem linha em branco nao emite", n7 == 0);
+
+    forge t8: Array<obsidian> = [];
+    forge d8: Array<obsidian> = [];
+    forge i8: Array<obsidian> = [];
+    forge r8: Array<obsidian> = [];
+    forge n8: stone = sse_parse("event: x\ndata: a", t8, d8, i8, r8);
+    chk("truncado no meio da linha nao emite", n8 == 0);
+
+    forge t9: Array<obsidian> = [];
+    forge d9: Array<obsidian> = [];
+    forge i9: Array<obsidian> = [];
+    forge r9: Array<obsidian> = [];
+    forge n9: stone = sse_parse("data: 1\n\ndata: 2\ndata: parcial\n", t9, d9, i9, r9);
+    chk("emite completo e descarta parcial final", n9 == 1 && ofs_array_get(d9, 0) == "1");
+
+    forge t10: Array<obsidian> = [];
+    forge d10: Array<obsidian> = [];
+    forge i10: Array<obsidian> = [];
+    forge r10: Array<obsidian> = [];
+    forge n10: stone = sse_parse("data: 1\n\ndata: 2\n\n", t10, d10, i10, r10);
+    chk("dois eventos", n10 == 2 && ofs_array_get(d10, 1) == "2");
+
+    forge t11: Array<obsidian> = [];
+    forge d11: Array<obsidian> = [];
+    forge i11: Array<obsidian> = [];
+    forge r11: Array<obsidian> = [];
+    forge n11: stone = sse_parse("retry: 3000\ndata: r\n\nretry: abc\ndata: s\n\n", t11, d11, i11, r11);
+    chk("retry numerico guardado, nao numerico ignorado", n11 == 2 && ofs_array_get(r11, 0) == "3000" && ofs_array_get(r11, 1) == "");
+
+    forge t12: Array<obsidian> = [];
+    forge d12: Array<obsidian> = [];
+    forge i12: Array<obsidian> = [];
+    forge r12: Array<obsidian> = [];
+    forge n12: stone = sse_parse("data:sem espaco\n\n", t12, d12, i12, r12);
+    chk("data sem espaco apos dois pontos", n12 == 1 && ofs_array_get(d12, 0) == "sem espaco");
+
+    forge t13: Array<obsidian> = [];
+    forge d13: Array<obsidian> = [];
+    forge i13: Array<obsidian> = [];
+    forge r13: Array<obsidian> = [];
+    forge n13: stone = sse_parse("event: so-tipo\n\n", t13, d13, i13, r13);
+    chk("sem data nao emite", n13 == 0);
+
+    chk("formata evento completo", sse_formata("ping", "hello", "7", "") == "event: ping\nid: 7\ndata: hello\n\n");
+    chk("formata multilinha", sse_formata("", "a\nb", "", "") == "data: a\ndata: b\n\n");
+    chk("formata dado vazio", sse_formata("", "", "", "") == "data: \n\n");
+    chk("formata retry", sse_formata("", "x", "", "1500") == "retry: 1500\ndata: x\n\n");
+    chk("formata recusa quebra em tipo", sse_formata("a\nb", "x", "", "") == "");
+    chk("formata recusa retry nao numerico", sse_formata("", "x", "", "1s") == "");
+
+    forge t14: Array<obsidian> = [];
+    forge d14: Array<obsidian> = [];
+    forge i14: Array<obsidian> = [];
+    forge r14: Array<obsidian> = [];
+    forge n14: stone = sse_parse(sse_formata("upd", "l1\nl2", "42", "250"), t14, d14, i14, r14);
+    chk("roundtrip formata e parseia", n14 == 1 && ofs_array_get(t14, 0) == "upd" && ofs_array_get(d14, 0) == "l1\nl2" && ofs_array_get(i14, 0) == "42" && ofs_array_get(r14, 0) == "250");
+}
