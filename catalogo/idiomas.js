@@ -6,6 +6,7 @@ const translations = {
   catalog: ["Catálogo", "Catalog", "Catálogo"],
   publish: ["Publicar", "Publish", "Publicar"],
   status: ["Status", "Status", "Estado"],
+  playground: ["Playground Ofsplay ↗", "Ofsplay playground ↗", "Playground Ofsplay ↗"],
   light: ["Tema claro", "Light theme", "Tema claro"],
   dark: ["Tema escuro", "Dark theme", "Tema oscuro"],
   enableLight: ["Ativar tema claro", "Switch to light theme", "Activar tema claro"],
