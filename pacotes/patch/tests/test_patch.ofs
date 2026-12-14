@@ -1,0 +1,65 @@
+attach {F:../lib/patch.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Aplica e confere se deu ok com o texto esperado.
+vein deve_dar(original: obsidian, d: obsidian, esperado: obsidian) -> bool {
+    forge r: PatchRes = patch.aplica(original, d);
+    return r.ok && r.texto == esperado;
+}
+
+vein deve_falhar(original: obsidian, d: obsidian, trecho: obsidian) -> bool {
+    forge r: PatchRes = patch.aplica(original, d);
+    return !r.ok && ofs_str_len(r.erro) > 0 && ofs_str_substr(r.erro, 0, ofs_str_len(trecho)) == trecho;
+}
+
+// Gera o diff com diff.unificado (linhas unidas por LF), aplica ao antigo e confere o novo.
+vein ida_volta(antes: obsidian, depois: obsidian, ctx: stone) -> bool {
+    forge u: Array<obsidian> = diff.unificado(diff.diff_textos(antes, depois), "a", "b", ctx);
+    forge d: obsidian = "";
+    forge i = 0;
+    while (i < ofs_array_len(u)) {
+        d = d + ofs_array_get(u, i) + "\n";
+        i = i + 1;
+    }
+    return deve_dar(antes, d, depois);
+}
+
+core main() {
+    forge uma: obsidian = "--- a\n+++ b\n@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n";
+    chk("hunk simples aplicada", deve_dar("a\nb\nc\n", uma, "a\nB\nc\n"));
+
+    forge varias: obsidian = "@@ -1,2 +1,2 @@\n-1\n+uno\n 2\n@@ -9,2 +9,3 @@\n 9\n-10\n+dez\n+fim\n";
+    chk("varias hunks", deve_dar("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", varias, "uno\n2\n3\n4\n5\n6\n7\n8\n9\ndez\nfim\n"));
+
+    forge ruim: obsidian = "@@ -1,3 +1,3 @@\n a\n-X\n+B\n c\n";
+    chk("contexto nao bate gera erro com a hunk", deve_falhar("a\nb\nc\n", ruim, "hunk 1 "));
+
+    forge semnl: obsidian = "@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+B\n\\ No newline at end of file\n";
+    chk("arquivo sem newline final", deve_dar("a\nb", semnl, "a\nB"));
+
+    forge crlf: obsidian = "@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n";
+    chk("CRLF preservado no original e nas linhas novas", deve_dar("a\r\nb\r\nc\r\n", crlf, "a\r\nB\r\nc\r\n"));
+
+    forge vazio: obsidian = "";
+    chk("diff vazio mantem o texto", deve_dar("a\nb\n", vazio, "a\nb\n"));
+    chk("diff so com cabecalho mantem o texto", deve_dar("a\nb\n", "--- a\n+++ b\n", "a\nb\n"));
+
+    forge topo: obsidian = "@@ -0,0 +1,1 @@\n+zero\n";
+    chk("insercao no inicio (GNU, a = 0)", deve_dar("a\n", topo, "zero\na\n"));
+
+    // ida e volta: diff.unificado gera o diff, patch aplica e devolve o texto novo
+    chk("ida e volta: insercao pura no inicio (ctx 0)", ida_volta("b\nc\n", "a\nb\nc\n", 0));
+    chk("ida e volta: insercao pura no meio (ctx 0)", ida_volta("a\nc\n", "a\nb\nc\n", 0));
+    chk("ida e volta: insercao pura no fim (ctx 0)", ida_volta("a\nb\n", "a\nb\nc\n", 0));
+    chk("ida e volta: insercao pura no inicio (ctx 3)", ida_volta("b\nc\n", "a\nb\nc\n", 3));
+    chk("ida e volta: insercao pura no meio (ctx 3)", ida_volta("a\nc\n", "a\nb\nc\n", 3));
+    chk("ida e volta: insercao pura no fim (ctx 3)", ida_volta("a\nb\n", "a\nb\nc\n", 3));
+    chk("ida e volta: remocao pura no meio (ctx 0)", ida_volta("a\nb\nc\n", "a\nc\n", 0));
+    chk("ida e volta: substituicao (ctx 1)", ida_volta("1\n2\n3\n4\n5\n", "1\n2\nX\n4\n5\n", 1));
+    chk("ida e volta: vazio para cheio", ida_volta("", "p\nq\n", 0));
+
+    // NUL: nao ha teste de entrada binaria. obsidian termina no byte 0 (ver README, Limites).
+}

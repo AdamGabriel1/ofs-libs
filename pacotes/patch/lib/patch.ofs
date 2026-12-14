@@ -1,0 +1,208 @@
+// patch: aplica um diff unificado a um texto (inverso de pacotes/diff). MVP: sem fuzzy matching.
+//
+//   attach {patch}
+//   forge r: PatchRes = patch.aplica(original, diff_unificado);
+//   if (r.ok) { ... r.texto ... } else { ... r.erro ... }
+//
+// Regras (detalhes no README):
+//   - Contexto (' ') e remocao ('-') tem de bater linha a linha. Senao ok=false, com a hunk e a linha.
+//   - CR final e ignorado na comparacao. Linha nova ('+') usa CRLF se a 1a linha do original termina em CR, senao LF.
+//   - "\ No newline at end of file" tira o LF da linha anterior.
+//   - Byte nulo em original ou diff: recusado.
+//   - Hunk "@@ -a,b +c,d @@" com b = 0 (so insercao): a e a linha apos a qual se insere (formato GNU).
+//
+// Depende de pacotes/diff (diff.linhas). shortcut: texto inteiro em memoria; concatenacao quadratica.
+
+attach {diff}
+
+claim rift
+
+monolith PatchRes { ok: bool  texto: obsidian  erro: obsidian }
+
+namespace patch {
+
+    vein falha(msg: obsidian) -> PatchRes {
+        forge r: PatchRes;
+        r.ok = false; r.texto = ""; r.erro = msg;
+        return r;
+    }
+
+    // Byte nulo: entrada binaria. shortcut: obsidian termina no NUL, entao nunca vê byte 0; atualizar com entrada em bytes com comprimento (ver README, Limites).
+    vein tem_nulo(t: obsidian) -> bool {
+        forge i = 0;
+        while (i < ofs_str_len(t)) {
+            if (ofs_str_char_at(t, i) == 0) { return true; }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    // `t` aparece em `s` a partir do indice `i`.
+    vein vem(s: obsidian, i: stone, t: obsidian) -> bool {
+        return i >= 0 && i + ofs_str_len(t) <= ofs_str_len(s) && ofs_str_substr(s, i, ofs_str_len(t)) == t;
+    }
+
+    vein tem_cr(s: obsidian) -> bool {
+        return ofs_str_len(s) > 0 && ofs_str_char_at(s, ofs_str_len(s) - 1) == 13;
+    }
+
+    vein sem_cr(s: obsidian) -> obsidian {
+        if (tem_cr(s)) { return ofs_str_substr(s, 0, ofs_str_len(s) - 1); }
+        return s;
+    }
+
+    // Primeiro byte da linha, ou -1 se vazia.
+    vein primeiro(l: obsidian) -> stone {
+        if (ofs_str_len(l) == 0) { return -1; }
+        return ofs_str_char_at(l, 0);
+    }
+
+    // Indice logo depois dos digitos que comecam em i (i, se nao houver digito).
+    vein fim_num(s: obsidian, i: stone) -> stone {
+        forge j = i;
+        while (j < ofs_str_len(s) && ofs_str_char_at(s, j) >= 48 && ofs_str_char_at(s, j) <= 57) { j = j + 1; }
+        return j;
+    }
+
+    vein val_num(s: obsidian, i: stone, j: stone) -> stone {
+        forge v: stone = 0;
+        forge k = i;
+        while (k < j) { v = v * 10 + (ofs_str_char_at(s, k) - 48); k = k + 1; }
+        return v;
+    }
+
+    // Le "n" ou "n,m" em i, empilando n e m (m = 1 se omitido) em h. Devolve o indice seguinte, ou -1.
+    vein le_par(s: obsidian, i: stone, h: Array<stone>) -> stone {
+        forge j = fim_num(s, i);
+        if (j == i) { return -1; }
+        ofs_array_push(h, val_num(s, i, j));
+        if (vem(s, j, ",")) {
+            forge k = fim_num(s, j + 1);
+            if (k == j + 1) { return -1; }
+            ofs_array_push(h, val_num(s, j + 1, k));
+            return k;
+        }
+        ofs_array_push(h, 1);
+        return j;
+    }
+
+    // Cabecalho "@@ -a[,b] +c[,d] @@". h recebe a, b, c, d. Texto depois do "@@" final e ignorado.
+    vein le_cabecalho(l: obsidian, h: Array<stone>) -> bool {
+        if (!vem(l, 0, "@@ -")) { return false; }
+        forge i = le_par(l, 4, h);
+        if (i < 0 || !vem(l, i, " +")) { return false; }
+        i = le_par(l, i + 2, h);
+        if (i < 0 || !vem(l, i, " @@")) { return false; }
+        return true;
+    }
+
+    // Terminador de uma linha copiada do original: "" so na ultima, se ela nao tinha LF final.
+    vein fim_orig(i: stone, no: stone, nl_final: bool) -> obsidian {
+        if (i == no - 1 && !nl_final) { return ""; }
+        return "\n";
+    }
+
+    // Aplica `diff_txt` a `original`. Diff vazio (ou so cabecalho) devolve o original.
+    vein aplica(original: obsidian, diff_txt: obsidian) -> PatchRes {
+        if (tem_nulo(original) || tem_nulo(diff_txt)) { return falha("entrada binaria: byte nulo"); }
+
+        forge ol: Array<obsidian> = diff.linhas(original);
+        forge dl: Array<obsidian> = diff.linhas(diff_txt);
+        forge no = ofs_array_len(ol);
+        forge nd = ofs_array_len(dl);
+        forge nl_final: bool = ofs_str_len(original) == 0 || ofs_str_char_at(original, ofs_str_len(original) - 1) == 10;
+        forge eol: obsidian = "\n";
+        if (no > 0 && tem_cr(ofs_array_get(ol, 0))) { eol = "\r\n"; }
+
+        // Saida: cada linha e (conteudo, terminador). Terminador "" = sem LF.
+        forge otxt: Array<obsidian> = [];
+        forge oeol: Array<obsidian> = [];
+        forge idx = 0;
+        forge li = 0;
+        forge hunk = 0;
+        while (li < nd) {
+            forge l = ofs_array_get(dl, li);
+            if (vem(l, 0, "--- ") || vem(l, 0, "+++ ")) {
+                li = li + 1;
+            } else if (!vem(l, 0, "@@")) {
+                return falha("linha " + (li + 1) + " do diff fora de hunk: \"" + l + "\"");
+            } else {
+                hunk = hunk + 1;
+                forge h: Array<stone> = [];
+                if (!le_cabecalho(l, h)) { return falha("hunk " + hunk + " (linha " + (li + 1) + " do diff): cabecalho invalido"); }
+                forge na = ofs_array_get(h, 1);
+                forge nb = ofs_array_get(h, 3);
+                // Com na = 0 o inicio ja e a linha apos a qual se insere (GNU); senao a linha a-1 (base 0).
+                forge ini = ofs_array_get(h, 0) - 1;
+                if (na == 0) { ini = ofs_array_get(h, 0); }
+                if (ini < idx || ini > no) {
+                    return falha("hunk " + hunk + " (linha " + (li + 1) + " do diff): fora de ordem ou alem do fim do original");
+                }
+                while (idx < ini) {
+                    ofs_array_push(otxt, ofs_array_get(ol, idx));
+                    ofs_array_push(oeol, fim_orig(idx, no, nl_final));
+                    idx = idx + 1;
+                }
+
+                forge ca = 0;
+                forge cn = 0;
+                forge ult: stone = 45;
+                li = li + 1;
+                // Corpo por contagem: consome na linhas antigas (' ' ou '-') e nb novas (' ' ou '+').
+                while (li < nd && (ca < na || cn < nb || primeiro(ofs_array_get(dl, li)) == 92)) {
+                    forge lc = ofs_array_get(dl, li);
+                    forge t = primeiro(lc);
+                    forge cont: obsidian = "";
+                    if (ofs_str_len(lc) > 1) { cont = ofs_str_substr(lc, 1, ofs_str_len(lc) - 1); }
+                    if (t == 92) {
+                        // marcador: a linha anterior (de contexto ou nova) nao tinha LF
+                        if (ult != 45 && ofs_array_len(oeol) > 0) { ofs_array_set(oeol, ofs_array_len(oeol) - 1, ""); }
+                    } else if (t == 32 || t == 45) {
+                        if (ca >= na || (t == 32 && cn >= nb) || idx >= no) {
+                            return falha("hunk " + hunk + " (linha " + (li + 1) + " do diff): mais linhas do que o cabecalho diz");
+                        }
+                        if (sem_cr(ofs_array_get(ol, idx)) != sem_cr(cont)) {
+                            return falha("hunk " + hunk + " (linha " + (li + 1) + " do diff): contexto nao bate na linha " + (idx + 1) + " do original: esperado \"" + cont + "\", encontrado \"" + sem_cr(ofs_array_get(ol, idx)) + "\"");
+                        }
+                        if (t == 32) {
+                            ofs_array_push(otxt, ofs_array_get(ol, idx));
+                            ofs_array_push(oeol, fim_orig(idx, no, nl_final));
+                            cn = cn + 1;
+                        }
+                        idx = idx + 1;
+                        ca = ca + 1;
+                    } else if (t == 43) {
+                        if (cn >= nb) {
+                            return falha("hunk " + hunk + " (linha " + (li + 1) + " do diff): mais linhas do que o cabecalho diz");
+                        }
+                        ofs_array_push(otxt, sem_cr(cont));
+                        ofs_array_push(oeol, eol);
+                        cn = cn + 1;
+                    } else {
+                        return falha("hunk " + hunk + " (linha " + (li + 1) + " do diff): linha invalida");
+                    }
+                    ult = t;
+                    li = li + 1;
+                }
+                if (ca != na || cn != nb) {
+                    return falha("hunk " + hunk + " (linha " + (li + 1) + " do diff): hunk incompleta");
+                }
+            }
+        }
+        while (idx < no) {
+            ofs_array_push(otxt, ofs_array_get(ol, idx));
+            ofs_array_push(oeol, fim_orig(idx, no, nl_final));
+            idx = idx + 1;
+        }
+
+        forge s: obsidian = "";
+        forge q = 0;
+        while (q < ofs_array_len(otxt)) {
+            s = s + ofs_array_get(otxt, q) + ofs_array_get(oeol, q);
+            q = q + 1;
+        }
+        forge r: PatchRes;
+        r.ok = true; r.texto = s; r.erro = "";
+        return r;
+    }
+}

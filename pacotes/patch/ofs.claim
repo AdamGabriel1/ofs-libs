@@ -1,0 +1,12 @@
+name = patch
+version = 0.1.0
+description = Aplica um diff unificado a um texto (inverso de diff), sem fuzzy matching; recusa texto com byte nulo quando a entrada chega com comprimento (limite em README)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/patch.ofs
+channel = beta
+tags = patch, diff, unificado, texto
+include = lib
+
+[deps]
+diff = ^0.1.0
