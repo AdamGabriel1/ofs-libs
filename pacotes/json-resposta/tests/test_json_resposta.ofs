@@ -1,0 +1,52 @@
+attach {F:../lib/json_resposta.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein comeca(s: obsidian, p: obsidian) -> bool {
+    return ofs_str_len(s) >= ofs_str_len(p) && ofs_str_eq(ofs_str_substr(s, 0, ofs_str_len(p)), p);
+}
+
+core main() {
+    // ---- JSON puro ----
+    forge r1: JsonExtraido = respjson.extrai("{\"a\": 1}");
+    chk("json puro: ok", r1.ok);
+    forge v1: JsonInteiro = jsonx.ler_inteiro(r1.raiz, "a");
+    chk("json puro: campo lido", v1.ok && v1.valor == 1);
+
+    // ---- cerca ```json ----
+    forge r2: JsonExtraido = respjson.extrai("```json\n{\"nome\": \"Ana\", \"idade\": 31}\n```");
+    chk("cerca json: ok", r2.ok);
+    forge v2: JsonInteiro = jsonx.ler_inteiro(r2.raiz, "idade");
+    chk("cerca json: idade 31", v2.ok && v2.valor == 31);
+
+    // ---- prosa antes e depois ----
+    forge r3: JsonExtraido = respjson.extrai("Claro! Aqui esta: [1, 2, 3] Espero ter ajudado.");
+    chk("prosa: ok", r3.ok);
+    chk("prosa: trecho exato", ofs_str_eq(r3.trecho, "[1, 2, 3]"));
+
+    // ---- dois objetos: devolve o primeiro ----
+    forge r4: JsonExtraido = respjson.extrai("{\"a\": 1} e depois {\"b\": 2}");
+    chk("dois objetos: ok", r4.ok);
+    chk("dois objetos: primeiro trecho", ofs_str_eq(r4.trecho, "{\"a\": 1}"));
+
+    // ---- objeto aninhado nao e tomado como primeiro ----
+    forge r5: JsonExtraido = respjson.extrai("x {\"a\": {\"b\": 1}, \"c\": \"}\"} y");
+    chk("aninhado e cadeia com chave: trecho completo", r5.ok && ofs_str_eq(r5.trecho, "{\"a\": {\"b\": 1}, \"c\": \"}\"}"));
+
+    // ---- texto sem JSON: erro com posicao ----
+    forge r6: JsonExtraido = respjson.extrai("linha um\nlinha dois");
+    chk("sem json: erro", !r6.ok);
+    chk("sem json: erro com linha e coluna", ofs_str_eq(r6.erro, "nenhum objeto ou array JSON no texto (fim em linha 2, coluna 11)"));
+
+    // ---- JSON truncado: erro ----
+    forge r7: JsonExtraido = respjson.extrai("resposta: {\"a\": 1, \"b\": [2, 3");
+    chk("truncado: erro", !r7.ok);
+    chk("truncado: mensagem com posicao", comeca(r7.erro, "JSON truncado: nao fecha, iniciado em linha 1, coluna 11"));
+
+    // ---- JSON fechado mas invalido: erro, sem trecho valido escondido ----
+    forge r8: JsonExtraido = respjson.extrai("```json\n{\"a\": x}\n```");
+    chk("invalido: erro", !r8.ok);
+    chk("invalido: mensagem com posicao do trecho", comeca(r8.erro, "nenhum JSON valido; primeiro trecho em linha 2, coluna 1 invalido: "));
+}

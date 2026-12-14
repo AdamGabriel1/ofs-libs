@@ -1,0 +1,6 @@
+# Changelog
+
+## 0.1.0 — 2026-12-14 (beta)
+
+- Primeira versão, fora do registro.
+- Extrai o primeiro objeto ou array JSON válido de texto livre (cerca ```json, prosa), com erro e posição quando não há JSON válido.

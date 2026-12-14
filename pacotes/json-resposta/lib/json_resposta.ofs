@@ -1,0 +1,99 @@
+// OFS json-resposta: extrai o primeiro objeto/array JSON valido de um texto livre
+// (resposta de modelo com cerca ```json, prosa antes e depois).
+// O parse e o do pacote json (jsonx.parse); aqui so se localiza o trecho.
+// Nunca adivinha: sem JSON valido devolve erro com linha e coluna.
+//
+//   attach {F:../../json/lib/json.ofs}
+//   forge r: JsonExtraido = respjson.extrai(texto);
+//   if (!r.ok) { echo(r.erro); }
+//   forge idade: JsonInteiro = jsonx.ler_inteiro(r.raiz, "idade");
+
+attach {F:../../json/lib/json.ofs}
+
+claim rift
+
+// ok false = `erro` explica; raiz e o handle do parse (jsonx.ler_* usam ele)
+monolith JsonExtraido { ok: bool  erro: obsidian  raiz: stone  trecho: obsidian }
+
+namespace respjson {
+    // indice do proximo '{' ou '[' a partir de desde; n se nao houver
+    vein _proximo(t: obsidian, desde: stone) -> stone {
+        forge n = ofs_str_len(t);
+        forge i = desde;
+        while (i < n && ofs_str_char_at_known(t, i) != 123 && ofs_str_char_at_known(t, i) != 91) { i++; }
+        return i;
+    }
+
+    // indice do fechamento que casa com t[s], contando strings e escapes; -1 se nao fecha
+    vein _fim(t: obsidian, s: stone) -> stone {
+        forge n = ofs_str_len(t);
+        forge prof = 0;
+        forge em_str = false;
+        forge escapa = false;
+        forge i = s;
+        while (i < n) {
+            forge c = ofs_str_char_at_known(t, i);
+            if (em_str) {
+                if (escapa) { escapa = false; }
+                else if (c == 92) { escapa = true; }
+                else if (c == 34) { em_str = false; }
+            } else if (c == 34) {
+                em_str = true;
+            } else if (c == 123 || c == 91) {
+                prof++;
+            } else if (c == 125 || c == 93) {
+                prof--;
+                if (prof == 0) { return i; }
+            }
+            i++;
+        }
+        return -1;
+    }
+
+    // "linha L, coluna C" do byte de t (1-based, coluna em caracteres)
+    vein _lc(t: obsidian, byte: stone) -> obsidian {
+        forge p: JsonPosicao = jsonx.posicao(t, byte);
+        return "linha " + ofs_stone_to_obsidian(p.linha) + ", coluna " + ofs_stone_to_obsidian(p.coluna);
+    }
+
+    // primeiro trecho JSON valido do texto. Trecho sem fechamento para o busca
+    // (erro "truncado"). Trecho fechado mas invalido e pulado inteiro, sem olhar
+    // dentro dele; se nenhum for valido, o erro aponta o primeiro.
+    vein extrai(texto: obsidian) -> JsonExtraido {
+        forge r: JsonExtraido;
+        r.ok = false;
+        r.erro = "";
+        r.raiz = -1;
+        r.trecho = "";
+        forge n = ofs_str_len(texto);
+        forge s = _proximo(texto, 0);
+        forge primeiro = -1;
+        forge msg_primeiro: obsidian = "";
+        while (s < n) {
+            forge f = _fim(texto, s);
+            if (f < 0) {
+                r.erro = "JSON truncado: nao fecha, iniciado em " + _lc(texto, s);
+                return r;
+            }
+            forge trecho = ofs_str_substr(texto, s, f - s + 1);
+            forge raiz = jsonx.parse(trecho);
+            if (raiz >= 0) {
+                r.ok = true;
+                r.raiz = raiz;
+                r.trecho = trecho;
+                return r;
+            }
+            if (primeiro < 0) {
+                primeiro = s;
+                msg_primeiro = jsonx.last_error();
+            }
+            s = _proximo(texto, f + 1);
+        }
+        if (primeiro < 0) {
+            r.erro = "nenhum objeto ou array JSON no texto (fim em " + _lc(texto, n) + ")";
+        } else {
+            r.erro = "nenhum JSON valido; primeiro trecho em " + _lc(texto, primeiro) + " invalido: " + msg_primeiro + " (posicao relativa ao trecho)";
+        }
+        return r;
+    }
+}
