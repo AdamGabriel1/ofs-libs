@@ -1676,6 +1676,33 @@
           "size": 6967
         }
       }
+    },
+    {
+      "name": "sse",
+      "description": "Leitura e escrita de frames Server-Sent Events (data, event, id, retry, comentarios)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sse",
+        "eventos",
+        "streaming",
+        "web"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/sse.ofs",
+          "file": "sse-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sse-0.1.0/sse-0.1.0.tar.gz",
+          "sha256": "a687a9c0a3b9a1d925745b199ccf2e6672a094989cce1a63995d37815291eafd",
+          "size": 6512
+        }
+      }
     }
   ]
 }
