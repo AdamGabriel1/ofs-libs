@@ -1789,6 +1789,32 @@
           "size": 6050
         }
       }
+    },
+    {
+      "name": "bench",
+      "description": "Mede a duracao de uma execucao de funcao em ms (chrono.mono_ms)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bench",
+        "tempo",
+        "medicao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/bench.ofs",
+          "file": "bench-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bench-0.1.0/bench-0.1.0.tar.gz",
+          "sha256": "8ec421a2f23a6d96db1ab93590d5c3eb0de23b558ec154248d1b57cd793edbb1",
+          "size": 4698
+        }
+      }
     }
   ]
 }

@@ -4,10 +4,6 @@
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
-    "name": "bench",
-    "motivo": "novo pacote; ainda não está em registry.json (proposta para revisão)"
-  },
-  {
     "name": "cookies-assinados",
     "motivo": "novo pacote; ainda não está em registry.json (proposta para revisão)"
   },
