@@ -44,9 +44,8 @@ jobs:
       - name: Conferir catalogo/status.json
         run: python3 tools/gera_status.py --checar
       - name: Instalar pytest
-        # Pin por versao, sem --hash: hashes nao foram gerados aqui. Mantenedor deve
-        # gerar requirements com hashes (pip-compile --generate-hashes) e usar --require-hashes.
-        run: pip install -q pytest==9.2.0
+        # Lock com --hash (pytest==9.2.0 e transitivas). Sem hashes gerados, este passo falha por design.
+        run: pip install -q --require-hashes -r tools/requirements-ci.lock
       - name: Testes dos scripts de tools/
         run: python3 -m pytest -q tools/
 
@@ -63,8 +62,8 @@ jobs:
         # websocket faz `attach {ofsweb}` e `attach {codificacao}`, que procuram ~/.ofs/libs (ver quarry install).
         run: python3 tools/monta_libs.py "$GITHUB_WORKSPACE" "$HOME/.ofs/libs"
       - name: Instalar pytest
-        # Mesmo pin do job registro (sem hash; ver comentario la).
-        run: pip install -q pytest==9.2.0
+        # Mesmo lock do job registro.
+        run: pip install -q --require-hashes -r tools/requirements-ci.lock
       - name: Suites dos pacotes
         run: bash tests/run_all.sh
       - name: Testes do cobertura que precisam do ofs
