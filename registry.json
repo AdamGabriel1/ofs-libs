@@ -1567,6 +1567,33 @@
           "size": 7972
         }
       }
+    },
+    {
+      "name": "link-codigo",
+      "description": "Codifica programa-fonte em fragmento de URL (zlib + base64url) e decodifica de volta",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "url",
+        "compressao",
+        "base64url",
+        "compartilhar"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "alpha",
+          "main": "lib/link_codigo.ofs",
+          "file": "link-codigo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-link-codigo-0.1.0/link-codigo-0.1.0.tar.gz",
+          "sha256": "fac40bc9344c192f3d9ffd327f54ef07133d50ae7442e7d2e966dd8d6d442d06",
+          "size": 7792
+        }
+      }
     }
   ]
 }
