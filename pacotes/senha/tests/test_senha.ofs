@@ -11,7 +11,7 @@ vein chk(nome: obsidian, passou: bool) {
 
 // Deriva n bytes e devolve em hex, para comparar com vetor.
 vein senha_hex(senha: obsidian, sal: obsidian, c: stone, n: stone) -> obsidian {
-    forge dk: *stone = senha_deriva(senha, sal, c, n);
+    forge dk: *stone = senha_pbkdf2_bruto(senha, sal, c, n);
     forge r: obsidian = hex_encode(dk, n);
     ofs_free(dk);
     return r;
@@ -25,8 +25,11 @@ core main() {
     chk("c=4096 dkLen=40 (dois blocos)", senha_hex("passwordPASSWORDpassword", "saltSALTsaltSALTsaltSALTsaltSALTsalt", 4096, 40) == "348c89dbcbd32b2f32d814b8116e84cf2b17347ebc1800181c4e2a1fb8dd53e1c635518c7dac47e9");
     chk("dkLen=40 comeca com a derivacao de dkLen=32 (primeiro bloco)", ofs_str_substr(senha_hex("password", "salt", 2, 40), 0, 64) == senha_hex("password", "salt", 2, 32));
 
-    chk("verifica: senha correta", senha_verifica("password", "salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"));
+    chk("verifica: abaixo do piso mesmo com senha correta falha", !senha_verifica("password", "salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"));
     chk("verifica: senha errada", !senha_verifica("passw0rd", "salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"));
     chk("verifica: esperado de tamanho errado", !senha_verifica("password", "salt", 1, "120fb6"));
     chk("verifica: prefixo do hash correto nao basta", !senha_verifica("password", "salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17"));
+    // Politica: abaixo do piso ou sal curto falha fechado (false) sem derivar.
+    chk("politica: iteracoes abaixo do piso nao verifica", !senha_verifica("password", "saltsaltsaltsalt", 599999, "3257cf76e56a9cc4e3afa561c3fd4daa6952b61e91c4e365955121042cfb94a2"));
+    chk("politica: sal de 15 bytes nao verifica", !senha_verifica("password", "saltsaltsaltsal", 600000, "3257cf76e56a9cc4e3afa561c3fd4daa6952b61e91c4e365955121042cfb94a2"));
 }

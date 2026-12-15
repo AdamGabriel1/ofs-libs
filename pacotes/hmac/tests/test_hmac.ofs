@@ -12,11 +12,30 @@ vein repete(c: obsidian, n: stone) -> obsidian {
     return out;
 }
 
+// Bytes crus -> hex minusculo (so para testes).
+vein raw_hex(p: *stone, n: stone) -> obsidian {
+    forge digits: obsidian = "0123456789abcdef";
+    forge res: obsidian = "";
+    forge k: stone = 0;
+    while (k < n) {
+        forge b: stone = cod_get8(p, k);
+        res = res + ofs_str_substr(digits, b / 16, 1) + ofs_str_substr(digits, b % 16, 1);
+        k = k + 1;
+    }
+    return res;
+}
+
 // Buffer de bytes de tamanho n (zerado); quem chama preenche com cod_put8.
 vein buf_bytes(n: stone) -> *stone {
     forge p: *stone = ofs_alloc(n + 1) as *stone;
     cod_zero(p, n + 1);
     return p;
+}
+
+// Preenche n bytes com 'k' (0x6b) para testar chave longa.
+vein j_fill(p: *stone, n: stone) -> void {
+    forge i: stone = 0;
+    while (i < n) { cod_put8(p, i, 107); i = i + 1; }
 }
 
 core main() {
@@ -45,4 +64,31 @@ core main() {
     chk("comparacao com vazio e diferente", !hmac_igual_ct("", "a"));
     chk("comparacao constante diferente so no primeiro byte", !hmac_igual_ct("xbc", "abc") && !hmac_igual_ct("abc", "xbc"));
     chk("hmac com chave vazia bate com referencia (hashlib)", hmac_sha256("", "The quick brown fox jumps over the lazy dog") == "fb011e6154a19b9a4c767373c305275a5a69e8b68b0b4c9200c383dced19a416");
+
+    // SHA-256 cru (FIPS 180-4) e HMAC cru
+    forge s_abc: *stone = hmac_buf_de_texto("abc");
+    forge s_vazio: *stone = hmac_buf_de_texto("");
+    forge s_56: *stone = hmac_buf_de_texto("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq");
+    forge dg: *stone = ofs_alloc(33) as *stone;
+    sha256_raw(s_abc, 3, dg);
+    chk("sha256_raw abc", raw_hex(dg, 32) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    sha256_raw(s_vazio, 0, dg);
+    chk("sha256_raw vazio", raw_hex(dg, 32) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    sha256_raw(s_56, 56, dg);
+    chk("sha256_raw 56 bytes", raw_hex(dg, 32) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
+    forge og: *stone = ofs_alloc(33) as *stone;
+    hmac_sha256_raw(kj, 4, mw, 28, og);
+    chk("raw: RFC 4231 caso 2", raw_hex(og, 32) == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+    forge kk: *stone = buf_bytes(100);
+    j_fill(kk, 100);
+    hmac_sha256_raw(kk, 100, s_abc, 3, og);
+    chk("raw: chave de 100 bytes == bytes", raw_hex(og, 32) == hmac_sha256_bytes(kk, 100, s_abc, 3));
+    hmac_sha256_raw(kk, 64, s_vazio, 0, og);
+    chk("raw: chave 64 e mensagem vazia == bytes", raw_hex(og, 32) == hmac_sha256_bytes(kk, 64, s_vazio, 0));
+    forge ma: *stone = buf_bytes(32);
+    forge mc: *stone = buf_bytes(32);
+    hmac_sha256_raw(kk, 64, s_abc, 3, ma);
+    hmac_sha256_raw(kk, 64, ma, 32, mc);
+    hmac_sha256_raw(kk, 64, ma, 32, ma);
+    chk("raw: msg aliasada com out == nao aliasada", raw_hex(ma, 32) == raw_hex(mc, 32));
 }

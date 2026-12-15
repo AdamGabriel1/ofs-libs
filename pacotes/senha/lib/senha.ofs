@@ -9,9 +9,13 @@ attach {codificacao}
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
 
-// Deriva `tamanho` bytes de `senha` e `sal` com `iteracoes` rodadas. Devolve ponteiro para os bytes
-// (quem chama libera com ofs_free).
-fracture vein senha_deriva(senha: obsidian, sal: obsidian, iteracoes: stone, tamanho: stone) -> *stone {
+// Piso de iteracoes (OWASP, PBKDF2-HMAC-SHA256) e de sal (bytes). Abaixo disso a derivacao recusa.
+vein senha_iteracoes_min() -> stone { return 600000; }
+vein senha_sal_min() -> stone { return 16; }
+
+// PBKDF2 sem politica: so para vetores de interoperabilidade (RFC). Nao use para guardar senhas.
+// Devolve `tamanho` bytes (quem chama libera com ofs_free).
+fracture vein senha_pbkdf2_bruto(senha: obsidian, sal: obsidian, iteracoes: stone, tamanho: stone) -> *stone {
     if (iteracoes < 1) { quake "senha: iteracoes deve ser >= 1"; }
     if (tamanho < 1) { quake "senha: tamanho deve ser >= 1"; }
     if (ofs_str_len(sal) == 0) { quake "senha: sal nao pode ser vazio"; }
@@ -24,7 +28,6 @@ fracture vein senha_deriva(senha: obsidian, sal: obsidian, iteracoes: stone, tam
     forge entrada: *stone = ofs_alloc(nsal + 4 + 1) as *stone;
     forge u: *stone = ofs_alloc(32) as *stone;
     forge t: *stone = ofs_alloc(32) as *stone;
-    forge hu: obsidian = "";
     forge bloco: stone = 1;
     forge nblocos: stone = (tamanho + 31) / 32;
     forge it: stone = 0;
@@ -35,15 +38,13 @@ fracture vein senha_deriva(senha: obsidian, sal: obsidian, iteracoes: stone, tam
         j = 0;
         while (j < nsal) { cod_put8(entrada, j, cod_get8(sb, j)); j = j + 1; }
         cod_put32be(entrada, nsal, bloco);
-        hu = hmac_sha256_bytes(pw, npw, entrada, nsal + 4);
-        hmac_hex_para_bytes(hu, u);
+        hmac_sha256_raw(pw, npw, entrada, nsal + 4, u);
         j = 0;
         while (j < 32) { cod_put8(t, j, cod_get8(u, j)); j = j + 1; }
-        // U_i = HMAC(senha, U_(i-1)); T = U_1 ^ ... ^ U_c
+        // U_i = HMAC(senha, U_(i-1)); T = U_1 ^ ... ^ U_c (sem alocar string no laco)
         it = 1;
         while (it < iteracoes) {
-            hu = hmac_sha256_bytes(pw, npw, u, 32);
-            hmac_hex_para_bytes(hu, u);
+            hmac_sha256_raw(pw, npw, u, 32, u);
             j = 0;
             while (j < 32) { cod_put8(t, j, cod_get8(t, j) ^ cod_get8(u, j)); j = j + 1; }
             it = it + 1;
@@ -69,11 +70,22 @@ fracture vein senha_deriva(senha: obsidian, sal: obsidian, iteracoes: stone, tam
     return out;
 }
 
+// Deriva 32 bytes com a politica: iteracoes >= senha_iteracoes_min() e sal >= senha_sal_min() bytes.
+// Parametros fracos encerram o programa (quake): criar hash fraco e erro de programa.
+fracture vein senha_deriva(senha: obsidian, sal: obsidian, iteracoes: stone, tamanho: stone) -> *stone {
+    if (iteracoes < senha_iteracoes_min()) { quake "senha: iteracoes abaixo do piso (600000)"; }
+    if (ofs_str_len(sal) < senha_sal_min()) { quake "senha: sal abaixo do minimo (16 bytes)"; }
+    if (tamanho < 1) { quake "senha: tamanho deve ser >= 1"; }
+    return senha_pbkdf2_bruto(senha, sal, iteracoes, tamanho);
+}
+
 // Confere se a derivacao de `senha` com `sal` e `iteracoes` bate com `esperado` (hex minusculo).
+// Falha fechado (false) para parametros abaixo da politica, para nao derrubar a verificacao.
 // A comparacao e feita por hmac_igual_ct, em tempo constante.
 fracture vein senha_verifica(senha: obsidian, sal: obsidian, iteracoes: stone, esperado: obsidian) -> bool {
     // Exige 32 bytes (64 hex): sem isso, um `esperado` curto bateria com o prefixo da derivacao.
     if (ofs_str_len(esperado) != 64) { return false; }
+    if (iteracoes < senha_iteracoes_min() || ofs_str_len(sal) < senha_sal_min()) { return false; }
     forge dk: *stone = senha_deriva(senha, sal, iteracoes, 32);
     forge atual: obsidian = hex_encode(dk, 32);
     cod_zero(dk, 33);

@@ -97,6 +97,251 @@ fracture vein hmac_sha256_bytes(chave: *stone, nchave: stone, msg: *stone, nmsg:
     return res;
 }
 
+// ---- SHA-256 (FIPS 180-4) sobre bytes crus, sem obsidian ----
+// Slots de 8 bytes (*stone) para H, W e K. stone tem 64 bits: toda soma e rotacao e mascarada em 32 bits.
+vein sha256_slot_get(p: *stone, i: stone) -> stone {
+    fracture {
+        forge q: *stone = ((p as stone) + i * 8) as *stone;
+        forge v: stone = 0;
+        fracture {
+            v = *q;
+        }
+        return v;
+    }
+}
+
+vein sha256_slot_set(p: *stone, i: stone, v: stone) -> void {
+    fracture {
+        forge q: *stone = ((p as stone) + i * 8) as *stone;
+        fracture {
+            *q = v;
+        }
+    }
+}
+
+vein sha256_rotr(x: stone, n: stone) -> stone {
+    return ((x >> n) | (x << (32 - n))) & 4294967295;
+}
+
+// Constantes K de FIPS 180-4 (raiz cubica dos 64 primeiros primos), copiadas da stdlib sha256.ofs.
+vein sha256_k_fill(K: *stone) -> void {
+    sha256_slot_set(K, 0, 1116352408);
+    sha256_slot_set(K, 1, 1899447441);
+    sha256_slot_set(K, 2, 3049323471);
+    sha256_slot_set(K, 3, 3921009573);
+    sha256_slot_set(K, 4, 961987163);
+    sha256_slot_set(K, 5, 1508970993);
+    sha256_slot_set(K, 6, 2453635748);
+    sha256_slot_set(K, 7, 2870763221);
+    sha256_slot_set(K, 8, 3624381080);
+    sha256_slot_set(K, 9, 310598401);
+    sha256_slot_set(K, 10, 607225278);
+    sha256_slot_set(K, 11, 1426881987);
+    sha256_slot_set(K, 12, 1925078388);
+    sha256_slot_set(K, 13, 2162078206);
+    sha256_slot_set(K, 14, 2614888103);
+    sha256_slot_set(K, 15, 3248222580);
+    sha256_slot_set(K, 16, 3835390401);
+    sha256_slot_set(K, 17, 4022224774);
+    sha256_slot_set(K, 18, 264347078);
+    sha256_slot_set(K, 19, 604807628);
+    sha256_slot_set(K, 20, 770255983);
+    sha256_slot_set(K, 21, 1249150122);
+    sha256_slot_set(K, 22, 1555081692);
+    sha256_slot_set(K, 23, 1996064986);
+    sha256_slot_set(K, 24, 2554220882);
+    sha256_slot_set(K, 25, 2821834349);
+    sha256_slot_set(K, 26, 2952996808);
+    sha256_slot_set(K, 27, 3210313671);
+    sha256_slot_set(K, 28, 3336571891);
+    sha256_slot_set(K, 29, 3584528711);
+    sha256_slot_set(K, 30, 113926993);
+    sha256_slot_set(K, 31, 338241895);
+    sha256_slot_set(K, 32, 666307205);
+    sha256_slot_set(K, 33, 773529912);
+    sha256_slot_set(K, 34, 1294757372);
+    sha256_slot_set(K, 35, 1396182291);
+    sha256_slot_set(K, 36, 1695183700);
+    sha256_slot_set(K, 37, 1986661051);
+    sha256_slot_set(K, 38, 2177026350);
+    sha256_slot_set(K, 39, 2456956037);
+    sha256_slot_set(K, 40, 2730485921);
+    sha256_slot_set(K, 41, 2820302411);
+    sha256_slot_set(K, 42, 3259730800);
+    sha256_slot_set(K, 43, 3345764771);
+    sha256_slot_set(K, 44, 3516065817);
+    sha256_slot_set(K, 45, 3600352804);
+    sha256_slot_set(K, 46, 4094571909);
+    sha256_slot_set(K, 47, 275423344);
+    sha256_slot_set(K, 48, 430227734);
+    sha256_slot_set(K, 49, 506948616);
+    sha256_slot_set(K, 50, 659060556);
+    sha256_slot_set(K, 51, 883997877);
+    sha256_slot_set(K, 52, 958139571);
+    sha256_slot_set(K, 53, 1322822218);
+    sha256_slot_set(K, 54, 1537002063);
+    sha256_slot_set(K, 55, 1747873779);
+    sha256_slot_set(K, 56, 1955562222);
+    sha256_slot_set(K, 57, 2024104815);
+    sha256_slot_set(K, 58, 2227730452);
+    sha256_slot_set(K, 59, 2361852424);
+    sha256_slot_set(K, 60, 2428436474);
+    sha256_slot_set(K, 61, 2756734187);
+    sha256_slot_set(K, 62, 3204031479);
+    sha256_slot_set(K, 63, 3329325298);
+}
+
+// Comprime o bloco de 64 bytes em `bl` (deslocamento `off`) sobre H (8 slots). W: 64 slots; K: 64 slots.
+vein sha256_bloco(bl: *stone, off: stone, H: *stone, W: *stone, K: *stone) -> void {
+    forge M: stone = 4294967295;
+    forge t: stone = 0;
+    while (t < 16) {
+        sha256_slot_set(W, t, cod_get32be(bl, off + t * 4));
+        t = t + 1;
+    }
+    while (t < 64) {
+        forge w15: stone = sha256_slot_get(W, t - 15);
+        forge w2: stone = sha256_slot_get(W, t - 2);
+        forge s0: stone = sha256_rotr(w15, 7) ^ sha256_rotr(w15, 18) ^ (w15 >> 3);
+        forge s1: stone = sha256_rotr(w2, 17) ^ sha256_rotr(w2, 19) ^ (w2 >> 10);
+        sha256_slot_set(W, t, (sha256_slot_get(W, t - 16) + s0 + sha256_slot_get(W, t - 7) + s1) & M);
+        t = t + 1;
+    }
+    forge a: stone = sha256_slot_get(H, 0);
+    forge b: stone = sha256_slot_get(H, 1);
+    forge c: stone = sha256_slot_get(H, 2);
+    forge d: stone = sha256_slot_get(H, 3);
+    forge e: stone = sha256_slot_get(H, 4);
+    forge f: stone = sha256_slot_get(H, 5);
+    forge g: stone = sha256_slot_get(H, 6);
+    forge h: stone = sha256_slot_get(H, 7);
+    t = 0;
+    while (t < 64) {
+        forge S1: stone = sha256_rotr(e, 6) ^ sha256_rotr(e, 11) ^ sha256_rotr(e, 25);
+        forge ch: stone = (e & f) ^ ((e ^ M) & g);
+        forge t1: stone = (h + S1 + ch + sha256_slot_get(K, t) + sha256_slot_get(W, t)) & M;
+        forge S0: stone = sha256_rotr(a, 2) ^ sha256_rotr(a, 13) ^ sha256_rotr(a, 22);
+        forge maj: stone = (a & b) ^ (a & c) ^ (b & c);
+        forge t2: stone = (S0 + maj) & M;
+        h = g;
+        g = f;
+        f = e;
+        e = (d + t1) & M;
+        d = c;
+        c = b;
+        b = a;
+        a = (t1 + t2) & M;
+        t = t + 1;
+    }
+    sha256_slot_set(H, 0, (sha256_slot_get(H, 0) + a) & M);
+    sha256_slot_set(H, 1, (sha256_slot_get(H, 1) + b) & M);
+    sha256_slot_set(H, 2, (sha256_slot_get(H, 2) + c) & M);
+    sha256_slot_set(H, 3, (sha256_slot_get(H, 3) + d) & M);
+    sha256_slot_set(H, 4, (sha256_slot_get(H, 4) + e) & M);
+    sha256_slot_set(H, 5, (sha256_slot_get(H, 5) + f) & M);
+    sha256_slot_set(H, 6, (sha256_slot_get(H, 6) + g) & M);
+    sha256_slot_set(H, 7, (sha256_slot_get(H, 7) + h) & M);
+}
+
+// SHA-256 de `n` bytes de `data` escrito em `out` (32 bytes, big-endian). Nao aloca string.
+// shortcut: aloca o buffer de padding e os slots por chamada (liberados ao fim); nao e streaming.
+fracture vein sha256_raw(data: *stone, n: stone, out: *stone) -> void {
+    if (n < 0) { quake "sha256: tamanho negativo"; }
+    forge nblk: stone = (n + 9 + 63) / 64;
+    forge total: stone = nblk * 64;
+    forge buf: *stone = ofs_alloc(total + 1) as *stone;
+    cod_zero(buf, total + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        cod_put8(buf, i, cod_get8(data, i));
+        i = i + 1;
+    }
+    cod_put8(buf, n, 128);
+    cod_put64be(buf, total - 8, n * 8);
+    forge H: *stone = ofs_alloc(64 + 1) as *stone;
+    forge W: *stone = ofs_alloc(64 * 8 + 1) as *stone;
+    forge K: *stone = ofs_alloc(64 * 8 + 1) as *stone;
+    sha256_k_fill(K);
+    sha256_slot_set(H, 0, 1779033703);
+    sha256_slot_set(H, 1, 3144134277);
+    sha256_slot_set(H, 2, 1013904242);
+    sha256_slot_set(H, 3, 2773480762);
+    sha256_slot_set(H, 4, 1359893119);
+    sha256_slot_set(H, 5, 2600822924);
+    sha256_slot_set(H, 6, 528734635);
+    sha256_slot_set(H, 7, 1541459225);
+    forge blk: stone = 0;
+    while (blk < nblk) {
+        sha256_bloco(buf, blk * 64, H, W, K);
+        blk = blk + 1;
+    }
+    forge k: stone = 0;
+    while (k < 8) {
+        cod_put32be(out, k * 4, sha256_slot_get(H, k));
+        k = k + 1;
+    }
+    cod_zero(buf, total + 1);
+    ofs_free(buf);
+    ofs_free(H);
+    ofs_free(W);
+    ofs_free(K);
+}
+
+// HMAC-SHA256 de bytes com a mesma semantica de hmac_sha256_bytes, mas escreve 32 bytes em `out`.
+// Sem obsidian: usado dentro do laco de PBKDF2. `msg` pode ser o proprio `out` (le antes de escrever).
+fracture vein hmac_sha256_raw(chave: *stone, nchave: stone, msg: *stone, nmsg: stone, out: *stone) -> void {
+    if (nchave < 0 || nmsg < 0) { quake "hmac: tamanho negativo"; }
+    forge bloco: stone = 64;
+    forge k: *stone = ofs_alloc(bloco + 1) as *stone;
+    cod_zero(k, bloco + 1);
+    if (nchave > bloco) {
+        sha256_raw(chave, nchave, k);
+    } else {
+        forge i: stone = 0;
+        while (i < nchave) {
+            cod_put8(k, i, cod_get8(chave, i));
+            i = i + 1;
+        }
+    }
+    // inner = H((K ^ 0x36) || msg)
+    forge ib: *stone = ofs_alloc(bloco + nmsg + 1) as *stone;
+    cod_zero(ib, bloco + nmsg + 1);
+    forge j: stone = 0;
+    while (j < bloco) {
+        cod_put8(ib, j, cod_get8(k, j) ^ 54);
+        j = j + 1;
+    }
+    j = 0;
+    while (j < nmsg) {
+        cod_put8(ib, bloco + j, cod_get8(msg, j));
+        j = j + 1;
+    }
+    forge ih: *stone = ofs_alloc(32 + 1) as *stone;
+    sha256_raw(ib, bloco + nmsg, ih);
+    cod_zero(ib, bloco + nmsg + 1);
+    ofs_free(ib);
+    // outer = H((K ^ 0x5c) || inner)
+    forge ob: *stone = ofs_alloc(bloco + 32 + 1) as *stone;
+    cod_zero(ob, bloco + 33);
+    j = 0;
+    while (j < bloco) {
+        cod_put8(ob, j, cod_get8(k, j) ^ 92);
+        j = j + 1;
+    }
+    j = 0;
+    while (j < 32) {
+        cod_put8(ob, bloco + j, cod_get8(ih, j));
+        j = j + 1;
+    }
+    sha256_raw(ob, bloco + 32, out);
+    cod_zero(ih, 33);
+    ofs_free(ih);
+    cod_zero(ob, bloco + 33);
+    ofs_free(ob);
+    cod_zero(k, bloco + 1);
+    ofs_free(k);
+}
+
 // HMAC-SHA256 de texto `msg` com texto `chave`, em hex. Texto nao pode ter byte 0.
 fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
     forge kc: *stone = hmac_buf_de_texto(chave);
