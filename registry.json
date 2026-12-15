@@ -1621,6 +1621,34 @@
           "size": 8580
         }
       }
+    },
+    {
+      "name": "progresso",
+      "description": "Barra de progresso, percentual e spinner para saida de terminal; animacao so com tty informado pelo chamador",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "progresso",
+        "barra",
+        "spinner",
+        "terminal",
+        "cli"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/progresso.ofs",
+          "file": "progresso-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-progresso-0.1.0/progresso-0.1.0.tar.gz",
+          "sha256": "a8acacf42a5d239a855ec264ee6986e11ec02ef66ff9daeaa2d60363aa1362bc",
+          "size": 6638
+        }
+      }
     }
   ]
 }
