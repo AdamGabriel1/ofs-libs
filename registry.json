@@ -1594,6 +1594,33 @@
           "size": 7792
         }
       }
+    },
+    {
+      "name": "patch",
+      "description": "Aplica um diff unificado a um texto (inverso de diff), sem fuzzy matching; recusa texto com byte nulo quando a entrada chega com comprimento (limite em README)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "patch",
+        "diff",
+        "unificado",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/patch.ofs",
+          "file": "patch-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-patch-0.1.0/patch-0.1.0.tar.gz",
+          "sha256": "a69797ca7c98f95369631aaeccc7eba11c9b27fc242683d99eb08b6a40019370",
+          "size": 8580
+        }
+      }
     }
   ]
 }
