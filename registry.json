@@ -1731,6 +1731,35 @@
           "size": 5819
         }
       }
+    },
+    {
+      "name": "vetores",
+      "description": "Produto escalar, norma, similaridade cosseno e top-k sobre listas de f64 para stone",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "vetores",
+        "produto escalar",
+        "norma",
+        "cosseno",
+        "top-k",
+        "similaridade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/vetores.ofs",
+          "file": "vetores-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-vetores-0.1.0/vetores-0.1.0.tar.gz",
+          "sha256": "94ca5bebbd69b1889b19823220e494472b3c522b1f7e2215b7ba6c6245a36856",
+          "size": 6572
+        }
+      }
     }
   ]
 }
