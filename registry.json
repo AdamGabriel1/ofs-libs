@@ -1760,6 +1760,35 @@
           "size": 6572
         }
       }
+    },
+    {
+      "name": "colecoes",
+      "description": "Fila FIFO, pilha LIFO e conjunto para stone e obsidian",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "fila",
+        "pilha",
+        "conjunto",
+        "queue",
+        "stack",
+        "set"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/colecoes.ofs",
+          "file": "colecoes-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-colecoes-0.1.0/colecoes-0.1.0.tar.gz",
+          "sha256": "42909202fe8ef20769e1e14ed70ca79b9632ce5ea232359fb8cd3d20bbc0279a",
+          "size": 6050
+        }
+      }
     }
   ]
 }
