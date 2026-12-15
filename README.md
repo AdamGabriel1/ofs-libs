@@ -66,6 +66,20 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `http-cliente` | fora do registro, 0.1.0 (beta) | Cliente HTTP/1.1 para `http://` (sem TLS), com GET e POST | `pacotes/http-cliente/` | `bash pacotes/http-cliente/tests/run.sh` |
 | `json` | fora do registro, 0.1.0 (beta) | JSON com linha e coluna nos erros de parse e leitura de campo com validação de tipo, sobre a stdlib `json.ofs` | `pacotes/json/` | `bash pacotes/json/tests/run.sh` |
 | `cor-terminal` | fora do registro, 0.1.0 (beta) | Sequências ANSI de estilo e cor para terminal (negrito, sublinhado, 256 cores, reset), com modo ligado/desligado definido pelo chamador | `pacotes/cor-terminal/` | `bash pacotes/cor-terminal/tests/run.sh` |
+| `bench` | fora do registro, 0.1.0 (beta) | Mede a duracao de uma execucao de funcao em ms (chrono.mono_ms) | `pacotes/bench/` | `bash pacotes/bench/tests/run.sh` |
+| `colecoes` | fora do registro, 0.1.0 (beta) | Fila FIFO, pilha LIFO e conjunto para stone e obsidian | `pacotes/colecoes/` | `bash pacotes/colecoes/tests/run.sh` |
+| `cookies-assinados` | fora do registro, 0.1.0 (beta) | Cookie valor.assinatura com HMAC-SHA256 (hex) e comparacao em tempo constante; chave vem do chamador | `pacotes/cookies-assinados/` | `bash pacotes/cookies-assinados/tests/run.sh` |
+| `frontmatter` | fora do registro, 0.1.0 (beta) | Separa o bloco inicial "---" (metadados YAML) do corpo Markdown, devolvendo metadados e corpo | `pacotes/frontmatter/` | `bash pacotes/frontmatter/tests/run.sh` |
+| `https-cliente` | fora do registro, 0.1.0 (beta) | Cliente HTTPS/1.1 com OpenSSL do sistema (GET e POST), estende http-cliente | `pacotes/https-cliente/` | `bash pacotes/https-cliente/tests/run.sh` |
+| `json-resposta` | fora do registro, 0.1.0 (beta) | Extrai o primeiro objeto/array JSON valido de um texto livre (cerca ```json, prosa), com erro e posicao quando nao ha JSON valido | `pacotes/json-resposta/` | `bash pacotes/json-resposta/tests/run.sh` |
+| `link-codigo` | fora do registro, 0.1.0 (beta) | Codifica programa-fonte em fragmento de URL (zlib + base64url) e decodifica de volta | `pacotes/link-codigo/` | `bash pacotes/link-codigo/tests/run.sh` |
+| `patch` | fora do registro, 0.1.0 (beta) | Aplica um diff unificado a um texto (inverso de diff), sem fuzzy matching; recusa texto com byte nulo quando a entrada chega com comprimento (limite em README) | `pacotes/patch/` | `bash pacotes/patch/tests/run.sh` |
+| `progresso` | fora do registro, 0.1.0 (beta) | Barra de progresso, percentual e spinner para saida de terminal; animacao so com tty informado pelo chamador | `pacotes/progresso/` | `bash pacotes/progresso/tests/run.sh` |
+| `schema` | fora do registro, 0.1.0 (beta) | Validacao declarativa de estruturas achatadas (tipos, obrigatorios, opcionais, listas) com erro por caminho | `pacotes/schema/` | `bash pacotes/schema/tests/run.sh` |
+| `senha` | fora do registro, 0.1.0 (beta) | PBKDF2-HMAC-SHA256 (RFC 8018) para derivar e verificar senhas, com comparacao em tempo constante | `pacotes/senha/` | `bash pacotes/senha/tests/run.sh` |
+| `sse` | fora do registro, 0.1.0 (beta) | Leitura e escrita de frames Server-Sent Events (data, event, id, retry, comentarios) | `pacotes/sse/` | `bash pacotes/sse/tests/run.sh` |
+| `tokens` | fora do registro, 0.1.0 (beta) | Estimativa aproximada de tokens (ceil(code_points / 4)) e truncamento em fronteira de code point. Nao e o tokenizador de nenhum modelo | `pacotes/tokens/` | `bash pacotes/tokens/tests/run.sh` |
+| `vetores` | fora do registro, 0.1.0 (beta) | Produto escalar, norma, similaridade cosseno e top-k sobre listas de f64 para stone | `pacotes/vetores/` | `bash pacotes/vetores/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.

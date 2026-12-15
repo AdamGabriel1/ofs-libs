@@ -1,5 +1,15 @@
 [
   {
+    "name": "bench",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "novo pacote; ainda não está em registry.json (proposta para revisão)"
+  },
+  {
     "name": "caminho",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -37,6 +47,16 @@
     "motivo": ""
   },
   {
+    "name": "colecoes",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "novo pacote; ainda não está em registry.json (proposta para revisão)"
+  },
+  {
     "name": "compressao",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -47,6 +67,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "cookies-assinados",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "novo pacote; ainda não está em registry.json (proposta para revisão)"
   },
   {
     "name": "cor-terminal",
@@ -145,6 +175,16 @@
     "motivo": ""
   },
   {
+    "name": "frontmatter",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
     "name": "glob",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -205,6 +245,16 @@
     "motivo": ""
   },
   {
+    "name": "https-cliente",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
     "name": "ini",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -229,6 +279,16 @@
     "motivo": ""
   },
   {
+    "name": "json-resposta",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
     "name": "jwt",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -251,6 +311,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "link-codigo",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
     "name": "log",
@@ -374,6 +444,16 @@
     "motivo": ""
   },
   {
+    "name": "patch",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
     "name": "pcombinator",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -396,6 +476,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "progresso",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
     "name": "random",
@@ -460,6 +550,16 @@
     "motivo": ""
   },
   {
+    "name": "schema",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
     "name": "semver",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
@@ -471,6 +571,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "senha",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "novo pacote; ainda não está em registry.json (proposta para revisão)"
   },
   {
     "name": "sha512",
@@ -520,6 +630,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "sse",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
     "name": "static",
@@ -582,6 +702,16 @@
     "motivo": ""
   },
   {
+    "name": "tokens",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
     "name": "toml",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -617,6 +747,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "vetores",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
     "name": "websocket",
