@@ -78,3 +78,12 @@ def test_repo_real_dependencias_existem_em_pacotes():
     assert deps, "nenhum [deps] em pacotes/*/ofs.claim: o layout das suites ficaria vazio"
     ausentes = [d for d in deps if not (RAIZ / "pacotes" / d).is_dir()]
     assert ausentes == []
+
+
+def test_shim_com_hifen_usa_underscore(tmp_path):
+    raiz, destino = tmp_path / "repo", tmp_path / "libs"
+    _pacote(raiz, "cor-terminal")
+    _pacote(raiz, "app", deps=["cor-terminal"])
+    m.monta(raiz, destino)
+    assert (destino / "cor_terminal.ofs").read_text(encoding="utf-8") == "attach {F:cor-terminal/lib/cor-terminal.ofs}\n"
+    assert not (destino / "cor-terminal.ofs").exists()

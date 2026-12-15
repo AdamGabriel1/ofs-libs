@@ -56,7 +56,8 @@ def monta(raiz, destino):
         shutil.copytree(pasta / "lib", alvo / "lib")
         for arq in ("ofs.claim", "LICENSE"):
             shutil.copy2(pasta / arq, alvo / arq)
-        (destino / f"{nome}.ofs").write_text(
+        # attach {nome_com_underscore} procura nome_com_underscore.ofs (hifen vira underscore no attach)
+        (destino / f"{nome.replace('-', '_')}.ofs").write_text(
             f"attach {{F:{nome}/{main}}}\n", encoding="utf-8"
         )
     return dependencias(claims)
