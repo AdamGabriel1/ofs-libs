@@ -1,0 +1,82 @@
+// senha: PBKDF2-HMAC-SHA256 (RFC 8018, secao 5.2) sobre hmac_sha256_bytes.
+// Senha e sal sao texto (sem byte 0). O sal aleatorio vem do chamador (ex.: random.secure_bytes).
+// Dependencias: hmac (HMAC e conversao hex->bytes), hex (hex_encode) e codificacao (buffers de bytes).
+
+attach {hmac}
+attach {hex}
+attach {codificacao}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// Deriva `tamanho` bytes de `senha` e `sal` com `iteracoes` rodadas. Devolve ponteiro para os bytes
+// (quem chama libera com ofs_free).
+fracture vein senha_deriva(senha: obsidian, sal: obsidian, iteracoes: stone, tamanho: stone) -> *stone {
+    if (iteracoes < 1) { quake "senha: iteracoes deve ser >= 1"; }
+    if (tamanho < 1) { quake "senha: tamanho deve ser >= 1"; }
+    if (ofs_str_len(sal) == 0) { quake "senha: sal nao pode ser vazio"; }
+    forge pw: *stone = hmac_buf_de_texto(senha);
+    forge npw: stone = ofs_str_len(senha);
+    forge sb: *stone = hmac_buf_de_texto(sal);
+    forge nsal: stone = ofs_str_len(sal);
+    forge out: *stone = ofs_alloc(tamanho + 1) as *stone;
+    cod_zero(out, tamanho + 1);
+    forge entrada: *stone = ofs_alloc(nsal + 4 + 1) as *stone;
+    forge u: *stone = ofs_alloc(32) as *stone;
+    forge t: *stone = ofs_alloc(32) as *stone;
+    forge hu: obsidian = "";
+    forge bloco: stone = 1;
+    forge nblocos: stone = (tamanho + 31) / 32;
+    forge it: stone = 0;
+    forge j: stone = 0;
+    while (bloco <= nblocos) {
+        // U1 = HMAC(senha, sal || INT_32_BE(bloco))
+        cod_zero(entrada, nsal + 5);
+        j = 0;
+        while (j < nsal) { cod_put8(entrada, j, cod_get8(sb, j)); j = j + 1; }
+        cod_put32be(entrada, nsal, bloco);
+        hu = hmac_sha256_bytes(pw, npw, entrada, nsal + 4);
+        hmac_hex_para_bytes(hu, u);
+        j = 0;
+        while (j < 32) { cod_put8(t, j, cod_get8(u, j)); j = j + 1; }
+        // U_i = HMAC(senha, U_(i-1)); T = U_1 ^ ... ^ U_c
+        it = 1;
+        while (it < iteracoes) {
+            hu = hmac_sha256_bytes(pw, npw, u, 32);
+            hmac_hex_para_bytes(hu, u);
+            j = 0;
+            while (j < 32) { cod_put8(t, j, cod_get8(t, j) ^ cod_get8(u, j)); j = j + 1; }
+            it = it + 1;
+        }
+        // copia T (ate `tamanho` bytes no total)
+        j = 0;
+        while (j < 32 && (bloco - 1) * 32 + j < tamanho) {
+            cod_put8(out, (bloco - 1) * 32 + j, cod_get8(t, j));
+            j = j + 1;
+        }
+        bloco = bloco + 1;
+    }
+    cod_zero(entrada, nsal + 5);
+    ofs_free(entrada);
+    cod_zero(u, 32);
+    ofs_free(u);
+    cod_zero(t, 32);
+    ofs_free(t);
+    cod_zero(pw, npw + 1);
+    ofs_free(pw);
+    cod_zero(sb, nsal + 1);
+    ofs_free(sb);
+    return out;
+}
+
+// Confere se a derivacao de `senha` com `sal` e `iteracoes` bate com `esperado` (hex minusculo).
+// A comparacao e feita por hmac_igual_ct, em tempo constante.
+fracture vein senha_verifica(senha: obsidian, sal: obsidian, iteracoes: stone, esperado: obsidian) -> bool {
+    // Exige 32 bytes (64 hex): sem isso, um `esperado` curto bateria com o prefixo da derivacao.
+    if (ofs_str_len(esperado) != 64) { return false; }
+    forge dk: *stone = senha_deriva(senha, sal, iteracoes, 32);
+    forge atual: obsidian = hex_encode(dk, 32);
+    cod_zero(dk, 33);
+    ofs_free(dk);
+    return hmac_igual_ct(atual, esperado);
+}

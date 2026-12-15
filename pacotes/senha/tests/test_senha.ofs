@@ -1,0 +1,32 @@
+attach {F:../lib/senha.ofs}
+attach {F:../../hmac/lib/hmac.ofs}
+attach {F:../../codificacao/lib/cod_bytes.ofs}
+attach {F:../../hex/lib/hex.ofs}
+
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Deriva n bytes e devolve em hex, para comparar com vetor.
+vein senha_hex(senha: obsidian, sal: obsidian, c: stone, n: stone) -> obsidian {
+    forge dk: *stone = senha_deriva(senha, sal, c, n);
+    forge r: obsidian = hex_encode(dk, n);
+    ofs_free(dk);
+    return r;
+}
+
+core main() {
+    // Vetores PBKDF2-HMAC-SHA256 (P="password", S="salt").
+    chk("c=1 dkLen=32 (vetor RFC 7914/conhecido)", senha_hex("password", "salt", 1, 32) == "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b");
+    chk("c=2 dkLen=32", senha_hex("password", "salt", 2, 32) == "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43");
+    // Multiplos blocos (dkLen > 32) e c > 1: P="passwordPASSWORDpassword", S="saltSALTsaltSALTsaltSALTsaltSALTsalt".
+    chk("c=4096 dkLen=40 (dois blocos)", senha_hex("passwordPASSWORDpassword", "saltSALTsaltSALTsaltSALTsaltSALTsalt", 4096, 40) == "348c89dbcbd32b2f32d814b8116e84cf2b17347ebc1800181c4e2a1fb8dd53e1c635518c7dac47e9");
+    chk("dkLen=40 comeca com a derivacao de dkLen=32 (primeiro bloco)", ofs_str_substr(senha_hex("password", "salt", 2, 40), 0, 64) == senha_hex("password", "salt", 2, 32));
+
+    chk("verifica: senha correta", senha_verifica("password", "salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"));
+    chk("verifica: senha errada", !senha_verifica("passw0rd", "salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"));
+    chk("verifica: esperado de tamanho errado", !senha_verifica("password", "salt", 1, "120fb6"));
+    chk("verifica: prefixo do hash correto nao basta", !senha_verifica("password", "salt", 1, "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17"));
+}

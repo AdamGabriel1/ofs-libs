@@ -12,4 +12,6 @@ HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib.
 - `hmac_sha256(chave, msg)`: HMAC-SHA256 em hex minúsculo (64 caracteres). Chave longa (mais de 64 bytes) é reduzida com sha256 antes.
 - `hmac_igual_ct(a, b)`: compara dois textos em tempo constante no conteúdo (o tamanho pode vazar).
 
-Chave e mensagem são texto (`obsidian`) e não podem conter byte `0`.
+- `hmac_sha256_bytes(chave, nchave, msg, nmsg)`: mesma saída, mas chave e mensagem são bytes (ponteiro `*stone` + tamanho) e podem conter byte `0`.
+
+`hmac_sha256` e `hmac_igual_ct` recebem texto (`obsidian`) e não podem conter byte `0`.

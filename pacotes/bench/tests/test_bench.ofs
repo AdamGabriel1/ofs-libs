@@ -1,0 +1,22 @@
+attach {chrono}
+attach {F:../lib/bench.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein espera_50() -> bool {
+    chrono.sleep_ms(50);
+    return true;
+}
+
+vein instantanea() -> bool {
+    return true;
+}
+
+core main() {
+    forge d: stone = bench_mede(espera_50);
+    chk("mede pelo menos o tempo dormido", d >= 50);
+    forge i: stone = bench_mede(instantanea);
+    chk("execucao instantanea nao e negativa", i >= 0 && i < d);
+}

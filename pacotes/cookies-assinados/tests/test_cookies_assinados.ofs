@@ -1,0 +1,27 @@
+attach {F:../lib/cookies_assinados.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge c: obsidian = cookie_assina("usuario1", "segredo-0123456789abcdef0123456789");
+    chk("formato valor.assinatura (64 hex)", ofs_str_len(c) == 8 + 1 + 64 && ofs_str_substr(c, 0, 9) == "usuario1.");
+    chk("assinatura e HMAC-SHA256 do valor", c == "usuario1." + hmac_sha256("segredo-0123456789abcdef0123456789", "ofs-cookie-v1:usuario1"));
+    chk("ida e volta", cookie_verifica(c, "segredo-0123456789abcdef0123456789") == "usuario1");
+    chk("valor com ponto e hifen e underscore", cookie_verifica(cookie_assina("a.b-c_9", "k-0123456789abcdef0123456789abcd"), "k-0123456789abcdef0123456789abcd") == "a.b-c_9");
+    chk("chave errada rejeita", cookie_verifica(c, "outra-0123456789abcdef0123456789") == "");
+    chk("valor adulterado rejeita", cookie_verifica("usuario2" + ofs_str_substr(c, 8, ofs_str_len(c) - 8), "segredo-0123456789abcdef0123456789") == "");
+    chk("assinatura alterada rejeita", cookie_verifica(c + "0", "segredo-0123456789abcdef0123456789") == "");
+    chk("assinatura truncada rejeita", cookie_verifica(ofs_str_substr(c, 0, ofs_str_len(c) - 1), "segredo-0123456789abcdef0123456789") == "");
+    chk("sem ponto rejeita", cookie_verifica("abc", "segredo-0123456789abcdef0123456789") == "");
+    chk("ponto no fim rejeita", cookie_verifica("abc.", "segredo-0123456789abcdef0123456789") == "");
+    chk("ponto no inicio rejeita", cookie_verifica("." + c, "segredo-0123456789abcdef0123456789") == "");
+    chk("cookie vazio rejeita", cookie_verifica("", "segredo-0123456789abcdef0123456789") == "");
+    chk("valor com espaco nao assina", cookie_assina("a b", "k-0123456789abcdef0123456789abcd") == "");
+    chk("valor com ponto e virgula nao assina", cookie_assina("a;b", "k-0123456789abcdef0123456789abcd") == "");
+    chk("valor vazio nao assina", cookie_assina("", "k-0123456789abcdef0123456789abcd") == "");
+    chk("chave curta (<32) nao assina", cookie_assina("abc", "curta") == "");
+    chk("chave vazia nao assina", cookie_assina("abc", "") == "");
+    chk("chave vazia nao verifica", cookie_verifica(cookie_assina("abc", "k-0123456789abcdef0123456789abcd"), "") == "");
+}

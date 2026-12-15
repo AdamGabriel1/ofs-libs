@@ -1,0 +1,121 @@
+attach {F:../lib/colecoes.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // ---- fila stone ----
+    forge f: FilaStone = colecoes.fila_nova_stone();
+    chk("fila vazia tem tamanho 0", colecoes.fila_len_stone(f) == 0);
+    chk("pop em fila vazia da erro", !colecoes.fila_pop_stone(f).ok);
+    chk("pop vazia nao muda tamanho", colecoes.fila_len_stone(f) == 0);
+
+    colecoes.fila_push_stone(f, 1);
+    colecoes.fila_push_stone(f, 2);
+    colecoes.fila_push_stone(f, 3);
+    chk("fila: tamanho 3", colecoes.fila_len_stone(f) == 3);
+    chk("fila FIFO: primeiro a entrar sai primeiro", colecoes.fila_pop_stone(f).valor == 1);
+    colecoes.fila_push_stone(f, 4);
+    chk("fila: pop intercalado mantem ordem", colecoes.fila_pop_stone(f).valor == 2);
+    chk("fila: depois 3", colecoes.fila_pop_stone(f).valor == 3);
+    chk("fila: depois 4", colecoes.fila_pop_stone(f).valor == 4);
+    chk("fila esvaziada: tamanho 0", colecoes.fila_len_stone(f) == 0);
+    chk("fila esvaziada: pop da erro", !colecoes.fila_pop_stone(f).ok);
+    colecoes.fila_push_stone(f, 9);
+    chk("fila reutilizada apos esvaziar", colecoes.fila_pop_stone(f).valor == 9);
+
+    // crescimento: muitos itens entram e saem em ordem
+    forge g: FilaStone = colecoes.fila_nova_stone();
+    forge i: stone = 0;
+    while (i < 200) {
+        colecoes.fila_push_stone(g, i);
+        i = i + 1;
+    }
+    chk("fila 200: tamanho", colecoes.fila_len_stone(g) == 200);
+    forge ok: bool = true;
+    forge k: stone = 0;
+    while (k < 200) {
+        if (colecoes.fila_pop_stone(g).valor != k) { ok = false; }
+        k = k + 1;
+    }
+    chk("fila 200: saem em ordem FIFO", ok);
+    chk("fila 200: vazia no fim", colecoes.fila_len_stone(g) == 0);
+
+    // ---- fila obsidian ----
+    forge fo: FilaObsidian = colecoes.fila_nova_obsidian();
+    chk("fila texto vazia da erro", !colecoes.fila_pop_obsidian(fo).ok);
+    colecoes.fila_push_obsidian(fo, "a");
+    colecoes.fila_push_obsidian(fo, "b");
+    chk("fila texto: primeiro a", colecoes.fila_pop_obsidian(fo).valor == "a");
+    chk("fila texto: depois b", colecoes.fila_pop_obsidian(fo).valor == "b");
+    chk("fila texto: vazia da erro", !colecoes.fila_pop_obsidian(fo).ok);
+
+    // ---- pilha stone ----
+    forge p: Array<stone> = colecoes.pilha_nova_stone();
+    chk("pilha vazia tem tamanho 0", colecoes.pilha_len_stone(p) == 0);
+    chk("pop em pilha vazia da erro", !colecoes.pilha_pop_stone(p).ok);
+    colecoes.pilha_push_stone(p, 1);
+    colecoes.pilha_push_stone(p, 2);
+    colecoes.pilha_push_stone(p, 3);
+    chk("pilha: tamanho 3", colecoes.pilha_len_stone(p) == 3);
+    chk("pilha LIFO: ultimo a entrar sai primeiro", colecoes.pilha_pop_stone(p).valor == 3);
+    chk("pilha LIFO: depois 2", colecoes.pilha_pop_stone(p).valor == 2);
+    chk("pilha LIFO: depois 1", colecoes.pilha_pop_stone(p).valor == 1);
+    chk("pilha esvaziada: pop da erro", !colecoes.pilha_pop_stone(p).ok);
+
+    forge q: Array<stone> = colecoes.pilha_nova_stone();
+    forge j: stone = 0;
+    while (j < 200) {
+        colecoes.pilha_push_stone(q, j);
+        j = j + 1;
+    }
+    chk("pilha 200: tamanho", colecoes.pilha_len_stone(q) == 200);
+    chk("pilha 200: topo e 199", colecoes.pilha_pop_stone(q).valor == 199);
+
+    // ---- pilha obsidian ----
+    forge po: Array<obsidian> = colecoes.pilha_nova_obsidian();
+    colecoes.pilha_push_obsidian(po, "x");
+    colecoes.pilha_push_obsidian(po, "y");
+    chk("pilha texto LIFO", colecoes.pilha_pop_obsidian(po).valor == "y");
+    chk("pilha texto: tamanho 1", colecoes.pilha_len_obsidian(po) == 1);
+    colecoes.pilha_pop_obsidian(po);
+    chk("pilha texto: pop da erro quando vazia", !colecoes.pilha_pop_obsidian(po).ok);
+
+    // ---- conjunto stone ----
+    forge c: Array<stone> = colecoes.conjunto_novo_stone();
+    chk("conjunto vazio tem tamanho 0", colecoes.conjunto_len_stone(c) == 0);
+    chk("adiciona novo devolve true", colecoes.conjunto_adiciona_stone(c, 5));
+    chk("adiciona duplicata devolve false", !colecoes.conjunto_adiciona_stone(c, 5));
+    chk("duplicata nao aumenta tamanho", colecoes.conjunto_len_stone(c) == 1);
+    colecoes.conjunto_adiciona_stone(c, -2);
+    colecoes.conjunto_adiciona_stone(c, 0);
+    chk("conjunto: tamanho 3", colecoes.conjunto_len_stone(c) == 3);
+    chk("conjunto: tem 5", colecoes.conjunto_tem_stone(c, 5));
+    chk("conjunto: tem -2", colecoes.conjunto_tem_stone(c, -2));
+    chk("conjunto: nao tem 7", !colecoes.conjunto_tem_stone(c, 7));
+
+    forge cg: Array<stone> = colecoes.conjunto_novo_stone();
+    forge m: stone = 0;
+    while (m < 200) {
+        colecoes.conjunto_adiciona_stone(cg, m);
+        m = m + 1;
+    }
+    m = 0;
+    while (m < 200) {
+        colecoes.conjunto_adiciona_stone(cg, m - 150);
+        m = m + 1;
+    }
+    // 0..199 (200 distintos) + -150..49 (150 novos, 50 repetidos) = 350
+    chk("conjunto com repetidos: tamanho 350", colecoes.conjunto_len_stone(cg) == 350);
+    chk("conjunto com repetidos: tem -150", colecoes.conjunto_tem_stone(cg, -150));
+
+    // ---- conjunto obsidian ----
+    forge co: Array<obsidian> = colecoes.conjunto_novo_obsidian();
+    chk("adiciona texto novo devolve true", colecoes.conjunto_adiciona_obsidian(co, "oi"));
+    chk("adiciona texto duplicado devolve false", !colecoes.conjunto_adiciona_obsidian(co, "oi"));
+    colecoes.conjunto_adiciona_obsidian(co, "tchau");
+    chk("conjunto texto: tamanho 2", colecoes.conjunto_len_obsidian(co) == 2);
+    chk("conjunto texto: tem oi", colecoes.conjunto_tem_obsidian(co, "oi"));
+    chk("conjunto texto: nao tem outro", !colecoes.conjunto_tem_obsidian(co, "outro"));
+}

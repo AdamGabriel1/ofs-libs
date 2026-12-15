@@ -1,0 +1,9 @@
+name = colecoes
+version = 0.1.0
+description = Fila FIFO, pilha LIFO e conjunto para stone e obsidian
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/colecoes.ofs
+channel = beta
+tags = fila, pilha, conjunto, queue, stack, set
+include = lib

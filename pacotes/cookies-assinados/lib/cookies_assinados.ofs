@@ -1,0 +1,49 @@
+// cookies-assinados: cookie "valor.assinatura", assinatura = HMAC-SHA256 hex (64 chars) do valor.
+// A chave e parametro: quem chama decide a origem (env, arquivo...). Sem estado no servidor.
+// Valor: 1 ou mais chars de [A-Za-z0-9_.-] (mesma regra de cookie_token_ok do ofsweb).
+// Separador: o ultimo ponto (a assinatura hex nao tem ponto), entao o valor pode conter ponto.
+// shortcut: sem expiracao; quem precisa de validade grava um timestamp no valor e confere.
+// Chave: pelo menos 32 bytes (senao devolve ""). A assinatura cobre "ofs-cookie-v1:" + valor, entao
+// um cookie assinado para outro uso com a mesma chave nao e aceito aqui.
+
+attach {hmac}
+
+vein ck_token_ok(s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge ok: bool = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+                || c == 95 || c == 46 || c == 45;
+        if (!ok) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Devolve "valor.assinatura", ou "" se o valor for invalido ou a chave vazia.
+vein cookie_assina(valor: obsidian, chave: obsidian) -> obsidian {
+    if (ofs_str_len(chave) < 32 || !ck_token_ok(valor)) { return ""; }
+    return valor + "." + hmac_sha256(chave, "ofs-cookie-v1:" + valor);
+}
+
+// Devolve o valor se o cookie for autentico para `chave`, senao "". Valor vazio nunca e valido,
+// entao "" serve de falha sem ambiguidade.
+vein cookie_verifica(cookie: obsidian, chave: obsidian) -> obsidian {
+    if (ofs_str_len(chave) < 32) { return ""; }
+    forge n: stone = ofs_str_len(cookie);
+    forge p: stone = -1;
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(cookie, i) == 46) { p = i; }
+        i = i + 1;
+    }
+    if (p < 1) { return ""; }
+    forge valor: obsidian = ofs_str_substr(cookie, 0, p);
+    forge sig: obsidian = ofs_str_substr(cookie, p + 1, n - p - 1);
+    if (!ck_token_ok(valor)) { return ""; }
+    // hmac_igual_ct: tamanho diferente (inclui assinatura de outro tamanho) ja falha.
+    if (!hmac_igual_ct(hmac_sha256(chave, "ofs-cookie-v1:" + valor), sig)) { return ""; }
+    return valor;
+}

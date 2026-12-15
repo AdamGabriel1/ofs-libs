@@ -1,0 +1,11 @@
+// bench: mede a duracao de uma execucao de operacao, em ms (relogio monotonico).
+// A operacao devolve bool; o valor e descartado, so o tempo e medido.
+// shortcut: resolucao de ms (chrono.mono_ms), sem repeticoes nem media; upgrade: se precisar de estatistica.
+
+attach {chrono}
+
+vein bench_mede(operacao: vein() -> bool) -> stone {
+    forge t0: stone = chrono.mono_ms();
+    operacao();
+    return chrono.mono_ms() - t0;
+}

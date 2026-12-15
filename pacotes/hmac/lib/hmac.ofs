@@ -1,5 +1,5 @@
 // hmac: HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib. Saida em hex minusculo.
-// Chave e mensagem sao texto (obsidian): nao podem ter byte 0.
+// hmac_sha256 (texto) nao aceita byte 0; hmac_sha256_bytes (ponteiro + tamanho) aceita.
 // Dependencias: codificacao (buffers de bytes) e sha256 (stdlib).
 
 attach {sha256}
@@ -38,26 +38,25 @@ fracture vein hmac_hex_para_bytes(hex: obsidian, dst: *stone) -> void {
     }
 }
 
-// HMAC-SHA256 de `msg` com `chave`, em hex.
-fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
+// HMAC-SHA256 de bytes: `chave` (nchave bytes) e `msg` (nmsg bytes), em hex.
+// Aceita byte 0. Nucleo comum: hmac_sha256 (texto) so copia e chama este.
+fracture vein hmac_sha256_bytes(chave: *stone, nchave: stone, msg: *stone, nmsg: stone) -> obsidian {
+    if (nchave < 0 || nmsg < 0) { quake "hmac: tamanho negativo"; }
     forge bloco: stone = 64;
     forge k: *stone = ofs_alloc(bloco) as *stone;
     cod_zero(k, bloco);
-    if (ofs_str_len(chave) > bloco) {
-        forge kc: *stone = hmac_buf_de_texto(chave);
-        forge hk: obsidian = sha256.bytes(kc as stone, ofs_str_len(chave));
-        cod_zero(kc, ofs_str_len(chave) + 1);
-        ofs_free(kc);
+    if (nchave > bloco) {
+        forge hk: obsidian = sha256.bytes(chave as stone, nchave);
         hmac_hex_para_bytes(hk, k);
     } else {
         forge i: stone = 0;
-        while (i < ofs_str_len(chave)) {
-            cod_put8(k, i, ofs_str_char_at(chave, i));
+        while (i < nchave) {
+            cod_put8(k, i, cod_get8(chave, i));
             i = i + 1;
         }
     }
     // inner = H((K ^ 0x36) || msg)
-    forge nm: stone = ofs_str_len(msg);
+    forge nm: stone = nmsg;
     forge ib: *stone = ofs_alloc(bloco + nm + 1) as *stone;
     cod_zero(ib, bloco + nm + 1);
     forge j: stone = 0;
@@ -67,7 +66,7 @@ fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
     }
     j = 0;
     while (j < nm) {
-        cod_put8(ib, bloco + j, ofs_str_char_at(msg, j));
+        cod_put8(ib, bloco + j, cod_get8(msg, j));
         j = j + 1;
     }
     forge inner_hex: obsidian = sha256.bytes(ib as stone, bloco + nm);
@@ -95,6 +94,18 @@ fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
     ofs_free(ob);
     cod_zero(k, bloco);
     ofs_free(k);
+    return res;
+}
+
+// HMAC-SHA256 de texto `msg` com texto `chave`, em hex. Texto nao pode ter byte 0.
+fracture vein hmac_sha256(chave: obsidian, msg: obsidian) -> obsidian {
+    forge kc: *stone = hmac_buf_de_texto(chave);
+    forge mc: *stone = hmac_buf_de_texto(msg);
+    forge res: obsidian = hmac_sha256_bytes(kc, ofs_str_len(chave), mc, ofs_str_len(msg));
+    cod_zero(kc, ofs_str_len(chave) + 1);
+    ofs_free(kc);
+    cod_zero(mc, ofs_str_len(msg) + 1);
+    ofs_free(mc);
     return res;
 }
 

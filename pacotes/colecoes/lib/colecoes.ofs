@@ -1,0 +1,183 @@
+// OFS colecoes: fila FIFO, pilha LIFO e conjunto, para stone (inteiro) e obsidian (texto).
+//
+// Sem genericos ainda: uma familia de funcoes por tipo, como em heap.ofs.
+// Familias: `_stone` (inteiro) e `_obsidian` (texto). Para outro tipo, copie um bloco
+// e troque o tipo (ver README.md).
+//
+//   attach {F:lib/colecoes.ofs}
+//   forge f: FilaStone = colecoes.fila_nova_stone();
+//   colecoes.fila_push_stone(f, 5);
+//   forge t: ItemStone = colecoes.fila_pop_stone(f);   // t.ok == false se vazia
+//
+// Fila, pilha e conjunto sao mutados no lugar (estado compartilhado por referencia).
+// Sem dependencias.
+
+claim rift
+
+// Resultado de pop: `ok` false = colecao vazia (sem valor).
+monolith ItemStone { ok: bool  valor: stone }
+monolith ItemObsidian { ok: bool  valor: obsidian }
+
+// Fila: `cabeca[0]` e o indice do proximo a sair. Itens ja retirados ficam no array.
+// shortcut: o array cresce com o total enfileirado, nao com o tamanho atual; subir para anel se a memoria pesar.
+monolith FilaStone { itens: Array<stone>  cabeca: Array<stone> }
+monolith FilaObsidian { itens: Array<obsidian>  cabeca: Array<stone> }
+
+namespace colecoes {
+
+    // ---- fila stone ----
+    vein fila_nova_stone() -> FilaStone {
+        forge f: FilaStone;
+        f.itens = [];
+        f.cabeca = [0];
+        return f;
+    }
+
+    vein fila_len_stone(f: FilaStone) -> stone {
+        return ofs_array_len(f.itens) - ofs_array_get(f.cabeca, 0);
+    }
+
+    vein fila_push_stone(f: FilaStone, v: stone) -> void {
+        ofs_array_push(f.itens, v);
+    }
+
+    vein fila_pop_stone(f: FilaStone) -> ItemStone {
+        forge r: ItemStone;
+        r.ok = false;
+        r.valor = 0;
+        forge h: stone = ofs_array_get(f.cabeca, 0);
+        if (h >= ofs_array_len(f.itens)) { return r; }
+        r.ok = true;
+        r.valor = ofs_array_get(f.itens, h);
+        ofs_array_set(f.cabeca, 0, h + 1);
+        return r;
+    }
+
+    // ---- fila obsidian ----
+    vein fila_nova_obsidian() -> FilaObsidian {
+        forge f: FilaObsidian;
+        f.itens = [];
+        f.cabeca = [0];
+        return f;
+    }
+
+    vein fila_len_obsidian(f: FilaObsidian) -> stone {
+        return ofs_array_len(f.itens) - ofs_array_get(f.cabeca, 0);
+    }
+
+    vein fila_push_obsidian(f: FilaObsidian, v: obsidian) -> void {
+        ofs_array_push(f.itens, v);
+    }
+
+    vein fila_pop_obsidian(f: FilaObsidian) -> ItemObsidian {
+        forge r: ItemObsidian;
+        r.ok = false;
+        r.valor = "";
+        forge h: stone = ofs_array_get(f.cabeca, 0);
+        if (h >= ofs_array_len(f.itens)) { return r; }
+        r.ok = true;
+        r.valor = ofs_array_get(f.itens, h);
+        ofs_array_set(f.cabeca, 0, h + 1);
+        return r;
+    }
+
+    // ---- pilha stone (o proprio array e a pilha) ----
+    vein pilha_nova_stone() -> Array<stone> {
+        forge p: Array<stone> = [];
+        return p;
+    }
+
+    vein pilha_len_stone(p: Array<stone>) -> stone {
+        return ofs_array_len(p);
+    }
+
+    vein pilha_push_stone(p: Array<stone>, v: stone) -> void {
+        ofs_array_push(p, v);
+    }
+
+    vein pilha_pop_stone(p: Array<stone>) -> ItemStone {
+        forge r: ItemStone;
+        r.ok = false;
+        r.valor = 0;
+        if (ofs_array_len(p) == 0) { return r; }
+        r.ok = true;
+        r.valor = ofs_array_pop(p);
+        return r;
+    }
+
+    // ---- pilha obsidian ----
+    vein pilha_nova_obsidian() -> Array<obsidian> {
+        forge p: Array<obsidian> = [];
+        return p;
+    }
+
+    vein pilha_len_obsidian(p: Array<obsidian>) -> stone {
+        return ofs_array_len(p);
+    }
+
+    vein pilha_push_obsidian(p: Array<obsidian>, v: obsidian) -> void {
+        ofs_array_push(p, v);
+    }
+
+    vein pilha_pop_obsidian(p: Array<obsidian>) -> ItemObsidian {
+        forge r: ItemObsidian;
+        r.ok = false;
+        r.valor = "";
+        if (ofs_array_len(p) == 0) { return r; }
+        r.ok = true;
+        r.valor = ofs_array_pop(p);
+        return r;
+    }
+
+    // ---- conjunto stone (array sem repeticao) ----
+    vein conjunto_novo_stone() -> Array<stone> {
+        forge c: Array<stone> = [];
+        return c;
+    }
+
+    vein conjunto_len_stone(c: Array<stone>) -> stone {
+        return ofs_array_len(c);
+    }
+
+    vein conjunto_tem_stone(c: Array<stone>, v: stone) -> bool {
+        forge i: stone = 0;
+        while (i < ofs_array_len(c)) {
+            if (ofs_array_get(c, i) == v) { return true; }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    // Devolve true se inseriu; false se ja estava no conjunto.
+    vein conjunto_adiciona_stone(c: Array<stone>, v: stone) -> bool {
+        if (conjunto_tem_stone(c, v)) { return false; }
+        ofs_array_push(c, v);
+        return true;
+    }
+
+    // ---- conjunto obsidian (array sem repeticao) ----
+    vein conjunto_novo_obsidian() -> Array<obsidian> {
+        forge c: Array<obsidian> = [];
+        return c;
+    }
+
+    vein conjunto_len_obsidian(c: Array<obsidian>) -> stone {
+        return ofs_array_len(c);
+    }
+
+    vein conjunto_tem_obsidian(c: Array<obsidian>, v: obsidian) -> bool {
+        forge i: stone = 0;
+        while (i < ofs_array_len(c)) {
+            if (ofs_str_eq(ofs_array_get(c, i), v)) { return true; }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    // Devolve true se inseriu; false se ja estava no conjunto.
+    vein conjunto_adiciona_obsidian(c: Array<obsidian>, v: obsidian) -> bool {
+        if (conjunto_tem_obsidian(c, v)) { return false; }
+        ofs_array_push(c, v);
+        return true;
+    }
+}

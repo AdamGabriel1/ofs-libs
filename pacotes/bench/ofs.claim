@@ -1,0 +1,9 @@
+name = bench
+version = 0.1.0
+description = Mede a duracao de uma execucao de funcao em ms (chrono.mono_ms)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/bench.ofs
+channel = beta
+tags = bench, tempo, medicao
+include = lib
