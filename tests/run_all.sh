@@ -46,6 +46,7 @@ done
 
 resultado="$(mktemp)"
 resumido=0
+interrompido=0
 
 # Imprime o resumo uma unica vez, com o que ja terminou (inclusive em morte do script).
 resumo() {
@@ -58,8 +59,9 @@ resumo() {
 # Interrompido: mata o grupo de processos (inclui suites e ofs), sem se matar antes de imprimir.
 interrompe() {
     trap '' INT TERM
+    interrompido=1
     resumo
-    echo "INTERROMPIDO: suites em andamento foram encerradas" >&2
+    echo "INTERROMPIDO: suites em andamento foram encerradas (saida 130)" >&2
     kill -TERM 0 2>/dev/null
     wait 2>/dev/null
     rm -f "$resultado"
@@ -69,6 +71,8 @@ interrompe() {
 fim() {
     local rc=$?
     trap - EXIT
+    # Interrupcao nunca sai com 0, mesmo que $? nao chegue como 130 no EXIT.
+    if [ "$interrompido" -eq 1 ]; then rc=130; fi
     resumo
     rm -f "$resultado"
     exit "$rc"

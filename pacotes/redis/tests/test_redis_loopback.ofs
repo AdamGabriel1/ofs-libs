@@ -1,7 +1,10 @@
+claim rift
 // Loopback com o servidor falso (porta 19601): sequencia na mesma conexao, conexao recusada,
 // envio a conexao que o servidor fechou com dados nao lidos (sem SIGPIPE). O caminho de envio com
 // erro e probabilistico (depende do tempo de fechamento do servidor); o teste checa -1 e o comando seguinte.
 attach {F:../lib/redis_cliente.ofs}
+
+extern vein usleep(us: u32) -> i32
 
 vein chk(nome: obsidian, passou: bool) {
     if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
@@ -64,10 +67,18 @@ core main() {
 
     // o processo segue util: nova conexao ao servidor e um comando seguinte responde
     // (o caminho EPIPE/ECONNRESET em si e probabilistico: depende do tempo de fechamento do servidor)
-    forge c3: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
-    forge r6: RedisReply = cmd(c3, "PING", "cen_simples");
-    chk("processo segue apos envio a conexao fechada (comando seguinte responde)",
-        r6.status == 0 && r6.tipo == REDIS_T_SIMPLES);
-    redis_liberar(r6);
-    redis_fechar(c3);
+    // o servidor falso atende uma conexao por vez; sob carga pode ainda estar fechando a anterior.
+    // Tenta de novo por ate ~2 s (20 x 100 ms) antes de dar FAIL.
+    forge ok6: bool = false;
+    forge tent: stone = 0;
+    while (ok6 == false && tent < 20) {
+        forge c3: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
+        forge r6: RedisReply = cmd(c3, "PING", "cen_simples");
+        ok6 = r6.status == 0 && r6.tipo == REDIS_T_SIMPLES;
+        redis_liberar(r6);
+        redis_fechar(c3);
+        if (ok6 == false) { usleep(100000 as u32); }
+        tent = tent + 1;
+    }
+    chk("processo segue apos envio a conexao fechada (comando seguinte responde)", ok6);
 }
