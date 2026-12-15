@@ -1815,6 +1815,33 @@
           "size": 4698
         }
       }
+    },
+    {
+      "name": "cookies-assinados",
+      "description": "Cookie valor.assinatura com HMAC-SHA256 (hex) e comparacao em tempo constante; chave vem do chamador",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cookie",
+        "hmac",
+        "auth",
+        "sessao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/cookies_assinados.ofs",
+          "file": "cookies-assinados-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cookies-assinados-0.1.0/cookies-assinados-0.1.0.tar.gz",
+          "sha256": "0166013c5ee343719c4ba0c5fafab2c8b04ddf54bcff84d5fe2f870363190ef1",
+          "size": 5602
+        }
+      }
     }
   ]
 }
