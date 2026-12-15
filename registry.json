@@ -1703,6 +1703,34 @@
           "size": 6512
         }
       }
+    },
+    {
+      "name": "tokens",
+      "description": "Estimativa aproximada de tokens (ceil(code_points / 4)) e truncamento em fronteira de code point. Nao e o tokenizador de nenhum modelo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "tokens",
+        "contexto",
+        "llm",
+        "estimativa",
+        "truncar"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/tokens.ofs",
+          "file": "tokens-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tokens-0.1.0/tokens-0.1.0.tar.gz",
+          "sha256": "96a7d55ee8563c4d472842501e99e1f21b79618c83de383c8b3f73b81c62c88f",
+          "size": 5819
+        }
+      }
     }
   ]
 }
