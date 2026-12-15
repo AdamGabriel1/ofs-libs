@@ -1,9 +1,5 @@
 [
   {
-    "name": "https-cliente",
-    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
-  },
-  {
     "name": "json-resposta",
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },

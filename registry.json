@@ -1539,6 +1539,34 @@
           "size": 6482
         }
       }
+    },
+    {
+      "name": "https-cliente",
+      "description": "Cliente HTTPS/1.1 com OpenSSL do sistema (GET e POST), estende http-cliente",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "https",
+        "tls",
+        "client",
+        "network",
+        "openssl"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/https_cliente.ofs",
+          "file": "https-cliente-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-https-cliente-0.1.0/https-cliente-0.1.0.tar.gz",
+          "sha256": "acdd231d20c6455a7db6c0186b53f0b88a97c430d58bb14b1b7b998f3b407715",
+          "size": 7972
+        }
+      }
     }
   ]
 }
