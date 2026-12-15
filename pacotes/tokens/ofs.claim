@@ -7,3 +7,6 @@ main = lib/tokens.ofs
 channel = beta
 tags = tokens, contexto, llm, estimativa, truncar
 include = lib
+
+[deps]
+texto-unicode = ^0.1.0

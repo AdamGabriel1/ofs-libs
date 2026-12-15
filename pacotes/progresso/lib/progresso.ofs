@@ -3,7 +3,7 @@
 // Sem tty: progresso_quadro devolve "" e progresso_final imprime so a linha final, sem codigos de controle.
 // shortcut: progresso_quadro devolve o texto do quadro e nao escreve; o OFS nao tem escrita sem quebra de linha verificada, o chamador escreve.
 
-attach {F:../../cor-terminal/lib/cor_terminal.ofs}
+attach {cor_terminal}
 
 forge progresso_tty_on: bool = false;
 

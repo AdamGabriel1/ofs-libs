@@ -7,3 +7,6 @@ main = lib/progresso.ofs
 channel = beta
 tags = progresso, barra, spinner, terminal, cli
 include = lib
+
+[deps]
+cor-terminal = ^0.1.0

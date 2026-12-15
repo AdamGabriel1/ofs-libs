@@ -5,7 +5,7 @@
 // shortcut: sem leitura de migracoes em arquivo aqui (o entry sqlcli.ofs le o arquivo), sem transacao de leitura.
 
 attach {sqlite}
-attach {F:../../migra/lib/migra.ofs}
+attach {migra}
 
 // Troca "\r\n" por "\n" (arquivo de migracoes salvo no Windows). Um "\r" sozinho fica.
 vein sqlcli_sem_crlf(texto: obsidian) -> obsidian {

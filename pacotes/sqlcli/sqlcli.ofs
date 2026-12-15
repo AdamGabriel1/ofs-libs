@@ -3,7 +3,7 @@
 
 attach {process}
 attach {fs}
-attach {F:../cli/lib/cli.ofs}
+attach {cli}
 attach {F:lib/sqlcli.ofs}
 
 core main() {

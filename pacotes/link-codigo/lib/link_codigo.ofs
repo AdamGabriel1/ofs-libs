@@ -3,11 +3,10 @@
 // url (url_decodifica, para o fragmento vindo do navegador). Ver ../README.md.
 // shortcut: fonte so aceita ASCII imprimivel e \t \n \r (bytes >= 128 e outros controles dao erro 7),
 // porque o ofs nao monta string a partir de byte bruto; subir quando houver essa funcao.
-// shortcut: caminhos relativos ate o pacote ser publicado; depois trocar por attach {compressao} e attach {url}.
 
 attach {codificacao}
-attach {F:../../url/lib/url.ofs}
-attach {F:../../compressao/lib/compressao.ofs}
+attach {url}
+attach {compressao}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void

@@ -6,9 +6,9 @@
 //   tokens.estimar("ação")           // 1 (4 code points, 6 bytes)
 //   tokens.truncar("ação€😀", 1)     // "ação"
 //
-// Dependencia: pacotes/texto-unicode (attach relativo abaixo).
+// Dependencia: texto-unicode (attach por nome abaixo).
 
-attach {F:../../texto-unicode/lib/texto_unicode.ofs}
+attach {texto_unicode}
 
 namespace tokens {
 

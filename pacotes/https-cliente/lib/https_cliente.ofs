@@ -4,7 +4,7 @@
 claim rift
 attach {net}
 attach {xenolith:string.h}
-attach {F:../../http-cliente/lib/http_cliente.ofs}
+attach {http_cliente}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
