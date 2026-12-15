@@ -1,9 +1,5 @@
 [
   {
-    "name": "frontmatter",
-    "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
-  },
-  {
     "name": "https-cliente",
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },

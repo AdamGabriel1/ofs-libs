@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-11",
+  "updated": "2026-12-15",
   "packages": [
     {
       "name": "regex",
@@ -1510,6 +1510,33 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-processo-0.1.0/processo-0.1.0.tar.gz",
           "sha256": "61606977e3fa8f0693540759ae10c84cc0360095da0f17b6b7f4d5457267d0c7",
           "size": 5947
+        }
+      }
+    },
+    {
+      "name": "frontmatter",
+      "description": "Separa o bloco inicial \"---\" (metadados YAML) do corpo Markdown, devolvendo metadados e corpo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "frontmatter",
+        "markdown",
+        "yaml",
+        "metadados"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/frontmatter.ofs",
+          "file": "frontmatter-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-frontmatter-0.1.0/frontmatter-0.1.0.tar.gz",
+          "sha256": "68e58a179b11425896d1fbceb7d4038cb546368537659bf7cb3bb394d49cc37d",
+          "size": 6482
         }
       }
     }
