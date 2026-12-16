@@ -2061,6 +2061,34 @@
           "size": 7668
         }
       }
+    },
+    {
+      "name": "totp",
+      "description": "TOTP (RFC 6238) com HMAC-SHA256 e base32 (RFC 4648), janela de verificacao +-1",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "totp",
+        "otp",
+        "2fa",
+        "base32",
+        "rfc6238"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/totp.ofs",
+          "file": "totp-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-totp-0.1.0/totp-0.1.0.tar.gz",
+          "sha256": "4054553ac24f615abceb18923de1948ad47f80420344a516d4d4f4ddcd68dbfe",
+          "size": 6533
+        }
+      }
     }
   ]
 }
