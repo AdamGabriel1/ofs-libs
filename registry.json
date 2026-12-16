@@ -1586,7 +1586,7 @@
       "versions": {
         "0.1.0": {
           "date": "2026-12-15",
-          "channel": "alpha",
+          "channel": "beta",
           "main": "lib/link_codigo.ofs",
           "file": "link-codigo-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-link-codigo-0.1.0/link-codigo-0.1.0.tar.gz",

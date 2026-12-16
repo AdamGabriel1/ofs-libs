@@ -4,7 +4,7 @@ description = Codifica programa-fonte em fragmento de URL (zlib + base64url) e d
 author = AdamGabriel1
 license = Apache-2.0
 main = lib/link_codigo.ofs
-channel = alpha
+channel = beta
 tags = url, compressao, base64url, compartilhar
 include = lib, README.md, LICENSE, CHANGELOG.md
 
