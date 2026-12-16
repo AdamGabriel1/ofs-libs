@@ -2089,6 +2089,33 @@
           "size": 6533
         }
       }
+    },
+    {
+      "name": "csrf",
+      "description": "Tokens CSRF sem estado: valor aleatorio + HMAC-SHA256 ligado a uma sessao; chave vem do chamador",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "csrf",
+        "hmac",
+        "auth",
+        "formulario"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/csrf.ofs",
+          "file": "csrf-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-csrf-0.1.0/csrf-0.1.0.tar.gz",
+          "sha256": "b609febf94ee405ffc439b42d954a9c6b766c8474dea704888adc78878fb5021",
+          "size": 5371
+        }
+      }
     }
   ]
 }
