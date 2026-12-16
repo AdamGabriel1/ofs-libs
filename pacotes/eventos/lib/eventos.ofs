@@ -1,0 +1,56 @@
+// eventos: assinatura por topico com entrega sincrona. Sem fila, sem async.
+// Uso: forge b: Barramento = evento_novo(); evento_assina(b, "t", "x");
+//      evento_emite(b, "t", "msg", entrega);  // entrega: vein(obsidian, obsidian) -> void
+// shortcut: busca linear sobre os pares (O(n)); bom ate algumas centenas de assinaturas. Subir para tabela hash se precisar.
+// shortcut: cancelar dentro de `entrega` embaralha a iteracao em curso; nao faca isso.
+// Campos sao arrays: o Barramento passado a uma funcao compartilha o estado.
+
+monolith Barramento { topicos: Array<obsidian>  assinantes: Array<obsidian> }
+
+vein evento_novo() -> Barramento {
+    forge b: Barramento;
+    b.topicos = [];
+    b.assinantes = [];
+    return b;
+}
+
+vein evento_indice(b: Barramento, topico: obsidian, assinante: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(b.topicos)) {
+        if (ofs_str_eq(ofs_array_get(b.topicos, i), topico) && ofs_str_eq(ofs_array_get(b.assinantes, i), assinante)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Assinar duas vezes o mesmo par nao duplica a entrega.
+vein evento_assina(b: Barramento, topico: obsidian, assinante: obsidian) -> void {
+    if (evento_indice(b, topico, assinante) >= 0) { return; }
+    ofs_array_push(b.topicos, topico);
+    ofs_array_push(b.assinantes, assinante);
+}
+
+// Remove o par trocando-o pelo ultimo: a ordem de entrega nao e garantida.
+vein evento_cancela(b: Barramento, topico: obsidian, assinante: obsidian) -> void {
+    forge i: stone = evento_indice(b, topico, assinante);
+    if (i < 0) { return; }
+    forge ult: stone = ofs_array_len(b.topicos) - 1;
+    ofs_array_set(b.topicos, i, ofs_array_get(b.topicos, ult));
+    ofs_array_set(b.assinantes, i, ofs_array_get(b.assinantes, ult));
+    ofs_array_pop(b.topicos);
+    ofs_array_pop(b.assinantes);
+}
+
+// Chama entrega(assinante, msg) para cada assinante do topico. Devolve quantos receberam (0 se nao ha ninguem).
+vein evento_emite(b: Barramento, topico: obsidian, msg: obsidian, entrega: vein(obsidian, obsidian) -> void) -> stone {
+    forge n: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(b.topicos)) {
+        if (ofs_str_eq(ofs_array_get(b.topicos, i), topico)) {
+            entrega(ofs_array_get(b.assinantes, i), msg);
+            n = n + 1;
+        }
+        i = i + 1;
+    }
+    return n;
+}

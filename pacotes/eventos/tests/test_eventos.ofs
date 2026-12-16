@@ -1,0 +1,61 @@
+attach {F:../lib/eventos.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// A entrega recebe so (assinante, msg), sem contexto: o acumulador e global do teste.
+forge rec_assinante: Array<obsidian> = [];
+forge rec_msg: Array<obsidian> = [];
+
+vein grava(assinante: obsidian, msg: obsidian) -> void {
+    ofs_array_push(rec_assinante, assinante);
+    ofs_array_push(rec_msg, msg);
+}
+
+vein zera() -> void {
+    while (ofs_array_len(rec_assinante) > 0) {
+        ofs_array_pop(rec_assinante);
+        ofs_array_pop(rec_msg);
+    }
+}
+
+// Verdadeiro se algum registro tem esse par (assinante, msg).
+vein recebeu(assinante: obsidian, msg: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(rec_assinante)) {
+        if (ofs_str_eq(ofs_array_get(rec_assinante, i), assinante) && ofs_str_eq(ofs_array_get(rec_msg, i), msg)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+core main() {
+    forge b: Barramento = evento_novo();
+    chk("emitir sem assinantes devolve zero", evento_emite(b, "pedido", "oi", grava) == 0);
+    chk("sem assinantes ninguem recebe", ofs_array_len(rec_assinante) == 0);
+    evento_assina(b, "pedido", "ana");
+    evento_assina(b, "pedido", "bia");
+    zera();
+    chk("assina dois no mesmo topico", evento_emite(b, "pedido", "oi", grava) == 2);
+    chk("cada assinante recebe a mensagem certa", recebeu("ana", "oi") && recebeu("bia", "oi") && ofs_array_len(rec_assinante) == 2);
+    evento_assina(b, "pedido", "ana");
+    chk("assinar de novo nao duplica", evento_emite(b, "pedido", "oi", grava) == 2);
+    evento_assina(b, "outro", "ana");
+    zera();
+    chk("topico isolado nao recebe", evento_emite(b, "pedido", "oi", grava) == 2 && evento_emite(b, "outro", "tchau", grava) == 1);
+    chk("topico outro entrega so a ana, com a mensagem dela", ofs_array_len(rec_assinante) == 3 && recebeu("ana", "tchau") && recebeu("bia", "oi"));
+    evento_cancela(b, "pedido", "ana");
+    zera();
+    chk("cancelar remove um assinante", evento_emite(b, "pedido", "oi", grava) == 1 && recebeu("bia", "oi") && !recebeu("ana", "oi"));
+    evento_cancela(b, "pedido", "ana");
+    chk("cancelar de novo nao quebra", evento_emite(b, "pedido", "oi", grava) == 1);
+    evento_cancela(b, "pedido", "bia");
+    chk("sem assinantes apos cancelar todos", evento_emite(b, "pedido", "oi", grava) == 0);
+    chk("outro topico continua intacto", evento_emite(b, "outro", "oi", grava) == 1);
+    evento_assina(b, "pedido", "cai");
+    evento_assina(b, "pedido", "dan");
+    evento_cancela(b, "pedido", "cai");
+    zera();
+    chk("cancela o do meio e mantem o outro", evento_emite(b, "pedido", "oi", grava) == 1 && recebeu("dan", "oi") && !recebeu("cai", "oi"));
+}
