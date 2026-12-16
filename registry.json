@@ -2034,6 +2034,33 @@
           "size": 8012
         }
       }
+    },
+    {
+      "name": "kv-arquivo",
+      "description": "Chave-valor em arquivo de log com CRC-32 e compactacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "armazenamento",
+        "chave-valor",
+        "arquivo",
+        "log"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/kv_arquivo.ofs",
+          "file": "kv-arquivo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-kv-arquivo-0.1.0/kv-arquivo-0.1.0.tar.gz",
+          "sha256": "27a1d2b225a6f67c98b456234a5b0efe8a8f8ea09ae1c4e4d7e54fbec9177aee",
+          "size": 7668
+        }
+      }
     }
   ]
 }
