@@ -2007,6 +2007,33 @@
           "size": 6549
         }
       }
+    },
+    {
+      "name": "zip",
+      "description": "Leitura de arquivo zip sobre bytes: lista entradas e extrai com CRC-32 (stored e deflate)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "zip",
+        "arquivo",
+        "compressao",
+        "deflate"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/zip.ofs",
+          "file": "zip-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-zip-0.1.0/zip-0.1.0.tar.gz",
+          "sha256": "6e585bda6c8d6251d5ebd552cc7840f428ccca2856442646610a2551c99cc900",
+          "size": 8012
+        }
+      }
     }
   ]
 }
