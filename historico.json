@@ -1,4 +1,17 @@
 {
  "esquema": "ofs-historico/1",
- "entradas": []
+ "entradas": [
+  {
+   "commit": "1d88bde96a68bd41b8c19d3eec03f9049cc5c07c",
+   "data": "2026-12-16T14:23:52-04:00",
+   "ofs": "ofs ci",
+   "runs": 5,
+   "programas": {
+    "csv_roundtrip.ofs": 68.199,
+    "semver_cmp.ofs": 68.107,
+    "url_roundtrip.ofs": 61.954
+   },
+   "total_ms": 198.26
+  }
+ ]
 }
