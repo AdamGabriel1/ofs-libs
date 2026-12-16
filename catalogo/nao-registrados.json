@@ -4,10 +4,6 @@
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
-    "name": "cors",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
-  },
-  {
     "name": "proptest",
     "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
   }

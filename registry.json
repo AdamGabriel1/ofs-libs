@@ -2116,6 +2116,33 @@
           "size": 5371
         }
       }
+    },
+    {
+      "name": "cors",
+      "description": "Cabecalhos CORS de resposta e pre-voo OPTIONS, por politica do chamador (funcao pura)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cors",
+        "http",
+        "headers",
+        "security"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/cors.ofs",
+          "file": "cors-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cors-0.1.0/cors-0.1.0.tar.gz",
+          "sha256": "5cd6181f7115a4b037e7dacfef2ec2c2529cc22a059868069f20dd9be063f0cc",
+          "size": 6674
+        }
+      }
     }
   ]
 }
