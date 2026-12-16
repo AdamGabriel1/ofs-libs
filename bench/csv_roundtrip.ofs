@@ -1,0 +1,15 @@
+// Benchmark: parse de CSV (pacotes/csv)
+attach {F:../pacotes/csv/lib/csv.ofs}
+
+core main() {
+    forge i: stone = 0;
+    forge linhas: stone = 0;
+    while (i < 2000) {
+        forge ch: Array<obsidian> = [];
+        forge tm: Array<stone> = [];
+        forge r: CsvRes = csv_parse("a,b,c\n1,\"x,y\",3\n", 44, ch, tm);
+        if (r.ok) { linhas += r.linhas; }
+        i += 1;
+    }
+    echo(linhas);
+}

@@ -1,0 +1,14 @@
+// Benchmark: codificação e decodificação de URL (pacotes/url)
+attach {F:../pacotes/url/lib/url.ofs}
+
+core main() {
+    forge i: stone = 0;
+    forge ok: stone = 0;
+    while (i < 2000) {
+        forge c: obsidian = url_codifica("a b/c+d=e&f");
+        forge d: UrlRes = url_decodifica(c);
+        if (d.ok && d.valor == "a b/c+d=e&f") { ok += 1; }
+        i += 1;
+    }
+    echo(ok);
+}
