@@ -2,9 +2,5 @@
   {
     "name": "json-resposta",
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
-  },
-  {
-    "name": "proptest",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
   }
 ]

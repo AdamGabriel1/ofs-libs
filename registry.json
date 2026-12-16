@@ -2143,6 +2143,33 @@
           "size": 6674
         }
       }
+    },
+    {
+      "name": "proptest",
+      "description": "Testes baseados em propriedades com geradores e encolhimento (shrink) de inteiro e texto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "propriedade",
+        "fuzz",
+        "shrink"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/proptest.ofs",
+          "file": "proptest-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-proptest-0.1.0/proptest-0.1.0.tar.gz",
+          "sha256": "44c6c200e7bd4cfbf11eccbc4a3edc4a69b9f41e9ec9228bff55e544558c5fbb",
+          "size": 6292
+        }
+      }
     }
   ]
 }
