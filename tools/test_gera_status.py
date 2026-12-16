@@ -75,6 +75,20 @@ def test_main_checar_imprime_mensagem(raiz, monkeypatch, capsys):
     assert "desatualizado" in capsys.readouterr().out
 
 
+def test_main_recebe_raiz_como_argumento(raiz, tmp_path, monkeypatch, capsys):
+    """Raiz passada a main() vence o padrão RAIZ, que aponta para outra pasta vazia."""
+    outra = tmp_path / "outra"
+    outra.mkdir()
+    monkeypatch.setattr(gs, "RAIZ", outra)
+    monkeypatch.setattr(sys, "argv", ["gera_status.py"])
+
+    assert gs.main(raiz) == 0
+
+    assert (raiz / "catalogo" / "status.json").is_file()
+    assert not (outra / "catalogo" / "status.json").exists()
+    assert "escrito catalogo/status.json (3 pasta(s))" in capsys.readouterr().out
+
+
 def test_main_usa_a_raiz_recebida_nao_a_real(raiz, monkeypatch, capsys):
     """Com RAIZ apontando para tmp, a contagem e o arquivo vêm de tmp, não do repositório real."""
     monkeypatch.setattr(gs, "RAIZ", raiz)

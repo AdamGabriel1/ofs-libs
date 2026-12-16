@@ -2,7 +2,7 @@
 # Roda a suite de cada pacote em pacotes/*/tests/run.sh, depois os testes de tools/ (pytest), e mostra um resumo.
 # Sai com 1 se algum falhar. Usa o ofs do PATH.
 #
-# Variaveis: JOBS (padrao nproc), SUITE_TIMEOUT (segundos por suite, padrao 900; estouro conta como FAIL).
+# Variaveis: JOBS (padrao nproc), SUITE_TIMEOUT (segundos por suite, padrao 900; estouro vira INTERROMPIDO e sai != 0).
 # Sinal (INT/TERM) ou morte do script: o resumo do que ja terminou e impresso e os filhos sao mortos.
 #
 # Paralelismo: as suites sem porta fixa rodam em paralelo (JOBS). As que abrem porta fixa em 127.0.0.1
@@ -23,10 +23,12 @@ roda_um() {
     local run="$1" pkg ini fim rc
     pkg="$(basename "$(dirname "$(dirname "$run")")")"
     ini=$(date +%s)
-    if timeout "$suite_timeout" bash "$run" >"$logdir/ofs-suite-$pkg.log" 2>&1; then rc=0; else rc=1; fi
+    if timeout "$suite_timeout" bash "$run" >"$logdir/ofs-suite-$pkg.log" 2>&1; then rc=0; else rc=$?; fi
     fim=$(date +%s)
     if [ "$rc" -eq 0 ]; then
         echo "PASS $pkg ($((fim - ini))s)"
+    elif [ "$rc" -eq 124 ]; then
+        echo "INTERROMPIDO $pkg (estouro de ${suite_timeout}s, log: $logdir/ofs-suite-$pkg.log)"
     else
         echo "FAIL $pkg ($((fim - ini))s, log: $logdir/ofs-suite-$pkg.log)"
     fi
@@ -103,5 +105,5 @@ fi
 
 # Saida ordenada por pacote, e codigo de saida: 1 se alguma suite falhou.
 resumo
-if grep -q '^FAIL ' "$resultado"; then rc=1; else rc=0; fi
+if grep -Eq '^(FAIL|INTERROMPIDO) ' "$resultado"; then rc=1; else rc=0; fi
 exit "$rc"

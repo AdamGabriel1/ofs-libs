@@ -23,7 +23,7 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `toml` | publicado, 0.1.0 (beta) | Subconjunto de TOML para ofs.claim e configs | `pacotes/toml/` | `bash pacotes/toml/tests/run.sh` |
 | `ofstest` | publicado, 0.1.0 (beta) | Harness de testes com PASS/FAIL e resumo | `pacotes/ofstest/` | `bash pacotes/ofstest/tests/run.sh` |
 | `templates` | publicado, 0.1.0 (beta) | Substituição de `{{campos}}` com escape HTML | `pacotes/templates/` | `bash pacotes/templates/tests/run.sh` |
-| `codificacao` | publicado, 0.1.0 (beta) | Base64 e SHA-1 sobre bytes | `pacotes/codificacao/` | `bash pacotes/codificacao/tests/run.sh` |
+| `codificacao` | publicado, 0.2.0 (beta) | Base64 e SHA-1 sobre bytes | `pacotes/codificacao/` | `bash pacotes/codificacao/tests/run.sh` |
 | `lru` | publicado, 0.1.0 (beta) | Cache LRU de tamanho limitado | `pacotes/lru/` | `bash pacotes/lru/tests/run.sh` |
 | `url` | publicado, 0.1.1 (beta) | Percent-encoding, decodificação estrita e divisão de URL/query | `pacotes/url/` | `bash pacotes/url/tests/run.sh` |
 | `csv` | publicado, 0.1.0 (beta) | Leitura e escrita de CSV (RFC 4180) | `pacotes/csv/` | `bash pacotes/csv/tests/run.sh` |
@@ -46,46 +46,46 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `markdown` | publicado, 0.1.0 (beta) | Subconjunto de Markdown para HTML, com escape e links seguros | `pacotes/markdown/` | `bash pacotes/markdown/tests/run.sh` |
 | `cron` | publicado, 0.1.0 (beta) | Expressões cron de 5 campos e próximo disparo (só UTC) | `pacotes/cron/` | `bash pacotes/cron/tests/run.sh` |
 | `oop` | publicado, 0.1.0 (beta) | Padrões de POO sobre OFS: classes, herança por composição, interfaces, decorators e geradores | `pacotes/oop/` | `bash pacotes/oop/tests/run.sh` |
-| `oes-odl` | fora do registro, 0.1.0 (beta) | Compila `.oes` para CSS e `.odl` para HTML5, chamando as ferramentas `oesc.ofs` e `odlc.ofs` do ofs | `pacotes/oes-odl/` | `bash pacotes/oes-odl/tests/run.sh` |
-| `caminho` | fora do registro, 0.1.0 (beta) | Manipulação de caminhos como texto (separador `/`), sem consultar o disco | `pacotes/caminho/` | `bash pacotes/caminho/tests/run.sh` |
-| `processo` | fora do registro, 0.1.0 (beta) | Executa um comando externo e devolve stdout, stderr, código de saída, duração e timeout | `pacotes/processo/` | `bash pacotes/processo/tests/run.sh` |
-| `hex` | fora do registro, 0.1.0 (beta) | Codificação e decodificação hexadecimal (base16) de bytes | `pacotes/hex/` | `bash pacotes/hex/tests/run.sh` |
-| `levenshtein` | fora do registro, 0.1.0 (beta) | Distância de edição (Levenshtein) e busca aproximada, por caractere Unicode | `pacotes/levenshtein/` | `bash pacotes/levenshtein/tests/run.sh` |
-| `random` | fora do registro, 0.1.0 (beta) | Bytes aleatórios seguros e tokens (hex e urlsafe) sobre `random.secure_bytes` | `pacotes/random/` | `bash pacotes/random/tests/run.sh` |
-| `texto-unicode` | fora do registro, 0.1.0 (beta) | Validação UTF-8, contagem de code points e grafemas simples, e codificação de code points | `pacotes/texto-unicode/` | `bash pacotes/texto-unicode/tests/run.sh` |
+| `oes-odl` | publicado, 0.1.0 (beta) | Compila `.oes` para CSS e `.odl` para HTML5, chamando as ferramentas `oesc.ofs` e `odlc.ofs` do ofs | `pacotes/oes-odl/` | `bash pacotes/oes-odl/tests/run.sh` |
+| `caminho` | publicado, 0.1.0 (beta) | Manipulação de caminhos como texto (separador `/`), sem consultar o disco | `pacotes/caminho/` | `bash pacotes/caminho/tests/run.sh` |
+| `processo` | publicado, 0.1.0 (beta) | Executa um comando externo e devolve stdout, stderr, código de saída, duração e timeout | `pacotes/processo/` | `bash pacotes/processo/tests/run.sh` |
+| `hex` | publicado, 0.1.0 (beta) | Codificação e decodificação hexadecimal (base16) de bytes | `pacotes/hex/` | `bash pacotes/hex/tests/run.sh` |
+| `levenshtein` | publicado, 0.1.0 (beta) | Distância de edição (Levenshtein) e busca aproximada, por caractere Unicode | `pacotes/levenshtein/` | `bash pacotes/levenshtein/tests/run.sh` |
+| `random` | publicado, 0.1.0 (beta) | Bytes aleatórios seguros e tokens (hex e urlsafe) sobre `random.secure_bytes` | `pacotes/random/` | `bash pacotes/random/tests/run.sh` |
+| `texto-unicode` | publicado, 0.1.0 (beta) | Validação UTF-8, contagem de code points e grafemas simples, e codificação de code points | `pacotes/texto-unicode/` | `bash pacotes/texto-unicode/tests/run.sh` |
 | `multipart` | publicado, 0.1.0 (beta) | Parser de `multipart/form-data` sobre bytes, com limites por parte e total | `pacotes/multipart/` | `bash pacotes/multipart/tests/run.sh` |
-| `tabela` | fora do registro, 0.1.0 (beta) | Impressão de tabelas alinhadas no terminal, com grade ASCII | `pacotes/tabela/` | `bash pacotes/tabela/tests/run.sh` |
-| `yaml` | fora do registro, 0.1.0 (beta) | Subconjunto de YAML: mapas por indentação, listas, escalares e comentários | `pacotes/yaml/` | `bash pacotes/yaml/tests/run.sh` |
-| `env` | fora do registro, 0.1.0 (beta) | Carrega `.env` com precedência para variável do sistema, com interpolação `${NOME}` opcional | `pacotes/env/` | `bash pacotes/env/tests/run.sh` |
-| `estatistica` | fora do registro, 0.1.0 (beta) | Resumos numéricos para listas de `f64`: média, variância, desvio padrão, mediana e percentis | `pacotes/estatistica/` | `bash pacotes/estatistica/tests/run.sh` |
-| `diff` | fora do registro, 0.1.0 (beta) | Diferença entre textos e linhas pelo algoritmo de Myers | `pacotes/diff/` | `bash pacotes/diff/tests/run.sh` |
-| `msgpack` | fora do registro, 0.1.0 (beta) | Serialização binária MessagePack: nil, bool, inteiros, float64, string, binário, array e map | `pacotes/msgpack/` | `bash pacotes/msgpack/tests/run.sh` |
-| `tar` | fora do registro, 0.1.0 (beta) | Leitura e escrita de arquivos tar (ustar) sobre memória crua, sem gzip | `pacotes/tar/` | `bash pacotes/tar/tests/run.sh` |
-| `sqlite` | fora do registro, 0.1.0 (beta) | Cliente sqlite para uso local e testes, com parâmetros vinculados | `pacotes/sqlite/` | `bash pacotes/sqlite/tests/run.sh` |
-| `static` | fora do registro, 0.1.0 (beta) | Resolve arquivo de uma pasta para resposta HTTP (status, Content-Type, ETag, Cache-Control) | `pacotes/static/` | `bash pacotes/static/tests/run.sh` |
-| `http-cliente` | fora do registro, 0.1.0 (beta) | Cliente HTTP/1.1 para `http://` (sem TLS), com GET e POST | `pacotes/http-cliente/` | `bash pacotes/http-cliente/tests/run.sh` |
-| `json` | fora do registro, 0.1.0 (beta) | JSON com linha e coluna nos erros de parse e leitura de campo com validação de tipo, sobre a stdlib `json.ofs` | `pacotes/json/` | `bash pacotes/json/tests/run.sh` |
-| `cor-terminal` | fora do registro, 0.1.0 (beta) | Sequências ANSI de estilo e cor para terminal (negrito, sublinhado, 256 cores, reset), com modo ligado/desligado definido pelo chamador | `pacotes/cor-terminal/` | `bash pacotes/cor-terminal/tests/run.sh` |
-| `bench` | fora do registro, 0.1.0 (beta) | Mede a duracao de uma execucao de funcao em ms (chrono.mono_ms) | `pacotes/bench/` | `bash pacotes/bench/tests/run.sh` |
-| `colecoes` | fora do registro, 0.1.0 (beta) | Fila FIFO, pilha LIFO e conjunto para stone e obsidian | `pacotes/colecoes/` | `bash pacotes/colecoes/tests/run.sh` |
-| `cookies-assinados` | fora do registro, 0.1.0 (beta) | Cookie valor.assinatura com HMAC-SHA256 (hex) e comparacao em tempo constante; chave vem do chamador | `pacotes/cookies-assinados/` | `bash pacotes/cookies-assinados/tests/run.sh` |
-| `frontmatter` | fora do registro, 0.1.0 (beta) | Separa o bloco inicial "---" (metadados YAML) do corpo Markdown, devolvendo metadados e corpo | `pacotes/frontmatter/` | `bash pacotes/frontmatter/tests/run.sh` |
-| `https-cliente` | fora do registro, 0.1.0 (beta) | Cliente HTTPS/1.1 com OpenSSL do sistema (GET e POST), estende http-cliente | `pacotes/https-cliente/` | `bash pacotes/https-cliente/tests/run.sh` |
+| `tabela` | publicado, 0.1.0 (beta) | Impressão de tabelas alinhadas no terminal, com grade ASCII | `pacotes/tabela/` | `bash pacotes/tabela/tests/run.sh` |
+| `yaml` | publicado, 0.1.0 (beta) | Subconjunto de YAML: mapas por indentação, listas, escalares e comentários | `pacotes/yaml/` | `bash pacotes/yaml/tests/run.sh` |
+| `env` | publicado, 0.1.0 (beta) | Carrega `.env` com precedência para variável do sistema, com interpolação `${NOME}` opcional | `pacotes/env/` | `bash pacotes/env/tests/run.sh` |
+| `estatistica` | publicado, 0.1.0 (beta) | Resumos numéricos para listas de `f64`: média, variância, desvio padrão, mediana e percentis | `pacotes/estatistica/` | `bash pacotes/estatistica/tests/run.sh` |
+| `diff` | publicado, 0.1.0 (beta) | Diferença entre textos e linhas pelo algoritmo de Myers | `pacotes/diff/` | `bash pacotes/diff/tests/run.sh` |
+| `msgpack` | publicado, 0.1.0 (beta) | Serialização binária MessagePack: nil, bool, inteiros, float64, string, binário, array e map | `pacotes/msgpack/` | `bash pacotes/msgpack/tests/run.sh` |
+| `tar` | publicado, 0.1.0 (beta) | Leitura e escrita de arquivos tar (ustar) sobre memória crua, sem gzip | `pacotes/tar/` | `bash pacotes/tar/tests/run.sh` |
+| `sqlite` | publicado, 0.1.0 (beta) | Cliente sqlite para uso local e testes, com parâmetros vinculados | `pacotes/sqlite/` | `bash pacotes/sqlite/tests/run.sh` |
+| `static` | publicado, 0.1.0 (beta) | Resolve arquivo de uma pasta para resposta HTTP (status, Content-Type, ETag, Cache-Control) | `pacotes/static/` | `bash pacotes/static/tests/run.sh` |
+| `http-cliente` | publicado, 0.1.0 (beta) | Cliente HTTP/1.1 para `http://` (sem TLS), com GET e POST | `pacotes/http-cliente/` | `bash pacotes/http-cliente/tests/run.sh` |
+| `json` | publicado, 0.1.0 (beta) | JSON com linha e coluna nos erros de parse e leitura de campo com validação de tipo, sobre a stdlib `json.ofs` | `pacotes/json/` | `bash pacotes/json/tests/run.sh` |
+| `cor-terminal` | publicado, 0.1.0 (beta) | Sequências ANSI de estilo e cor para terminal (negrito, sublinhado, 256 cores, reset), com modo ligado/desligado definido pelo chamador | `pacotes/cor-terminal/` | `bash pacotes/cor-terminal/tests/run.sh` |
+| `bench` | publicado, 0.1.0 (beta) | Mede a duracao de uma execucao de funcao em ms (chrono.mono_ms) | `pacotes/bench/` | `bash pacotes/bench/tests/run.sh` |
+| `colecoes` | publicado, 0.1.0 (beta) | Fila FIFO, pilha LIFO e conjunto para stone e obsidian | `pacotes/colecoes/` | `bash pacotes/colecoes/tests/run.sh` |
+| `cookies-assinados` | publicado, 0.1.0 (beta) | Cookie valor.assinatura com HMAC-SHA256 (hex) e comparacao em tempo constante; chave vem do chamador | `pacotes/cookies-assinados/` | `bash pacotes/cookies-assinados/tests/run.sh` |
+| `frontmatter` | publicado, 0.1.0 (beta) | Separa o bloco inicial "---" (metadados YAML) do corpo Markdown, devolvendo metadados e corpo | `pacotes/frontmatter/` | `bash pacotes/frontmatter/tests/run.sh` |
+| `https-cliente` | publicado, 0.1.0 (beta) | Cliente HTTPS/1.1 com OpenSSL do sistema (GET e POST), estende http-cliente | `pacotes/https-cliente/` | `bash pacotes/https-cliente/tests/run.sh` |
 | `json-resposta` | fora do registro, 0.1.0 (beta) | Extrai o primeiro objeto/array JSON valido de um texto livre (cerca ```json, prosa), com erro e posicao quando nao ha JSON valido | `pacotes/json-resposta/` | `bash pacotes/json-resposta/tests/run.sh` |
-| `link-codigo` | fora do registro, 0.1.0 (beta) | Codifica programa-fonte em fragmento de URL (zlib + base64url) e decodifica de volta | `pacotes/link-codigo/` | `bash pacotes/link-codigo/tests/run.sh` |
-| `patch` | fora do registro, 0.1.0 (beta) | Aplica um diff unificado a um texto (inverso de diff), sem fuzzy matching; recusa texto com byte nulo quando a entrada chega com comprimento (limite em README) | `pacotes/patch/` | `bash pacotes/patch/tests/run.sh` |
-| `progresso` | fora do registro, 0.1.0 (beta) | Barra de progresso, percentual e spinner para saida de terminal; animacao so com tty informado pelo chamador | `pacotes/progresso/` | `bash pacotes/progresso/tests/run.sh` |
-| `schema` | fora do registro, 0.1.0 (beta) | Validacao declarativa de estruturas achatadas (tipos, obrigatorios, opcionais, listas) com erro por caminho | `pacotes/schema/` | `bash pacotes/schema/tests/run.sh` |
-| `senha` | fora do registro, 0.1.0 (beta) | PBKDF2-HMAC-SHA256 (RFC 8018) para derivar e verificar senhas, com comparacao em tempo constante | `pacotes/senha/` | `bash pacotes/senha/tests/run.sh` |
-| `sse` | fora do registro, 0.1.0 (beta) | Leitura e escrita de frames Server-Sent Events (data, event, id, retry, comentarios) | `pacotes/sse/` | `bash pacotes/sse/tests/run.sh` |
-| `tokens` | fora do registro, 0.1.0 (beta) | Estimativa aproximada de tokens (ceil(code_points / 4)) e truncamento em fronteira de code point. Nao e o tokenizador de nenhum modelo | `pacotes/tokens/` | `bash pacotes/tokens/tests/run.sh` |
-| `vetores` | fora do registro, 0.1.0 (beta) | Produto escalar, norma, similaridade cosseno e top-k sobre listas de f64 para stone | `pacotes/vetores/` | `bash pacotes/vetores/tests/run.sh` |
+| `link-codigo` | publicado, 0.1.0 (alpha) | Codifica programa-fonte em fragmento de URL (zlib + base64url) e decodifica de volta | `pacotes/link-codigo/` | `bash pacotes/link-codigo/tests/run.sh` |
+| `patch` | publicado, 0.1.0 (beta) | Aplica um diff unificado a um texto (inverso de diff), sem fuzzy matching; recusa texto com byte nulo quando a entrada chega com comprimento (limite em README) | `pacotes/patch/` | `bash pacotes/patch/tests/run.sh` |
+| `progresso` | publicado, 0.1.0 (beta) | Barra de progresso, percentual e spinner para saida de terminal; animacao so com tty informado pelo chamador | `pacotes/progresso/` | `bash pacotes/progresso/tests/run.sh` |
+| `schema` | publicado, 0.1.0 (beta) | Validacao declarativa de estruturas achatadas (tipos, obrigatorios, opcionais, listas) com erro por caminho | `pacotes/schema/` | `bash pacotes/schema/tests/run.sh` |
+| `senha` | publicado, 0.1.0 (beta) | PBKDF2-HMAC-SHA256 (RFC 8018) para derivar e verificar senhas, com comparacao em tempo constante | `pacotes/senha/` | `bash pacotes/senha/tests/run.sh` |
+| `sse` | publicado, 0.1.0 (beta) | Leitura e escrita de frames Server-Sent Events (data, event, id, retry, comentarios) | `pacotes/sse/` | `bash pacotes/sse/tests/run.sh` |
+| `tokens` | publicado, 0.1.0 (beta) | Estimativa aproximada de tokens (ceil(code_points / 4)) e truncamento em fronteira de code point. Nao e o tokenizador de nenhum modelo | `pacotes/tokens/` | `bash pacotes/tokens/tests/run.sh` |
+| `vetores` | publicado, 0.1.0 (beta) | Produto escalar, norma, similaridade cosseno e top-k sobre listas de f64 para stone | `pacotes/vetores/` | `bash pacotes/vetores/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.
 
 `compressao` está publicado no registro (0.1.0) com licença Apache 2.0. O DEFLATE foi portado do MOON, e o autor do MOON autorizou a licença Apache 2.0 na PR #1 do repositório (fechada, com o texto do autor). Ver `NOTICE`.
-Os pacotes listados como "fora do registro" têm `ofs.claim` e estão em `catalogo/nao-registrados.json`.
+O único pacote "fora do registro" é `json-resposta`: tem `ofs.claim` e está em `catalogo/nao-registrados.json`. Os demais listados como publicados estão em `registry.json`.
 `websocket` e `redis` declaram `ofsweb` em `[deps]`, então `ofs quarry add` instala as duas dependências juntas.
 
 ## Usar com o Quarry

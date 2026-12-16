@@ -58,10 +58,11 @@ def conteudo(raiz: Path = RAIZ) -> str:
     return json.dumps(gera(raiz), ensure_ascii=False, indent=2) + "\n"
 
 
-def main() -> int:
-    alvo = RAIZ / "catalogo" / "status.json"
+def main(raiz: Path | None = None) -> int:
+    raiz = raiz or RAIZ  # padrão só sem raiz recebida; RAIZ lido em runtime
+    alvo = raiz / "catalogo" / "status.json"
     try:
-        novo = conteudo(RAIZ)  # RAIZ lido em runtime: o mesmo que alvo usa
+        novo = conteudo(raiz)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         print(f"ERRO ao gerar o status: {e}")
         return 1
@@ -73,7 +74,7 @@ def main() -> int:
         print("OK catalogo/status.json em dia")
         return 0
     alvo.write_text(novo, encoding="utf-8")
-    print(f"escrito {alvo.relative_to(RAIZ)} ({len(json.loads(novo))} pasta(s))")
+    print(f"escrito {alvo.relative_to(raiz)} ({len(json.loads(novo))} pasta(s))")
     return 0
 
 

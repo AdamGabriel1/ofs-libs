@@ -181,6 +181,16 @@
     "motivo": ""
   },
   {
+    "name": "eventos",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
     "name": "frontmatter",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
