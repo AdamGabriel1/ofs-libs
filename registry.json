@@ -1922,6 +1922,35 @@
           "size": 8121
         }
       }
+    },
+    {
+      "name": "grafo",
+      "description": "Grafo dirigido com pesos: BFS, DFS, Dijkstra e ordenacao topologica",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "grafo",
+        "graph",
+        "dijkstra",
+        "bfs",
+        "dfs",
+        "topological-sort"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-15",
+          "channel": "beta",
+          "main": "lib/grafo.ofs",
+          "file": "grafo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-grafo-0.1.0/grafo-0.1.0.tar.gz",
+          "sha256": "6aa31b1a80d630ceb826d0d6619dd8ce0197759fc8ec74a66c6d60b47829c66c",
+          "size": 6977
+        }
+      }
     }
   ]
 }
