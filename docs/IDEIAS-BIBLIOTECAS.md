@@ -3,18 +3,20 @@
 Lista de bibliotecas que ainda não existem no repositório. Não é compromisso: cada ideia precisa de
 pedido, escopo e testes antes de virar pacote (ver `docs/PROCESSO-DE-RELEASE.md`).
 
-Data: 2026-12-10. Revisada em 2026-12-15 contra `pacotes/` (67 pacotes presentes).
+Data: 2026-12-10. Revisada em 2026-12-16 contra `pacotes/` (78 pacotes presentes).
 
 ## Já existem (não repetir)
 
-Todos os pacotes de `pacotes/` (67, conferidos com `ls pacotes/` em 2026-12-15):
+Todos os pacotes de `pacotes/` (78, conferidos com `Glob` em `pacotes/*/README.md` em 2026-12-16):
 
-bench, caminho, cli, codificacao (inclui base64 e sha1), colecoes, compressao, cookies-assinados,
-cor-terminal, cron, csv, datas, diff, docsite, env, estatistica, frontmatter, glob, heap, hex, hmac,
-http-cliente, https-cliente, ini, json, json-resposta, jwt, levenshtein, link-codigo, log, lru, markdown,
-migra, msgpack, multipart, oes-odl, ofstest, ofsweb, oop, patch, pcombinator, processo, progresso,
-random, ratelimit, redis, regex, retry, schema, semver, senha, sha512, slug, sqlcli, sqlite, sse,
-static, tabela, tar, templates, texto-unicode, tokens, toml, url, uuid, vetores, websocket, yaml.
+arvore-ordenada, bench, caminho, cli, codificacao (inclui base64 e sha1), colecoes, compressao,
+cookies-assinados, cor-terminal, cron, cors, csrf, csv, datas, diff, docsite, env, estatistica,
+eventos, frontmatter, glob, grafo, heap, hex, hmac, http-cliente, https-cliente, i18n, ini, json,
+json-resposta, jwt, kv-arquivo, levenshtein, link-codigo, log, lru, markdown, migra, msgpack,
+multipart, oes-odl, ofstest, ofsweb, oop, patch, pcombinator, processo, progresso, proptest, random,
+ratelimit, redis, regex, retry, schema, semver, senha, sha512, slug, sqlcli, sqlite, sse, static,
+tabela, tar, templates, texto-unicode, tokens, toml, totp, url, uuid, vetores, websocket, xml, yaml,
+zip.
 
 ## Recomendadas
 
@@ -26,7 +28,7 @@ para a menos valiosa.
 3. **colecoes** (implementada: `pacotes/colecoes`, 0.1.0): fila FIFO, pilha e conjunto. Complexidade pequena. `heap` e `lru` não cobrem isso; é base para 4 e 6.
 4. **fila-trabalhos**: fila com trabalhadores, tentativas e agendamento, em memória. Complexidade média. Reaproveita `retry` e `cron`; Redis fica para depois.
 5. **maquina-estados**: tabela de transições que recusa transições inválidas. Complexidade pequena a média. Útil para pedidos, conexões e protocolos.
-6. **eventos**: emissor e assinante com cancelamento de inscrição. Complexidade pequena. Desacopla `log`, `websocket` e a aplicação.
+6. **eventos** (implementada: `pacotes/eventos`, 0.1.0 beta): emissor e assinante com cancelamento de inscrição. Complexidade pequena. Desacopla `log`, `websocket` e a aplicação.
 7. **decimal**: aritmética inteira com escala, para valores monetários sem `float`. Complexidade média. Falta confirmar a largura do tipo inteiro na especificação da linguagem antes de implementar.
 8. **bench** (implementada: `pacotes/bench`, 0.1.0): medição de tempo de funções com `mono_ms`. Complexidade pequena. Dá base para decisões de performance.
 9. **mqtt**: cliente MQTT 3.1.1 sobre TCP. Complexidade grande. Para IoT, junto com `websocket`.
@@ -63,4 +65,4 @@ MOON (`core/image.ofs`) tem a autorização do autor citada em `NOTICE` e no REA
 2. Pequena o suficiente para caber em um ciclo de teste e release.
 3. Sem dependência nova de terceiros (a regra do projeto).
 
-Sugestão de início (já implementada): **colecoes**, **cookies-assinados** e **senha** (esta com revisão de segurança). Próximas candidatas da lista: **fila-trabalhos** e **maquina-estados**.
+Sugestão de início (já implementada): **colecoes**, **cookies-assinados** e **senha** (esta com revisão de segurança). Próximas candidatas da lista (ainda não implementadas): **fila-trabalhos**, **maquina-estados**, **decimal**, **mqtt** e **etl**.

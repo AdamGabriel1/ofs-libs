@@ -1,0 +1,147 @@
+// totp: codigos de uso unico baseados em tempo (RFC 6238) com HMAC-SHA256, e base32 (RFC 4648).
+// Passo de 30 s, 6 digitos. Verificacao aceita o passo anterior, o atual e o seguinte (janela +-1).
+// shortcut: so SHA-256 e 6 digitos; base32 de saida sem padding; nao checa bits finais zerados; nao bloqueia reuso de codigo.
+// Risco: segredo vazio e recusado (HMAC com chave vazia seria forjavel).
+
+attach {hmac}
+attach {codificacao}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+monolith B32Bytes { ok: bool  bytes: Array<stone> }
+
+vein totp_b32_tab() -> obsidian {
+    return "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+}
+
+// Valor 0..31 de um caractere base32 (maiusculo ou minusculo), ou -1.
+vein totp_b32_val(c: stone) -> stone {
+    if (c >= 65 && c <= 90) { return c - 65; }
+    if (c >= 97 && c <= 122) { return c - 97; }
+    if (c >= 50 && c <= 55) { return c - 24; }
+    return -1;
+}
+
+// Bytes (0..255) para base32, sem padding.
+vein totp_b32_codifica(b: Array<stone>) -> obsidian {
+    forge tab: obsidian = totp_b32_tab();
+    forge out: obsidian = "";
+    forge acc: stone = 0;
+    forge bits: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(b)) {
+        acc = ((acc << 8) | ofs_array_get(b, i)) & 65535;
+        bits = bits + 8;
+        while (bits >= 5) {
+            bits = bits - 5;
+            out = out + ofs_str_substr(tab, (acc >> bits) & 31, 1);
+        }
+        i = i + 1;
+    }
+    if (bits > 0) { out = out + ofs_str_substr(tab, (acc << (5 - bits)) & 31, 1); }
+    return out;
+}
+
+// base32 para bytes. Aceita maiusculo, minusculo e '=' final; ok=false para caractere invalido ou tamanho impossivel.
+vein totp_b32_decodifica(s: obsidian) -> B32Bytes {
+    forge r: B32Bytes;
+    r.ok = false; r.bytes = [];
+    forge n: stone = ofs_str_len(s);
+    while (n > 0 && ofs_str_char_at(s, n - 1) == 61) { n = n - 1; }
+    if (n % 8 == 1 || n % 8 == 3 || n % 8 == 6) { return r; }
+    forge acc: stone = 0;
+    forge bits: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = totp_b32_val(ofs_str_char_at(s, i));
+        if (v < 0) { return r; }
+        acc = ((acc << 5) | v) & 65535;
+        bits = bits + 5;
+        if (bits >= 8) {
+            bits = bits - 8;
+            ofs_array_push(r.bytes, (acc >> bits) & 255);
+        }
+        i = i + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+// Copia a chave para um buffer novo de bytes. Quem chama libera com ofs_free.
+fracture vein totp_chave_buf(b: Array<stone>) -> *stone {
+    forge n: stone = ofs_array_len(b);
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    cod_zero(p, n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        cod_put8(p, i, ofs_array_get(b, i));
+        i = i + 1;
+    }
+    return p;
+}
+
+vein totp_hexval(c: stone) -> stone {
+    if (c >= 97) { return c - 87; }
+    return c - 48;
+}
+
+// Codigo de 6 digitos do contador `passo` (RFC 4226 truncamento dinamico sobre o HMAC-SHA256).
+fracture vein totp_codigo_passo(chave: *stone, nchave: stone, passo: stone) -> obsidian {
+    forge msg: *stone = ofs_alloc(9) as *stone;
+    cod_zero(msg, 9);
+    cod_put64be(msg, 0, passo);
+    forge hex: obsidian = hmac_sha256_bytes(chave, nchave, msg, 8);
+    cod_zero(msg, 9);
+    ofs_free(msg);
+    // deslocamento = ultimo nibble do digest (hex[63]), em bytes; cada byte sao 2 caracteres hex
+    forge off: stone = totp_hexval(ofs_str_char_at(hex, 63)) * 2;
+    forge bin: stone = 0;
+    forge i: stone = 0;
+    while (i < 8) {
+        bin = bin * 16 + totp_hexval(ofs_str_char_at(hex, off + i));
+        i = i + 1;
+    }
+    bin = (bin & 2147483647) % 1000000;
+    forge out: obsidian = "";
+    i = 0;
+    while (i < 6) {
+        out = ofs_str_substr("0123456789", bin % 10, 1) + out;
+        bin = bin / 10;
+        i = i + 1;
+    }
+    return out;
+}
+
+// Codigo para o instante `t` (segundos desde a epoca). Segredo base32 invalido ou vazio devolve "".
+fracture vein totp_codigo(segredo: obsidian, t: stone) -> obsidian {
+    forge b: B32Bytes = totp_b32_decodifica(segredo);
+    if (!b.ok || ofs_array_len(b.bytes) == 0 || t < 0) { return ""; }
+    forge n: stone = ofs_array_len(b.bytes);
+    forge k: *stone = totp_chave_buf(b.bytes);
+    forge res: obsidian = totp_codigo_passo(k, n, t / 30);
+    cod_zero(k, n + 1);
+    ofs_free(k);
+    return res;
+}
+
+// Verifica `codigo` no instante `t`, aceitando o passo anterior, o atual e o seguinte (+-1).
+fracture vein totp_verifica(segredo: obsidian, codigo: obsidian, t: stone) -> bool {
+    if (ofs_str_len(codigo) != 6 || t < 0) { return false; }
+    forge b: B32Bytes = totp_b32_decodifica(segredo);
+    if (!b.ok || ofs_array_len(b.bytes) == 0) { return false; }
+    forge n: stone = ofs_array_len(b.bytes);
+    forge k: *stone = totp_chave_buf(b.bytes);
+    forge passo: stone = t / 30;
+    forge achou: bool = false;
+    forge d: stone = -1;
+    while (d <= 1) {
+        if (passo + d >= 0) {
+            achou = hmac_igual_ct(totp_codigo_passo(k, n, passo + d), codigo) || achou;
+        }
+        d = d + 1;
+    }
+    cod_zero(k, n + 1);
+    ofs_free(k);
+    return achou;
+}

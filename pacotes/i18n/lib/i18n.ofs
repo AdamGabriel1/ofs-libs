@@ -1,0 +1,138 @@
+// i18n: catalogo de mensagens por idioma, com interpolacao {nome}, plural simples e formato de numero.
+// Entradas sao arrays paralelos (idioma, chave, valor). Plural: a chave declara "chave.um" e "chave.outro".
+// Separadores: chaves reservadas "_milhar" e "_decimal" por idioma (use i18n_separadores). Nao use "_" no inicio de chave.
+// Parametro sem valor fica literal ("{nome}") para o erro aparecer no texto.
+// shortcut: busca linear (O(n) por consulta); bom ate algumas centenas de entradas. Subir para tabela hash se precisar.
+
+monolith I18n { idiomas: Array<obsidian>  chaves: Array<obsidian>  valores: Array<obsidian> }
+
+vein i18n_novo() -> I18n {
+    forge c: I18n;
+    c.idiomas = [];
+    c.chaves = [];
+    c.valores = [];
+    return c;
+}
+
+vein i18n_indice(c: I18n, idioma: obsidian, chave: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.chaves)) {
+        if (ofs_str_eq(ofs_array_get(c.idiomas, i), idioma) && ofs_str_eq(ofs_array_get(c.chaves, i), chave)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+vein i18n_pos(nomes: Array<obsidian>, nome: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(nomes)) {
+        if (ofs_str_eq(ofs_array_get(nomes, i), nome)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Grava a mensagem da chave no idioma (troca se ja existir).
+vein i18n_coloca(c: I18n, idioma: obsidian, chave: obsidian, valor: obsidian) -> void {
+    forge i: stone = i18n_indice(c, idioma, chave);
+    if (i >= 0) { ofs_array_set(c.valores, i, valor); return; }
+    ofs_array_push(c.idiomas, idioma);
+    ofs_array_push(c.chaves, chave);
+    ofs_array_push(c.valores, valor);
+}
+
+// Separador de milhar e de decimal do idioma (ex.: pt-BR "." e ","; en "," e ".").
+vein i18n_separadores(c: I18n, idioma: obsidian, milhar: obsidian, decimal: obsidian) -> void {
+    i18n_coloca(c, idioma, "_milhar", milhar);
+    i18n_coloca(c, idioma, "_decimal", decimal);
+}
+
+// Idioma que tem a chave: o pedido, senao o padrao. "" se nenhum tiver.
+vein i18n_idioma_para(c: I18n, idioma: obsidian, padrao: obsidian, chave: obsidian) -> obsidian {
+    if (i18n_indice(c, idioma, chave) >= 0) { return idioma; }
+    if (i18n_indice(c, padrao, chave) >= 0) { return padrao; }
+    return "";
+}
+
+// Posicao do "}" que fecha o "{" em desde, ou -1.
+vein i18n_fecha(s: obsidian, desde: stone) -> stone {
+    forge k: stone = desde + 1;
+    while (k < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, k) == 125) { return k; }
+        k = k + 1;
+    }
+    return -1;
+}
+
+// Troca {nome} pelos valores. Nome sem valor sai literal.
+vein i18n_interpola(tpl: obsidian, nomes: Array<obsidian>, valores: Array<obsidian>) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(tpl)) {
+        forge fecha: stone = -1;
+        if (ofs_str_char_at(tpl, i) == 123) { fecha = i18n_fecha(tpl, i); }
+        forge p: stone = -1;
+        if (fecha >= 0) { p = i18n_pos(nomes, ofs_str_substr(tpl, i + 1, fecha - i - 1)); }
+        if (p >= 0 && p < ofs_array_len(valores)) {
+            out = out + ofs_array_get(valores, p);
+            i = fecha + 1;
+        } else {
+            out = out + ofs_str_substr(tpl, i, 1);
+            i = i + 1;
+        }
+    }
+    return out;
+}
+
+// Mensagem da chave com {nome} trocado. Sem a chave em idioma nem padrao, devolve a propria chave.
+vein i18n_msg(c: I18n, idioma: obsidian, padrao: obsidian, chave: obsidian, nomes: Array<obsidian>, valores: Array<obsidian>) -> obsidian {
+    forge lang: obsidian = i18n_idioma_para(c, idioma, padrao, chave);
+    if (ofs_str_len(lang) == 0) { return chave; }
+    return i18n_interpola(ofs_array_get(c.valores, i18n_indice(c, lang, chave)), nomes, valores);
+}
+
+// Plural simples: "chave.um" quando n == 1, "chave.outro" nos demais. {n} e preenchido sozinho.
+vein i18n_plural(c: I18n, idioma: obsidian, padrao: obsidian, chave: obsidian, n: stone, nomes: Array<obsidian>, valores: Array<obsidian>) -> obsidian {
+    forge forma: obsidian = chave + ".outro";
+    if (n == 1) { forma = chave + ".um"; }
+    if (ofs_str_len(i18n_idioma_para(c, idioma, padrao, forma)) == 0) { return chave; }
+    forge nn: Array<obsidian> = [];
+    forge vv: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(nomes) && i < ofs_array_len(valores)) {
+        ofs_array_push(nn, ofs_array_get(nomes, i));
+        ofs_array_push(vv, ofs_array_get(valores, i));
+        i = i + 1;
+    }
+    ofs_array_push(nn, "n");
+    ofs_array_push(vv, ofs_stone_to_obsidian(n));
+    return i18n_msg(c, idioma, padrao, forma, nn, vv);
+}
+
+// Formata "1234.5" (ponto como decimal de origem) com os separadores do idioma.
+// Sem separadores cadastrados (nem no padrao), devolve o valor como veio.
+vein i18n_numero(c: I18n, idioma: obsidian, padrao: obsidian, valor: obsidian) -> obsidian {
+    forge lang: obsidian = i18n_idioma_para(c, idioma, padrao, "_milhar");
+    if (ofs_str_len(lang) == 0) { return valor; }
+    forge milhar: obsidian = ofs_array_get(c.valores, i18n_indice(c, lang, "_milhar"));
+    forge decimal: obsidian = ofs_array_get(c.valores, i18n_indice(c, lang, "_decimal"));
+    forge sinal: obsidian = "";
+    forge s: obsidian = valor;
+    if (ofs_str_len(s) > 0 && ofs_str_char_at(s, 0) == 45) {
+        sinal = "-";
+        s = ofs_str_substr(s, 1, ofs_str_len(s) - 1);
+    }
+    forge p: stone = 0;
+    while (p < ofs_str_len(s) && ofs_str_char_at(s, p) != 46) { p = p + 1; }
+    forge inteiro: obsidian = ofs_str_substr(s, 0, p);
+    forge out: obsidian = sinal;
+    forge n: stone = ofs_str_len(inteiro);
+    forge k: stone = 0;
+    while (k < n) {
+        if (k > 0 && (n - k) % 3 == 0) { out = out + milhar; }
+        out = out + ofs_str_substr(inteiro, k, 1);
+        k = k + 1;
+    }
+    if (p < ofs_str_len(s)) { out = out + decimal + ofs_str_substr(s, p + 1, ofs_str_len(s) - p - 1); }
+    return out;
+}

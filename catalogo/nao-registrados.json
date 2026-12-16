@@ -2,5 +2,45 @@
   {
     "name": "json-resposta",
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
+    "name": "xml",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "grafo",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "arvore-ordenada",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "i18n",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "zip",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "kv-arquivo",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "totp",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "csrf",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "cors",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
+    "name": "proptest",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
   }
 ]

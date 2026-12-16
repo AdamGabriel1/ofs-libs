@@ -1,0 +1,24 @@
+// csrf: token CSRF sem estado no servidor. token = valor.assinatura, valor = 32 bytes aleatorios em hex
+// (random.secure_bytes da stdlib), assinatura = HMAC-SHA256 hex (64 chars) sobre "ofs-csrf-v1|" + sessao + "|" + valor.
+// sessao: identificador que o chamador informa (id da sessao ou do usuario). Chave: vem do chamador, >= 32 bytes.
+// shortcut: sem expiracao e sem token por formulario; quem precisa de validade grava um timestamp na sessao e confere.
+
+attach {random}
+attach {hmac}
+
+// Token para `sessao`, ou "" se a sessao estiver vazia ou a chave for curta (< 32 bytes).
+vein csrf_gera(sessao: obsidian, chave: obsidian) -> obsidian {
+    if (ofs_str_len(sessao) == 0 || ofs_str_len(chave) < 32) { return ""; }
+    forge valor: obsidian = random.secure_bytes(32);
+    return valor + "." + hmac_sha256(chave, "ofs-csrf-v1|" + sessao + "|" + valor);
+}
+
+// true se `token` foi gerado para `sessao` com `chave`. Vazio, formato errado, outra sessao ou valor
+// adulterado devolvem false. Tamanho fixo (129) antes da comparacao em tempo constante.
+vein csrf_verifica(token: obsidian, sessao: obsidian, chave: obsidian) -> bool {
+    if (ofs_str_len(sessao) == 0 || ofs_str_len(chave) < 32) { return false; }
+    if (ofs_str_len(token) != 129 || ofs_str_char_at(token, 64) != 46) { return false; }
+    forge valor: obsidian = ofs_str_substr(token, 0, 64);
+    forge sig: obsidian = ofs_str_substr(token, 65, 64);
+    return hmac_igual_ct(hmac_sha256(chave, "ofs-csrf-v1|" + sessao + "|" + valor), sig);
+}

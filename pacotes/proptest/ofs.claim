@@ -1,0 +1,9 @@
+name = proptest
+version = 0.1.0
+description = Testes baseados em propriedades com geradores e encolhimento (shrink) de inteiro e texto
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/proptest.ofs
+channel = beta
+tags = teste, propriedade, fuzz, shrink
+include = lib

@@ -1,0 +1,213 @@
+// kv_arquivo: chave-valor em um arquivo de log com registros anexados.
+// Registro (uma linha): tam(8 hex) SP crc(8 hex) SP corpo LF
+//   corpo = "P" + klen(8 hex) + chave + valor   (put)
+//   corpo = "D" + chave                          (del)
+// tam = bytes do corpo; crc = CRC-32 do corpo. O tam delimita o corpo, entao chave/valor
+// podem ter LF. Ao abrir, registro com crc errado ou cortado e descartado; o resto e mantido.
+// shortcut: cada put/del reescreve o arquivo inteiro (lendo, anexando, gravando .tmp e trocando), e a busca de chave e linear. Bom para arquivos pequenos.
+// Campos sao arrays: um Kv passado a uma funcao compartilha o estado (o campo arq e copiado).
+
+attach {fs}
+
+monolith Kv { arq: obsidian  chaves: Array<obsidian>  valores: Array<obsidian> }
+
+// CRC-32 (0xEDB88320), bit a bit, sobre os bytes do texto.
+vein kv_crc(s: obsidian) -> stone {
+    forge c: stone = 4294967295;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        c = c ^ ofs_str_char_at(s, i);
+        forge k: stone = 0;
+        while (k < 8) {
+            if ((c & 1) != 0) { c = 3988292384 ^ (c >> 1); } else { c = c >> 1; }
+            k = k + 1;
+        }
+        i = i + 1;
+    }
+    return c ^ 4294967295;
+}
+
+// Numero como 8 digitos hexadecimais minusculos.
+vein kv_hex8(v: stone) -> obsidian {
+    forge tab: obsidian = "0123456789abcdef";
+    forge out: obsidian = "";
+    forge k: stone = 7;
+    while (k >= 0) {
+        out = out + ofs_str_substr(tab, (v >> (k * 4)) & 15, 1);
+        k = k - 1;
+    }
+    return out;
+}
+
+// Le 8 digitos hexadecimais minusculos a partir de ini; -1 se faltar texto ou algum digito for invalido.
+vein kv_lehex(s: obsidian, ini: stone) -> stone {
+    if (ini < 0 || ini + 8 > ofs_str_len(s)) { return -1; }
+    forge v: stone = 0;
+    forge k: stone = 0;
+    while (k < 8) {
+        forge c: stone = ofs_str_char_at(s, ini + k);
+        forge d: stone = -1;
+        if (c >= 48 && c <= 57) { d = c - 48; }
+        if (c >= 97 && c <= 102) { d = c - 87; }
+        if (d < 0) { return -1; }
+        v = v * 16 + d;
+        k = k + 1;
+    }
+    return v;
+}
+
+// Texto sem byte nulo (o NUL termina o obsidian e nao sobrevive ao arquivo).
+vein kv_texto_ok(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == 0) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein kv_linha(corpo: obsidian) -> obsidian {
+    return kv_hex8(ofs_str_len(corpo)) + " " + kv_hex8(kv_crc(corpo)) + " " + corpo + "\n";
+}
+
+vein kv_corpo_put(chave: obsidian, valor: obsidian) -> obsidian {
+    return "P" + kv_hex8(ofs_str_len(chave)) + chave + valor;
+}
+
+vein kv_indice(c: Kv, chave: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.chaves)) {
+        if (ofs_str_eq(ofs_array_get(c.chaves, i), chave)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Aplica um corpo ja conferido (crc ok) ao estado em memoria. false se a estrutura for invalida.
+vein kv_aplica(c: Kv, corpo: obsidian) -> bool {
+    forge n: stone = ofs_str_len(corpo);
+    if (n < 1) { return false; }
+    if (ofs_str_char_at(corpo, 0) == 68) {
+        kv_mexe(c, ofs_str_substr(corpo, 1, n - 1), "", true);
+        return true;
+    }
+    if (ofs_str_char_at(corpo, 0) != 80) { return false; }
+    forge klen: stone = kv_lehex(corpo, 1);
+    if (klen < 1 || 9 + klen > n) { return false; }
+    kv_mexe(c, ofs_str_substr(corpo, 9, klen), ofs_str_substr(corpo, 9 + klen, n - 9 - klen), false);
+    return true;
+}
+
+vein kv_mexe(c: Kv, chave: obsidian, valor: obsidian, apaga: bool) -> void {
+    forge i: stone = kv_indice(c, chave);
+    if (!apaga) {
+        if (i >= 0) { ofs_array_set(c.valores, i, valor); return; }
+        ofs_array_push(c.chaves, chave);
+        ofs_array_push(c.valores, valor);
+        return;
+    }
+    if (i < 0) { return; }
+    forge ultimo: stone = ofs_array_len(c.chaves) - 1;
+    ofs_array_set(c.chaves, i, ofs_array_get(c.chaves, ultimo));
+    ofs_array_set(c.valores, i, ofs_array_get(c.valores, ultimo));
+    ofs_array_pop(c.chaves);
+    ofs_array_pop(c.valores);
+}
+
+// Grava novo em arq.tmp e troca por arq (rename no mesmo diretorio). false em falha; arq intacto.
+vein kv_grava(c: Kv, novo: obsidian) -> bool {
+    forge tmp: obsidian = c.arq + ".tmp";
+    fs.write(tmp, novo);
+    if (!fs.is_file(tmp) || fs.size(tmp) != ofs_str_len(novo)) { fs.remove(tmp); return false; }
+    if (!fs.rename(tmp, c.arq)) { fs.remove(tmp); return false; }
+    return true;
+}
+
+vein kv_le(c: Kv) -> obsidian {
+    if (fs.exists(c.arq)) { return fs.read(c.arq); }
+    return "";
+}
+
+vein kv_anexa(c: Kv, linha: obsidian) -> bool {
+    return kv_grava(c, kv_le(c) + linha);
+}
+
+// Abre (ou cria, no primeiro put) o arquivo. Registros invalidos sao descartados; se houver,
+// o arquivo e reescrito so com os validos.
+vein kv_abrir(arq: obsidian) -> Kv {
+    forge c: Kv;
+    c.arq = arq;
+    c.chaves = [];
+    c.valores = [];
+    forge t: obsidian = kv_le(c);
+    forge n: stone = ofs_str_len(t);
+    forge bons: obsidian = "";
+    forge pos: stone = 0;
+    while (pos < n) {
+        forge tam: stone = kv_lehex(t, pos);
+        forge crc: stone = kv_lehex(t, pos + 9);
+        forge fim: stone = pos + 18 + tam;
+        if (tam >= 0 && crc >= 0 && fim < n && ofs_str_char_at(t, fim) == 10) {
+            forge corpo: obsidian = ofs_str_substr(t, pos + 18, tam);
+            if (kv_crc(corpo) == crc && kv_aplica(c, corpo)) {
+                bons = bons + ofs_str_substr(t, pos, fim + 1 - pos);
+            }
+            pos = fim + 1;
+        } else {
+            // cabecalho ruim ou corpo cortado: pula ate o proximo LF (se nao houver, o resto e descartado)
+            while (pos < n && ofs_str_char_at(t, pos) != 10) { pos = pos + 1; }
+            pos = pos + 1;
+        }
+    }
+    if (!ofs_str_eq(bons, t)) { kv_grava(c, bons); }
+    return c;
+}
+
+// Grava chave/valor. Chave nao vazia e sem NUL; valor sem NUL. false se recusado ou se a escrita falhar.
+vein kv_put(c: Kv, chave: obsidian, valor: obsidian) -> bool {
+    if (ofs_str_len(chave) == 0 || !kv_texto_ok(chave) || !kv_texto_ok(valor)) { return false; }
+    if (!kv_anexa(c, kv_linha(kv_corpo_put(chave, valor)))) { return false; }
+    kv_mexe(c, chave, valor, false);
+    return true;
+}
+
+// Valor da chave, ou "" se ausente (use kv_tem para distinguir).
+vein kv_get(c: Kv, chave: obsidian) -> obsidian {
+    forge i: stone = kv_indice(c, chave);
+    if (i < 0) { return ""; }
+    return ofs_array_get(c.valores, i);
+}
+
+vein kv_tem(c: Kv, chave: obsidian) -> bool {
+    return kv_indice(c, chave) >= 0;
+}
+
+// Apaga a chave (grava um registro D). false se a chave nao existe ou a escrita falhar.
+vein kv_del(c: Kv, chave: obsidian) -> bool {
+    if (!kv_tem(c, chave)) { return false; }
+    if (!kv_anexa(c, kv_linha("D" + chave))) { return false; }
+    kv_mexe(c, chave, "", true);
+    return true;
+}
+
+// Copia das chaves vivas (ordem nao garantida).
+vein kv_chaves(c: Kv) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.chaves)) {
+        ofs_array_push(out, ofs_array_get(c.chaves, i));
+        i = i + 1;
+    }
+    return out;
+}
+
+// Reescreve o arquivo so com os valores vivos (um registro P por chave). Troca atomicamente.
+vein kv_compacta(c: Kv) -> bool {
+    forge novo: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.chaves)) {
+        novo = novo + kv_linha(kv_corpo_put(ofs_array_get(c.chaves, i), ofs_array_get(c.valores, i)));
+        i = i + 1;
+    }
+    return kv_grava(c, novo);
+}

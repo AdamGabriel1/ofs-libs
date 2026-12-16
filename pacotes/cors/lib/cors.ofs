@@ -1,0 +1,96 @@
+// cors: calcula os cabecalhos CORS de uma resposta. Funcao pura: nao e middleware e nao escreve o socket.
+// Uso: forge r: CorsResp = cors_resolve(politica, metodo, origem, metodo_pedido, cabecalhos_pedido);
+// Listas da politica sao textos separados por virgula: "https://a.exemplo, https://b.exemplo".
+// shortcut: origem e metodo comparados exatos (sem normalizar caixa do host); nomes de cabecalho sem caixa.
+// shortcut: sem Expose-Headers, Timing-Allow-Origin nem Private Network Access; upgrade se a app precisar.
+
+monolith CorsPolitica { origens: obsidian  metodos: obsidian  cabecalhos: obsidian  credenciais: bool  idade: stone }
+monolith CorsResp { erro: obsidian  preflight: bool  permitido: bool  cabecalhos: Array<obsidian> }
+
+// Divide por virgula, tira espacos e tabs das pontas e descarta itens vazios.
+vein cors_partes(s: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge atual: obsidian = "";
+    forge n = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(s, i) == 44) {
+            forge a: stone = 0;
+            forge b = ofs_str_len(atual);
+            while (a < b && (ofs_str_char_at(atual, a) == 32 || ofs_str_char_at(atual, a) == 9)) { a = a + 1; }
+            while (b > a && (ofs_str_char_at(atual, b - 1) == 32 || ofs_str_char_at(atual, b - 1) == 9)) { b = b - 1; }
+            if (b > a) { ofs_array_push(out, ofs_str_substr(atual, a, b - a)); }
+            atual = "";
+        } else {
+            atual = atual + ofs_str_substr(s, i, 1);
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// Verdadeiro se `item` (texto exato) esta na lista separada por virgula.
+vein cors_tem(lista: obsidian, item: obsidian) -> bool {
+    forge partes = cors_partes(lista);
+    forge i: stone = 0;
+    while (i < ofs_array_len(partes)) {
+        if (ofs_str_eq(ofs_array_get(partes, i), item)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Minusculas so para ASCII A-Z.
+vein cors_minusc(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 65 && c <= 90) { out = out + ofs_str_substr("abcdefghijklmnopqrstuvwxyz", c - 65, 1); }
+        else { out = out + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return out;
+}
+
+// Todo cabecalho pedido (Access-Control-Request-Headers) esta na lista permitida, sem caixa.
+vein cors_cabecalhos_ok(permitidos: obsidian, pedidos: obsidian) -> bool {
+    forge lista = cors_partes(cors_minusc(pedidos));
+    forge perm = cors_minusc(permitidos);
+    forge i: stone = 0;
+    while (i < ofs_array_len(lista)) {
+        if (!cors_tem(perm, ofs_array_get(lista, i))) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Cabecalhos CORS da resposta. `metodo` e o metodo HTTP do pedido. Em pre-voo (OPTIONS) o metodo
+// testado e `metodo_pedido` (Access-Control-Request-Method) e os cabecalhos testados sao `cabecalhos_pedido`.
+// Vary: Origin sai sempre, para o cache nao reaproveitar resposta de outra origem.
+vein cors_resolve(p: CorsPolitica, metodo: obsidian, origem: obsidian, metodo_pedido: obsidian, cabecalhos_pedido: obsidian) -> CorsResp {
+    forge r: CorsResp;
+    r.erro = "";
+    r.preflight = metodo == "OPTIONS";
+    r.permitido = false;
+    r.cabecalhos = [];
+    if (p.credenciais && cors_tem(p.origens, "*")) {
+        r.erro = "curinga * nao combina com credenciais";
+        return r;
+    }
+    ofs_array_push(r.cabecalhos, "Vary: Origin");
+    forge testado = metodo;
+    if (r.preflight) { testado = metodo_pedido; }
+    forge ok: bool = origem != "" && (cors_tem(p.origens, "*") || cors_tem(p.origens, origem)) && cors_tem(p.metodos, testado);
+    if (r.preflight) { ok = ok && cors_cabecalhos_ok(p.cabecalhos, cabecalhos_pedido); }
+    if (!ok) { return r; }
+    r.permitido = true;
+    ofs_array_push(r.cabecalhos, "Access-Control-Allow-Origin: " + origem);
+    if (p.credenciais) { ofs_array_push(r.cabecalhos, "Access-Control-Allow-Credentials: true"); }
+    if (r.preflight) {
+        ofs_array_push(r.cabecalhos, "Access-Control-Allow-Methods: " + p.metodos);
+        ofs_array_push(r.cabecalhos, "Access-Control-Allow-Headers: " + p.cabecalhos);
+        if (p.idade > 0) { ofs_array_push(r.cabecalhos, "Access-Control-Max-Age: " + ofs_stone_to_obsidian(p.idade)); }
+    }
+    return r;
+}

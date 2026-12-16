@@ -1,0 +1,9 @@
+name = arvore-ordenada
+version = 0.1.0
+description = Mapa ordenado por chave (texto) em memoria, sobre arvore AVL, com busca por intervalo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/arvore_ordenada.ofs
+channel = beta
+tags = arvore, avl, mapa-ordenado, intervalo, data-structure
+include = lib

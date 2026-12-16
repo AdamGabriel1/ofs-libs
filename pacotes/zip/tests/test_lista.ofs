@@ -1,0 +1,28 @@
+attach {F:ajuda.ofs}
+
+core main() {
+    // CRC-32 de "abc" = 0x352441c2
+    forge r: ZipLista = lista_de(zip_um("a.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2));
+    chk("lista ok", r.ok && r.erro == 0);
+    chk("lista um nome", ofs_array_len(r.nomes) == 1 && ofs_array_get(r.nomes, 0) == "a.txt");
+    chk("lista tamanho", ofs_array_len(r.tamanhos) == 1 && ofs_array_get(r.tamanhos, 0) == 3);
+
+    forge sub: ZipLista = lista_de(zip_um("pasta/a.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2));
+    chk("aceita subpasta", sub.ok && ofs_array_get(sub.nomes, 0) == "pasta/a.txt");
+
+    forge sobe: ZipLista = lista_de(zip_um("../x.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2));
+    chk("recusa .. no inicio (7)", !sobe.ok && sobe.erro == 7);
+    forge meio: ZipLista = lista_de(zip_um("pasta/../../x", 0, [0x61, 0x62, 0x63], 3, 0x352441c2));
+    chk("recusa .. no meio (7)", !meio.ok && meio.erro == 7);
+    forge barra: ZipLista = lista_de(zip_um("..\\x", 0, [0x61, 0x62, 0x63], 3, 0x352441c2));
+    chk("recusa .. com barra invertida (7)", !barra.ok && barra.erro == 7);
+    forge abso: ZipLista = lista_de(zip_um("/etc/x", 0, [0x61, 0x62, 0x63], 3, 0x352441c2));
+    chk("recusa caminho absoluto (7)", !abso.ok && abso.erro == 7);
+    forge unidade: ZipLista = lista_de(zip_um("C:x", 0, [0x61, 0x62, 0x63], 3, 0x352441c2));
+    chk("recusa unidade (7)", !unidade.ok && unidade.erro == 7);
+
+    forge vazio: ZipLista = zip_lista(de_lista([1, 2, 3]), 3);
+    chk("sem EOCD (1)", !vazio.ok && vazio.erro == 1);
+    forge nulo: ZipLista = zip_lista(0, 5);
+    chk("ptr nulo com n > 0 (14)", !nulo.ok && nulo.erro == 14);
+}

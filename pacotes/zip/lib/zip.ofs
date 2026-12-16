@@ -1,0 +1,165 @@
+// zip: leitura de arquivo zip sobre bytes (diretorio central). Lista as entradas e extrai uma,
+// conferindo CRC-32. Metodos 0 (stored) e 8 (deflate). Sem escrita. Codigos de erro em ../README.md.
+// Dependencia: compressao (Saida, inflate.descomprimir_cru, somas.crc32, bytes).
+
+attach {F:../../compressao/lib/compressao.ofs}
+
+// shortcut: nomes com bytes fora de ASCII imprimivel aparecem com '?' em zip_lista (o ofs nao monta string de byte bruto); a busca por nome compara os bytes crus. Subir quando houver essa funcao.
+// shortcut: sem zip64 e sem multidisco (erro 2), subir se precisar de arquivos acima de 4 GiB.
+
+monolith ZipLista { ok: bool  erro: stone  nomes: Array<obsidian>  tamanhos: Array<stone> }
+
+// caractere ASCII imprimivel de b; outros bytes viram '?'
+vein zip_char(b: stone) -> obsidian {
+    if (b < 32 || b > 126) { return "?"; }
+    return ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", b - 32, 1);
+}
+
+vein zip_nome(p: stone, off: stone, n: stone) -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        s = s + zip_char(bytes.ler(p, off + i));
+        i++;
+    }
+    return s;
+}
+
+// n bytes em p+off iguais ao nome (comparacao crua)
+vein zip_nome_igual(p: stone, off: stone, n: stone, nome: obsidian) -> bool {
+    if (n != ofs_str_len(nome)) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        if (bytes.ler(p, off + i) != ofs_str_char_at(nome, i)) { return false; }
+        i++;
+    }
+    return true;
+}
+
+// nome relativo e sem '..': recusa vazio, '/' ou '\' no inicio, "X:" (unidade) e segmento '..'
+vein zip_nome_seguro(p: stone, off: stone, n: stone) -> bool {
+    if (n == 0) { return false; }
+    forge c0: stone = bytes.ler(p, off);
+    if (c0 == 47 || c0 == 92) { return false; }
+    if (n >= 2) {
+        if (bytes.ler(p, off + 1) == 58) { return false; }
+    }
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        forge fim: bool = (i == n);
+        if (!fim) { fim = bytes.ler(p, off + i) == 47 || bytes.ler(p, off + i) == 92; }
+        if (fim) {
+            if (i - ini == 2 && bytes.ler(p, off + ini) == 46 && bytes.ler(p, off + ini + 1) == 46) { return false; }
+            ini = i + 1;
+        }
+        i++;
+    }
+    return true;
+}
+
+// acha o fim do diretorio (EOCD) e preenche offs com o inicio de cada cabecalho central.
+// Devolve 0 ou codigo de erro. Vale para lista e extracao: um nome perigoso recusa o arquivo inteiro.
+vein zip_diretorio(p: stone, n: stone, offs: Array<stone>) -> stone {
+    if (n < 22) { return 1; }
+    forge limite: stone = 0;
+    if (n - 22 > 65535) { limite = n - 22 - 65535; }
+    forge e: stone = n - 22;
+    forge achou: bool = false;
+    while (e >= limite && !achou) {
+        if (bytes.ler_le32(p, e) == 0x06054b50) { achou = true; } else { e = e - 1; }
+    }
+    if (!achou) { return 1; }
+    forge total: stone = bytes.ler_le16(p, e + 10);
+    forge cd_tam: stone = bytes.ler_le32(p, e + 12);
+    forge cd_off: stone = bytes.ler_le32(p, e + 16);
+    if (total == 65535 || cd_off == 4294967295) { return 2; }
+    forge fim_cd: stone = cd_off + cd_tam;
+    if (fim_cd > e) { return 2; }
+    forge q: stone = cd_off;
+    forge i: stone = 0;
+    while (i < total) {
+        if (q + 46 > fim_cd) { return 2; }
+        if (bytes.ler_le32(p, q) != 0x02014b50) { return 2; }
+        forge nl: stone = bytes.ler_le16(p, q + 28);
+        forge fim_h: stone = q + 46 + nl + bytes.ler_le16(p, q + 30) + bytes.ler_le16(p, q + 32);
+        if (fim_h > fim_cd) { return 2; }
+        if (!zip_nome_seguro(p, q + 46, nl)) { return 7; }
+        ofs_array_push(offs, q);
+        q = fim_h;
+        i++;
+    }
+    return 0;
+}
+
+// lista as entradas: nome e tamanho descompactado declarado no diretorio central
+vein zip_lista(p: stone, n: stone) -> ZipLista {
+    forge r: ZipLista;
+    r.ok = false;
+    r.erro = 0;
+    r.nomes = [];
+    r.tamanhos = [];
+    if (bytes.argumento_invalido(p, n)) { r.erro = 14; return r; }
+    forge offs: Array<stone> = [];
+    r.erro = zip_diretorio(p, n, offs);
+    if (r.erro != 0) { return r; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(offs)) {
+        forge q: stone = ofs_array_get(offs, i);
+        ofs_array_push(r.nomes, zip_nome(p, q + 46, bytes.ler_le16(p, q + 28)));
+        ofs_array_push(r.tamanhos, bytes.ler_le32(p, q + 24));
+        i++;
+    }
+    r.ok = true;
+    return r;
+}
+
+// extrai a entrada do cabecalho central em q, confere tamanho, cabecalho local e CRC-32
+vein zip_entrada(p: stone, n: stone, q: stone, limite: stone) -> Saida {
+    forge metodo: stone = bytes.ler_le16(p, q + 10);
+    forge crc: stone = bytes.ler_le32(p, q + 16);
+    forge comp: stone = bytes.ler_le32(p, q + 20);
+    forge tam: stone = bytes.ler_le32(p, q + 24);
+    forge lo: stone = bytes.ler_le32(p, q + 42);
+    if ((bytes.ler_le16(p, q + 8) & 1) != 0) { return saida_falha(4); }
+    if (metodo != 0 && metodo != 8) { return saida_falha(4); }
+    if (tam > limite) { return saida_falha(8); }
+    if (lo + 30 > n) { return saida_falha(2); }
+    if (bytes.ler_le32(p, lo) != 0x04034b50) { return saida_falha(2); }
+    forge dados: stone = lo + 30 + bytes.ler_le16(p, lo + 26) + bytes.ler_le16(p, lo + 28);
+    if (dados + comp > n) { return saida_falha(5); }
+    forge s: Saida = saida_falha(4);
+    if (metodo == 0) {
+        if (comp != tam) { return saida_falha(2); }
+        forge out: stone = bytes.alocar(comp + 1);
+        if (out == 0) { return saida_falha(10); }
+        bytes.copiar(out, p + dados, comp);
+        s = saida_ok(out, comp);
+    } else {
+        s = inflate.descomprimir_cru(p + dados, comp);
+        if (!s.ok) { return saida_falha(9); }
+        if (s.len != tam) { saida_liberar(s); return saida_falha(2); }
+    }
+    forge c: stone = somas.crc32(s.ptr, s.len, 0);
+    if (c == 4294967296) { saida_liberar(s); return saida_falha(10); }
+    if (c != crc) { saida_liberar(s); return saida_falha(6); }
+    return s;
+}
+
+// extrai a primeira entrada chamada nome. limite: bytes maximos da entrada (declarado e real).
+// Devolve o buffer do chamador (libere com saida_liberar) ou falha sem buffer.
+vein zip_extrai(p: stone, n: stone, nome: obsidian, limite: stone) -> Saida {
+    if (bytes.argumento_invalido(p, n)) { return saida_falha(14); }
+    forge offs: Array<stone> = [];
+    forge erro: stone = zip_diretorio(p, n, offs);
+    if (erro != 0) { return saida_falha(erro); }
+    forge i: stone = 0;
+    while (i < ofs_array_len(offs)) {
+        forge q: stone = ofs_array_get(offs, i);
+        if (zip_nome_igual(p, q + 46, bytes.ler_le16(p, q + 28), nome)) {
+            return zip_entrada(p, n, q, limite);
+        }
+        i++;
+    }
+    return saida_falha(3);
+}

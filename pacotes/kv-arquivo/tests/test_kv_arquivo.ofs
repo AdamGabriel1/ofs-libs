@@ -1,0 +1,63 @@
+// Teste do kv-arquivo: usa uma pasta temporaria criada aqui (apagada ao final).
+attach {fs}
+attach {F:../lib/kv_arquivo.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge base: obsidian = fs.temp_dir("kv-arquivo-test");
+    chk("cria pasta temporaria", base != "");
+    if (base == "") { return; }
+    forge arq: obsidian = fs.join(base, "dados.kv");
+
+    forge c: Kv = kv_abrir(arq);
+    chk("put e get", kv_put(c, "a", "1") && kv_get(c, "a") == "1");
+    chk("chave ausente", !kv_tem(c, "zz") && kv_get(c, "zz") == "");
+    kv_put(c, "a", "2");
+    chk("sobrescrita troca valor", kv_get(c, "a") == "2" && ofs_array_len(kv_chaves(c)) == 1);
+    kv_put(c, "b", "x\ny");
+    chk("valor com LF", kv_get(c, "b") == "x\ny");
+    chk("del remove", kv_del(c, "a") && !kv_tem(c, "a") && !kv_del(c, "a"));
+    kv_put(c, "vazio", "");
+    chk("valor vazio", kv_tem(c, "vazio") && kv_get(c, "vazio") == "");
+
+    forge r: Kv = kv_abrir(arq);
+    chk("reabre e le", kv_get(r, "b") == "x\ny" && kv_get(r, "vazio") == "" && !kv_tem(r, "a"));
+    chk("reabre mantem so vivos", ofs_array_len(kv_chaves(r)) == 2);
+
+    chk("chave vazia recusada", !kv_put(r, "", "1"));
+
+    // registro cortado no fim: o put anterior fica, o cortado some ao abrir
+    forge antes: obsidian = fs.read(arq);
+    fs.write(arq, antes + "0000000a 00000000 Pooo");
+    forge cort: Kv = kv_abrir(arq);
+    chk("cortado no fim e descartado", kv_get(cort, "b") == "x\ny" && !kv_tem(cort, "oo") && ofs_array_len(kv_chaves(cort)) == 2);
+    chk("arquivo reescrito sem o cortado", fs.read(arq) == antes);
+
+    // registro com crc errado no meio: descartado, o seguinte e mantido
+    forge bom: obsidian = kv_linha(kv_corpo_put("k1", "v1"));
+    forge ruim: obsidian = kv_linha(kv_corpo_put("k2", "v2"));
+    ruim = ofs_str_substr(ruim, 0, ofs_str_len(ruim) - 2) + "X\n";
+    forge depois: obsidian = kv_linha(kv_corpo_put("k3", "v3"));
+    fs.write(arq, bom + ruim + depois);
+    forge crc_ok: Kv = kv_abrir(arq);
+    chk("crc errado e descartado, resto mantido", !kv_tem(crc_ok, "k2") && kv_get(crc_ok, "k1") == "v1" && kv_get(crc_ok, "k3") == "v3");
+
+    // compactacao: mantem os vivos e reduz o arquivo
+    forge g: Kv = kv_abrir(arq);
+    kv_put(g, "p", "1");
+    kv_put(g, "p", "2");
+    kv_put(g, "p", "3");
+    kv_del(g, "k1");
+    forge tam_antes: stone = ofs_str_len(fs.read(arq));
+    chk("compacta com sucesso", kv_compacta(g));
+    forge h: Kv = kv_abrir(arq);
+    chk("compacta mantem vivos", kv_get(h, "p") == "3" && kv_get(h, "k3") == "v3" && !kv_tem(h, "k1") && ofs_array_len(kv_chaves(h)) == 2);
+    chk("compacta reduz o arquivo", ofs_str_len(fs.read(arq)) < tam_antes);
+    chk("sem arquivo .tmp", !fs.exists(arq + ".tmp"));
+
+    fs.remove_all(base);
+    chk("apaga pasta temporaria", !fs.exists(base));
+}

@@ -1,0 +1,23 @@
+attach {F:ajuda.ofs}
+
+core main() {
+    // stored: "abc" (CRC-32 0x352441c2)
+    chk("stored: abc", saida_eh_texto(extrai_de(zip_um("a.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2), "a.txt", 100), "abc"));
+    chk("stored vazio", saida_eh(extrai_de(zip_um("v.txt", 0, [], 0, 0), "v.txt", 100), []));
+
+    // deflate: fluxo cru fixo de "abc" (mesmo vetor de test_inflate da compressao)
+    chk("deflate: abc", saida_eh_texto(extrai_de(zip_um("b.txt", 8, [0x4b, 0x4c, 0x4a, 0x06, 0x00], 3, 0x352441c2), "b.txt", 100), "abc"));
+
+    chk("nome ausente (3)", falhou_com(extrai_de(zip_um("a.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2), "outro.txt", 100), 3));
+
+    // CRC-32 errado (stored e deflate)
+    chk("CRC errado stored (6)", falhou_com(extrai_de(zip_um("a.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c3), "a.txt", 100), 6));
+    chk("CRC errado deflate (6)", falhou_com(extrai_de(zip_um("b.txt", 8, [0x4b, 0x4c, 0x4a, 0x06, 0x00], 3, 0x352441c3), "b.txt", 100), 6));
+
+    // limite de tamanho: 3 bytes passam com limite 3 e falham com limite 2
+    chk("limite exato passa", saida_eh_texto(extrai_de(zip_um("a.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2), "a.txt", 3), "abc"));
+    chk("acima do limite (8)", falhou_com(extrai_de(zip_um("a.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2), "a.txt", 2), 8));
+
+    // zip slip: nao extrai caminho com '..'
+    chk("extrai '..' recusado (7)", falhou_com(extrai_de(zip_um("../x.txt", 0, [0x61, 0x62, 0x63], 3, 0x352441c2), "../x.txt", 100), 7));
+}

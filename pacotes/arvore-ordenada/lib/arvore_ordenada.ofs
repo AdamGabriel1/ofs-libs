@@ -1,0 +1,195 @@
+// arvore-ordenada: mapa ordenado por chave (texto) em memoria, sobre arvore AVL em arrays.
+// Uso: forge t: Arvore = arv_nova(); arv_poe(t, "b", "2"); forge r: ArvoreAchado = arv_busca(t, "b");
+// Chaves comparadas byte a byte (ordem lexicografica; para UTF-8 e a ordem dos codepoints). Sem persistencia.
+// Campos sao arrays: um Arvore passado a uma funcao compartilha o estado.
+// shortcut: no removido nao e reaproveitado (o array de nos cresce com o total de chaves distintas inseridas); subir para lista livre se a memoria pesar.
+
+monolith Arvore { chaves: Array<obsidian>  valores: Array<obsidian>  esq: Array<stone>  dir: Array<stone>  alt: Array<stone>  meta: Array<stone> }
+// meta[0] = raiz (-1 se vazia), meta[1] = tamanho. Ponteiros sao indices de no; -1 = nulo.
+monolith ArvoreAchado { ok: bool  valor: obsidian }
+
+vein arv_nova() -> Arvore {
+    forge t: Arvore;
+    t.chaves = [];
+    t.valores = [];
+    t.esq = [];
+    t.dir = [];
+    t.alt = [];
+    t.meta = [0, 0];
+    ofs_array_set(t.meta, 0, -1);
+    return t;
+}
+
+// -1, 0 ou 1 conforme a < b, a == b ou a > b.
+vein arv_cmp(a: obsidian, b: obsidian) -> stone {
+    forge na: stone = ofs_str_len(a);
+    forge nb: stone = ofs_str_len(b);
+    forge i: stone = 0;
+    while (i < na && i < nb) {
+        forge ca: stone = ofs_str_char_at(a, i);
+        forge cb: stone = ofs_str_char_at(b, i);
+        if (ca != cb) {
+            if (ca < cb) { return -1; }
+            return 1;
+        }
+        i = i + 1;
+    }
+    if (na < nb) { return -1; }
+    if (na > nb) { return 1; }
+    return 0;
+}
+
+vein arv_tamanho(t: Arvore) -> stone {
+    return ofs_array_get(t.meta, 1);
+}
+
+vein _altura(t: Arvore, n: stone) -> stone {
+    if (n < 0) { return 0; }
+    return ofs_array_get(t.alt, n);
+}
+
+vein _ajusta(t: Arvore, n: stone) -> void {
+    forge hl: stone = _altura(t, ofs_array_get(t.esq, n));
+    forge hr: stone = _altura(t, ofs_array_get(t.dir, n));
+    if (hl > hr) { ofs_array_set(t.alt, n, hl + 1); } else { ofs_array_set(t.alt, n, hr + 1); }
+}
+
+vein _gira_dir(t: Arvore, n: stone) -> stone {
+    forge x: stone = ofs_array_get(t.esq, n);
+    ofs_array_set(t.esq, n, ofs_array_get(t.dir, x));
+    ofs_array_set(t.dir, x, n);
+    _ajusta(t, n);
+    _ajusta(t, x);
+    return x;
+}
+
+vein _gira_esq(t: Arvore, n: stone) -> stone {
+    forge x: stone = ofs_array_get(t.dir, n);
+    ofs_array_set(t.dir, n, ofs_array_get(t.esq, x));
+    ofs_array_set(t.esq, x, n);
+    _ajusta(t, n);
+    _ajusta(t, x);
+    return x;
+}
+
+// Recalcula a altura de n e rotaciona se o fator de balanceamento passou de 1 em modulo.
+vein _equilibra(t: Arvore, n: stone) -> stone {
+    _ajusta(t, n);
+    forge b: stone = _altura(t, ofs_array_get(t.esq, n)) - _altura(t, ofs_array_get(t.dir, n));
+    if (b > 1) {
+        forge l: stone = ofs_array_get(t.esq, n);
+        if (_altura(t, ofs_array_get(t.esq, l)) < _altura(t, ofs_array_get(t.dir, l))) {
+            ofs_array_set(t.esq, n, _gira_esq(t, l));
+        }
+        return _gira_dir(t, n);
+    }
+    if (b < -1) {
+        forge r: stone = ofs_array_get(t.dir, n);
+        if (_altura(t, ofs_array_get(t.esq, r)) > _altura(t, ofs_array_get(t.dir, r))) {
+            ofs_array_set(t.dir, n, _gira_dir(t, r));
+        }
+        return _gira_esq(t, n);
+    }
+    return n;
+}
+
+vein _ins(t: Arvore, n: stone, k: obsidian, v: obsidian) -> stone {
+    if (n < 0) {
+        forge novo: stone = ofs_array_len(t.chaves);
+        ofs_array_push(t.chaves, k);
+        ofs_array_push(t.valores, v);
+        ofs_array_push(t.esq, -1);
+        ofs_array_push(t.dir, -1);
+        ofs_array_push(t.alt, 1);
+        ofs_array_set(t.meta, 1, ofs_array_get(t.meta, 1) + 1);
+        return novo;
+    }
+    forge c: stone = arv_cmp(k, ofs_array_get(t.chaves, n));
+    if (c == 0) {
+        ofs_array_set(t.valores, n, v);
+        return n;
+    }
+    if (c < 0) {
+        ofs_array_set(t.esq, n, _ins(t, ofs_array_get(t.esq, n), k, v));
+    } else {
+        ofs_array_set(t.dir, n, _ins(t, ofs_array_get(t.dir, n), k, v));
+    }
+    return _equilibra(t, n);
+}
+
+// Grava chave/valor. Chave ja existente tem o valor trocado.
+vein arv_poe(t: Arvore, k: obsidian, v: obsidian) -> void {
+    ofs_array_set(t.meta, 0, _ins(t, ofs_array_get(t.meta, 0), k, v));
+}
+
+// Valor da chave, com ok false se ausente.
+vein arv_busca(t: Arvore, k: obsidian) -> ArvoreAchado {
+    forge r: ArvoreAchado;
+    r.ok = false;
+    r.valor = "";
+    forge n: stone = ofs_array_get(t.meta, 0);
+    while (n >= 0) {
+        forge c: stone = arv_cmp(k, ofs_array_get(t.chaves, n));
+        if (c == 0) {
+            r.ok = true;
+            r.valor = ofs_array_get(t.valores, n);
+            return r;
+        }
+        if (c < 0) { n = ofs_array_get(t.esq, n); } else { n = ofs_array_get(t.dir, n); }
+    }
+    return r;
+}
+
+vein _rem(t: Arvore, n: stone, k: obsidian) -> stone {
+    if (n < 0) { return -1; }
+    forge c: stone = arv_cmp(k, ofs_array_get(t.chaves, n));
+    if (c < 0) {
+        ofs_array_set(t.esq, n, _rem(t, ofs_array_get(t.esq, n), k));
+    } else if (c > 0) {
+        ofs_array_set(t.dir, n, _rem(t, ofs_array_get(t.dir, n), k));
+    } else {
+        if (ofs_array_get(t.esq, n) < 0 || ofs_array_get(t.dir, n) < 0) {
+            ofs_array_set(t.meta, 1, ofs_array_get(t.meta, 1) - 1);
+            if (ofs_array_get(t.esq, n) < 0) { return ofs_array_get(t.dir, n); }
+            return ofs_array_get(t.esq, n);
+        }
+        // dois filhos: o sucessor (menor da direita) toma o lugar e o no dele sai da direita
+        forge s: stone = ofs_array_get(t.dir, n);
+        while (ofs_array_get(t.esq, s) >= 0) { s = ofs_array_get(t.esq, s); }
+        ofs_array_set(t.chaves, n, ofs_array_get(t.chaves, s));
+        ofs_array_set(t.valores, n, ofs_array_get(t.valores, s));
+        ofs_array_set(t.dir, n, _rem(t, ofs_array_get(t.dir, n), ofs_array_get(t.chaves, s)));
+    }
+    return _equilibra(t, n);
+}
+
+// true se a chave existia e foi removida; false se ausente (nada muda).
+vein arv_remove(t: Arvore, k: obsidian) -> bool {
+    forge r: ArvoreAchado = arv_busca(t, k);
+    if (!r.ok) { return false; }
+    ofs_array_set(t.meta, 0, _rem(t, ofs_array_get(t.meta, 0), k));
+    return true;
+}
+
+// Coleta chaves em ordem; sem `todos`, so as de lo..hi (inclusive) e podando ramos fora do intervalo.
+vein _coleta(t: Arvore, n: stone, lo: obsidian, hi: obsidian, todos: bool, out: Array<obsidian>) -> void {
+    if (n < 0) { return; }
+    forge k: obsidian = ofs_array_get(t.chaves, n);
+    if (todos || arv_cmp(k, lo) > 0) { _coleta(t, ofs_array_get(t.esq, n), lo, hi, todos, out); }
+    if (todos || (arv_cmp(k, lo) >= 0 && arv_cmp(k, hi) <= 0)) { ofs_array_push(out, k); }
+    if (todos || arv_cmp(k, hi) < 0) { _coleta(t, ofs_array_get(t.dir, n), lo, hi, todos, out); }
+}
+
+// Chaves em [inicio, fim], em ordem. Intervalo vazio ou invertido devolve []. Use arv_busca para os valores.
+vein arv_intervalo(t: Arvore, inicio: obsidian, fim: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    _coleta(t, ofs_array_get(t.meta, 0), inicio, fim, false, out);
+    return out;
+}
+
+// Todas as chaves, em ordem.
+vein arv_lista(t: Arvore) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    _coleta(t, ofs_array_get(t.meta, 0), "", "", true, out);
+    return out;
+}

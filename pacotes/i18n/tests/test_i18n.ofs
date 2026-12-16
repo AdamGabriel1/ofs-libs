@@ -1,0 +1,36 @@
+attach {F:../lib/i18n.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge c: I18n = i18n_novo();
+    forge nada: Array<obsidian> = [];
+    forge nome: Array<obsidian> = ["nome"];
+    forge ana: Array<obsidian> = ["Ana"];
+    i18n_coloca(c, "pt-BR", "ola", "Oi");
+    i18n_coloca(c, "en", "ola", "Hi");
+    i18n_coloca(c, "pt-BR", "saudacao", "Oi {nome}, {nome}! {x}");
+    i18n_coloca(c, "pt-BR", "arq.um", "{n} arquivo");
+    i18n_coloca(c, "pt-BR", "arq.outro", "{n} arquivos");
+    i18n_coloca(c, "en", "arq.um", "{n} file");
+    i18n_coloca(c, "en", "arq.outro", "{n} files");
+    i18n_separadores(c, "pt-BR", ".", ",");
+    i18n_separadores(c, "en", ",", ".");
+
+    chk("chave simples", i18n_msg(c, "pt-BR", "pt-BR", "ola", nada, nada) == "Oi");
+    chk("interpolacao e parametro ausente literal", i18n_msg(c, "pt-BR", "pt-BR", "saudacao", nome, ana) == "Oi Ana, Ana! {x}");
+    chk("plural 1 singular pt-BR", i18n_plural(c, "pt-BR", "pt-BR", "arq", 1, nada, nada) == "1 arquivo");
+    chk("plural 2 plural pt-BR", i18n_plural(c, "pt-BR", "pt-BR", "arq", 2, nada, nada) == "2 arquivos");
+    chk("plural 1 singular en", i18n_plural(c, "en", "en", "arq", 1, nada, nada) == "1 file");
+    chk("plural 2 plural en", i18n_plural(c, "en", "en", "arq", 2, nada, nada) == "2 files");
+    chk("numero pt-BR", i18n_numero(c, "pt-BR", "pt-BR", "1234.5") == "1.234,5");
+    chk("numero en", i18n_numero(c, "en", "en", "1234.5") == "1,234.5");
+    chk("numero pt-BR negativo com milhar", i18n_numero(c, "pt-BR", "pt-BR", "-1234567") == "-1.234.567");
+    chk("numero sem decimal", i18n_numero(c, "en", "en", "999") == "999");
+    chk("fallback de idioma para padrao", i18n_msg(c, "fr", "en", "ola", nada, nada) == "Hi");
+    chk("fallback de numero para padrao", i18n_numero(c, "fr", "en", "1234.5") == "1,234.5");
+    chk("chave ausente devolve a chave", i18n_msg(c, "en", "en", "nada", nada, nada) == "nada");
+    chk("plural sem forma devolve a chave", i18n_plural(c, "en", "en", "sem", 1, nada, nada) == "sem");
+}
