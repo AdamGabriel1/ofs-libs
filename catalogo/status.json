@@ -1,5 +1,15 @@
 [
   {
+    "name": "arvore-ordenada",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
     "name": "bench",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -97,6 +107,16 @@
     "motivo": ""
   },
   {
+    "name": "cors",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
     "name": "cron",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -107,6 +127,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "csrf",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
   },
   {
     "name": "csv",
@@ -217,6 +247,16 @@
     "motivo": ""
   },
   {
+    "name": "grafo",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
     "name": "heap",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -277,6 +317,16 @@
     "motivo": ""
   },
   {
+    "name": "i18n",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
     "name": "ini",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -321,6 +371,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "kv-arquivo",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
   },
   {
     "name": "levenshtein",
@@ -514,6 +574,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "proptest",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
   },
   {
     "name": "random",
@@ -760,6 +830,16 @@
     "motivo": ""
   },
   {
+    "name": "totp",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
     "name": "url",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
@@ -810,6 +890,16 @@
     "motivo": ""
   },
   {
+    "name": "xml",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+  },
+  {
     "name": "yaml",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -820,5 +910,15 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "zip",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
   }
 ]

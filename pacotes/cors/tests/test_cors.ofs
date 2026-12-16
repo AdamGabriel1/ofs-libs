@@ -1,0 +1,74 @@
+attach {F:../lib/cors.ofs}
+attach {F:../../ofstest/lib/ofstest.ofs}
+
+// Linha de cabecalho presente na resposta?
+vein tem_linha(r: CorsResp, linha: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.cabecalhos)) {
+        if (ofs_str_eq(ofs_array_get(r.cabecalhos, i), linha)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+core main() {
+    ofstest_iniciar();
+    forge p: CorsPolitica;
+    p.origens = "https://app.exemplo, https://adm.exemplo";
+    p.metodos = "GET, POST";
+    p.cabecalhos = "Content-Type, Authorization";
+    p.credenciais = false;
+    p.idade = 600;
+
+    // Origem permitida: ACAO com a origem do pedido
+    forge ok: CorsResp = cors_resolve(p, "GET", "https://app.exemplo", "", "");
+    ofstest_check("origem permitida", ok.permitido);
+    ofstest_check("origem permitida ACAO", tem_linha(ok, "Access-Control-Allow-Origin: https://app.exemplo"));
+    ofstest_check("origem permitida sem erro", ofs_str_len(ok.erro) == 0 && !ok.preflight);
+
+    // Origem negada: so Vary, sem ACAO
+    forge neg: CorsResp = cors_resolve(p, "GET", "https://mal.exemplo", "", "");
+    ofstest_check("origem negada", !neg.permitido);
+    ofstest_igual_num("origem negada sem ACAO (so Vary)", ofs_array_len(neg.cabecalhos), 1);
+    forge vazia: CorsResp = cors_resolve(p, "GET", "", "", "");
+    ofstest_check("origem vazia negada", !vazia.permitido);
+
+    // Pre-voo: OPTIONS com metodo e cabecalhos pedidos (caixa livre nos cabecalhos)
+    forge pv: CorsResp = cors_resolve(p, "OPTIONS", "https://app.exemplo", "POST", "content-type, AUTHORIZATION");
+    ofstest_check("pre-voo marcado", pv.preflight);
+    ofstest_check("pre-voo permitido", pv.permitido);
+    ofstest_check("pre-voo Allow-Methods", tem_linha(pv, "Access-Control-Allow-Methods: GET, POST"));
+    ofstest_check("pre-voo Allow-Headers", tem_linha(pv, "Access-Control-Allow-Headers: Content-Type, Authorization"));
+    ofstest_check("pre-voo Max-Age", tem_linha(pv, "Access-Control-Max-Age: 600"));
+    forge oculto: CorsResp = cors_resolve(p, "OPTIONS", "https://app.exemplo", "POST", "X-Oculto");
+    ofstest_check("pre-voo cabecalho nao permitido negado", !oculto.permitido);
+
+    // Curinga com credenciais: recusado na politica
+    forge pc: CorsPolitica;
+    pc.origens = "*";
+    pc.metodos = "GET";
+    pc.cabecalhos = "";
+    pc.credenciais = true;
+    pc.idade = 0;
+    forge rc: CorsResp = cors_resolve(pc, "GET", "https://qualquer.exemplo", "", "");
+    ofstest_check("curinga com credenciais recusado", ofs_str_len(rc.erro) > 0 && !rc.permitido);
+    ofstest_igual_num("erro nao devolve cabecalhos", ofs_array_len(rc.cabecalhos), 0);
+
+    // Curinga sem credenciais: qualquer origem passa
+    pc.credenciais = false;
+    forge rs: CorsResp = cors_resolve(pc, "GET", "https://qualquer.exemplo", "", "");
+    ofstest_check("curinga sem credenciais permite", rs.permitido);
+
+    // Metodo nao permitido: no pedido simples e no pre-voo
+    forge md: CorsResp = cors_resolve(p, "DELETE", "https://app.exemplo", "", "");
+    ofstest_check("metodo nao permitido", !md.permitido);
+    forge mpv: CorsResp = cors_resolve(p, "OPTIONS", "https://app.exemplo", "DELETE", "");
+    ofstest_check("pre-voo metodo nao permitido", !mpv.permitido);
+
+    // Vary: Origin presente em toda resposta sem erro
+    ofstest_check("Vary Origin permitida", tem_linha(ok, "Vary: Origin"));
+    ofstest_check("Vary Origin negada", tem_linha(neg, "Vary: Origin"));
+    ofstest_check("Vary Origin pre-voo", tem_linha(pv, "Vary: Origin"));
+
+    ofstest_resumo();
+}

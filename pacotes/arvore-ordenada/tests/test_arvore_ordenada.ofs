@@ -1,0 +1,100 @@
+attach {F:../lib/arvore_ordenada.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Chave de teste: "k" + 3 digitos, em ordem lexicografica igual a numerica.
+vein chave(i: stone) -> obsidian {
+    return "k" + ofs_str_substr("0123456789", i / 100, 1) + ofs_str_substr("0123456789", (i / 10) % 10, 1) + ofs_str_substr("0123456789", i % 10, 1);
+}
+
+// true se l tem n elementos e l[i] == chave(base + i).
+vein sequencia_de(l: Array<obsidian>, base: stone, n: stone) -> bool {
+    if (ofs_array_len(l) != n) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        if (!ofs_str_eq(ofs_array_get(l, i), chave(base + i))) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// true se a e b tem os mesmos textos na mesma ordem.
+vein listas_iguais(a: Array<obsidian>, b: Array<obsidian>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        if (!ofs_str_eq(ofs_array_get(a, i), ofs_array_get(b, i))) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein tem_chave(t: Arvore, k: obsidian) -> bool {
+    forge r: ArvoreAchado = arv_busca(t, k);
+    return r.ok;
+}
+
+vein valor_de(t: Arvore, k: obsidian) -> obsidian {
+    forge r: ArvoreAchado = arv_busca(t, k);
+    return r.valor;
+}
+
+core main() {
+    forge t: Arvore = arv_nova();
+    arv_poe(t, "meio", "1");
+    arv_poe(t, "a", "2");
+    arv_poe(t, "z", "3");
+    chk("insercao e busca", tem_chave(t, "a") && valor_de(t, "a") == "2" && arv_tamanho(t) == 3);
+    arv_poe(t, "a", "20");
+    chk("sobrescreve valor sem crescer", valor_de(t, "a") == "20" && arv_tamanho(t) == 3);
+    chk("chave ausente", !tem_chave(t, "b") && valor_de(t, "b") == "");
+
+    forge f: Arvore = arv_nova();
+    arv_poe(f, "b", "1");
+    arv_poe(f, "a", "2");
+    arv_poe(f, "c", "3");
+    chk("remove folha", arv_remove(f, "a") && !tem_chave(f, "a") && tem_chave(f, "b") && tem_chave(f, "c") && arv_tamanho(f) == 2);
+
+    forge u: Arvore = arv_nova();
+    arv_poe(u, "b", "1");
+    arv_poe(u, "a", "2");
+    chk("remove com um filho", arv_remove(u, "b") && tem_chave(u, "a") && !tem_chave(u, "b") && arv_tamanho(u) == 1);
+
+    forge d: Arvore = arv_nova();
+    arv_poe(d, "b", "1");
+    arv_poe(d, "a", "2");
+    arv_poe(d, "c", "3");
+    chk("remove com dois filhos", arv_remove(d, "b") && !tem_chave(d, "b") && tem_chave(d, "a") && tem_chave(d, "c") && arv_tamanho(d) == 2);
+    forge esperado_d: Array<obsidian> = ["a", "c"];
+    chk("ordem apos remover dois filhos", listas_iguais(arv_lista(d), esperado_d));
+    chk("remove ausente nao muda nada", !arv_remove(d, "zz") && arv_tamanho(d) == 2);
+
+    forge m: Arvore = arv_nova();
+    forge i: stone = 0;
+    while (i < 200) {
+        arv_poe(m, chave((i * 37) % 200), "v");
+        i = i + 1;
+    }
+    chk("ordem apos 200 insercoes", arv_tamanho(m) == 200 && sequencia_de(arv_lista(m), 0, 200));
+    chk("intervalo inclusivo", sequencia_de(arv_intervalo(m, chave(10), chave(19)), 10, 10));
+    chk("intervalo sem chaves", ofs_array_len(arv_intervalo(m, chave(200), chave(300))) == 0);
+    chk("intervalo invertido vazio", ofs_array_len(arv_intervalo(m, chave(50), chave(40))) == 0);
+
+    forge tudo_ok: bool = true;
+    i = 0;
+    while (i < 200) {
+        if (i % 3 == 0 && !arv_remove(m, chave(i))) { tudo_ok = false; }
+        i = i + 1;
+    }
+    forge restante: Array<obsidian> = [];
+    i = 0;
+    while (i < 200) {
+        if (i % 3 != 0) { ofs_array_push(restante, chave(i)); }
+        i = i + 1;
+    }
+    chk("remocao em massa: todas removidas", tudo_ok && arv_tamanho(m) == 133);
+    chk("remocao em massa: ordem dos restantes", listas_iguais(arv_lista(m), restante));
+    chk("remocao em massa: busca dos restantes", tem_chave(m, chave(1)) && !tem_chave(m, chave(0)));
+}

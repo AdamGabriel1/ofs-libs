@@ -1,0 +1,9 @@
+name = xml
+version = 0.1.0
+description = Parser XML minimo e escrita com escape
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/xml.ofs
+channel = beta
+tags = xml, parser, data-format
+include = lib

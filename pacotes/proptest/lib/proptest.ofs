@@ -1,0 +1,129 @@
+// proptest: testes baseados em propriedades. Gerador deterministico por semente (LCG de 31 bits);
+// a semente nova sai de random.secure_bytes (pacote random).
+// Uso: attach {F:pacotes/proptest/lib/proptest.ofs}; proptest_inteiro("nome", 200, proptest_semente(), 0, 99, prop).
+// shortcut: encolhimento assume falha monotona (se x falha, x+1 tambem; no texto, prefixo maior falha se o menor falha).
+//   Sem essa propriedade o resultado e um contra-exemplo, nao necessariamente o menor. Subir para shrink por arvore se precisar.
+
+attach {F:../../random/lib/random.ofs}
+
+monolith Gerador { estado: Array<stone> }
+
+const PT_ALFA: obsidian = "abcdefghijklmnopqrstuvwxyz";
+
+vein _pt_hex(c: stone) -> stone {
+    if (c >= 97) { return c - 87; }
+    return c - 48;
+}
+
+vein _pt_mod(x: stone, m: stone) -> stone {
+    return x - (x / m) * m;
+}
+
+vein pt_gerador(semente: stone) -> Gerador {
+    forge g: Gerador;
+    g.estado = [semente & 2147483647];
+    return g;
+}
+
+// Proximo valor 0..32767 do gerador.
+vein _pt_prox(g: Gerador) -> stone {
+    forge s: stone = (ofs_array_get(g.estado, 0) * 1103515245 + 12345) & 2147483647;
+    ofs_array_set(g.estado, 0, s);
+    return s / 65536;
+}
+
+// Semente nova de 31 bits vinda de random.secure_bytes(4) (8 hex).
+vein proptest_semente() -> stone {
+    forge h: obsidian = secure_bytes(4);
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < 8) {
+        v = v * 16 + _pt_hex(ofs_str_char_at(h, i));
+        i = i + 1;
+    }
+    return v & 2147483647;
+}
+
+vein pt_inteiro(g: Gerador, lo: stone, hi: stone) -> stone {
+    if (hi < lo) { quake "proptest: faixa invalida (hi < lo)"; }
+    return lo + _pt_mod(_pt_prox(g), hi - lo + 1);
+}
+
+// Texto de 0 a max caracteres minusculos.
+vein pt_texto(g: Gerador, max: stone) -> obsidian {
+    forge n: stone = _pt_mod(_pt_prox(g), max + 1);
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        s = s + ofs_str_substr(PT_ALFA, _pt_mod(_pt_prox(g), 26), 1);
+        i = i + 1;
+    }
+    return s;
+}
+
+// Lista de 0 a tam_max inteiros em [lo, hi].
+vein pt_lista(g: Gerador, tam_max: stone, lo: stone, hi: stone) -> Array<stone> {
+    forge n: stone = _pt_mod(_pt_prox(g), tam_max + 1);
+    forge xs: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) {
+        ofs_array_push(xs, pt_inteiro(g, lo, hi));
+        i = i + 1;
+    }
+    return xs;
+}
+
+// Menor x em [lo, x] que ainda falha. Pressupoe que x falha.
+vein pt_encolhe_inteiro(prop: vein(stone) -> bool, x: stone, lo: stone) -> stone {
+    if (!prop(lo)) { return lo; }
+    forge a: stone = lo;
+    forge b: stone = x;
+    while (a < b) {
+        forge m: stone = a + (b - a) / 2;
+        if (prop(m)) { a = m + 1; } else { b = m; }
+    }
+    return b;
+}
+
+// Menor prefixo de s que ainda falha. Pressupoe que s falha.
+vein pt_encolhe_texto(prop: vein(obsidian) -> bool, s: obsidian) -> obsidian {
+    if (!prop("")) { return ""; }
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b) {
+        forge m: stone = a + (b - a) / 2;
+        if (prop(ofs_str_substr(s, 0, m))) { a = m + 1; } else { b = m; }
+    }
+    return ofs_str_substr(s, 0, b);
+}
+
+// Roda prop em `vezes` inteiros de [lo, hi]. Na primeira falha imprime a semente e o contra-exemplo encolhido.
+vein proptest_inteiro(nome: obsidian, vezes: stone, semente: stone, lo: stone, hi: stone, prop: vein(stone) -> bool) -> bool {
+    forge g: Gerador = pt_gerador(semente);
+    forge i: stone = 0;
+    while (i < vezes) {
+        forge x: stone = pt_inteiro(g, lo, hi);
+        if (!prop(x)) {
+            forge menor: stone = pt_encolhe_inteiro(prop, x, lo);
+            echo("  " + nome + ": semente " + ofs_stone_to_obsidian(semente) + ", caso " + ofs_stone_to_obsidian(i) + ", contra-exemplo " + ofs_stone_to_obsidian(x) + ", menor " + ofs_stone_to_obsidian(menor));
+            return false;
+        }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Roda prop em `vezes` textos de ate max caracteres. Na primeira falha imprime a semente e o texto encolhido.
+vein proptest_texto(nome: obsidian, vezes: stone, semente: stone, max: stone, prop: vein(obsidian) -> bool) -> bool {
+    forge g: Gerador = pt_gerador(semente);
+    forge i: stone = 0;
+    while (i < vezes) {
+        forge s: obsidian = pt_texto(g, max);
+        if (!prop(s)) {
+            echo("  " + nome + ": semente " + ofs_stone_to_obsidian(semente) + ", caso " + ofs_stone_to_obsidian(i) + ", menor contra-exemplo " + pt_encolhe_texto(prop, s));
+            return false;
+        }
+        i = i + 1;
+    }
+    return true;
+}

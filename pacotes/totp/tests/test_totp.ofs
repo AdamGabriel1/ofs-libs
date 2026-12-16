@@ -1,0 +1,73 @@
+attach {F:../lib/totp.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein arr_iguais(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        if (ofs_array_get(a, i) != ofs_array_get(b, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Bytes do texto ASCII `s` (so para testes).
+vein bytes_de(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        ofs_array_push(r, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    return r;
+}
+
+// Segredo RFC 6238 (SHA-256): ASCII "12345678901234567890123456789012" em base32.
+vein segredo_rfc() -> obsidian {
+    return "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA";
+}
+
+core main() {
+    // base32: ida e volta e vetores da RFC 4648
+    forge fb: B32Bytes = totp_b32_decodifica("MZXW6YTBOI");
+    chk("base32 decodifica foobar", fb.ok && arr_iguais(fb.bytes, bytes_de("foobar")));
+    chk("base32 codifica foobar (sem padding)", totp_b32_codifica(bytes_de("foobar")) == "MZXW6YTBOI");
+    chk("base32 ida e volta foobar", totp_b32_codifica(totp_b32_decodifica("MZXW6YTBOI").bytes) == "MZXW6YTBOI");
+    forge fp: B32Bytes = totp_b32_decodifica("MZXW6===");
+    chk("base32 aceita padding final (foo)", fp.ok && arr_iguais(fp.bytes, bytes_de("foo")));
+    forge fm: Array<stone> = [];
+    ofs_array_push(fm, 0);
+    ofs_array_push(fm, 255);
+    ofs_array_push(fm, 128);
+    ofs_array_push(fm, 7);
+    forge rt: B32Bytes = totp_b32_decodifica(totp_b32_codifica(fm));
+    chk("base32 ida e volta com bytes 0 e 255", rt.ok && arr_iguais(rt.bytes, fm));
+    chk("base32 invalido: caractere fora do alfabeto", !totp_b32_decodifica("MZ1W").ok);
+    chk("base32 invalido: tamanho 1 impossivel", !totp_b32_decodifica("A").ok);
+    chk("base32 invalido: '=' no meio", !totp_b32_decodifica("MY=A").ok);
+
+    // RFC 6238, Apendice B, SHA-256 (8 digitos da RFC -> 6 finais)
+    chk("RFC 6238 T=59", totp_codigo(segredo_rfc(), 59) == "119246");
+    chk("RFC 6238 T=1111111109 (zero a esquerda)", totp_codigo(segredo_rfc(), 1111111109) == "084774");
+    chk("RFC 6238 T=1111111111", totp_codigo(segredo_rfc(), 1111111111) == "062674");
+    chk("RFC 6238 T=1234567890", totp_codigo(segredo_rfc(), 1234567890) == "819424");
+    chk("RFC 6238 T=2000000000", totp_codigo(segredo_rfc(), 2000000000) == "698825");
+    chk("RFC 6238 T=20000000000", totp_codigo(segredo_rfc(), 20000000000) == "737706");
+
+    // janela +-1
+    chk("janela: passo atual aceita", totp_verifica(segredo_rfc(), "119246", 59));
+    chk("janela: passo seguinte aceita", totp_verifica(segredo_rfc(), "119246", 89));
+    chk("janela: passo anterior aceita", totp_verifica(segredo_rfc(), "119246", 29));
+    chk("janela: dois passos depois rejeita", !totp_verifica(segredo_rfc(), "119246", 119));
+    chk("janela: codigo errado rejeita", !totp_verifica(segredo_rfc(), "119247", 59));
+    chk("janela: tamanho errado rejeita", !totp_verifica(segredo_rfc(), "11924", 59));
+    chk("janela: instante negativo rejeita", !totp_verifica(segredo_rfc(), "119246", -1));
+
+    // entradas invalidas
+    chk("segredo vazio: codigo vazio", totp_codigo("", 59) == "");
+    chk("segredo vazio: verifica rejeita", !totp_verifica("", "119246", 59));
+    chk("segredo invalido: codigo vazio", totp_codigo("MZ1W", 59) == "");
+}

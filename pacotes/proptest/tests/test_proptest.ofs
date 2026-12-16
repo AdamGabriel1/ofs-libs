@@ -1,0 +1,32 @@
+attach {F:../lib/proptest.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein nao_negativo(x: stone) -> bool { return x >= 0; }
+vein menor_que_100(x: stone) -> bool { return x < 100; }
+vein ate_cinco(s: obsidian) -> bool { return ofs_str_len(s) <= 5; }
+vein sem_tres(s: obsidian) -> bool { return ofs_str_len(s) < 3; }
+
+core main() {
+    chk("propriedade verdadeira passa", proptest_inteiro("nao_negativo", 200, 42, 0, 1000, nao_negativo));
+    chk("propriedade falsa acha contra-exemplo", !proptest_inteiro("menor_que_100", 500, 7, 0, 1000, menor_que_100));
+
+    forge a: Gerador = pt_gerador(42);
+    forge b: Gerador = pt_gerador(42);
+    forge igual: bool = true;
+    forge i: stone = 0;
+    while (i < 20) {
+        if (pt_inteiro(a, 0, 999) != pt_inteiro(b, 0, 999)) { igual = false; }
+        i = i + 1;
+    }
+    chk("mesma semente reproduz a sequencia", igual);
+
+    chk("shrink de inteiro acha o menor que falha (100)", pt_encolhe_inteiro(menor_que_100, 750, 0) == 100);
+    chk("shrink de inteiro mantem o minimo que ja falha", pt_encolhe_inteiro(menor_que_100, 100, 0) == 100);
+    chk("shrink de texto acha o menor prefixo que falha (3)", ofs_str_len(pt_encolhe_texto(sem_tres, "abcdef")) == 3);
+
+    chk("texto respeita tamanho maximo (5)", proptest_texto("ate_cinco", 300, 9, 5, ate_cinco));
+    chk("semente nova e nao negativa", proptest_semente() >= 0);
+}

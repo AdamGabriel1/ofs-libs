@@ -1,0 +1,9 @@
+name = i18n
+version = 0.1.0
+description = Catalogo de mensagens por idioma, plural simples e formato de numero
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/i18n.ofs
+channel = beta
+tags = i18n, idioma, mensagens, plural, formato
+include = lib

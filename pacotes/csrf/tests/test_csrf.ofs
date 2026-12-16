@@ -1,0 +1,25 @@
+attach {F:../lib/csrf.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge chave: obsidian = "csrf-0123456789abcdef0123456789abcdef";
+    forge outra: obsidian = "outra-0123456789abcdef0123456789abc";
+    forge t: obsidian = csrf_gera("sessao-1", chave);
+    chk("formato valor.assinatura (64 + 1 + 64)", ofs_str_len(t) == 129 && ofs_str_char_at(t, 64) == 46);
+    chk("token valido", csrf_verifica(t, "sessao-1", chave));
+    chk("dois tokens da mesma sessao sao diferentes", csrf_gera("sessao-1", chave) != t);
+    chk("sessao errada rejeita", !csrf_verifica(t, "sessao-2", chave));
+    chk("valor adulterado rejeita", !csrf_verifica("z" + ofs_str_substr(t, 1, 128), "sessao-1", chave));
+    chk("assinatura adulterada rejeita", !csrf_verifica(ofs_str_substr(t, 0, 128) + "z", "sessao-1", chave));
+    chk("token vazio rejeita", !csrf_verifica("", "sessao-1", chave));
+    chk("sem ponto rejeita", !csrf_verifica("abc", "sessao-1", chave));
+    chk("token truncado rejeita", !csrf_verifica(ofs_str_substr(t, 0, 128), "sessao-1", chave));
+    chk("token com sobra rejeita", !csrf_verifica(t + "0", "sessao-1", chave));
+    chk("chave diferente rejeita", !csrf_verifica(t, "sessao-1", outra));
+    chk("chave vazia nao gera", csrf_gera("sessao-1", "") == "");
+    chk("sessao vazia nao gera", csrf_gera("", chave) == "");
+    chk("chave vazia nao verifica", !csrf_verifica(t, "sessao-1", ""));
+}

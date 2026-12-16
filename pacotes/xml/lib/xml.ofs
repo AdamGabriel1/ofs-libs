@@ -1,0 +1,318 @@
+// xml: parser XML minimo e escrita com escape.
+// Entrada: xml_parse(texto) -> Xml. Erro: d.ok == false, com d.erro, d.linha e d.coluna (1-based, em bytes).
+// Escrita: xml_nova(), xml_elemento(d, pai, nome), xml_texto(d, pai, t), xml_atributo(d, id, nome, valor), xml_escreve(d).
+// Nos: ids inteiros em arrays paralelos. Raiz e o no 0. Filhos ficam na ordem de criacao.
+// Entidades aceitas: &lt; &gt; &amp; &quot; &apos;. Declaracao <?...?> e comentarios sao ignorados.
+// shortcut: sem DTD, namespaces e CDATA (erro); concatenacao O(n^2) e escrita O(n^2), subir para buffer se o documento crescer.
+
+monolith Xml { ok: bool  erro: obsidian  linha: stone  coluna: stone  tipo: Array<stone>  nome: Array<obsidian>  texto: Array<obsidian>  pai: Array<stone>  adono: Array<stone>  anome: Array<obsidian>  avalor: Array<obsidian> }
+
+// Caractere na posicao i, ou 0 fora do texto (evita char_at fora da faixa).
+vein xml_ch(s: obsidian, i: stone) -> stone {
+    if (i >= ofs_str_len(s)) { return 0; }
+    return ofs_str_char_at(s, i);
+}
+
+vein xml_eh_branco(c: stone) -> bool {
+    return c == 32 || c == 9 || c == 10 || c == 13;
+}
+
+vein xml_eh_ini(c: stone) -> bool {
+    return (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95 || c == 58;
+}
+
+vein xml_eh_nome(c: stone) -> bool {
+    return xml_eh_ini(c) || (c >= 48 && c <= 57) || c == 45 || c == 46;
+}
+
+// Posicao de `pat` em s a partir de `de`; -1 se nao houver.
+vein xml_acha(s: obsidian, pat: obsidian, de: stone) -> stone {
+    forge n: stone = ofs_str_len(s);
+    forge m: stone = ofs_str_len(pat);
+    forge i: stone = de;
+    while (i + m <= n) {
+        if (ofs_str_substr(s, i, m) == pat) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+vein xml_pula_branco(s: obsidian, i: stone) -> stone {
+    while (xml_eh_branco(xml_ch(s, i))) { i = i + 1; }
+    return i;
+}
+
+// Indice logo apos o nome que comeca em i (i == i se nao houver nome).
+vein xml_fim_nome(s: obsidian, i: stone) -> stone {
+    while (xml_eh_nome(xml_ch(s, i))) { i = i + 1; }
+    return i;
+}
+
+vein xml_so_branco(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (!xml_eh_branco(xml_ch(s, i))) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Tamanho de &nome; valido em s na posicao i, ou -1.
+vein xml_ent_tam(s: obsidian, i: stone) -> stone {
+    forge j: stone = i + 1;
+    while (j - i <= 6 && xml_ch(s, j) != 59) { j = j + 1; }
+    if (xml_ch(s, j) != 59) { return -1; }
+    forge nome: obsidian = ofs_str_substr(s, i + 1, j - i - 1);
+    if (nome == "lt" || nome == "gt" || nome == "amp" || nome == "quot" || nome == "apos") { return j - i + 1; }
+    return -1;
+}
+
+vein xml_ent_valor(nome: obsidian) -> obsidian {
+    if (nome == "lt") { return "<"; }
+    if (nome == "gt") { return ">"; }
+    if (nome == "amp") { return "&"; }
+    if (nome == "quot") { return "\""; }
+    return "'";
+}
+
+// Posicao do primeiro '&' sem entidade valida em s, ou -1.
+vein xml_ent_ruim(s: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (xml_ch(s, i) == 38 && xml_ent_tam(s, i) < 0) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Troca entidades por caracteres. So chamar depois de xml_ent_ruim dar -1.
+vein xml_decodifica(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (xml_ch(s, i) == 38) {
+            forge t: stone = xml_ent_tam(s, i);
+            r = r + xml_ent_valor(ofs_str_substr(s, i + 1, t - 2));
+            i = i + t;
+        } else {
+            r = r + ofs_str_substr(s, i, 1);
+            i = i + 1;
+        }
+    }
+    return r;
+}
+
+vein xml_escapa(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = xml_ch(s, i);
+        if (c == 38) { r = r + "&amp;"; }
+        else if (c == 60) { r = r + "&lt;"; }
+        else if (c == 62) { r = r + "&gt;"; }
+        else if (c == 34) { r = r + "&quot;"; }
+        else if (c == 39) { r = r + "&apos;"; }
+        else { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein xml_linha(s: obsidian, p: stone) -> stone {
+    forge l: stone = 1;
+    forge i: stone = 0;
+    while (i < p) {
+        if (xml_ch(s, i) == 10) { l = l + 1; }
+        i = i + 1;
+    }
+    return l;
+}
+
+vein xml_coluna(s: obsidian, p: stone) -> stone {
+    forge i: stone = p;
+    while (i > 0 && xml_ch(s, i - 1) != 10) { i = i - 1; }
+    return p - i + 1;
+}
+
+vein xml_topo(pilha: Array<stone>) -> stone {
+    if (ofs_array_len(pilha) == 0) { return -1; }
+    return ofs_array_get(pilha, ofs_array_len(pilha) - 1);
+}
+
+vein xml_nova() -> Xml {
+    forge d: Xml;
+    d.ok = true;
+    d.erro = "";
+    d.linha = 0;
+    d.coluna = 0;
+    d.tipo = [];
+    d.nome = [];
+    d.texto = [];
+    d.pai = [];
+    d.adono = [];
+    d.anome = [];
+    d.avalor = [];
+    return d;
+}
+
+// Cria no. tipo 0 = elemento (nome), 1 = texto (texto). pai -1 = raiz.
+vein xml_no(d: Xml, tipo: stone, nome: obsidian, texto: obsidian, pai: stone) -> stone {
+    ofs_array_push(d.tipo, tipo);
+    ofs_array_push(d.nome, nome);
+    ofs_array_push(d.texto, texto);
+    ofs_array_push(d.pai, pai);
+    return ofs_array_len(d.tipo) - 1;
+}
+
+vein xml_elemento(d: Xml, pai: stone, nome: obsidian) -> stone {
+    return xml_no(d, 0, nome, "", pai);
+}
+
+vein xml_texto(d: Xml, pai: stone, t: obsidian) -> stone {
+    return xml_no(d, 1, "", t, pai);
+}
+
+vein xml_atributo(d: Xml, dono: stone, nome: obsidian, valor: obsidian) -> void {
+    ofs_array_push(d.adono, dono);
+    ofs_array_push(d.anome, nome);
+    ofs_array_push(d.avalor, valor);
+}
+
+vein xml_tem_atributo(d: Xml, dono: stone, nome: obsidian) -> bool {
+    forge k: stone = 0;
+    while (k < ofs_array_len(d.adono)) {
+        if (ofs_array_get(d.adono, k) == dono && ofs_array_get(d.anome, k) == nome) { return true; }
+        k = k + 1;
+    }
+    return false;
+}
+
+vein xml_parse(s: obsidian) -> Xml {
+    forge d: Xml = xml_nova();
+    forge pilha: Array<stone> = [];
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    forge erro_em: stone = -1;
+    forge msg: obsidian = "";
+    while (i < n && erro_em < 0) {
+        if (xml_ch(s, i) != 60) {
+            forge fim: stone = xml_acha(s, "<", i);
+            if (fim < 0) { fim = n; }
+            forge pedaco: obsidian = ofs_str_substr(s, i, fim - i);
+            forge bad: stone = xml_ent_ruim(pedaco);
+            if (bad >= 0) {
+                erro_em = i + bad;
+                msg = "entidade invalida";
+            } else if (xml_topo(pilha) < 0) {
+                if (!xml_so_branco(pedaco)) { erro_em = i; msg = "texto fora do elemento raiz"; }
+            } else if (!xml_so_branco(pedaco)) {
+                xml_no(d, 1, "", xml_decodifica(pedaco), xml_topo(pilha));
+            }
+            i = fim;
+        } else if (xml_ch(s, i + 1) == 63) {
+            forge fpi: stone = xml_acha(s, "?>", i + 2);
+            if (fpi < 0) { erro_em = i; msg = "declaracao sem ?>"; }
+            else { i = fpi + 2; }
+        } else if (xml_ch(s, i + 1) == 33) {
+            forge fcom: stone = xml_acha(s, "-->", i + 4);
+            if (xml_ch(s, i + 2) != 45 || xml_ch(s, i + 3) != 45) { erro_em = i; msg = "DTD e CDATA nao sao suportados"; }
+            else if (fcom < 0) { erro_em = i; msg = "comentario sem -->"; }
+            else { i = fcom + 3; }
+        } else if (xml_ch(s, i + 1) == 47) {
+            forge fn: stone = xml_fim_nome(s, i + 2);
+            forge nome_f: obsidian = ofs_str_substr(s, i + 2, fn - i - 2);
+            forge ff: stone = xml_pula_branco(s, fn);
+            forge topo: stone = xml_topo(pilha);
+            if (topo < 0) { erro_em = i; msg = "tag de fechamento sem abertura"; }
+            else if (ofs_str_len(nome_f) == 0 || xml_ch(s, ff) != 62) { erro_em = ff; msg = "fechamento de tag invalido"; }
+            else if (!(ofs_array_get(d.nome, topo) == nome_f)) { erro_em = i; msg = "tag de fechamento nao confere"; }
+            else {
+                ofs_array_pop(pilha);
+                i = ff + 1;
+            }
+        } else if (xml_eh_ini(xml_ch(s, i + 1))) {
+            if (xml_topo(pilha) < 0 && ofs_array_len(d.tipo) > 0) { erro_em = i; msg = "mais de um elemento raiz"; }
+            else {
+                forge fim_tag: stone = xml_fim_nome(s, i + 1);
+                forge tag: obsidian = ofs_str_substr(s, i + 1, fim_tag - i - 1);
+                forge no: stone = xml_elemento(d, xml_topo(pilha), tag);
+                forge p: stone = fim_tag;
+                forge fecho: stone = 0;
+                while (erro_em < 0 && fecho == 0) {
+                    p = xml_pula_branco(s, p);
+                    forge c: stone = xml_ch(s, p);
+                    if (c == 62) { fecho = 1; p = p + 1; }
+                    else if (c == 47 && xml_ch(s, p + 1) == 62) { fecho = 2; p = p + 2; }
+                    else if (xml_eh_ini(c)) {
+                        forge fa: stone = xml_fim_nome(s, p);
+                        forge nome_a: obsidian = ofs_str_substr(s, p, fa - p);
+                        forge q: stone = xml_pula_branco(s, fa);
+                        if (xml_ch(s, q) != 61) { erro_em = q; msg = "esperado = no atributo"; }
+                        else {
+                            q = xml_pula_branco(s, q + 1);
+                            forge aspa: stone = xml_ch(s, q);
+                            if (aspa != 34 && aspa != 39) { erro_em = q; msg = "valor de atributo sem aspas"; }
+                            else {
+                                forge fechaaspa: stone = xml_acha(s, ofs_str_substr(s, q, 1), q + 1);
+                                if (fechaaspa < 0) { erro_em = q; msg = "valor de atributo sem fechamento"; }
+                                else {
+                                    forge bruto: obsidian = ofs_str_substr(s, q + 1, fechaaspa - q - 1);
+                                    forge badv: stone = xml_ent_ruim(bruto);
+                                    if (badv >= 0) { erro_em = q + 1 + badv; msg = "entidade invalida"; }
+                                    else if (xml_tem_atributo(d, no, nome_a)) { erro_em = p; msg = "atributo repetido"; }
+                                    else {
+                                        xml_atributo(d, no, nome_a, xml_decodifica(bruto));
+                                        p = fechaaspa + 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else { erro_em = p; msg = "caractere inesperado na tag"; }
+                }
+                if (erro_em < 0) {
+                    i = p;
+                    if (fecho == 1) { ofs_array_push(pilha, no); }
+                }
+            }
+        } else {
+            erro_em = i + 1;
+            msg = "caractere inesperado apos <";
+        }
+    }
+    if (erro_em < 0 && ofs_array_len(d.tipo) == 0) { erro_em = n; msg = "documento vazio"; }
+    if (erro_em < 0 && ofs_array_len(pilha) > 0) { erro_em = n; msg = "elemento nao fechado: " + ofs_array_get(d.nome, xml_topo(pilha)); }
+    if (erro_em >= 0) {
+        d.ok = false;
+        d.erro = msg;
+        d.linha = xml_linha(s, erro_em);
+        d.coluna = xml_coluna(s, erro_em);
+    }
+    return d;
+}
+
+vein xml_escreve_no(d: Xml, id: stone) -> obsidian {
+    if (ofs_array_get(d.tipo, id) == 1) { return xml_escapa(ofs_array_get(d.texto, id)); }
+    forge r: obsidian = "<" + ofs_array_get(d.nome, id);
+    forge k: stone = 0;
+    while (k < ofs_array_len(d.adono)) {
+        if (ofs_array_get(d.adono, k) == id) {
+            r = r + " " + ofs_array_get(d.anome, k) + "='" + xml_escapa(ofs_array_get(d.avalor, k)) + "'";
+        }
+        k = k + 1;
+    }
+    forge filhos: obsidian = "";
+    k = 0;
+    while (k < ofs_array_len(d.pai)) {
+        if (ofs_array_get(d.pai, k) == id) { filhos = filhos + xml_escreve_no(d, k); }
+        k = k + 1;
+    }
+    if (filhos == "") { return r + "/>"; }
+    return r + ">" + filhos + "</" + ofs_array_get(d.nome, id) + ">";
+}
+
+// Serializa a arvore a partir da raiz (no 0). Sem declaracao <?xml?>. Vazio se nao houver nos.
+vein xml_escreve(d: Xml) -> obsidian {
+    if (ofs_array_len(d.tipo) == 0) { return ""; }
+    return xml_escreve_no(d, 0);
+}

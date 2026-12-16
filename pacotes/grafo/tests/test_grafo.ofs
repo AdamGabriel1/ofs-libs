@@ -1,0 +1,91 @@
+attach {F:../lib/grafo.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein junta(a: Array<obsidian>) -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        s = s + ofs_array_get(a, i) + ",";
+        i = i + 1;
+    }
+    return s;
+}
+
+core main() {
+    // grafo principal: A->B(1) A->C(4) B->C(2) B->D(5) C->D(1)
+    forge g: Grafo = grafo_nova();
+    chk("adiciona vertice novo", grafo_adiciona_vertice(g, "A"));
+    chk("vertice duplicado recusado", !grafo_adiciona_vertice(g, "A"));
+    grafo_adiciona_vertice(g, "B");
+    grafo_adiciona_vertice(g, "C");
+    grafo_adiciona_vertice(g, "D");
+    chk("aresta A->B gravada", grafo_adiciona_aresta(g, "A", "B", 1) == 0);
+    grafo_adiciona_aresta(g, "A", "C", 4);
+    grafo_adiciona_aresta(g, "B", "C", 2);
+    grafo_adiciona_aresta(g, "B", "D", 5);
+    grafo_adiciona_aresta(g, "C", "D", 1);
+    chk("aresta com vertice desconhecido da erro 1", grafo_adiciona_aresta(g, "A", "Z", 1) == 1);
+
+    // BFS no grafo principal: A, depois B e C, depois D
+    chk("bfs ok", grafo_bfs(g, "A").ok);
+    chk("bfs ordem A,B,C,D", junta(grafo_bfs(g, "A").itens) == "A,B,C,D,");
+    chk("bfs inicio desconhecido da erro 1", grafo_bfs(g, "Z").erro == 1);
+
+    // DFS em grafo separado: A->B, A->C, B->D. BFS daria A,B,C,D; DFS deve dar A,B,D,C
+    forge gd: Grafo = grafo_nova();
+    grafo_adiciona_vertice(gd, "A");
+    grafo_adiciona_vertice(gd, "B");
+    grafo_adiciona_vertice(gd, "C");
+    grafo_adiciona_vertice(gd, "D");
+    grafo_adiciona_aresta(gd, "A", "B", 1);
+    grafo_adiciona_aresta(gd, "A", "C", 1);
+    grafo_adiciona_aresta(gd, "B", "D", 1);
+    chk("dfs ordem A,B,D,C", junta(grafo_dfs(gd, "A").itens) == "A,B,D,C,");
+    chk("dfs inicio desconhecido da erro 1", grafo_dfs(gd, "Z").erro == 1);
+
+    // Dijkstra no grafo principal
+    forge c: ResultadoCaminho = grafo_caminho_mais_curto(g, "A", "D");
+    chk("dijkstra ok", c.ok);
+    chk("dijkstra custo A->D e 4", c.custo == 4);
+    chk("dijkstra caminho A,B,C,D", junta(c.vertices) == "A,B,C,D,");
+    chk("dijkstra A->C prefere via B (custo 3)", grafo_caminho_mais_curto(g, "A", "C").custo == 3);
+
+    // caminho inexistente: E sem arestas
+    grafo_adiciona_vertice(g, "E");
+    chk("caminho inexistente da erro 4", grafo_caminho_mais_curto(g, "A", "E").erro == 4);
+    chk("caminho inexistente nao e ok", !grafo_caminho_mais_curto(g, "A", "E").ok);
+
+    // peso negativo: aresta aceita, Dijkstra recusa
+    forge gn: Grafo = grafo_nova();
+    grafo_adiciona_vertice(gn, "P");
+    grafo_adiciona_vertice(gn, "Q");
+    chk("aresta de peso negativo e aceita", grafo_adiciona_aresta(gn, "P", "Q", -1) == 0);
+    chk("dijkstra com peso negativo da erro 2", grafo_caminho_mais_curto(gn, "P", "Q").erro == 2);
+    chk("dijkstra com peso negativo nao e ok", !grafo_caminho_mais_curto(gn, "P", "Q").ok);
+
+    // ordenacao topologica em DAG: A->B, A->C, B->C, B->D, C->D
+    forge gt: Grafo = grafo_nova();
+    grafo_adiciona_vertice(gt, "A");
+    grafo_adiciona_vertice(gt, "B");
+    grafo_adiciona_vertice(gt, "C");
+    grafo_adiciona_vertice(gt, "D");
+    grafo_adiciona_aresta(gt, "A", "B", 1);
+    grafo_adiciona_aresta(gt, "A", "C", 1);
+    grafo_adiciona_aresta(gt, "B", "C", 1);
+    grafo_adiciona_aresta(gt, "B", "D", 1);
+    grafo_adiciona_aresta(gt, "C", "D", 1);
+    chk("topologica ok em DAG", grafo_ordem_topologica(gt).ok);
+    chk("topologica ordem A,B,C,D", junta(grafo_ordem_topologica(gt).itens) == "A,B,C,D,");
+
+    // ciclo: X->Y, Y->X
+    forge gc: Grafo = grafo_nova();
+    grafo_adiciona_vertice(gc, "X");
+    grafo_adiciona_vertice(gc, "Y");
+    grafo_adiciona_aresta(gc, "X", "Y", 1);
+    grafo_adiciona_aresta(gc, "Y", "X", 1);
+    chk("ciclo na topologica da erro 3", grafo_ordem_topologica(gc).erro == 3);
+    chk("ciclo na topologica nao e ok", !grafo_ordem_topologica(gc).ok);
+}

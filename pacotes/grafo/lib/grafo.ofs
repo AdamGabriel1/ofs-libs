@@ -1,0 +1,259 @@
+// grafo: grafo dirigido com vertices nomeados (obsidian) e arestas com peso (stone).
+// Uso: forge g: Grafo = grafo_nova(); grafo_adiciona_vertice(g, "A"); grafo_adiciona_aresta(g, "A", "B", 3);
+// Erro: campo `erro` em 0 = ok; 1 = vertice desconhecido; 2 = peso negativo; 3 = ciclo; 4 = sem caminho.
+// Peso negativo e aceito na aresta e so falha em grafo_caminho_mais_curto.
+// shortcut: busca linear por vertice e por aresta (Dijkstra O(V^2)), bom ate alguns milhares de vertices. Subir para listas de adjacencia se precisar.
+// Arrays sao compartilhados por referencia: o Grafo passado a uma funcao e mutado no lugar.
+
+monolith Grafo { nomes: Array<obsidian>  origens: Array<stone>  destinos: Array<stone>  pesos: Array<stone> }
+monolith ResultadoLista { ok: bool  erro: stone  itens: Array<obsidian> }
+monolith ResultadoCaminho { ok: bool  erro: stone  custo: stone  vertices: Array<obsidian> }
+
+vein grafo_nova() -> Grafo {
+    forge g: Grafo;
+    g.nomes = [];
+    g.origens = [];
+    g.destinos = [];
+    g.pesos = [];
+    return g;
+}
+
+vein grafo_indice(g: Grafo, nome: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(g.nomes)) {
+        if (ofs_str_eq(ofs_array_get(g.nomes, i), nome)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+vein grafo_tem_vertice(g: Grafo, nome: obsidian) -> bool {
+    return grafo_indice(g, nome) >= 0;
+}
+
+// false se o vertice ja existe.
+vein grafo_adiciona_vertice(g: Grafo, nome: obsidian) -> bool {
+    if (grafo_tem_vertice(g, nome)) { return false; }
+    ofs_array_push(g.nomes, nome);
+    return true;
+}
+
+// 0 se gravou; 1 se algum vertice nao existe.
+vein grafo_adiciona_aresta(g: Grafo, de: obsidian, para: obsidian, peso: stone) -> stone {
+    forge o: stone = grafo_indice(g, de);
+    forge d: stone = grafo_indice(g, para);
+    if (o < 0) { return 1; }
+    if (d < 0) { return 1; }
+    ofs_array_push(g.origens, o);
+    ofs_array_push(g.destinos, d);
+    ofs_array_push(g.pesos, peso);
+    return 0;
+}
+
+// Busca em largura a partir de `inicio`; ordem pelos vizinhos na ordem de insercao.
+vein grafo_bfs(g: Grafo, inicio: obsidian) -> ResultadoLista {
+    forge r: ResultadoLista;
+    r.ok = false;
+    r.erro = 0;
+    r.itens = [];
+    forge s: stone = grafo_indice(g, inicio);
+    if (s < 0) { r.erro = 1; return r; }
+    forge visto: Array<stone> = [];
+    forge fila: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(g.nomes)) { ofs_array_push(visto, 0); i = i + 1; }
+    ofs_array_push(fila, s);
+    ofs_array_set(visto, s, 1);
+    forge cabeca: stone = 0;
+    forge u: stone = 0;
+    forge e: stone = 0;
+    forge v: stone = 0;
+    while (cabeca < ofs_array_len(fila)) {
+        u = ofs_array_get(fila, cabeca);
+        cabeca = cabeca + 1;
+        ofs_array_push(r.itens, ofs_array_get(g.nomes, u));
+        e = 0;
+        while (e < ofs_array_len(g.origens)) {
+            if (ofs_array_get(g.origens, e) == u) {
+                v = ofs_array_get(g.destinos, e);
+                if (ofs_array_get(visto, v) == 0) {
+                    ofs_array_set(visto, v, 1);
+                    ofs_array_push(fila, v);
+                }
+            }
+            e = e + 1;
+        }
+    }
+    r.ok = true;
+    return r;
+}
+
+// Busca em profundidade (iterativa) a partir de `inicio`; vizinhos visitados na ordem de insercao.
+vein grafo_dfs(g: Grafo, inicio: obsidian) -> ResultadoLista {
+    forge r: ResultadoLista;
+    r.ok = false;
+    r.erro = 0;
+    r.itens = [];
+    forge s: stone = grafo_indice(g, inicio);
+    if (s < 0) { r.erro = 1; return r; }
+    forge visto: Array<stone> = [];
+    forge pilha: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(g.nomes)) { ofs_array_push(visto, 0); i = i + 1; }
+    ofs_array_push(pilha, s);
+    forge u: stone = 0;
+    forge e: stone = 0;
+    while (ofs_array_len(pilha) > 0) {
+        u = ofs_array_pop(pilha);
+        if (ofs_array_get(visto, u) == 0) {
+            ofs_array_set(visto, u, 1);
+            ofs_array_push(r.itens, ofs_array_get(g.nomes, u));
+            // empilha de tras para frente para que o primeiro vizinho saia primeiro
+            e = ofs_array_len(g.origens) - 1;
+            while (e >= 0) {
+                if (ofs_array_get(g.origens, e) == u) {
+                    ofs_array_push(pilha, ofs_array_get(g.destinos, e));
+                }
+                e = e - 1;
+            }
+        }
+    }
+    r.ok = true;
+    return r;
+}
+
+// Vertice nao visitado com menor distancia conhecida, ou -1.
+vein grafo_proximo(dist: Array<stone>, feito: Array<stone>) -> stone {
+    forge melhor: stone = -1;
+    forge i: stone = 0;
+    while (i < ofs_array_len(dist)) {
+        if (ofs_array_get(feito, i) == 0) {
+            if (ofs_array_get(dist, i) >= 0) {
+                if (melhor < 0) { melhor = i; }
+                else {
+                    if (ofs_array_get(dist, i) < ofs_array_get(dist, melhor)) { melhor = i; }
+                }
+            }
+        }
+        i = i + 1;
+    }
+    return melhor;
+}
+
+// Dijkstra (O(V^2)). Erro 2 se alguma aresta tem peso negativo; erro 4 se o destino nao e alcancavel.
+vein grafo_caminho_mais_curto(g: Grafo, origem: obsidian, destino: obsidian) -> ResultadoCaminho {
+    forge r: ResultadoCaminho;
+    r.ok = false;
+    r.erro = 0;
+    r.custo = 0;
+    r.vertices = [];
+    forge s: stone = grafo_indice(g, origem);
+    forge t: stone = grafo_indice(g, destino);
+    if (s < 0) { r.erro = 1; return r; }
+    if (t < 0) { r.erro = 1; return r; }
+    forge k: stone = 0;
+    while (k < ofs_array_len(g.pesos)) {
+        if (ofs_array_get(g.pesos, k) < 0) { r.erro = 2; return r; }
+        k = k + 1;
+    }
+    forge dist: Array<stone> = [];
+    forge feito: Array<stone> = [];
+    forge prev: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(g.nomes)) {
+        ofs_array_push(dist, -1);
+        ofs_array_push(feito, 0);
+        ofs_array_push(prev, -1);
+        i = i + 1;
+    }
+    ofs_array_set(dist, s, 0);
+    forge u: stone = grafo_proximo(dist, feito);
+    forge e: stone = 0;
+    forge v: stone = 0;
+    forge nd: stone = 0;
+    while (u >= 0) {
+        ofs_array_set(feito, u, 1);
+        e = 0;
+        while (e < ofs_array_len(g.origens)) {
+            if (ofs_array_get(g.origens, e) == u) {
+                v = ofs_array_get(g.destinos, e);
+                nd = ofs_array_get(dist, u) + ofs_array_get(g.pesos, e);
+                if (ofs_array_get(dist, v) < 0) {
+                    ofs_array_set(dist, v, nd);
+                    ofs_array_set(prev, v, u);
+                } else {
+                    if (nd < ofs_array_get(dist, v)) {
+                        ofs_array_set(dist, v, nd);
+                        ofs_array_set(prev, v, u);
+                    }
+                }
+            }
+            e = e + 1;
+        }
+        u = grafo_proximo(dist, feito);
+    }
+    if (ofs_array_get(dist, t) < 0) { r.erro = 4; return r; }
+    // reconstroi de tras para frente e inverte
+    forge rev: Array<obsidian> = [];
+    forge cur: stone = t;
+    while (cur >= 0) {
+        ofs_array_push(rev, ofs_array_get(g.nomes, cur));
+        cur = ofs_array_get(prev, cur);
+    }
+    forge p: stone = ofs_array_len(rev) - 1;
+    while (p >= 0) {
+        ofs_array_push(r.vertices, ofs_array_get(rev, p));
+        p = p - 1;
+    }
+    r.custo = ofs_array_get(dist, t);
+    r.ok = true;
+    return r;
+}
+
+// Ordenacao topologica (Kahn). Erro 3 se houver ciclo.
+vein grafo_ordem_topologica(g: Grafo) -> ResultadoLista {
+    forge r: ResultadoLista;
+    r.ok = false;
+    r.erro = 0;
+    r.itens = [];
+    forge n: stone = ofs_array_len(g.nomes);
+    forge grau: Array<stone> = [];
+    forge fila: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(grau, 0); i = i + 1; }
+    forge e: stone = 0;
+    forge v: stone = 0;
+    while (e < ofs_array_len(g.destinos)) {
+        v = ofs_array_get(g.destinos, e);
+        ofs_array_set(grau, v, ofs_array_get(grau, v) + 1);
+        e = e + 1;
+    }
+    i = 0;
+    while (i < n) {
+        if (ofs_array_get(grau, i) == 0) { ofs_array_push(fila, i); }
+        i = i + 1;
+    }
+    forge cabeca: stone = 0;
+    forge u: stone = 0;
+    while (cabeca < ofs_array_len(fila)) {
+        u = ofs_array_get(fila, cabeca);
+        cabeca = cabeca + 1;
+        ofs_array_push(r.itens, ofs_array_get(g.nomes, u));
+        e = 0;
+        while (e < ofs_array_len(g.origens)) {
+            if (ofs_array_get(g.origens, e) == u) {
+                v = ofs_array_get(g.destinos, e);
+                ofs_array_set(grau, v, ofs_array_get(grau, v) - 1);
+                if (ofs_array_get(grau, v) == 0) { ofs_array_push(fila, v); }
+            }
+            e = e + 1;
+        }
+    }
+    if (ofs_array_len(r.itens) < n) {
+        r.itens = [];
+        r.erro = 3;
+        return r;
+    }
+    r.ok = true;
+    return r;
+}

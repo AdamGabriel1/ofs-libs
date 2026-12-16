@@ -1,0 +1,9 @@
+name = kv-arquivo
+version = 0.1.0
+description = Chave-valor em arquivo de log com CRC-32 e compactacao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/kv_arquivo.ofs
+channel = beta
+tags = armazenamento, chave-valor, arquivo, log
+include = lib

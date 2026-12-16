@@ -1,0 +1,9 @@
+name = cors
+version = 0.1.0
+description = Cabecalhos CORS de resposta e pre-voo OPTIONS, por politica do chamador (funcao pura)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/cors.ofs
+channel = beta
+tags = cors, http, headers, security
+include = lib

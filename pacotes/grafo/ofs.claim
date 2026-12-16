@@ -1,0 +1,9 @@
+name = grafo
+version = 0.1.0
+description = Grafo dirigido com pesos: BFS, DFS, Dijkstra e ordenacao topologica
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/grafo.ofs
+channel = beta
+tags = grafo, graph, dijkstra, bfs, dfs, topological-sort
+include = lib

@@ -1,0 +1,61 @@
+attach {F:../lib/xml.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // elemento simples
+    forge a: Xml = xml_parse("<a/>");
+    chk("elemento vazio ok", a.ok && xml_escreve(a) == "<a/>");
+    forge b: Xml = xml_parse("<a>oi</a>");
+    chk("elemento com texto", b.ok && xml_escreve(b) == "<a>oi</a>" && ofs_array_get(b.texto, 1) == "oi");
+    forge r: Xml = xml_parse("<?xml version='1.0'?><!-- nota --><r>x</r>\n");
+    chk("declaracao e comentario ignorados", r.ok && xml_escreve(r) == "<r>x</r>");
+
+    // atributos
+    forge c: Xml = xml_parse("<a x=\"1\" y='2'/>");
+    chk("atributos aspas duplas e simples", c.ok && xml_escreve(c) == "<a x='1' y='2'/>");
+    chk("nome e valor do atributo", ofs_array_get(c.anome, 0) == "x" && ofs_array_get(c.avalor, 1) == "2");
+    forge dup: Xml = xml_parse("<a x='1' x='2'/>");
+    chk("atributo repetido e erro", !dup.ok && dup.erro == "atributo repetido");
+
+    // aninhamento
+    forge e: Xml = xml_parse("<a><b>1</b><c/></a>");
+    chk("aninhamento preserva ordem", e.ok && xml_escreve(e) == "<a><b>1</b><c/></a>");
+    chk("pai dos filhos", ofs_array_get(e.pai, 1) == 0 && ofs_array_get(e.pai, 3) == 0);
+
+    // escape
+    forge f: Xml = xml_parse("<a t='&lt;&quot;'>&amp;&lt;&gt;&apos;</a>");
+    chk("entidades decodificadas no texto", f.ok && ofs_array_get(f.texto, 1) == "&<>'");
+    chk("entidades decodificadas no atributo", ofs_array_get(f.avalor, 0) == "<\"");
+    chk("escrita reescapa", xml_escreve(f) == "<a t='&lt;&quot;'>&amp;&lt;&gt;&apos;</a>");
+    forge g: Xml = xml_nova();
+    forge ga: stone = xml_elemento(g, -1, "n");
+    xml_atributo(g, ga, "v", "a<b");
+    xml_texto(g, ga, "x & y");
+    chk("escrita de arvore construida", xml_escreve(g) == "<n v='a&lt;b'>x &amp; y</n>");
+    forge h: Xml = xml_parse("<a>&nbsp;</a>");
+    chk("entidade desconhecida e erro", !h.ok && h.erro == "entidade invalida");
+
+    // erro com posicao
+    forge m: Xml = xml_parse("<a>\n  <b></a>");
+    chk("fechamento errado com linha", !m.ok && m.erro == "tag de fechamento nao confere");
+    chk("fechamento errado com linha e coluna", m.linha == 2 && m.coluna == 6);
+    forge p: Xml = xml_parse("<a x=1/>");
+    chk("atributo sem aspas e erro", !p.ok && p.linha == 1 && p.coluna == 6);
+
+    // documento vazio e malformado
+    forge v1: Xml = xml_parse("");
+    chk("documento vazio", !v1.ok && v1.erro == "documento vazio");
+    forge v2: Xml = xml_parse("   \n ");
+    chk("so espacos e vazio", !v2.ok && v2.erro == "documento vazio");
+    forge v3: Xml = xml_parse("<a>");
+    chk("elemento nao fechado", !v3.ok && v3.erro == "elemento nao fechado: a");
+    forge v4: Xml = xml_parse("<a/><b/>");
+    chk("dois elementos raiz", !v4.ok && v4.erro == "mais de um elemento raiz");
+    forge v5: Xml = xml_parse("texto solto");
+    chk("texto fora da raiz", !v5.ok);
+    forge v6: Xml = xml_parse("<!DOCTYPE a><a/>");
+    chk("dtd nao suportado", !v6.ok && v6.erro == "DTD e CDATA nao sao suportados");
+}
