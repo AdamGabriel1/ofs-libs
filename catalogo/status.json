@@ -2,12 +2,14 @@
   {
     "name": "arvore-ordenada",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "bench",
@@ -109,12 +111,14 @@
   {
     "name": "cors",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "cron",
@@ -131,12 +135,14 @@
   {
     "name": "csrf",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "csv",
@@ -249,12 +255,14 @@
   {
     "name": "grafo",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "heap",
@@ -319,12 +327,14 @@
   {
     "name": "i18n",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "ini",
@@ -375,12 +385,14 @@
   {
     "name": "kv-arquivo",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "levenshtein",
@@ -578,12 +590,14 @@
   {
     "name": "proptest",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "random",
@@ -832,12 +846,14 @@
   {
     "name": "totp",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "url",
@@ -892,12 +908,14 @@
   {
     "name": "xml",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   },
   {
     "name": "yaml",
@@ -914,11 +932,13 @@
   {
     "name": "zip",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "biblioteca nova (fora do registro), aguarda revisão e publicação"
+    "motivo": ""
   }
 ]
