@@ -80,6 +80,16 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `sse` | publicado, 0.1.0 (beta) | Leitura e escrita de frames Server-Sent Events (data, event, id, retry, comentarios) | `pacotes/sse/` | `bash pacotes/sse/tests/run.sh` |
 | `tokens` | publicado, 0.1.0 (beta) | Estimativa aproximada de tokens (ceil(code_points / 4)) e truncamento em fronteira de code point. Nao e o tokenizador de nenhum modelo | `pacotes/tokens/` | `bash pacotes/tokens/tests/run.sh` |
 | `vetores` | publicado, 0.1.0 (beta) | Produto escalar, norma, similaridade cosseno e top-k sobre listas de f64 para stone | `pacotes/vetores/` | `bash pacotes/vetores/tests/run.sh` |
+| `arvore-ordenada` | publicado, 0.1.0 (beta) | Mapa ordenado por chave (texto) em memória, sobre árvore AVL. Sem persistência | `pacotes/arvore-ordenada/` | `bash pacotes/arvore-ordenada/tests/run.sh` |
+| `cors` | publicado, 0.1.0 (beta) | Cabeçalhos CORS de uma resposta HTTP, dada a política do chamador. Função pura, não é middleware | `pacotes/cors/` | `bash pacotes/cors/tests/run.sh` |
+| `csrf` | publicado, 0.1.0 (beta) | Token CSRF para formulários, sem estado no servidor (`valor.assinatura`, HMAC-SHA256) | `pacotes/csrf/` | `bash pacotes/csrf/tests/run.sh` |
+| `grafo` | publicado, 0.1.0 (beta) | Grafo dirigido com vértices nomeados e arestas com peso: BFS, DFS, Dijkstra e ordenação topológica | `pacotes/grafo/` | `bash pacotes/grafo/tests/run.sh` |
+| `i18n` | publicado, 0.1.0 (beta) | Catálogo de mensagens por idioma, com interpolação `{nome}`, plural simples e formato de número | `pacotes/i18n/` | `bash pacotes/i18n/tests/run.sh` |
+| `kv-arquivo` | publicado, 0.1.0 (beta) | Armazenamento chave-valor em um arquivo de log com registros anexados | `pacotes/kv-arquivo/` | `bash pacotes/kv-arquivo/tests/run.sh` |
+| `proptest` | publicado, 0.1.0 (beta) | Testes baseados em propriedades: roda N vezes com entradas geradas e encolhe o contra-exemplo na falha | `pacotes/proptest/` | `bash pacotes/proptest/tests/run.sh` |
+| `totp` | publicado, 0.1.0 (beta) | Códigos de uso único baseados em tempo (RFC 6238) com HMAC-SHA256, e base32 (RFC 4648) | `pacotes/totp/` | `bash pacotes/totp/tests/run.sh` |
+| `xml` | publicado, 0.1.0 (beta) | Parser XML mínimo e escrita de árvore com escape | `pacotes/xml/` | `bash pacotes/xml/tests/run.sh` |
+| `zip` | publicado, 0.1.0 (beta) | Leitura de arquivo zip sobre bytes: lista as entradas e extrai uma, conferindo CRC-32 | `pacotes/zip/` | `bash pacotes/zip/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.
