@@ -1,6 +1,7 @@
 // pdf: geracao de PDF 1.4 (subconjunto): catalogo, paginas, texto, linhas,
 // retangulos, fontes padrao (Helvetica/Helvetica-Bold, WinAnsiEncoding) e
-// tabela xref com offsets corretos. Dependencia: binario (auxilio de bytes).
+// tabela xref com offsets corretos. Sem dependencia de pacote: o subconjunto e
+// montado como texto ASCII (bytes WinAnsi so dentro de strings).
 //
 // Escopo 0.1.0: SO escrita de PDF simples, unidade em pontos (1/72 pol), uma fonte
 // base por estilo. String de texto do conteudo usa WinAnsi (Latin-1 + os extras
