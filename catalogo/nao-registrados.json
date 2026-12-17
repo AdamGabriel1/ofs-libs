@@ -74,5 +74,9 @@
   {
     "name": "entrada-terminal",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "smtp-cliente",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   }
 ]

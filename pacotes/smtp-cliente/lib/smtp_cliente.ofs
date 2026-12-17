@@ -1,0 +1,593 @@
+// smtp_cliente: cliente SMTP (RFC 5321) com STARTTLS (RFC 3207) sobre OpenSSL do
+// sistema (ligado por OFS_FFI_LIBS="-lssl -lcrypto", como o https-cliente) e
+// AUTH LOGIN/PLAIN (RFC 4954). Credenciais so entram no fio dentro de TLS:
+// sem STARTTLS concluido, smtp_autenticar recusa com erro "auth_sem_tls" antes
+// de mandar qualquer byte — nem o servidor pode convencer o contrario.
+// Envio de mensagem com MAIL FROM/RCPT TO/DATA e dot-stuffing (RFC 5321 4.5.2).
+claim rift
+attach {net}
+attach {ofsweb}
+attach {codificacao}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein TLS_client_method() -> *stone
+extern vein SSL_CTX_new(metodo: *stone) -> *stone
+extern vein SSL_CTX_free(ctx: *stone) -> void
+extern vein SSL_CTX_set_default_verify_paths(ctx: *stone) -> i32
+extern vein SSL_CTX_load_verify_locations(ctx: *stone, arquivo: obsidian, diretorio: stone) -> i32
+extern vein SSL_CTX_set_verify(ctx: *stone, modo: stone, cb: stone) -> void
+extern vein SSL_new(ctx: *stone) -> *stone
+extern vein SSL_free(ssl: *stone) -> void
+extern vein SSL_set_fd(ssl: *stone, fd: stone) -> i32
+extern vein SSL_ctrl(ssl: *stone, cmd: stone, larg: stone, parg: obsidian) -> stone
+extern vein SSL_set1_host(ssl: *stone, host: obsidian) -> i32
+extern vein SSL_connect(ssl: *stone) -> i32
+extern vein SSL_write(ssl: *stone, buf: obsidian, n: stone) -> i32
+extern vein SSL_read(ssl: *stone, buf: obsidian, n: stone) -> i32
+extern vein SSL_shutdown(ssl: *stone) -> i32
+
+// Limites do 0.1.0: linha de resposta de ate 4 KiB; mensagem de ate 1 MiB.
+forge SMTP_LINHA_MAX: stone = 4096;
+forge SMTP_MENSAGEM_MAX: stone = 1048576;
+// SSL_VERIFY_PEER = 1; SSL_CTRL_SET_TLSEXT_HOSTNAME = 55.
+forge SMTP_TLS_VERIFICA: stone = 1;
+
+monolith SmtpOpcoes {
+    prazo_ms: stone       // prazo por comando em ms (<= 0 -> 10000)
+    tls: obsidian         // "sim" (padrao), "exigir" ou "nao"
+    ca_arquivo: obsidian  // PEM de CA extra (vazio -> armazem do sistema)
+    dominio: obsidian     // identidade do EHLO (vazio -> "ofs.local")
+}
+
+monolith SmtpResposta {
+    ok: bool              // codigo 2xx ou 3xx da ultima linha
+    codigo: stone         // os tres digitos (0 = nada lido/mandado)
+    texto: obsidian       // ultima linha inteira
+    erro: obsidian        // "auth_sem_tls", "prazo", "conexao", ...
+    linhas: Array<obsidian> // linhas da resposta (multi-linha do EHLO)
+}
+
+monolith SmtpConexao {
+    ok: bool
+    erro: obsidian
+    host: obsidian
+    porta: stone
+    fd: stone             // -1 quando fechada
+    tls: bool             // STARTTLS concluido
+    ssl: *stone
+    ctx: *stone
+    linha: *stone         // buffer de leitura de linha
+    rascunho: *stone      // scratch de 1 byte para leitura byte a byte
+    linha_cap: stone
+    prazo_ms: stone
+    ca_arquivo: obsidian
+    dominio: obsidian
+    fim: stone            // prazo absoluto do comando corrente (mono_ms)
+}
+
+// ---- erros ----
+
+vein smtp_res_erro(erro: obsidian) -> SmtpResposta {
+    forge r: SmtpResposta;
+    r.ok = false;
+    r.codigo = 0;
+    r.texto = "";
+    r.erro = erro;
+    r.linhas = [];
+    return r;
+}
+
+// ---- envio e leitura de bytes ----
+
+// envia o texto pela conexao (plano: sock.send_all; TLS: SSL_write em laco). -1 = falha.
+fracture vein smtp_envia(c: SmtpConexao, s: obsidian) -> stone {
+    forge total: stone = ofs_str_len(s);
+    if (c.tls) {
+        forge enviado: stone = 0;
+        while (enviado < total) {
+            forge n: stone = 0;
+            fracture {
+                n = SSL_write(c.ssl, (((s as stone) + enviado) as obsidian), total - enviado) as stone;
+            }
+            if (n <= 0) { return -1; }
+            enviado = enviado + n;
+        }
+        return enviado;
+    }
+    return sock.send_all(c.fd, s);
+}
+
+// le um byte (0..255); -1 = prazo vencido, erro ou fim de conexao. O byte vai
+// para o rascunho, nunca para c.linha — a linha em construcao nao pode ser
+// pisada pelo byte que chega.
+fracture vein smtp_byte(c: SmtpConexao) -> stone {
+    if (sock.mono_ms() >= c.fim) { return -1; }
+    forge n: stone = 0;
+    if (c.tls) {
+        fracture {
+            n = SSL_read(c.ssl, ((c.rascunho as stone) as obsidian), 1) as stone;
+        }
+    } else {
+        n = sock.recv_into(c.fd, c.rascunho, 0, 1);
+    }
+    if (n <= 0) { return -1; }
+    fracture {
+        forge p: *u8 = c.rascunho as *u8;
+        forge v: u8 = 0 as u8;
+        fracture { v = *p; }
+        return (v as stone) & 255;
+    }
+}
+
+// le uma linha CRLF (sem o CRLF, com NUL no fim). c.erro marca a falha.
+fracture vein smtp_le_linha(c: SmtpConexao) -> obsidian {
+    forge n: stone = 0;
+    while (n < c.linha_cap - 1) {
+        forge b: stone = smtp_byte(c);
+        if (b < 0) {
+            if (sock.mono_ms() >= c.fim) { c.erro = "prazo"; }
+            else { c.erro = "conexao"; }
+            c.ok = false;
+            return "";
+        }
+        if (b == 10) {
+            if (n > 0) {
+                forge penultimo: stone = 0;
+                fracture {
+                    forge p: *u8 = ((c.linha as stone) + n - 1) as *u8;
+                    forge v: u8 = 0 as u8;
+                    fracture { v = *p; }
+                    penultimo = (v as stone) & 255;
+                }
+                if (penultimo == 13) { n = n - 1; }
+            }
+            forge z: stone = n;
+            fracture {
+                forge p: *u8 = ((c.linha as stone) + z) as *u8;
+                forge b0: u8 = 0 as u8;
+                fracture { *p = b0; }
+            }
+            return (c.linha as stone) as obsidian;
+        }
+        forge pos: stone = n;
+        fracture {
+            forge p: *u8 = ((c.linha as stone) + pos) as *u8;
+            forge bb: u8 = (b & 255) as u8;
+            fracture { *p = bb; }
+        }
+        n = n + 1;
+    }
+    c.ok = false;
+    c.erro = "linha_grande";
+    return "";
+}
+
+// le uma resposta SMTP completa (multi-linha "NNN-" ate "NNN "). Classifica o
+// codigo da ultima linha; ok = 2xx/3xx. c.erro marca falha de leitura.
+fracture vein smtp_le_resposta(c: SmtpConexao) -> SmtpResposta {
+    if (!c.ok) { return smtp_res_erro("conexao_fechada"); }
+    // A linha vem como vista do buffer da conexao: copia para durar depois
+    // da proxima leitura (as linhas do EHLO precisam sobreviver ao todo).
+    forge linhas: Array<obsidian> = [];
+    forge ultima: obsidian = "";
+    while (true) {
+        forge l: obsidian = smtp_le_linha(c);
+        if (!c.ok) { return smtp_res_erro(c.erro); }
+        forge copia: obsidian = ofs_str_substr(l, 0, ofs_str_len(l));
+        ofs_array_push(linhas, copia);
+        ultima = copia;
+        if (ofs_str_len(l) < 4) { break; }
+        if (ofs_str_char_at(l, 3) != 45) { break; }   // '-' = continuacao
+    }
+    if (ofs_str_len(ultima) < 3) {
+        c.ok = false;
+        c.erro = "resposta_mal_formada";
+        return smtp_res_erro("resposta_mal_formada");
+    }
+    forge d1: stone = ofs_str_char_at(ultima, 0) - 48;
+    forge d2: stone = ofs_str_char_at(ultima, 1) - 48;
+    forge d3: stone = ofs_str_char_at(ultima, 2) - 48;
+    if (d1 < 0 || d1 > 9 || d2 < 0 || d2 > 9 || d3 < 0 || d3 > 9) {
+        c.ok = false;
+        c.erro = "resposta_mal_formada";
+        return smtp_res_erro("resposta_mal_formada");
+    }
+    forge r: SmtpResposta;
+    r.codigo = d1 * 100 + d2 * 10 + d3;
+    r.texto = ultima;
+    r.linhas = linhas;
+    r.erro = "";
+    r.ok = r.codigo >= 200 && r.codigo < 400;
+    return r;
+}
+
+// envia comando CRLF e le a resposta. c.erro marca a falha quando nao ha resposta.
+fracture vein smtp_comando(c: SmtpConexao, cmd: obsidian) -> SmtpResposta {
+    if (!c.ok) { return smtp_res_erro("conexao_fechada"); }
+    if (smtp_envia(c, cmd + "\r\n") < 0) {
+        c.ok = false;
+        c.erro = "conexao";
+        return smtp_res_erro("conexao");
+    }
+    c.fim = sock.mono_ms() + c.prazo_ms;
+    return smtp_le_resposta(c);
+}
+
+// ---- fechamento ----
+
+// fecha socket, libera TLS/buffer. Seguro chamar mais de uma vez.
+fracture vein smtp_fecha(c: SmtpConexao) -> void {
+    if ((c.ssl as stone) != 0) {
+        fracture { SSL_shutdown(c.ssl); }
+        SSL_free(c.ssl);
+        c.ssl = 0 as *stone;
+    }
+    if ((c.ctx as stone) != 0) {
+        SSL_CTX_free(c.ctx);
+        c.ctx = 0 as *stone;
+    }
+    if (c.fd >= 0) {
+        sock.tcp_close(c.fd);
+        c.fd = -1;
+    }
+    if ((c.linha as stone) != 0) {
+        ofs_free(c.linha);
+        c.linha = 0 as *stone;
+    }
+    if ((c.rascunho as stone) != 0) {
+        ofs_free(c.rascunho);
+        c.rascunho = 0 as *stone;
+    }
+    c.tls = false;
+}
+
+// ---- base64 das credenciais (codificacao) ----
+
+// base64 dos bytes do texto s
+fracture vein smtp_b64_texto(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge buf: *stone = ofs_alloc(n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        cod_put8(buf, i, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    forge r: obsidian = cod_b64_encode(buf, n);
+    ofs_free(buf);
+    return r;
+}
+
+// base64 de "\0usuario\0senha" (AUTH PLAIN, RFC 4954) — com NUL real, fora de obsidian
+fracture vein smtp_b64_plain(usuario: obsidian, senha: obsidian) -> obsidian {
+    forge lu: stone = ofs_str_len(usuario);
+    forge lp: stone = ofs_str_len(senha);
+    forge buf: *stone = ofs_alloc(lu + lp + 2);
+    cod_put8(buf, 0, 0);
+    forge i: stone = 0;
+    while (i < lu) {
+        cod_put8(buf, 1 + i, ofs_str_char_at(usuario, i));
+        i = i + 1;
+    }
+    cod_put8(buf, lu + 1, 0);
+    i = 0;
+    while (i < lp) {
+        cod_put8(buf, lu + 2 + i, ofs_str_char_at(senha, i));
+        i = i + 1;
+    }
+    forge r: obsidian = cod_b64_encode(buf, lu + lp + 2);
+    ofs_free(buf);
+    return r;
+}
+
+// ---- normalizacao e dot-stuffing ----
+
+// LF solto vira CRLF (trechos, sem montar byte a byte)
+vein smtp_crlf(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge out: obsidian = "";
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(s, i) == 10) {
+            if (i == 0 || ofs_str_char_at(s, i - 1) != 13) {
+                out = out + ofs_str_substr(s, ini, i - ini) + "\r\n";
+                ini = i + 1;
+            }
+        }
+        i = i + 1;
+    }
+    return out + ofs_str_substr(s, ini, n - ini);
+}
+
+// dot-stuffing: linha que comeca com '.' ganha outro '.' na frente
+vein smtp_stuffing(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge out: obsidian = "";
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    forge em_inicio: bool = true;
+    while (i < n) {
+        if (ofs_str_char_at(s, i) == 10) {
+            forge trecho: obsidian = ofs_str_substr(s, ini, i - ini + 1);
+            if (em_inicio && ofs_str_len(trecho) > 0 && ofs_str_char_at(trecho, 0) == 46) {
+                out = out + "." + trecho;
+            } else {
+                out = out + trecho;
+            }
+            ini = i + 1;
+            em_inicio = true;
+        }
+        i = i + 1;
+    }
+    forge resto: obsidian = ofs_str_substr(s, ini, n - ini);
+    if (em_inicio && ofs_str_len(resto) > 0 && ofs_str_char_at(resto, 0) == 46) {
+        return out + "." + resto;
+    }
+    return out + resto;
+}
+
+// payload do DATA: CRLF + stuffing + terminador "."
+vein smtp_payload(msg: obsidian) -> obsidian {
+    forge m: obsidian = smtp_stuffing(smtp_crlf(msg));
+    forge n: stone = ofs_str_len(m);
+    if (n == 0) { return ".\r\n"; }
+    if (ofs_str_char_at(m, n - 1) != 10) { m = m + "\r\n"; }
+    return m + ".\r\n";
+}
+
+// endereco sem CR/LF (injecao de comando SMTP) e nao vazio
+vein smtp_endereco_ok(e: obsidian) -> bool {
+    if (ofs_str_len(e) == 0) { return false; }
+    if (ofs_str_contains(e, "\r")) { return false; }
+    if (ofs_str_contains(e, "\n")) { return false; }
+    return true;
+}
+
+// ---- API ----
+
+// Conecta, le a saudacao (220), faz EHLO e — conforme a politica — STARTTLS
+// com verificacao de certificado (CA do sistema + ca_arquivo) e EHLO de novo.
+// Erros em c.erro: politica_invalida, dominio_invalido, conexao, memoria,
+// prazo, saudacao, ehlo, tls_exigido, tls_indisponivel, tls_ca,
+// tls_contexto, tls_handshake.
+fracture vein smtp_conectar(host: obsidian, porta: stone, opcoes: SmtpOpcoes) -> SmtpConexao {
+    forge c: SmtpConexao;
+    c.ok = false;
+    c.erro = "";
+    c.host = host;
+    c.porta = porta;
+    c.fd = -1;
+    c.tls = false;
+    c.ssl = 0 as *stone;
+    c.ctx = 0 as *stone;
+    c.linha = 0 as *stone;
+    c.rascunho = 0 as *stone;
+    c.linha_cap = SMTP_LINHA_MAX;
+    c.prazo_ms = opcoes.prazo_ms;
+    if (c.prazo_ms <= 0) { c.prazo_ms = 10000; }
+    c.ca_arquivo = opcoes.ca_arquivo;
+    c.dominio = opcoes.dominio;
+    if (ofs_str_len(c.dominio) == 0) { c.dominio = "ofs.local"; }
+    c.fim = 0;
+
+    forge politica: obsidian = opcoes.tls;
+    if (ofs_str_len(politica) == 0) { politica = "sim"; }
+    if (politica != "sim" && politica != "exigir" && politica != "nao") {
+        c.erro = "politica_invalida";
+        return c;
+    }
+    if (ofs_str_contains(c.dominio, "\r") || ofs_str_contains(c.dominio, "\n")) {
+        c.erro = "dominio_invalido";
+        return c;
+    }
+
+    forge fd: stone = net.tcp_connect_host(host, porta);
+    if (fd < 0) {
+        c.erro = "conexao";
+        return c;
+    }
+    c.fd = fd;
+    sock.set_recv_timeout(fd, 1);
+    c.linha = ofs_alloc(SMTP_LINHA_MAX);
+    c.rascunho = ofs_alloc(8);
+    if ((c.linha as stone) == 0 || (c.rascunho as stone) == 0) {
+        smtp_fecha(c);
+        c.ok = false;
+        c.erro = "memoria";
+        return c;
+    }
+    // a partir daqui o fio existe: as leituras dependem de c.ok vivo
+    c.ok = true;
+
+    // saudacao
+    c.fim = sock.mono_ms() + c.prazo_ms;
+    forge rs: SmtpResposta = smtp_le_resposta(c);
+    if (!c.ok) {
+        c.erro = rs.erro;
+        smtp_fecha(c);
+        return c;
+    }
+    if (rs.codigo != 220) {
+        c.ok = false;
+        c.erro = "saudacao";
+        smtp_fecha(c);
+        return c;
+    }
+
+    // EHLO (multi-linha: capacidades)
+    forge reh: SmtpResposta = smtp_comando(c, "EHLO " + c.dominio);
+    if (!c.ok) {
+        c.erro = reh.erro;
+        smtp_fecha(c);
+        return c;
+    }
+    if (reh.codigo / 100 != 2) {
+        c.ok = false;
+        c.erro = "ehlo";
+        smtp_fecha(c);
+        return c;
+    }
+    forge starttls_anunciado: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_array_len(reh.linhas)) {
+        if (ofs_str_contains(ofs_array_get(reh.linhas, i), "STARTTLS")) { starttls_anunciado = true; }
+        i = i + 1;
+    }
+    if (politica == "exigir" && !starttls_anunciado) {
+        c.ok = false;
+        c.erro = "tls_exigido";
+        smtp_fecha(c);
+        return c;
+    }
+    if (politica == "sim" && starttls_anunciado) {
+        forge rst: SmtpResposta = smtp_comando(c, "STARTTLS");
+        if (!c.ok) {
+            c.erro = rst.erro;
+            smtp_fecha(c);
+            return c;
+        }
+        if (rst.codigo != 220) {
+            c.ok = false;
+            c.erro = "tls_indisponivel";
+            smtp_fecha(c);
+            return c;
+        }
+        forge ctx: *stone = SSL_CTX_new(TLS_client_method());
+        if ((ctx as stone) == 0) {
+            smtp_fecha(c);
+            c.ok = false;
+            c.erro = "tls_contexto";
+            return c;
+        }
+        c.ctx = ctx;
+        SSL_CTX_set_default_verify_paths(ctx);
+        if (ofs_str_len(c.ca_arquivo) > 0 && SSL_CTX_load_verify_locations(ctx, c.ca_arquivo, 0) != 1) {
+            smtp_fecha(c);
+            c.ok = false;
+            c.erro = "tls_ca";
+            return c;
+        }
+        SSL_CTX_set_verify(ctx, SMTP_TLS_VERIFICA, 0);
+        forge ssl: *stone = SSL_new(ctx);
+        if ((ssl as stone) == 0 || SSL_set1_host(ssl, host) != 1
+            || SSL_ctrl(ssl, 55, 0, host) == 0 || SSL_set_fd(ssl, fd) != 1) {
+            smtp_fecha(c);
+            c.ok = false;
+            c.erro = "tls_contexto";
+            return c;
+        }
+        c.ssl = ssl;
+        if (SSL_connect(ssl) != 1) {
+            smtp_fecha(c);
+            c.ok = false;
+            c.erro = "tls_handshake";
+            return c;
+        }
+        c.tls = true;
+        // EHLO de novo, agora cifrado (RFC 3207: esquecer as capacidades do claro)
+        forge reh2: SmtpResposta = smtp_comando(c, "EHLO " + c.dominio);
+        if (!c.ok) {
+            c.erro = reh2.erro;
+            smtp_fecha(c);
+            return c;
+        }
+        if (reh2.codigo / 100 != 2) {
+            c.ok = false;
+            c.erro = "ehlo";
+            smtp_fecha(c);
+            return c;
+        }
+    }
+    c.ok = true;
+    return c;
+}
+
+// AUTH LOGIN ou PLAIN (RFC 4954). Sem TLS: recusa ANTES de mandar qualquer
+// coisa (erro "auth_sem_tls", codigo 0) — mesmo que o servidor ofereca AUTH
+// em claro. Credencial com CR/LF tambem recusa (injecao).
+fracture vein smtp_autenticar(c: SmtpConexao, usuario: obsidian, senha: obsidian, mecanismo: obsidian) -> SmtpResposta {
+    if (!c.ok) { return smtp_res_erro("conexao_fechada"); }
+    if (!c.tls) { return smtp_res_erro("auth_sem_tls"); }
+    if (ofs_str_contains(usuario, "\r") || ofs_str_contains(usuario, "\n")
+        || ofs_str_contains(senha, "\r") || ofs_str_contains(senha, "\n")) {
+        return smtp_res_erro("credencial_invalida");
+    }
+    forge mec: obsidian = mecanismo;
+    if (ofs_str_len(mec) == 0) { mec = "LOGIN"; }
+    if (ofs_str_eq(mec, "LOGIN")) {
+        forge r1: SmtpResposta = smtp_comando(c, "AUTH LOGIN");
+        if (!c.ok) { return r1; }
+        if (r1.codigo != 334) { return r1; }
+        forge r2: SmtpResposta = smtp_comando(c, smtp_b64_texto(usuario));
+        if (!c.ok) { return r2; }
+        if (r2.codigo != 334) { return r2; }
+        return smtp_comando(c, smtp_b64_texto(senha));
+    }
+    if (ofs_str_eq(mec, "PLAIN")) {
+        return smtp_comando(c, "AUTH PLAIN " + smtp_b64_plain(usuario, senha));
+    }
+    return smtp_res_erro("mecanismo_desconhecido");
+}
+
+// Envia a mensagem inteira: MAIL FROM, RCPT TO (um por destinatario), DATA com
+// dot-stuffing e o ponto final. A mensagem e texto completo com cabecalhos;
+// LF solto vira CRLF. Erros: endereco_invalido, sem_destinatario,
+// mensagem_grande, remetente_recusado, destinatario_recusado, data + os de leitura.
+fracture vein smtp_enviar(c: SmtpConexao, de: obsidian, para: Array<obsidian>, mensagem: obsidian) -> SmtpResposta {
+    if (!c.ok) { return smtp_res_erro("conexao_fechada"); }
+    if (!smtp_endereco_ok(de)) { return smtp_res_erro("endereco_invalido"); }
+    if (ofs_array_len(para) == 0) { return smtp_res_erro("sem_destinatario"); }
+    forge i: stone = 0;
+    while (i < ofs_array_len(para)) {
+        if (!smtp_endereco_ok(ofs_array_get(para, i))) { return smtp_res_erro("endereco_invalido"); }
+        i = i + 1;
+    }
+    if (ofs_str_len(mensagem) > SMTP_MENSAGEM_MAX) { return smtp_res_erro("mensagem_grande"); }
+
+    forge rm: SmtpResposta = smtp_comando(c, "MAIL FROM:<" + de + ">");
+    if (!c.ok) { return rm; }
+    if (rm.codigo / 100 != 2) {
+        rm.ok = false;
+        rm.erro = "remetente_recusado";
+        return rm;
+    }
+    i = 0;
+    while (i < ofs_array_len(para)) {
+        forge rr: SmtpResposta = smtp_comando(c, "RCPT TO:<" + ofs_array_get(para, i) + ">");
+        if (!c.ok) { return rr; }
+        if (rr.codigo / 100 != 2) {
+            rr.ok = false;
+            rr.erro = "destinatario_recusado";
+            return rr;
+        }
+        i = i + 1;
+    }
+    forge rd: SmtpResposta = smtp_comando(c, "DATA");
+    if (!c.ok) { return rd; }
+    if (rd.codigo != 354) {
+        rd.ok = false;
+        rd.erro = "data";
+        return rd;
+    }
+    forge carga: obsidian = smtp_payload(mensagem);
+    if (smtp_envia(c, carga) < 0) {
+        c.ok = false;
+        c.erro = "conexao";
+        return smtp_res_erro("conexao");
+    }
+    c.fim = sock.mono_ms() + c.prazo_ms;
+    return smtp_le_resposta(c);
+}
+
+// QUIT e fecha tudo. Segundo aviso volta "conexao_fechada" e nao faz nada no fio.
+fracture vein smtp_encerrar(c: SmtpConexao) -> SmtpResposta {
+    if (!c.ok) {
+        smtp_fecha(c);
+        return smtp_res_erro("conexao_fechada");
+    }
+    forge r: SmtpResposta = smtp_comando(c, "QUIT");
+    smtp_fecha(c);
+    c.ok = false;
+    return r;
+}
