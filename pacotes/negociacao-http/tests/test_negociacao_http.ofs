@@ -1,0 +1,115 @@
+// Testes do negociacao-http: Accept, Accept-Language e Accept-Encoding com
+// pesos q (RFC 9110 secoes 12.5.1, 12.5.3 e 12.5.4), especificidade, q=0,
+// primeiro-casamento em idiomas, identity por padrao e erros de entrada.
+attach {F:../lib/negociacao_http.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// q em millesimos comparado com esperado * 1000.
+vein qmil(obtido: crystal, esperado: stone) -> bool {
+    forge v: stone = (obtido * 1000.0) as stone;
+    return v == esperado;
+}
+
+core main() {
+    // ---- Accept ----
+    forge h1: obsidian = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+    chk("neg aceita text/html", neg_aceita(h1, "text/html"));
+    chk("neg aceita application/xml", neg_aceita(h1, "application/xml"));
+    chk("neg aceita image/png via */*", neg_aceita(h1, "image/png"));
+    chk("neg qualidade text/html e 1.0", qmil(neg_qualidade(h1, "text/html"), 1000));
+    chk("neg qualidade application/xml e 0.9", qmil(neg_qualidade(h1, "application/xml"), 900));
+    chk("neg qualidade via */* e 0.8", qmil(neg_qualidade(h1, "image/png"), 800));
+    forge disp1: Array<obsidian> = ["text/html", "application/json"];
+    chk("neg melhor tipo text/html", neg_melhor_tipo(h1, disp1) == "text/html");
+    forge disp2: Array<obsidian> = ["application/json", "text/plain"];
+    chk("neg melhor tipo via */*", neg_melhor_tipo(h1, disp2) == "application/json");
+
+    // especificidade: o range mais especifico manda (exemplo do RFC 2616/9110)
+    forge h2: obsidian = "text/*;q=0.3, text/html;q=0.7, text/html;level=1, */*;q=0.5";
+    chk("neg especificidade: text/plain pega text/*", qmil(neg_qualidade(h2, "text/plain"), 300));
+    chk("neg especificidade: text/html pega text/html", qmil(neg_qualidade(h2, "text/html"), 700));
+    forge disp3: Array<obsidian> = ["text/plain"];
+    chk("neg melhor text/plain com text/*", neg_melhor_tipo(h2, disp3) == "text/plain");
+    forge disp4: Array<obsidian> = ["text/html", "text/plain"];
+    chk("neg melhor text/html ganha de text/plain", neg_melhor_tipo(h2, disp4) == "text/html");
+
+    // q=0 rejeita
+    forge h3: obsidian = "image/png;q=0";
+    chk("neg q=0 rejeita", neg_aceita(h3, "image/png") == false);
+    forge disp5: Array<obsidian> = ["image/png", "image/jpeg"];
+    chk("neg q=0 deixa sem melhor", neg_melhor_tipo(h3, disp5) == "");
+    chk("neg sem casamento nao aceita", neg_aceita(h3, "image/jpeg") == false);
+
+    // caixa e espacos
+    forge h4: obsidian = "TEXT/HTML ; q=0.4,   */*";
+    chk("neg caixa alta no tipo", neg_aceita(h4, "Text/Html"));
+    chk("neg qualidade com espacos", qmil(neg_qualidade(h4, "text/html"), 400));
+    chk("neg qualidade do */* explicito", qmil(neg_qualidade(h4, "a/b"), 1000));
+
+    // header vazio: tudo aceitavel com q=1 (sem header = sem preferencia)
+    forge disp6: Array<obsidian> = ["a/b", "c/d"];
+    chk("neg header vazio aceita tudo", neg_melhor_tipo("", disp6) == "a/b");
+    chk("neg header vazio qualidade 1", qmil(neg_qualidade("", "a/b"), 1000));
+
+    // entrada invalida
+    chk("neg qualidade de tipo ausente em header restrito", neg_qualidade("text/html", "image/png") == -1.0);
+    chk("neg disponiveis vazias devolve vazio", neg_melhor_tipo(h1, []) == "");
+    chk("neg header so lixo vira vazio", neg_aceita(";;;", "a/b") == false);
+
+    // ---- Accept-Language ----
+    forge l1: obsidian = "fr-CH, fr;q=0.9, en;q=0.8, de;q=0.7, *;q=0.5";
+    forge dl1: Array<obsidian> = ["en", "de", "fr"];
+    chk("neg melhor idioma fr", neg_melhor_idioma(l1, dl1) == "fr");
+    forge dl2: Array<obsidian> = ["en-US", "en-GB"];
+    chk("neg melhor idioma por prefixo en", neg_melhor_idioma(l1, dl2) == "en-US");
+    forge dl3: Array<obsidian> = ["es", "ja"];
+    chk("neg melhor idioma via *", neg_melhor_idioma(l1, dl3) == "es");
+    chk("neg qualidade fr", qmil(neg_qualidade_idioma(l1, "fr"), 900));
+    chk("neg qualidade en", qmil(neg_qualidade_idioma(l1, "en"), 800));
+    chk("neg qualidade fr-CH exato", qmil(neg_qualidade_idioma(l1, "fr-CH"), 1000));
+    chk("neg qualidade en-US via prefixo en", qmil(neg_qualidade_idioma(l1, "en-US"), 800));
+    chk("neg qualidade es via *", qmil(neg_qualidade_idioma(l1, "es"), 500));
+    forge l2: obsidian = "en;q=0, fr";
+    chk("neg idioma q=0 rejeita en", neg_aceita_idioma(l2, "en") == false);
+    forge dl4: Array<obsidian> = ["en", "fr"];
+    chk("neg melhor idioma com q=0 vai para fr", neg_melhor_idioma(l2, dl4) == "fr");
+    forge l3: obsidian = "de";
+    chk("neg idioma sem casamento nao aceita", neg_aceita_idioma(l3, "fr") == false);
+    chk("neg idioma vazio aceita tudo", neg_melhor_idioma("", ["fr"]) == "fr");
+
+    // ---- Accept-Encoding ----
+    forge e1: obsidian = "gzip, deflate";
+    chk("neg melhor codificacao gzip", neg_melhor_codificacao(e1, ["gzip", "deflate"]) == "gzip");
+    chk("neg melhor codificacao entre br e gzip", neg_melhor_codificacao(e1, ["br", "gzip"]) == "gzip");
+    chk("neg codificacao nao listada nao aceita", neg_melhor_codificacao(e1, ["br"]) == "");
+    chk("neg qualidade gzip 1", qmil(neg_qualidade_codificacao(e1, "gzip"), 1000));
+    forge e2: obsidian = "gzip;q=0.5, br;q=0.8";
+    chk("neg melhor codificacao por q", neg_melhor_codificacao(e2, ["gzip", "br"]) == "br");
+    forge e3: obsidian = "identity;q=0";
+    chk("neg identity;q=0 rejeita identity", neg_aceita_codificacao(e3, "identity") == false);
+    chk("neg identity;q=0 e sem * nao aceita gzip", neg_aceita_codificacao(e3, "gzip") == false);
+    forge e4: obsidian = "identity;q=0, *;q=1";
+    chk("neg *;q=1 aceita gzip", neg_aceita_codificacao(e4, "gzip"));
+    chk("neg identity;q=0 continua rejeitado", neg_aceita_codificacao(e4, "identity") == false);
+    forge e5: obsidian = "gzip;q=0.25";
+    chk("neg qualidade com 2 decimais", qmil(neg_qualidade_codificacao(e5, "gzip"), 250));
+    forge e6: obsidian = "br;q=1.000, gzip;q=0.001";
+    chk("neg qualidade 3 decimais", qmil(neg_qualidade_codificacao(e6, "gzip"), 1));
+    chk("neg qualidade br exata", qmil(neg_qualidade_codificacao(e6, "br"), 1000));
+    // identity por padrao: sem casamento e sem *, identity e aceitavel (RFC 9110)
+    chk("neg identity aceitavel sem header", neg_aceita_codificacao("", "identity"));
+    forge e7: obsidian = "gzip";
+    chk("neg identity aceitavel quando nao listado", neg_aceita_codificacao(e7, "identity"));
+    chk("neg gzip nao aceito sem casamento", neg_aceita_codificacao("deflate", "gzip") == false);
+
+    // ---- erros de parse ----
+    chk("neg q fora da faixa vira 1", qmil(neg_qualidade("a/b;q=1.5", "a/b"), 1000));
+    chk("neg q gigante vira 1", qmil(neg_qualidade("a/b;q=12", "a/b"), 1000));
+    chk("neg q lixo vira 1", qmil(neg_qualidade("a/b;q=zz", "a/b"), 1000));
+    chk("neg q com 4 decimais vira 1", qmil(neg_qualidade("a/b;q=0.1234", "a/b"), 1000));
+    chk("neg tipo vazio na lista e pulado", neg_aceita("a/b,,c/d", "c/d"));
+    chk("neg lista disponivel com item invalido nao para", ofs_str_len(neg_melhor_tipo(h1, ["text/html", ""])) > 0);
+}
