@@ -1,0 +1,104 @@
+// Testes do trie: inserir, buscar, prefixo (completar), remover, prefixo
+// vazio, caracteres Unicode e substituicao de valor.
+attach {F:../lib/trie.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// A lista contem?
+vein contem(l: Array<obsidian>, v: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) {
+        if (ofs_array_get(l, i) == v) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+core main() {
+    forge t: Trie = trie_criar();
+
+    // ---- buscar em arvore vazia ----
+    chk("trie buscar em vazia nao acha", trie_buscar(t, "a").ok == false);
+
+    // ---- inserir e buscar ----
+    trie_inserir(t, "carro", 10);
+    trie_inserir(t, "casa", 20);
+    trie_inserir(t, "casulo", 30);
+    trie_inserir(t, "cavalo", 40);
+    chk("trie buscar carro", trie_buscar(t, "carro").ok && trie_buscar(t, "carro").valor == 10);
+    chk("trie buscar casa", trie_buscar(t, "casa").ok && trie_buscar(t, "casa").valor == 20);
+    chk("trie buscar casulo", trie_buscar(t, "casulo").valor == 30);
+    chk("trie buscar cavalo", trie_buscar(t, "cavalo").valor == 40);
+    chk("trie buscar prefixo sozinho nao acha", trie_buscar(t, "ca").ok == false);
+    chk("trie buscar inexistente nao acha", trie_buscar(t, "casal").ok == false);
+    chk("trie buscar vazio nao acha", trie_buscar(t, "").ok == false);
+    chk("trie buscar maior que a chave nao acha", trie_buscar(t, "carroça").ok == false);
+
+    // ---- substituir valor ----
+    trie_inserir(t, "casa", 25);
+    chk("trie reinserir substitui o valor", trie_buscar(t, "casa").valor == 25);
+
+    // ---- prefixo ----
+    forge cas: Array<obsidian> = trie_prefixo(t, "cas");
+    chk("trie prefixo cas traz casa", contem(cas, "casa"));
+    chk("trie prefixo cas traz casulo", contem(cas, "casulo"));
+    chk("trie prefixo cas quantidade 2", ofs_array_len(cas) == 2);
+    chk("trie prefixo cas nao traz carro", contem(cas, "carro") == false);
+    forge ca: Array<obsidian> = trie_prefixo(t, "ca");
+    chk("trie prefixo ca traz as quatro", ofs_array_len(ca) == 4);
+    forge c: Array<obsidian> = trie_prefixo(t, "c");
+    chk("trie prefixo c traz as quatro 2", ofs_array_len(c) == 4);
+    forge x: Array<obsidian> = trie_prefixo(t, "x");
+    chk("trie prefixo inexistente e vazio", ofs_array_len(x) == 0);
+    forge inteira: Array<obsidian> = trie_prefixo(t, "casa");
+    chk("trie prefixo inteira traz a chave", contem(inteira, "casa"));
+    chk("trie prefixo inteira so 1", ofs_array_len(inteira) == 1);
+
+    // ---- prefixo vazio: tudo ----
+    forge tudo: Array<obsidian> = trie_prefixo(t, "");
+    chk("trie prefixo vazio traz tudo (4)", ofs_array_len(tudo) == 4);
+    chk("trie prefixo vazio contem carro e casulo", contem(tudo, "carro") && contem(tudo, "casulo"));
+
+    // ---- remover ----
+    chk("trie remover existente devolve true", trie_remover(t, "casa"));
+    chk("trie remover deixa de achar", trie_buscar(t, "casa").ok == false);
+    chk("trie remover nao mexe no vizinho", trie_buscar(t, "casulo").valor == 30);
+    forge cas2: Array<obsidian> = trie_prefixo(t, "cas");
+    chk("trie prefixo apos remover so casulo", ofs_array_len(cas2) == 1 && contem(cas2, "casulo"));
+    chk("trie remover de novo devolve false", trie_remover(t, "casa") == false);
+    chk("trie remover inexistente devolve false", trie_remover(t, "cachorro") == false);
+    chk("trie remover com prefixo maior devolve false", trie_remover(t, "casulozinho") == false);
+    trie_inserir(t, "casa", 26);
+    chk("trie reinserir apos remover", trie_buscar(t, "casa").valor == 26);
+
+    // ---- unicode ----
+    trie_inserir(t, "café", 100);
+    trie_inserir(t, "cafeteria", 101);
+    trie_inserir(t, "ação", 102);
+    chk("trie unicode buscar café", trie_buscar(t, "café").valor == 100);
+    chk("trie unicode buscar cafeteria", trie_buscar(t, "cafeteria").valor == 101);
+    chk("trie unicode buscar ação", trie_buscar(t, "ação").valor == 102);
+    forge cafe: Array<obsidian> = trie_prefixo(t, "café");
+    chk("trie unicode prefixo café traz so café", ofs_array_len(cafe) == 1 && contem(cafe, "café"));
+    chk("trie unicode prefixo caf traz cafe e cafeteria", ofs_array_len(trie_prefixo(t, "caf")) == 2);
+    chk("trie remover unicode", trie_remover(t, "café"));
+    chk("trie unicode apos remover", trie_buscar(t, "café").ok == false && trie_buscar(t, "cafeteria").valor == 101);
+
+    // ---- chave vazia ----
+    trie_inserir(t, "", 7);
+    chk("trie chave vazia pode existir", trie_buscar(t, "").ok && trie_buscar(t, "").valor == 7);
+    chk("trie prefixo vazio inclui a chave vazia", contem(trie_prefixo(t, ""), ""));
+    chk("trie remover chave vazia", trie_remover(t, ""));
+
+    // ---- muitas chaves com fim comum ----
+    forge i: stone = 0;
+    while (i < 26) {
+        forge s: obsidian = "a" + ofs_str_substr("abcdefghijklmnopqrstuvwxyz", i, 1) + ofs_str_substr("abcdefghijklmnopqrstuvwxyz", i, 1);
+        trie_inserir(t, s, i);
+        i = i + 1;
+    }
+    chk("trie 26 chaves duplas guardadas", trie_buscar(t, "axx").valor == 23);
+    chk("trie 26 prefixo ab traz 1", ofs_array_len(trie_prefixo(t, "abb")) == 1);
+}
