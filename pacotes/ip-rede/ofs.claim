@@ -1,0 +1,9 @@
+name = ip-rede
+version = 0.1.0
+description = Valida e normaliza IPv4/IPv6, parse de CIDR e pertencimento a rede (RFC 791/4291/4632)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ip_rede.ofs
+channel = beta
+tags = ip, cidr, rede, rfc4291
+include = lib

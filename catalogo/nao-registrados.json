@@ -38,5 +38,9 @@
   {
     "name": "temporario",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "ip-rede",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   }
 ]

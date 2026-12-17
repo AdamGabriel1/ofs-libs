@@ -1,0 +1,107 @@
+// Testes do ip-rede: validacao e normalizacao de IPv4 (RFC 791) e IPv6
+// (RFC 4291), parse de CIDR (RFC 4632), pertencimento a rede e mesma rede.
+attach {F:../lib/ip_rede.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // ---- IPv4: validacao ----
+    chk("ipr v4 192.168.0.1", ipr_validar("192.168.0.1"));
+    chk("ipr v4 0.0.0.0", ipr_validar("0.0.0.0"));
+    chk("ipr v4 255.255.255.255", ipr_validar("255.255.255.255"));
+    chk("ipr v4 1.2.3.4", ipr_validar("1.2.3.4"));
+    chk("ipr v4 tres grupos", ipr_validar("192.168.0") == false);
+    chk("ipr v4 cinco grupos", ipr_validar("1.2.3.4.5") == false);
+    chk("ipr v4 256 no octeto", ipr_validar("192.168.0.256") == false);
+    chk("ipr v4 zero a esquerda", ipr_validar("192.168.00.1") == false);
+    chk("ipr v4 01 no primeiro", ipr_validar("01.2.3.4") == false);
+    chk("ipr v4 negativo", ipr_validar("192.168.-1.1") == false);
+    chk("ipr v4 grupo vazio", ipr_validar("192..168.1") == false);
+    chk("ipr v4 vazio", ipr_validar("") == false);
+    chk("ipr v4 com espaco", ipr_validar("192.168.0.1 ") == false);
+    chk("ipr v4 com letra", ipr_validar("192.168.0.a") == false);
+    chk("ipr v4 com hex", ipr_validar("0x1.2.3.4") == false);
+    chk("ipr v4 barra", ipr_validar("1.2.3.4/") == false);
+
+    // ---- IPv6: validacao ----
+    chk("ipr v6 ::", ipr_validar("::"));
+    chk("ipr v6 ::1", ipr_validar("::1"));
+    chk("ipr v6 fe80::", ipr_validar("fe80::"));
+    chk("ipr v6 2001:db8::1", ipr_validar("2001:db8::1"));
+    chk("ipr v6 cheio", ipr_validar("1:2:3:4:5:6:7:8"));
+    chk("ipr v6 caixa alta", ipr_validar("2001:DB8::ABCD"));
+    chk("ipr v6 mapped", ipr_validar("::ffff:192.168.0.1"));
+    chk("ipr v6 grupos demais", ipr_validar("1:2:3:4:5:6:7:8:9") == false);
+    chk("ipr v6 grupo de 5 digitos", ipr_validar("12345::") == false);
+    chk("ipr v6 dois ::", ipr_validar("1::2::3") == false);
+    chk("ipr v6 tres :", ipr_validar("1:::2") == false);
+    chk("ipr v6 termina com :", ipr_validar("1:2:3:4:5:6:7:8:") == false);
+    chk("ipr v6 comeca com :", ipr_validar(":1:2:3:4:5:6:7:8") == false);
+    chk("ipr v6 sem :: e 7 grupos", ipr_validar("1:2:3:4:5:6:7") == false);
+    chk("ipr v6 :: com grupos demais", ipr_validar("1:2:3:4:5:6:7::8") == false);
+    chk("ipr v6 vazio", ipr_validar("") == false);
+    chk("ipr v6 letra fora do hex", ipr_validar("2001:db8::g") == false);
+    chk("ipr v6 mapped com v4 invalido", ipr_validar("::ffff:300.1.2.3") == false);
+    chk("ipr v6 mapped no meio", ipr_validar("::ffff:1.2.3.4:5") == false);
+
+    // ---- normalizar ----
+    chk("ipr normaliza v4 idempotente", ipr_normalizar("192.168.0.1") == "192.168.0.1");
+    chk("ipr normaliza v6 minusculo", ipr_normalizar("2001:DB8:0:0:0:0:0:1") == "2001:db8::1");
+    chk("ipr normaliza v6 todos zeros", ipr_normalizar("0:0:0:0:0:0:0:0") == "::");
+    chk("ipr normaliza v6 comprime no fim", ipr_normalizar("1:0:0:0:0:0:0:0") == "1::");
+    chk("ipr normaliza v6 comprime no comeco", ipr_normalizar("0:0:0:0:0:0:0:1") == "::1");
+    chk("ipr normaliza v6 cheio fica cheio", ipr_normalizar("1:2:3:4:5:6:7:8") == "1:2:3:4:5:6:7:8");
+    chk("ipr normaliza v6 zero unico nao comprime", ipr_normalizar("1:0:2:3:4:5:6:7") == "1:0:2:3:4:5:6:7");
+    chk("ipr normaliza v6 empate fica com o primeiro", ipr_normalizar("0:0:0:1:0:0:0:1") == "::1:0:0:0:1");
+    chk("ipr normaliza v6 mapped", ipr_normalizar("::ffff:192.168.0.1") == "::ffff:c0a8:1");
+    chk("ipr normaliza invalido vazio", ipr_normalizar("1.2.3") == "");
+    chk("ipr normaliza invalido v6", ipr_normalizar("1::2::3") == "");
+    chk("ipr normaliza ja comprimido", ipr_normalizar("2001:db8::1") == "2001:db8::1");
+
+    // ---- parsear_cidr ----
+    forge c1: IprRede = ipr_parsear_cidr("192.168.0.0/24");
+    chk("ipr cidr v4 ok", c1.ok && c1.familia == 4 && c1.prefixo == 24);
+    forge c2: IprRede = ipr_parsear_cidr("2001:db8::/32");
+    chk("ipr cidr v6 ok", c2.ok && c2.familia == 6 && c2.prefixo == 32);
+    chk("ipr cidr v4 /32 aceita", ipr_parsear_cidr("1.2.3.4/32").ok);
+    chk("ipr cidr v6 /128 aceita", ipr_parsear_cidr("::1/128").ok);
+    chk("ipr cidr /0 aceita", ipr_parsear_cidr("0.0.0.0/0").ok);
+    chk("ipr cidr sem barra vira cheio", ipr_parsear_cidr("1.2.3.4").ok && ipr_parsear_cidr("1.2.3.4").prefixo == 32);
+    chk("ipr cidr v4 /33 recusa", ipr_parsear_cidr("1.2.3.4/33").ok == false);
+    chk("ipr cidr v6 /129 recusa", ipr_parsear_cidr("::/129").ok == false);
+    chk("ipr cidr com zero a esquerda recusa", ipr_parsear_cidr("1.2.3.4/024").ok == false);
+    chk("ipr cidr negativo recusa", ipr_parsear_cidr("1.2.3.4/-1").ok == false);
+    chk("ipr cidr barra vazia recusa", ipr_parsear_cidr("1.2.3.4/").ok == false);
+    chk("ipr cidr so barra recusa", ipr_parsear_cidr("/24").ok == false);
+    chk("ipr cidr endereco ruim recusa", ipr_parsear_cidr("1.2.3.999/24").ok == false);
+    chk("ipr cidr com espaco recusa", ipr_parsear_cidr("1.2.3.4 /24").ok == false);
+
+    // ---- contem ----
+    chk("ipr contem dentro", ipr_contem("192.168.0.0/24", "192.168.0.199"));
+    chk("ipr contem fora", ipr_contem("192.168.0.0/24", "192.168.1.1") == false);
+    chk("ipr contem /0 pega tudo", ipr_contem("0.0.0.0/0", "203.0.113.9"));
+    chk("ipr contem /32 so ela", ipr_contem("10.0.0.5/32", "10.0.0.5"));
+    chk("ipr contem /32 vizinho", ipr_contem("10.0.0.5/32", "10.0.0.6") == false);
+    chk("ipr contem v6 dentro", ipr_contem("2001:db8::/32", "2001:db8:ffff::1"));
+    chk("ipr contem v6 fora", ipr_contem("2001:db8::/32", "2001:db9::") == false);
+    chk("ipr contem v6 /64", ipr_contem("2001:db8:1::/64", "2001:db8:1:0:ffff::1"));
+    chk("ipr contem v6 /64 fora", ipr_contem("2001:db8:1::/64", "2001:db8:1:1::") == false);
+    chk("ipr contem familias diferentes", ipr_contem("192.168.0.0/24", "::1") == false);
+    chk("ipr contem rede ruim", ipr_contem("1.2.3.4/33", "1.2.3.4") == false);
+    chk("ipr contem endereco ruim", ipr_contem("1.2.3.0/24", "1.2.3.x") == false);
+    chk("ipr contem mapped na rede v6", ipr_contem("::ffff:0:0/96", "::ffff:192.168.0.1"));
+
+    // ---- mesma_rede ----
+    chk("ipr mesma rede /24", ipr_mesma_rede("192.168.0.5", "192.168.0.99", 24));
+    chk("ipr mesma rede /28 fora", ipr_mesma_rede("192.168.0.5", "192.168.0.99", 28) == false);
+    chk("ipr mesma rede /28 dentro", ipr_mesma_rede("192.168.0.17", "192.168.0.20", 28));
+    chk("ipr mesma rede /0", ipr_mesma_rede("1.2.3.4", "8.8.8.8", 0));
+    chk("ipr mesma rede /32", ipr_mesma_rede("1.2.3.4", "1.2.3.4", 32));
+    chk("ipr mesma rede prefixo 33 recusa", ipr_mesma_rede("1.2.3.4", "1.2.3.4", 33) == false);
+    chk("ipr mesma rede familias diferentes", ipr_mesma_rede("::1", "1.2.3.4", 0) == false);
+    chk("ipr mesma rede v6", ipr_mesma_rede("2001:db8::1", "2001:db8::9", 64));
+    chk("ipr mesma rede v6 fora", ipr_mesma_rede("2001:db8::1", "2001:db9::1", 32) == false);
+    chk("ipr mesma rede endereco ruim", ipr_mesma_rede("1.2.3", "1.2.3.4", 24) == false);
+}
