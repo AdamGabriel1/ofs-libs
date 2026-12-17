@@ -1,5 +1,15 @@
 [
   {
+    "name": "arquivo-atomico",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "arvore-ordenada",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -12,6 +22,16 @@
     "motivo": ""
   },
   {
+    "name": "base32",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "bench",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -22,6 +42,26 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "binario",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "cache-http",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "caminho",
@@ -193,6 +233,26 @@
     "motivo": ""
   },
   {
+    "name": "ed25519",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "entrada-terminal",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "env",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -229,6 +289,26 @@
     "motivo": ""
   },
   {
+    "name": "fixtures",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "form-urlencoded",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "frontmatter",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -239,6 +319,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "fs-walk",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "glob",
@@ -287,6 +377,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "hkdf",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "hmac",
@@ -349,6 +449,16 @@
     "motivo": ""
   },
   {
+    "name": "ip-rede",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "json",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -369,6 +479,16 @@
     "versoes_publicadas": [],
     "licenca": "Apache-2.0",
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
+    "name": "jsonl",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "jwt",
@@ -468,6 +588,16 @@
     "motivo": ""
   },
   {
+    "name": "mime-tipos",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "msgpack",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -490,6 +620,26 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "negociacao-http",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "normalizacao-unicode",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "oes-odl",
@@ -564,6 +714,16 @@
     "motivo": ""
   },
   {
+    "name": "pdf",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "processo",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -598,6 +758,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "qrcode",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "random",
@@ -723,6 +893,26 @@
     "motivo": ""
   },
   {
+    "name": "smtp-cliente",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "snapshot",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "sqlcli",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
@@ -808,6 +998,16 @@
     "motivo": ""
   },
   {
+    "name": "temporario",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "texto-unicode",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -854,6 +1054,16 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
+  },
+  {
+    "name": "trie",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "url",

@@ -6,6 +6,25 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ### Pacotes
 
+- Novo pacote `binario` (leitura/escrita de inteiros e bytes em buffers crus, com limites; 64 checagens), fora do registro.
+- Novo pacote `jsonl` (JSON Lines com número da linha no erro; 41 checagens), fora do registro.
+- Novo pacote `pdf` (geração de PDF 1.4, subconjunto, com xref e `qpdf --check`; 64 checagens), fora do registro.
+- Novo pacote `base32` (RFC 4648 com e sem padding e a variante hex; 51 checagens); o `totp` passa a usá-lo (decodificação canônica estrita).
+- Novo pacote `hkdf` (derivação de chaves HKDF, RFC 5869, com os vetores oficiais; 18 checagens), fora do registro.
+- Novo pacote `mime-tipos` (tipos MIME por extensão, RFC 6838; 79 checagens), fora do registro.
+- Novo pacote `form-urlencoded` (application/x-www-form-urlencoded da WHATWG; 39 checagens), fora do registro.
+- Novo pacote `arquivo-atomico` (gravação atômica de arquivo; 36 checagens), fora do registro.
+- Novo pacote `temporario` (temporários com escopo de remoção; 41 checagens), fora do registro.
+- Novo pacote `ip-rede` (IPv4/IPv6 e CIDR; 84 checagens), fora do registro.
+- Novo pacote `negociacao-http` (negociação de conteúdo, RFC 9110; 56 checagens), fora do registro.
+- Novo pacote `cache-http` (cabeçalhos de cache, RFC 9111; 60 checagens), fora do registro.
+- Novo pacote `fs-walk` (percursos recursivos com filtros; 51 checagens), fora do registro.
+- Novo pacote `snapshot` (testes de snapshot, atualização sempre explícita; 30 checagens), fora do registro.
+- Novo pacote `fixtures` (carga de dados de teste; 28 checagens), fora do registro.
+- Novo pacote `trie` (árvore de prefixos; 41 checagens), fora do registro.
+- Novo pacote `normalizacao-unicode` (NFC/NFD/NFKC/NFKD, UAX #15; 30 checagens), fora do registro.
+- Novo pacote `entrada-terminal` (prompts interativos; senha sem eco pede terminal e recusa sem ele; 20 checagens), fora do registro.
+- Novo pacote `qrcode` (QR Code ISO/IEC 18004, modo byte, níveis L-M-Q-H, versões 1-10, matriz/ASCII/SVG; 67 checagens contra a referência da biblioteca `qrcode` do Python), fora do registro.
 - Novo pacote `smtp-cliente` (SMTP RFC 5321 com STARTTLS e AUTH LOGIN/PLAIN; credenciais só dentro de TLS; 25 checagens), fora do registro.
 - Novo pacote `ed25519` (assinaturas RFC 8032 sobre OpenSSL em runtime, canal beta com aviso de revisão independente; 27 checagens com os vetores oficiais), fora do registro.
 - `ofsweb`: o canônico passa a ser o repositório `ofsweb/` (git próprio). `pacotes/ofsweb` vira espelho de `lib/`, `tests/` e `examples/`, com aviso de depreciação no README e no CHANGELOG. Antes de espelhar, as correções que só existiam aqui (hooks, link simbólico, sessão lazy, liberação de memória, `req.body` de chunked) foram trazidas para o canônico. Sessões em disco opcionais (`session_store`, `session_ttl`).
