@@ -1,0 +1,13 @@
+name = fixtures
+version = 0.1.0
+description = Carrega dados de teste (texto e bytes) de uma pasta padrao, com conferencia de existencia
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/fixtures.ofs
+channel = beta
+tags = teste, fixture, dados
+include = lib
+
+[deps]
+ofstest = ^0.1.0
+caminho = ^0.1.0

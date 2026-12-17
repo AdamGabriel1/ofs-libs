@@ -1,0 +1,93 @@
+// fixtures: carrega dados de teste (texto e bytes) de uma pasta padrao.
+// Dependencias: ofstest (PASS/FAIL da conferencia de existencia) e caminho.
+//
+// Pasta default "fixtures", trocada por fix_pasta. Nome de fixture e
+// relativo a pasta; ".." e barras dobradas sao recusados (nao sai da pasta).
+//
+// Limite herdado do runtime: fs.read devolve obsidian (texto terminado em
+// NUL) — arquivo com byte 0 e DETECTADO (tamanho do arquivo no disco maior
+// que o que coube no texto) e recusado com erro claro; nao acontece leitura
+// silenciosa pela metade.
+
+attach {fs}
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../../caminho/lib/caminho.ofs}
+
+monolith FixBytes { ok: bool  erro: obsidian  bytes: Array<stone> }
+
+forge _fix_dir: obsidian = "fixtures";
+
+// Define a pasta das fixtures.
+vein fix_pasta(pasta: obsidian) -> void {
+    _fix_dir = pasta;
+}
+
+// O nome de fixture e seguro (relativo, sem "..", sem barra dobrada)?
+vein fix_nome_ok(nome: obsidian) -> bool {
+    if (ofs_str_len(nome) == 0) { return false; }
+    if (ofs_str_contains(nome, "..")) { return false; }
+    if (ofs_str_contains(nome, "//")) { return false; }
+    if (ofs_str_len(nome) > 0 && ofs_str_char_at(nome, 0) == 47) { return false; }
+    return true;
+}
+
+// Caminho completo do nome.
+vein fix_caminho(nome: obsidian) -> obsidian {
+    return caminho_junta(_fix_dir, nome);
+}
+
+// Carrega a fixture como texto ("" se inexistente ou nome invalido).
+vein fix_carregar(nome: obsidian) -> obsidian {
+    if (!fix_nome_ok(nome)) { return ""; }
+    if (!fs.exists(fix_caminho(nome))) { return ""; }
+    return fs.read(fix_caminho(nome));
+}
+
+// Idem fix_carregar — forma explicita de texto.
+vein fix_carregar_texto(nome: obsidian) -> obsidian {
+    return fix_carregar(nome);
+}
+
+// Carrega como bytes (0..255). ok=false quando o arquivo nao existe, o nome
+// e invalido ou o conteudo tem byte 0 (detectado comparando o tamanho do
+// arquivo com o que o texto conseguiu carregar).
+vein fix_carregar_bytes(nome: obsidian) -> FixBytes {
+    forge r: FixBytes;
+    r.ok = false; r.erro = ""; r.bytes = [];
+    if (!fix_nome_ok(nome)) {
+        r.erro = "fixtures: nome invalido (" + nome + ")";
+        return r;
+    }
+    forge cam: obsidian = fix_caminho(nome);
+    if (!fs.exists(cam)) {
+        r.erro = "fixtures: " + cam + " nao existe";
+        return r;
+    }
+    forge tam: stone = fs.size(cam);
+    forge texto: obsidian = fs.read(cam);
+    if (tam > ofs_str_len(texto)) {
+        r.erro = "fixtures: " + cam + " tem byte 0 (o fs.read/obsidian nao atravessa)";
+        return r;
+    }
+    forge i: stone = 0;
+    while (i < ofs_str_len(texto)) {
+        ofs_array_push(r.bytes, ofs_str_char_at(texto, i));
+        i = i + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+// A fixture existe (nome valido + arquivo no disco)? Silencioso.
+vein fix_existe(nome: obsidian) -> bool {
+    if (!fix_nome_ok(nome)) { return false; }
+    return fs.exists(fix_caminho(nome));
+}
+
+// Confere que a fixture existe e registra no ofstest (PASS/FAIL). Devolve
+// o resultado para quem decide sem contar com o log.
+vein fix_validar_existencia(nome: obsidian) -> bool {
+    forge ok: bool = fix_existe(nome);
+    ofstest_check("fixture " + nome, ok);
+    return ok;
+}
