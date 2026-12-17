@@ -1,0 +1,68 @@
+// Testes do snapshot: comparacao com arquivo de referencia, salvamento,
+// carregamento, atualizacao explicita, diff na falha e a regra de nunca
+// atualizar sozinho (comparar nao toca no arquivo).
+attach {F:../lib/snapshot.ofs}
+attach {fs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    fs.remove_all("snap_teste");
+    fs.mkdir("snap_teste");
+    sna_diretorio("snap_teste");
+
+    // ---- salvar e carregar ----
+    chk("sna salvar cria o arquivo", sna_salvar("saudacao", "ola mundo"));
+    chk("sna arquivo existe", fs.exists("snap_teste/saudacao.snap"));
+    chk("sna carregar devolve o conteudo", sna_carregar("saudacao") == "ola mundo");
+    chk("sna salvar sobrescreve", sna_salvar("saudacao", "ola mundo de novo") && sna_carregar("saudacao") == "ola mundo de novo");
+
+    // ---- comparar: igual ----
+    chk("sna comparar igual devolve true", sna_comparar("saudacao", "ola mundo de novo"));
+
+    // ---- comparar: diferente NAO toca no arquivo ----
+    forge antes: obsidian = fs.read("snap_teste/saudacao.snap");
+    chk("sna comparar diferente devolve false", sna_igual("saudacao", "conteudo outro") == false);
+    chk("sna comparar diferente NAO atualiza o arquivo", fs.read("snap_teste/saudacao.snap") == antes);
+    chk("sna comparar diferente NAO cria arquivo novo", !fs.exists("snap_teste/outro.snap"));
+
+    // ---- referencia inexistente: falha e nao cria ----
+    chk("sna comparar sem referencia devolve false", sna_igual("nunca_salvo", "x") == false);
+    chk("sna comparar sem referencia NAO cria o arquivo", !fs.exists("snap_teste/nunca_salvo.snap"));
+
+    // ---- atualizacao explicita ----
+    chk("sna atualizar grava o novo conteudo", sna_atualizar("saudacao", "conteudo novo"));
+    chk("sna apos atualizar, comparar passa", sna_comparar("saudacao", "conteudo novo"));
+    chk("sna atualizar cria referencia nova", sna_atualizar("novo_caso", "abc") && sna_comparar("novo_caso", "abc"));
+
+    // ---- conteudo multiline e utf8 ----
+    forge multi: obsidian = "linha 1\nlinha 2\nacentos: acao e cafe";
+    sna_salvar("multi", multi);
+    chk("sna multiline utf8 ida e volta", sna_comparar("multi", multi));
+    chk("sna multiline lido de volta", sna_carregar("multi") == multi);
+
+    // ---- nomes ----
+    chk("sna nome com barra recusa", sna_salvar("a/b", "x") == false);
+    chk("sna nome com .. recusa", sna_salvar("..", "x") == false);
+    chk("sna nome vazio recusa", sna_salvar("", "x") == false);
+    chk("sna carregar nome invalido devolve vazio", sna_carregar("a/b") == "");
+    chk("sna comparar nome invalido devolve false", sna_igual("a/b", "x") == false);
+    chk("sna nome com espaco e ponto vale", sna_salvar("caso 1.v2", "x") && sna_comparar("caso 1.v2", "x"));
+
+    // ---- diretorio configuravel ----
+    fs.mkdir("snap_teste2");
+    sna_diretorio("snap_teste2");
+    chk("sna diretorio novo comeca vazio", sna_igual("saudacao", "conteudo novo") == false);
+    sna_salvar("saudacao", "outro diretorio");
+    chk("sna salvar no diretorio novo", fs.exists("snap_teste2/saudacao.snap"));
+    sna_diretorio("snap_teste");
+
+    // ---- carregar inexistente ----
+    chk("sna carregar inexistente devolve vazio", sna_carregar("nao_existe") == "");
+
+    fs.remove_all("snap_teste");
+    fs.remove_all("snap_teste2");
+    chk("sna limpeza final", !fs.exists("snap_teste") && !fs.exists("snap_teste2"));
+}
