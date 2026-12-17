@@ -1,0 +1,91 @@
+// entrada-terminal: perguntas, confirmacoes, selecao de opcoes e leitura de
+// senha. Dependencia: cor-terminal (o estilo do enunciado); a leitura vem da
+// stdlib io (etch), que nao e dependencia de registro.
+//
+// ler_senha RECUSA A EXECUCAO e devolve "" com a explicacao no stdout:
+// conferido no codigo-fonte da linguagem, a OFS nao expoe controle de eco do
+// terminal (nenhuma chamada termios/tcsetattr/stty em stdlib, fs_abi ou
+// xenolith — ver docs/adr/0001-eco.md). Ler a senha com eco vazaria os
+// caracteres no terminal; sem eco nao existe leitura segura. Quando a
+// linguagem expor o controle, a implementacao entra aqui sem mudar a API.
+//
+// Prompts com negrito (cor-terminal, modo controlado pelo chamador la).
+
+attach {io}
+attach {F:../../cor-terminal/lib/cor_terminal.ofs}
+
+// Pergunta com resposta livre; vazio devolve o padrao.
+vein et_perguntar(mensagem: obsidian, padrao: obsidian) -> obsidian {
+    forge r: obsidian = etch(cor_negrito(mensagem) + " ", padrao);
+    echo("");
+    return r;
+}
+
+// Confirmacao sim/nao. vazio devolve o padrao; s/sim/y/yes (caixa livre)
+// devolvem true; n/nao/no devolvem false; outra resposta pergunta de novo.
+vein et_confirmar(mensagem: obsidian, padrao: bool) -> bool {
+    forge sufixo: obsidian = " (S/n) ";
+    if (!padrao) { sufixo = " (s/N) "; }
+    while (true) {
+        forge r: obsidian = etch(cor_negrito(mensagem) + sufixo, "");
+        echo("");
+        if (ofs_str_len(r) == 0) { return padrao; }
+        forge b: obsidian = et_minuscula(r);
+        if (b == "s" || b == "sim" || b == "y" || b == "yes") { return true; }
+        if (b == "n" || b == "nao" || b == "no") { return false; }
+    }
+    return padrao;
+}
+
+// Selecao numerica: imprime as opcoes numeradas e le o numero. Devolve o
+// indice (0..) ou -1 em fim de entrada ou sem opcoes. Resposta invalida
+// pergunta de novo.
+vein et_selecionar(mensagem: obsidian, opcoes: Array<obsidian>) -> stone {
+    forge n: stone = ofs_array_len(opcoes);
+    if (n == 0) { return -1; }
+    echo(cor_negrito(mensagem));
+    forge i: stone = 0;
+    while (i < n) {
+        echo("  " + ofs_stone_to_obsidian(i + 1) + ") " + ofs_array_get(opcoes, i));
+        i = i + 1;
+    }
+    while (true) {
+        forge r: obsidian = etch("Opcao (1-" + ofs_stone_to_obsidian(n) + "): ", "");
+        echo("");
+        if (ofs_str_len(r) == 0) { return -1; }
+        forge v: stone = 0;
+        forge j: stone = 0;
+        forge valido: bool = true;
+        while (j < ofs_str_len(r)) {
+            forge c: stone = ofs_str_char_at(r, j);
+            if (c < 48 || c > 57) { valido = false; }
+            else { v = v * 10 + (c - 48); }
+            j = j + 1;
+        }
+        if (valido && v >= 1 && v <= n) { return v - 1; }
+    }
+    return -1;
+}
+
+// Leitura de senha SEM eco: INDISPONIVEL nesta versao. Devolve "" e explica
+// por que (a OFS nao expoe controle de eco; ler com eco vazaria a senha).
+vein et_ler_senha(mensagem: obsidian) -> obsidian {
+    echo("entrada-terminal: " + cor_negrito(mensagem));
+    echo("entrada-terminal: ler_senha indisponivel: a OFS nao expoe controle de eco do terminal (termios); ler com eco vazaria a senha no terminal");
+    return "";
+}
+
+// Caixa baixa byte a byte (A-Z).
+vein et_minuscula(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 65 && c <= 90) { c = c + 32; }
+        out = out + ofs_str_substr(s, i, 0);
+        out = out + ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", c - 32, 1);
+        i = i + 1;
+    }
+    return out;
+}
