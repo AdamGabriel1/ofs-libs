@@ -1,0 +1,150 @@
+// Testes do hkdf (RFC 5869, HMAC-SHA-256): os tres vetores oficiais da RFC
+// (casos 1, 2 e 3 do Apendice A), composicao derive = expand(extract(...)),
+// limites de tamanho e erros de entrada.
+attach {F:../lib/hkdf.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein hexval(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 97 && c <= 102) { return c - 87; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    return -1;
+}
+
+// Hex para buffer novo (len/2 bytes). Quem chama libera com ofs_free.
+vein hex_para_buf(s: obsidian) -> *stone {
+    forge n: stone = ofs_str_len(s) / 2;
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    forge i: stone = 0;
+    while (i < n) {
+        forge a: stone = hexval(ofs_str_char_at(s, 2 * i));
+        forge b: stone = hexval(ofs_str_char_at(s, 2 * i + 1));
+        fracture {
+            forge q: *u8 = ((p as stone) + i) as *u8;
+            *q = (a * 16 + b) as u8;
+        }
+        i = i + 1;
+    }
+    return p;
+}
+
+// Buffer com o mesmo byte repetido n vezes (para NULs).
+vein buf_repete(v: stone, n: stone) -> *stone {
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    forge i: stone = 0;
+    while (i < n) {
+        fracture {
+            forge q: *u8 = ((p as stone) + i) as *u8;
+            *q = (v & 255) as u8;
+        }
+        i = i + 1;
+    }
+    return p;
+}
+
+// Buffer de bytes 0..255 com comprimento (para NULs): gera [n] bytes de uma faixa.
+vein buf_faixa(ini: stone, n: stone) -> *stone {
+    forge p: *stone = ofs_alloc(n + 1) as *stone;
+    forge i: stone = 0;
+    while (i < n) {
+        fracture {
+            forge q: *u8 = ((p as stone) + i) as *u8;
+            *q = ((ini + i) & 255) as u8;
+        }
+        i = i + 1;
+    }
+    return p;
+}
+
+core main() {
+    // ---- Test Case 1 (RFC 5869, Apendice A) ----
+    forge ikm1: *stone = buf_repete(11, 22);              // 0x0b x 22
+    forge salt1: *stone = buf_faixa(0, 13);               // 0x00..0x0c
+    forge info1: *stone = buf_faixa(240, 10);             // 0xf0..0xf9
+    forge prk1: obsidian = hkdf_extract(salt1, 13, ikm1, 22);
+    chk("hkdf TC1 PRK", prk1 == "077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5");
+    forge okm1: obsidian = hkdf_expand(prk1, info1, 10, 42);
+    chk("hkdf TC1 OKM", okm1 == "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
+    forge der1: obsidian = hkdf_derive(salt1, 13, ikm1, 22, info1, 10, 42);
+    chk("hkdf TC1 derive = extract + expand", der1 == okm1);
+    ofs_free(ikm1); ofs_free(salt1); ofs_free(info1);
+
+    // ---- Test Case 2 (entradas longas: 80 bytes) ----
+    forge ikm2: *stone = buf_faixa(0, 80);                 // 0x00..0x4f
+    forge salt2: *stone = buf_faixa(96, 80);               // 0x60..0xaf
+    forge info2: *stone = buf_faixa(176, 80);              // 0xb0..0xff
+    forge prk2: obsidian = hkdf_extract(salt2, 80, ikm2, 80);
+    chk("hkdf TC2 PRK", prk2 == "06a6b88c5853361a06104c9ceb35b45cef760014904671014a193f40c15fc244");
+    forge okm2: obsidian = hkdf_expand(prk2, info2, 80, 82);
+    chk("hkdf TC2 OKM", okm2 == "b11e398dc80327a1c8e7f78c596a49344f012eda2d4efad8a050cc4c19afa97c59045a99cac7827271cb41c65e590e09da3275600c2f09b8367793a9aca3db71cc30c58179ec3e87c14c01d5c1f3434f1d87");
+    forge der2: obsidian = hkdf_derive(salt2, 80, ikm2, 80, info2, 80, 82);
+    chk("hkdf TC2 derive = extract + expand", der2 == okm2);
+    ofs_free(ikm2); ofs_free(salt2); ofs_free(info2);
+
+    // ---- Test Case 3 (salt e info vazios) ----
+    forge ikm3: *stone = buf_repete(11, 22);
+    forge prk3: obsidian = hkdf_extract(null, 0, ikm3, 22);
+    chk("hkdf TC3 PRK com salt vazio", prk3 == "19ef24a32c717b167f33a91d6f648bdf96596776afdb6377ac434c1c293ccb04");
+    forge okm3: obsidian = hkdf_expand(prk3, null, 0, 42);
+    chk("hkdf TC3 OKM com info vazio", okm3 == "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8");
+    forge der3: obsidian = hkdf_derive(null, 0, ikm3, 22, null, 0, 42);
+    chk("hkdf TC3 derive = extract + expand", der3 == okm3);
+    ofs_free(ikm3);
+
+    // ---- tamanhos multiplos de bloco: 32 e 64 bytes ----
+    forge ikm4: *stone = buf_faixa(33, 80);
+    forge salt4: *stone = buf_faixa(7, 16);
+    forge der32: obsidian = hkdf_derive(salt4, 16, ikm4, 80, null, 0, 32);
+    chk("hkdf L=32 tem 64 hex", ofs_str_len(der32) == 64);
+    forge der64: obsidian = hkdf_derive(salt4, 16, ikm4, 80, null, 0, 64);
+    chk("hkdf L=64 tem 128 hex", ofs_str_len(der64) == 128);
+    chk("hkdf L=64 comeca com L=32", ofs_str_substr(der64, 0, 64) == der32);
+    ofs_free(ikm4); ofs_free(salt4);
+
+    // ---- erros: quake com mensagem clara ----
+    forge ikm5: *stone = buf_repete(11, 22);
+    tremor {
+        hkdf_expand("zz", null, 0, 16);
+        chk("hkdf prk hex invalido deve quake", false);
+    } catch (e: obsidian) {
+        chk("hkdf prk hex invalido quaca com mensagem", ofs_str_len(e) > 0);
+    }
+    tremor {
+        hkdf_expand("abcd", null, 0, 16);    // 2 bytes, nao 32
+        chk("hkdf prk curto deve quake", false);
+    } catch (e: obsidian) {
+        chk("hkdf prk curto quaca com mensagem", ofs_str_len(e) > 0);
+    }
+    tremor {
+        hkdf_expand(hkdf_extract(null, 0, ikm5, 22), null, 0, 0);
+        chk("hkdf tamanho 0 deve quake", false);
+    } catch (e: obsidian) {
+        chk("hkdf tamanho 0 quaca com mensagem", ofs_str_len(e) > 0);
+    }
+    tremor {
+        hkdf_expand(hkdf_extract(null, 0, ikm5, 22), null, 0, 8161);
+        chk("hkdf tamanho acima do maximo deve quake", false);
+    } catch (e: obsidian) {
+        chk("hkdf tamanho maximo quaca com mensagem", ofs_str_len(e) > 0);
+    }
+    tremor {
+        hkdf_expand(hkdf_extract(null, 0, ikm5, 22), null, 0, 8160);
+        chk("hkdf tamanho maximo (8160) aceita", true);
+    } catch (e: obsidian) {
+        chk("hkdf tamanho maximo (8160) aceita", false);
+    }
+    forge ikm_neg: *stone = buf_repete(11, 22);
+    tremor {
+        hkdf_extract(null, 0, ikm_neg, -1);
+        chk("hkdf ikm negativo deve quake", false);
+    } catch (e: obsidian) {
+        chk("hkdf ikm negativo quaca com mensagem", ofs_str_len(e) > 0);
+    }
+    ofs_free(ikm5); ofs_free(ikm_neg);
+}

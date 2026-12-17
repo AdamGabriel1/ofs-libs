@@ -1,0 +1,173 @@
+// hkdf: derivacao de chaves HKDF (RFC 5869) sobre HMAC-SHA-256.
+// extract: PRK = HMAC(salt, IKM). expand: OKM = primeiro T(1)|T(2)|... com
+// T(i) = HMAC(PRK, T(i-1) | info | i), cortado em `tamanho` bytes.
+// Saida em hex minusculo (obsidian nao guarda byte 0, e material de chave
+// pode ter NUL). Dependencia: hmac (ofs-libs), que expoe hmac_sha256_raw
+// (bytes crus em buffer) e hmac_sha256_bytes (hex).
+//
+// salt e info entram como buffer + comprimento (podem ter NUL; null/n == 0
+// vale como vazio). PRK entra em hkdf_expand como hex de 32 bytes (64 digitos),
+// que e o que hkdf_extract devolve. `tamanho` em bytes: 1..8160
+// (255 * 32, o maximo do RFC para SHA-256). Erros de entrada (hex invalido,
+// tamanho fora da faixa, comprimento negativo) param com quake e mensagem
+// clara, sem gravar nada parcial.
+
+attach {F:../../hmac/lib/hmac.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// Valor 0..15 de um digito hex (minusculo ou maiusculo), ou -1.
+vein hkdf_hexval(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 97 && c <= 102) { return c - 87; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    return -1;
+}
+
+// PRK (hex) para buffer novo de 32 bytes; quake se o hex nao for 64 digitos.
+fracture vein hkdf_prk_buf(prk: obsidian) -> *stone {
+    if (ofs_str_len(prk) != 64) { quake "hkdf: prk precisa de 32 bytes (64 digitos hex)"; }
+    forge p: *stone = ofs_alloc(33) as *stone;
+    forge i: stone = 0;
+    while (i < 32) {
+        forge a: stone = hkdf_hexval(ofs_str_char_at(prk, 2 * i));
+        forge b: stone = hkdf_hexval(ofs_str_char_at(prk, 2 * i + 1));
+        if (a < 0 || b < 0) {
+            ofs_free(p);
+            quake "hkdf: prk tem digito hex invalido";
+        }
+        fracture {
+            forge q: *u8 = ((p as stone) + i) as *u8;
+            *q = (a * 16 + b) as u8;
+        }
+        i = i + 1;
+    }
+    return p;
+}
+
+// Extract: PRK = HMAC-SHA-256(salt, ikm). Devolve hex minusculo de 32 bytes.
+// Salt vazio (null/n 0) vale: HMAC com chave de zeros, como o RFC 5869 define.
+fracture vein hkdf_extract(salt: *stone, nsalt: stone, ikm: *stone, nikm: stone) -> obsidian {
+    if (nsalt < 0 || nikm < 0) { quake "hkdf: comprimento negativo"; }
+    forge saida: *stone = ofs_alloc(33) as *stone;
+    forge chave: *stone = null;
+    forge nchave: stone = 0;
+    if (salt == null || nsalt == 0) {
+        // chave vazia = 64 zeros (HMAC completa com zeros)
+        chave = ofs_alloc(65) as *stone;
+        nchave = 64;
+    } else {
+        chave = salt;
+        nchave = nsalt;
+    }
+    hmac_sha256_raw(chave, nchave, ikm, nikm, saida);
+    // hex minusculo
+    forge out: obsidian = "";
+    forge tab: obsidian = "0123456789abcdef";
+    forge i: stone = 0;
+    while (i < 32) {
+        forge v: stone = 0;
+        fracture {
+            forge q: *u8 = ((saida as stone) + i) as *u8;
+            v = *q;
+        }
+        out = out + ofs_str_substr(tab, (v as stone) >> 4, 1) + ofs_str_substr(tab, (v as stone) & 15, 1);
+        i = i + 1;
+    }
+    if (chave != salt) { ofs_free(chave); }
+    ofs_free(saida);
+    return out;
+}
+
+// Expand: OKM = T(1)|T(2)|...|T(n) cortado em `tamanho` bytes (hex na saida).
+// info pode ser null/0 (vazio). tamanho: 1..8160.
+fracture vein hkdf_expand(prk: obsidian, info: *stone, ninfo: stone, tamanho: stone) -> obsidian {
+    if (tamanho < 1 || tamanho > 8160) { quake "hkdf: tamanho precisa estar em 1..8160 bytes"; }
+    if (ninfo < 0) { quake "hkdf: comprimento de info negativo"; }
+    forge chave: *stone = hkdf_prk_buf(prk);
+
+    forge saida: obsidian = "";
+    forge t_ant: *stone = null;
+    forge msg: *stone = null;
+    forge i: stone = 1;
+    forge feitos: stone = 0;
+    while (feitos < tamanho) {
+        // comprimento real da mensagem: (i==1 ? 0 : 32) + ninfo + 1
+        forge tam_msg: stone = ninfo + 1;
+        if (i > 1) { tam_msg = tam_msg + 32; }
+        msg = ofs_alloc(tam_msg + 1) as *stone;
+        forge k: stone = 0;
+        while (k <= tam_msg) {
+            fracture {
+                forge q: *u8 = ((msg as stone) + k) as *u8;
+                *q = 0 as u8;
+            }
+            k = k + 1;
+        }
+        forge pos: stone = 0;
+        if (i > 1) {
+            k = 0;
+            while (k < 32) {
+                fracture {
+                    forge q: *u8 = ((msg as stone) + pos) as *u8;
+                    forge o: *u8 = ((t_ant as stone) + k) as *u8;
+                    *q = *o;
+                }
+                pos = pos + 1;
+                k = k + 1;
+            }
+        }
+        if (info != null && ninfo > 0) {
+            k = 0;
+            while (k < ninfo) {
+                fracture {
+                    forge q: *u8 = ((msg as stone) + pos) as *u8;
+                    forge o: *u8 = ((info as stone) + k) as *u8;
+                    *q = *o;
+                }
+                pos = pos + 1;
+                k = k + 1;
+            }
+        }
+        fracture {
+            forge q: *u8 = ((msg as stone) + pos) as *u8;
+            *q = (i & 255) as u8;
+        }
+
+        forge bloco: *stone = ofs_alloc(33) as *stone;
+        hmac_sha256_raw(chave, 32, msg, tam_msg, bloco);
+        ofs_free(msg);
+
+        // acumula hex dos bytes que ainda cabem
+        forge tab: obsidian = "0123456789abcdef";
+        forge sobra: stone = tamanho - feitos;
+        forge limite: stone = 32;
+        if (sobra < 32) { limite = sobra; }
+        k = 0;
+        while (k < limite) {
+            forge v: stone = 0;
+            fracture {
+                forge q: *u8 = ((bloco as stone) + k) as *u8;
+                v = *q;
+            }
+            saida = saida + ofs_str_substr(tab, (v as stone) >> 4, 1) + ofs_str_substr(tab, (v as stone) & 15, 1);
+            k = k + 1;
+        }
+        feitos = feitos + limite;
+
+        // T anterior
+        if (t_ant != null) { ofs_free(t_ant); }
+        t_ant = bloco;
+        i = i + 1;
+    }
+    if (t_ant != null) { ofs_free(t_ant); }
+    ofs_free(chave);
+    return saida;
+}
+
+// Derivacao completa: extract + expand em uma chamada.
+fracture vein hkdf_derive(salt: *stone, nsalt: stone, ikm: *stone, nikm: stone, info: *stone, ninfo: stone, tamanho: stone) -> obsidian {
+    forge prk: obsidian = hkdf_extract(salt, nsalt, ikm, nikm);
+    return hkdf_expand(prk, info, ninfo, tamanho);
+}
