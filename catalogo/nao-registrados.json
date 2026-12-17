@@ -2,5 +2,9 @@
   {
     "name": "json-resposta",
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
+    "name": "binario",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   }
 ]

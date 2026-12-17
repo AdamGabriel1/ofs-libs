@@ -1,0 +1,9 @@
+name = binario
+version = 0.1.0
+description = Leitura e escrita de inteiros e bytes em buffers crus, com endianness, offset e verificacao de limites
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/binario.ofs
+channel = beta
+tags = binario, bytes, endian, buffer
+include = lib
