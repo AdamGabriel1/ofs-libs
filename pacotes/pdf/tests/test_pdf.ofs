@@ -1,0 +1,213 @@
+// Testes do pdf: geracao de PDF 1.4 com catalogo, paginas, fontes, streams,
+// xref com offsets corretos, escape de texto, WinAnsi, UTF-16 no /Info e erros.
+// O run.sh valida o arquivo gerado com qpdf --check e pdfinfo (se instalados).
+attach {F:../lib/pdf.ofs}
+attach {fs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Conta quantas vezes a agulha aparece no palheiro.
+vein conta(palheiro: obsidian, agulha: obsidian) -> stone {
+    forge total: stone = 0;
+    forge n: stone = ofs_str_len(palheiro);
+    forge m: stone = ofs_str_len(agulha);
+    if (m == 0 || n < m) { return 0; }
+    forge i: stone = 0;
+    while (i <= n - m) {
+        if (ofs_str_substr(palheiro, i, m) == agulha) {
+            total = total + 1;
+            i = i + m;
+        } else {
+            i = i + 1;
+        }
+    }
+    return total;
+}
+
+// Le o inteiro decimal que comeca em `ini` e para no primeiro nao digito.
+vein le_inteiro(s: obsidian, ini: stone) -> stone {
+    forge v: stone = 0;
+    forge i: stone = ini;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { break; }
+        v = v * 10 + (c - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+// Pula para o proximo digito a partir de ini.
+vein pula_ate_digito(s: obsidian, ini: stone) -> stone {
+    forge i: stone = ini;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 48 && c <= 57) { break; }
+        i = i + 1;
+    }
+    return i;
+}
+
+// Le o numero depois de "startxref\n".
+vein startxref_de(s: obsidian) -> stone {
+    forge i: stone = ofs_str_len(s) - 5;
+    while (i >= 0) {
+        if (ofs_str_substr(s, i, 9) == "startxref") {
+            return le_inteiro(s, i + 10);
+        }
+        i = i - 1;
+    }
+    return -1;
+}
+
+// Em `s`, o byte em `off` inicia "N 0 obj" (o caractere seguinte e espaco e depois "0 obj")?
+vein offset_e_objeto(s: obsidian, off: stone, num: stone) -> bool {
+    if (off < 0 || off >= ofs_str_len(s)) { return false; }
+    forge v: stone = le_inteiro(s, off);
+    if (v != num) { return false; }
+    forge p: stone = off;
+    while (p < ofs_str_len(s) && ofs_str_char_at(s, p) >= 48 && ofs_str_char_at(s, p) <= 57) { p = p + 1; }
+    if (ofs_str_substr(s, p, 6) != " 0 obj") { return false; }
+    return true;
+}
+
+// Confere a tabela xref inteira: cada entrada "nnnnnnnnnn 00000 n" aponta para
+// o objeto de numero correspondente; a entrada 0 e "0000000000 65535 f".
+vein xref_conferen(s: obsidian) -> bool {
+    forge sx: stone = startxref_de(s);
+    if (ofs_str_substr(s, sx, 4) != "xref") { return false; }
+    forge p: stone = pula_ate_digito(s, sx + 4);   // primeiro numero: objeto inicial (0)
+    forge inicial: stone = le_inteiro(s, p);
+    p = pula_ate_digito(s, p + 1);                 // segundo numero: total de entradas
+    forge total: stone = le_inteiro(s, p);
+    if (total < 2) { return false; }
+    // pula "0 N+1" ate a quebra de linha
+    while (p < ofs_str_len(s) && ofs_str_char_at(s, p) != 10) { p = p + 1; }
+    p = p + 1;
+    forge k: stone = 0;
+    while (k < total) {
+        if (p + 20 > ofs_str_len(s)) { return false; }
+        forge entrada: obsidian = ofs_str_substr(s, p, 20);
+        forge off: stone = le_inteiro(entrada, 0);
+        forge tipo: stone = ofs_str_char_at(entrada, 17);
+        forge obj: stone = inicial + k;
+        if (obj == 0) {
+            if (off != 0 || tipo != 102) { return false; }   // "f"
+        } else {
+            if (tipo != 110) { return false; }               // "n"
+            if (!offset_e_objeto(s, off, obj)) { return false; }
+        }
+        p = p + 20;
+        k = k + 1;
+    }
+    return true;
+}
+
+core main() {
+    // ---- documento basico de uma pagina ----
+    forge op: PdfOpcoes;
+    op.titulo = "Relatorio de Teste";
+    op.autor = "ofs-libs";
+    op.assunto = "teste do pacote pdf";
+    op.criador = "ofs-libs pdf 0.1.0";
+    forge doc: PdfDoc = pdf_criar(op);
+    forge pg: stone = pdf_adicionar_pagina(doc, pdf_A4_LARGURA(), pdf_A4_ALTURA());
+    chk("pdf adicionar pagina devolve indice 0", pg == 0);
+
+    forge et: PdfEstiloTexto = pdf_estilo_texto(12, false, 0);
+    forge etb: PdfEstiloTexto = pdf_estilo_texto(14, true, 0);
+    forge etg: PdfEstiloTexto = pdf_estilo_texto(12, false, 500);
+    chk("pdf texto em (72, 770)", pdf_texto(doc, 72, 770, "Hello, PDF!", et));
+    chk("pdf texto com parenteses", pdf_texto(doc, 72, 740, "com (parenteses) e barra \\ fim", et));
+    chk("pdf texto com acentos WinAnsi", pdf_texto(doc, 72, 710, "Ação e café", et));
+    chk("pdf texto negrito", pdf_texto(doc, 72, 680, "negrito", etb));
+    chk("pdf texto cinza", pdf_texto(doc, 72, 650, "cinza 50%", etg));
+
+    forge ef: PdfEstiloFigura = pdf_estilo_figura(false, 0, 500);
+    forge efp: PdfEstiloFigura = pdf_estilo_figura(true, 750, 500);
+    chk("pdf retangulo contorno", pdf_retangulo(doc, 72, 400, 200, 100, ef));
+    chk("pdf retangulo preenchido cinza", pdf_retangulo(doc, 300, 400, 200, 100, efp));
+    chk("pdf linha", pdf_linha(doc, 72, 350, 500, 350, ef));
+    chk("pdf linha diagonal", pdf_linha(doc, 72, 100, 500, 300, ef));
+
+    forge pdf: obsidian = pdf_gerar(doc);
+    chk("pdf gerar nao e vazio", ofs_str_len(pdf) > 0);
+    chk("pdf comeca com %PDF-1.4", ofs_str_substr(pdf, 0, 8) == "%PDF-1.4");
+    chk("pdf segunda linha e comentario", ofs_str_char_at(pdf, 9) == 37);
+    chk("pdf termina com %%EOF", ofs_str_substr(pdf, ofs_str_len(pdf) - 6, 5) == "%%EOF");
+    chk("pdf tem catalogo", conta(pdf, "/Type /Catalog") == 1);
+    chk("pdf tem pages", conta(pdf, "/Type /Pages") == 1);
+    chk("pdf tem 1 page", conta(pdf, "/Type /Page ") == 1);
+    chk("pdf tem fonte Helvetica", conta(pdf, "/BaseFont /Helvetica /") == 1);
+    chk("pdf tem fonte Helvetica-Bold", conta(pdf, "/BaseFont /Helvetica-Bold") == 1);
+    chk("pdf MediaBox A4", conta(pdf, "/MediaBox [0 0 595 842]") == 1);
+    chk("pdf tem stream com Length", conta(pdf, "/Length ") >= 1);
+    chk("pdf xref conferen todas as entradas", xref_conferen(pdf));
+    chk("pdf startxref aponta para o xref", ofs_str_substr(pdf, startxref_de(pdf), 4) == "xref");
+    chk("pdf trailer Size 8 (7 objetos + 1)", conta(pdf, "/Size 8") == 1);
+    chk("pdf trailer tem Root", conta(pdf, "/Root 1 0 R") == 1);
+    chk("pdf info titulo em utf16 hex", conta(pdf, "<FEFF") >= 1);
+    chk("pdf escape de parenteses", conta(pdf, "\\(") >= 1 && conta(pdf, "\\)") >= 1);
+    chk("pdf escape de barra invertida", conta(pdf, "\\\\") >= 1);
+    // Acao: 'ã' vira byte 0xE3 (WinAnsi); 'ç' vira 0xE7
+    forge ache_e3: bool = false;
+    forge ache_e7: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_str_len(pdf)) {
+        forge c: stone = ofs_str_char_at(pdf, i);
+        if (c == 227) { ache_e3 = true; }
+        if (c == 231) { ache_e7 = true; }
+        i = i + 1;
+    }
+    chk("pdf WinAnsi tem byte 0xE3 (a-tilde)", ache_e3);
+    chk("pdf WinAnsi tem byte 0xE7 (c-cedilha)", ache_e7);
+    chk("pdf conteudo tem Tj", conta(pdf, ") Tj") >= 4);
+    chk("pdf retangulo usa re", conta(pdf, " re") == 2);
+    chk("pdf linha usa m e l", conta(pdf, " l") >= 2);
+    chk("pdf retangulo preenchido usa f", conta(pdf, " re\nf") >= 1);
+
+    // ---- duas paginas ----
+    forge op2: PdfOpcoes;
+    op2.titulo = ""; op2.autor = ""; op2.assunto = ""; op2.criador = "";
+    forge doc2: PdfDoc = pdf_criar(op2);
+    pdf_adicionar_pagina(doc2, 612, 792);
+    pdf_adicionar_pagina(doc2, 612, 792);
+    pdf_texto(doc2, 72, 700, "pagina um", et);
+    pdf_texto(doc2, 72, 700, "pagina dois", et);
+    forge pdf2: obsidian = pdf_gerar(doc2);
+    chk("pdf duas paginas gera", ofs_str_len(pdf2) > 0);
+    chk("pdf duas paginas tem Count 2", conta(pdf2, "/Count 2") == 1);
+    chk("pdf duas paginas tem 2 page", conta(pdf2, "/Type /Page ") == 2);
+    chk("pdf duas paginas tem 2 streams", conta(pdf2, "endstream") == 2);
+    chk("pdf duas paginas xref conferen", xref_conferen(pdf2));
+    chk("pdf duas paginas Kids com dois filhos", conta(pdf2, "/Kids [5 0 R 6 0 R]") == 1);
+    chk("pdf duas paginas Size 9 (8 objetos + 1)", conta(pdf2, "/Size 9") == 1);
+    chk("pdf sem info quando opcoes vazias", conta(pdf2, "/Title") == 0);
+
+    // ---- erros ----
+    chk("pdf sem paginas gera vazio com erro", pdf_gerar(pdf_criar(op2)) == "" && ofs_str_len(pdf_ultimo_erro()) > 0);
+    forge doc3: PdfDoc = pdf_criar(op2);
+    chk("pdf adicionar pagina largura 0 recusa", pdf_adicionar_pagina(doc3, 0, 842) == -1);
+    chk("pdf adicionar pagina altura negativa recusa", pdf_adicionar_pagina(doc3, 595, -1) == -1);
+    pdf_adicionar_pagina(doc3, 595, 842);
+    chk("pdf texto tamanho 0 recusa", pdf_texto(doc3, 72, 770, "x", pdf_estilo_texto(0, false, 0)) == false);
+    chk("pdf texto tamanho negativo recusa", pdf_texto(doc3, 72, 770, "x", pdf_estilo_texto(-2, false, 0)) == false);
+    chk("pdf texto recusado tem erro claro", ofs_str_len(pdf_ultimo_erro()) > 0);
+    chk("pdf texto com caractere fora do WinAnsi recusa", pdf_texto(doc3, 72, 700, "日本語", et) == false);
+    chk("pdf erro fora do WinAnsi explica", conta(pdf_ultimo_erro(), "WinAnsi") == 1);
+    chk("pdf texto vazio recusa", pdf_texto(doc3, 72, 700, "", et) == false);
+    chk("pdf retangulo largura negativa recusa", pdf_retangulo(doc3, 72, 400, -10, 100, ef) == false);
+    chk("pdf retangulo altura 0 recusa", pdf_retangulo(doc3, 72, 400, 100, 0, ef) == false);
+    chk("pdf linha com espessura fora da faixa recusa", pdf_linha(doc3, 0, 0, 10, 10, pdf_estilo_figura(false, 0, 2000)) == false);
+    chk("pdf estilo cinza fora da faixa recusa", pdf_texto(doc3, 0, 0, "x", pdf_estilo_texto(12, false, 1001)) == false);
+    // depois dos erros, o documento segue usavel
+    chk("pdf apos erros ainda escreve", pdf_texto(doc3, 72, 770, "ok", et));
+    forge pdf3: obsidian = pdf_gerar(doc3);
+    chk("pdf apos erros gera valido", ofs_str_len(pdf3) > 0 && xref_conferen(pdf3));
+
+    // ---- ida e volta: gravar em disco para o run.sh conferir com qpdf/pdfinfo ----
+    chk("pdf gravado em disco para conferencia externa", fs.write("saida_teste.pdf", pdf));
+    chk("pdf gravado em disco (2 paginas)", fs.write("saida_teste_2pag.pdf", pdf2));
+}

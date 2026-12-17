@@ -1,0 +1,9 @@
+name = pdf
+version = 0.1.0
+description = Geracao de PDF 1.4 (subconjunto): paginas, texto, linhas, retangulos, fontes padrao e xref com offsets corretos
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/pdf.ofs
+channel = beta
+tags = pdf, documento, geracao, report
+include = lib

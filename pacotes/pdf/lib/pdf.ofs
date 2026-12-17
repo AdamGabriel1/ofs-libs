@@ -1,0 +1,414 @@
+// pdf: geracao de PDF 1.4 (subconjunto): catalogo, paginas, texto, linhas,
+// retangulos, fontes padrao (Helvetica/Helvetica-Bold, WinAnsiEncoding) e
+// tabela xref com offsets corretos. Dependencia: binario (auxilio de bytes).
+//
+// Escopo 0.1.0: SO escrita de PDF simples, unidade em pontos (1/72 pol), uma fonte
+// base por estilo. String de texto do conteudo usa WinAnsi (Latin-1 + os extras
+// 0x80-0x9F); caracteres fora dessa codificacao sao recusados com erro claro.
+// /Info (titulo e cia) vai como UTF-16BE em hex string <FEFF...>, que aceita
+// qualquer BMP sem perder nada.
+//
+// Por que o arquivo e todo ASCII (+bytes WinAnsi dentro de strings): obsidian
+// nao guarda byte 0, e a construcao por tabela permite so bytes != 0. O PDF gerado
+// nao tem streams binarios (sem imagens/fontes embutidas), entao nenhum byte 0
+// aparece por construcao.
+
+attach {utf8}
+
+forge _pdf_erro: obsidian = "";
+
+// Tabela de bytes 1..255: ofs_str_substr(_PDF_BYTES, b - 1, 1) e o byte b sozinho.
+const _PDF_BYTES: obsidian = "\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x3a\x3b\x3c\x3d\x3e\x3f\x40\x41\x42\x43\x44\x45\x46\x47\x48\x49\x4a\x4b\x4c\x4d\x4e\x4f\x50\x51\x52\x53\x54\x55\x56\x57\x58\x59\x5a\x5b\x5c\x5d\x5e\x5f\x60\x61\x62\x63\x64\x65\x66\x67\x68\x69\x6a\x6b\x6c\x6d\x6e\x6f\x70\x71\x72\x73\x74\x75\x76\x77\x78\x79\x7a\x7b\x7c\x7d\x7e\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc\xbd\xbe\xbf\xc0\xc1\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd0\xd1\xd2\xd3\xd4\xd5\xd6\xd7\xd8\xd9\xda\xdb\xdc\xdd\xde\xdf\xe0\xe1\xe2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xeb\xec\xed\xee\xef\xf0\xf1\xf2\xf3\xf4\xf5\xf6\xf7\xf8\xf9\xfa\xfb\xfc\xfd\xfe\xff";
+
+monolith PdfOpcoes { titulo: obsidian  autor: obsidian  assunto: obsidian  criador: obsidian }
+monolith PdfEstiloTexto { tamanho: stone  negrito: bool  cinza: stone }
+monolith PdfEstiloFigura { preencher: bool  cinza: stone  espessura: stone }
+monolith PdfPagina { largura: stone  altura: stone  ops: Array<obsidian> }
+monolith PdfDoc { paginas: Array<PdfPagina>  info: PdfOpcoes }
+
+// Ultima mensagem de erro das funcoes que devolvem bool/""/vazio.
+vein pdf_ultimo_erro() -> obsidian { return _pdf_erro; }
+
+// Dimensoes uteis (pontos).
+vein pdf_A4_LARGURA() -> stone { return 595; }
+vein pdf_A4_ALTURA() -> stone { return 842; }
+vein pdf_CARTA_LARGURA() -> stone { return 612; }
+vein pdf_CARTA_ALTURA() -> stone { return 792; }
+
+vein pdf_criar(opcoes: PdfOpcoes) -> PdfDoc {
+    forge d: PdfDoc;
+    forge zero: PdfOpcoes;
+    zero.titulo = ""; zero.autor = ""; zero.assunto = ""; zero.criador = "";
+    if (opcoes == null) {
+        d.info = zero;
+    } else {
+        d.info = opcoes;
+    }
+    d.paginas = [];
+    return d;
+}
+
+// Estilo de texto: tamanho em pontos (1..1000), negrito, cinza 0..1000 (0=preto).
+vein pdf_estilo_texto(tamanho: stone, negrito: bool, cinza: stone) -> PdfEstiloTexto {
+    forge e: PdfEstiloTexto;
+    e.tamanho = tamanho; e.negrito = negrito; e.cinza = cinza;
+    return e;
+}
+
+// Estilo de figura: preencher (true = fill, false = so contorno), cinza 0..1000,
+// espessura do traco em milesimos de ponto (1..1000).
+vein pdf_estilo_figura(preencher: bool, cinza: stone, espessura: stone) -> PdfEstiloFigura {
+    forge e: PdfEstiloFigura;
+    e.preencher = preencher; e.cinza = cinza; e.espessura = espessura;
+    return e;
+}
+
+// Adiciona pagina com MediaBox [0 0 largura altura]. Devolve o indice da pagina
+// (0..), ou -1 se largura/altura <= 0.
+vein pdf_adicionar_pagina(doc: PdfDoc, largura: stone, altura: stone) -> stone {
+    if (largura <= 0 || altura <= 0) {
+        _pdf_erro = "pdf: largura e altura precisam ser positivas (pontos)";
+        return -1;
+    }
+    forge p: PdfPagina;
+    p.largura = largura;
+    p.altura = altura;
+    p.ops = [];
+    ofs_array_push(doc.paginas, p);
+    return ofs_array_len(doc.paginas) - 1;
+}
+
+// O byte b (1..255) como texto de um caractere.
+vein pdf_byte(b: stone) -> obsidian {
+    return ofs_str_substr(_PDF_BYTES, b - 1, 1);
+}
+
+// Digito hex Maiusculo.
+vein pdf_hexdig(v: stone) -> obsidian {
+    return ofs_str_substr("0123456789ABCDEF", v, 1);
+}
+
+// 4 digitos hex de um valor 0..65535.
+vein pdf_hex4(v: stone) -> obsidian {
+    return pdf_hexdig((v >> 12) & 15) + pdf_hexdig((v >> 8) & 15) + pdf_hexdig((v >> 4) & 15) + pdf_hexdig(v & 15);
+}
+
+// Escapes de octal \ddd para o byte b.
+vein pdf_octal(b: stone) -> obsidian {
+    return "\\" + ofs_str_substr("01234567", b / 64, 1) + ofs_str_substr("01234567", (b / 8) & 7, 1) + ofs_str_substr("01234567", b & 7, 1);
+}
+
+// Code points extras do WinAnsi (0x80-0x9F) que nao sao Latin-1.
+vein pdf_extra_winansi_cps() -> Array<stone> {
+    return [8364, 8218, 402, 8222, 8230, 8224, 8225, 710, 8240, 352, 8249, 338, 381,
+            8216, 8217, 8220, 8221, 8226, 8211, 8212, 732, 8482, 353, 8250, 339, 382, 376];
+}
+
+vein pdf_extra_winansi_bytes() -> Array<stone> {
+    return [128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 142,
+            145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 158, 159];
+}
+
+// Converte o texto UTF-8 em string literal PDF com bytes WinAnsi e escapes.
+// ok=false quando ha caractere fora do WinAnsi/Helvetica (erro cita a posicao em
+// caracteres).
+vein pdf_winansi(texto: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    forge ok: bool = true;
+    while (i < n && ok) {
+        forge cp: stone = utf8.cp_at(texto, i);
+        forge passo: stone = utf8.next(texto, i) - i;
+        if (passo <= 0) { passo = 1; }
+        if (cp < 0) { cp = ofs_str_char_at(texto, i); passo = 1; }
+        if (cp == 40 || cp == 41 || cp == 92) {
+            out = out + "\\" + ofs_str_substr(texto, i, 1);
+        } else if (cp == 10) {
+            out = out + "\\n";
+        } else if (cp == 13) {
+            out = out + "\\r";
+        } else if (cp == 9) {
+            out = out + "\\t";
+        } else if (cp == 8) {
+            out = out + "\\b";
+        } else if (cp == 12) {
+            out = out + "\\f";
+        } else if (cp < 32 || cp == 127) {
+            out = out + pdf_octal(cp);
+        } else if (cp <= 126) {
+            out = out + ofs_str_substr(texto, i, 1);
+        } else if (cp >= 160 && cp <= 255) {
+            out = out + pdf_byte(cp);
+        } else {
+            // extras do WinAnsi (pontuacao tipografica, etc.)
+            forge cps: Array<stone> = pdf_extra_winansi_cps();
+            forge bytes: Array<stone> = pdf_extra_winansi_bytes();
+            forge k: stone = 0;
+            forge achou: bool = false;
+            while (k < ofs_array_len(cps)) {
+                if (ofs_array_get(cps, k) == cp) {
+                    out = out + pdf_byte(ofs_array_get(bytes, k));
+                    achou = true;
+                }
+                k = k + 1;
+            }
+            if (!achou) {
+                _pdf_erro = "pdf: caractere fora do WinAnsi (Helvetica) na posicao " + ofs_stone_to_obsidian(i) + ", code point " + ofs_stone_to_obsidian(cp);
+                ok = false;
+            }
+        }
+        i = i + passo;
+    }
+    if (!ok) { return ""; }
+    return out;
+}
+
+// Texto em UTF-16BE hex string <FEFF...> para o /Info (aceita qualquer code point).
+vein pdf_utf16_hex(texto: obsidian) -> obsidian {
+    forge out: obsidian = "<FEFF";
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    while (i < n) {
+        forge cp: stone = utf8.cp_at(texto, i);
+        forge passo: stone = utf8.next(texto, i) - i;
+        if (passo <= 0) { passo = 1; }
+        if (cp < 0) { cp = ofs_str_char_at(texto, i); passo = 1; }
+        if (cp >= 65536) {
+            forge alto: stone = 55296 + ((cp - 65536) >> 10);
+            forge baixo: stone = 56320 + ((cp - 65536) & 1023);
+            out = out + pdf_hex4(alto) + pdf_hex4(baixo);
+        } else {
+            if (cp < 0) { cp = 63; }
+            out = out + pdf_hex4(cp);
+        }
+        i = i + passo;
+    }
+    return out + ">";
+}
+
+// Real em milesimos: 0..1000 -> "0.000".."1.000".
+vein pdf_mil(v: stone) -> obsidian {
+    if (v < 0) { v = 0; }
+    if (v > 1000) { v = 1000; }
+    return ofs_stone_to_obsidian(v / 1000) + "." + ofs_str_substr("000", 0, 3 - ofs_str_len(ofs_stone_to_obsidian(v % 1000))) + ofs_stone_to_obsidian(v % 1000);
+}
+
+// 10 digitos com zeros a esquerda (offsets do xref).
+vein pdf_10dig(v: stone) -> obsidian {
+    forge s: obsidian = ofs_stone_to_obsidian(v);
+    forge falta: stone = 10 - ofs_str_len(s);
+    if (falta <= 0) { return s; }
+    forge zeros: obsidian = "";
+    forge i: stone = 0;
+    while (i < falta) {
+        zeros = zeros + "0";
+        i = i + 1;
+    }
+    return zeros + s;
+}
+
+// Escreve texto na posicao (x, y) da ULTIMA pagina adicionada.
+vein pdf_texto(doc: PdfDoc, x: stone, y: stone, conteudo: obsidian, estilo: PdfEstiloTexto) -> bool {
+    forge np: stone = ofs_array_len(doc.paginas);
+    if (np == 0) {
+        _pdf_erro = "pdf: documento sem pagina; chame pdf_adicionar_pagina antes";
+        return false;
+    }
+    if (ofs_str_len(conteudo) == 0) {
+        _pdf_erro = "pdf: conteudo de texto vazio";
+        return false;
+    }
+    if (estilo.tamanho < 1 || estilo.tamanho > 1000) {
+        _pdf_erro = "pdf: tamanho da fonte fora da faixa 1..1000 (pontos)";
+        return false;
+    }
+    if (estilo.cinza < 0 || estilo.cinza > 1000) {
+        _pdf_erro = "pdf: cinza fora da faixa 0..1000";
+        return false;
+    }
+    forge t: obsidian = pdf_winansi(conteudo);
+    if (ofs_str_len(t) == 0 && ofs_str_len(conteudo) > 0) {
+        return false;   // _pdf_erro ja foi preenchido pelo pdf_winansi
+    }
+    forge fonte: obsidian = "/F1";
+    if (estilo.negrito) { fonte = "/F2"; }
+    forge op: obsidian = "BT\n" + fonte + " " + ofs_stone_to_obsidian(estilo.tamanho) + " Tf\n"
+        + pdf_mil(estilo.cinza) + " g\n"
+        + ofs_stone_to_obsidian(x) + " " + ofs_stone_to_obsidian(y) + " Td\n"
+        + "(" + t + ") Tj\nET\n";
+    forge alvo: PdfPagina = ofs_array_get(doc.paginas, np - 1);
+    ofs_array_push(alvo.ops, op);
+    return true;
+}
+
+// Desenha linha de (x1, y1) a (x2, y2) na ultima pagina.
+vein pdf_linha(doc: PdfDoc, x1: stone, y1: stone, x2: stone, y2: stone, estilo: PdfEstiloFigura) -> bool {
+    forge np: stone = ofs_array_len(doc.paginas);
+    if (np == 0) {
+        _pdf_erro = "pdf: documento sem pagina; chame pdf_adicionar_pagina antes";
+        return false;
+    }
+    if (estilo.cinza < 0 || estilo.cinza > 1000) {
+        _pdf_erro = "pdf: cinza fora da faixa 0..1000";
+        return false;
+    }
+    if (estilo.espessura < 1 || estilo.espessura > 1000) {
+        _pdf_erro = "pdf: espessura fora da faixa 1..1000 (milesimos de ponto)";
+        return false;
+    }
+    forge op: obsidian = pdf_mil(estilo.cinza) + " G\n" + pdf_mil(estilo.espessura) + " w\n"
+        + ofs_stone_to_obsidian(x1) + " " + ofs_stone_to_obsidian(y1) + " m\n"
+        + ofs_stone_to_obsidian(x2) + " " + ofs_stone_to_obsidian(y2) + " l\nS\n";
+    forge alvo: PdfPagina = ofs_array_get(doc.paginas, np - 1);
+    ofs_array_push(alvo.ops, op);
+    return true;
+}
+
+// Desenha retangulo (x, y, largura, altura) na ultima pagina. estilo.preencher
+// escolhe f (fill) ou S (contorno).
+vein pdf_retangulo(doc: PdfDoc, x: stone, y: stone, largura: stone, altura: stone, estilo: PdfEstiloFigura) -> bool {
+    forge np: stone = ofs_array_len(doc.paginas);
+    if (np == 0) {
+        _pdf_erro = "pdf: documento sem pagina; chame pdf_adicionar_pagina antes";
+        return false;
+    }
+    if (largura <= 0 || altura <= 0) {
+        _pdf_erro = "pdf: largura e altura do retangulo precisam ser positivas";
+        return false;
+    }
+    if (estilo.cinza < 0 || estilo.cinza > 1000) {
+        _pdf_erro = "pdf: cinza fora da faixa 0..1000";
+        return false;
+    }
+    if (estilo.espessura < 1 || estilo.espessura > 1000) {
+        _pdf_erro = "pdf: espessura fora da faixa 1..1000 (milesimos de ponto)";
+        return false;
+    }
+    forge op: obsidian = "";
+    if (estilo.preencher) {
+        op = pdf_mil(estilo.cinza) + " g\n"
+            + ofs_stone_to_obsidian(x) + " " + ofs_stone_to_obsidian(y) + " "
+            + ofs_stone_to_obsidian(largura) + " " + ofs_stone_to_obsidian(altura) + " re\nf\n";
+    } else {
+        op = pdf_mil(estilo.cinza) + " G\n" + pdf_mil(estilo.espessura) + " w\n"
+            + ofs_stone_to_obsidian(x) + " " + ofs_stone_to_obsidian(y) + " "
+            + ofs_stone_to_obsidian(largura) + " " + ofs_stone_to_obsidian(altura) + " re\nS\n";
+    }
+    forge alvo: PdfPagina = ofs_array_get(doc.paginas, np - 1);
+    ofs_array_push(alvo.ops, op);
+    return true;
+}
+
+// Serializa o conteudo da pagina em um stream.
+vein pdf_conteudo(p: PdfPagina) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(p.ops)) {
+        out = out + ofs_array_get(p.ops, i);
+        i = i + 1;
+    }
+    return out;
+}
+
+// Gera o PDF inteiro. "" (com pdf_ultimo_erro) se nao houver paginas.
+vein pdf_gerar(doc: PdfDoc) -> obsidian {
+    forge n: stone = ofs_array_len(doc.paginas);
+    if (n == 0) {
+        _pdf_erro = "pdf: documento sem paginas";
+        return "";
+    }
+    forge tem_info: bool = false;
+    if (ofs_str_len(doc.info.titulo) > 0 || ofs_str_len(doc.info.autor) > 0
+        || ofs_str_len(doc.info.assunto) > 0 || ofs_str_len(doc.info.criador) > 0) {
+        tem_info = true;
+    }
+    // numeracao: 1 catalogo, 2 pages, 3 F1, 4 F2, 5..5+n-1 paginas,
+    // 5+n..5+2n-1 streams, 5+2n info (se houver)
+    forge obj_info: stone = 5 + 2 * n;
+    forge total_obj: stone = 4 + 2 * n;
+    if (tem_info) { total_obj = total_obj + 1; }
+
+    forge out: obsidian = "%PDF-1.4\n% ofs-libs pdf 0.1.0\n";
+    forge offsets: Array<stone> = [];
+
+    // obj 1: catalogo
+    ofs_array_push(offsets, ofs_str_len(out));
+    out = out + "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+
+    // obj 2: arvore de paginas
+    ofs_array_push(offsets, ofs_str_len(out));
+    forge kids: obsidian = "";
+    forge k: stone = 0;
+    while (k < n) {
+        if (k > 0) { kids = kids + " "; }
+        kids = kids + ofs_stone_to_obsidian(5 + k) + " 0 R";
+        k = k + 1;
+    }
+    out = out + "2 0 obj\n<< /Type /Pages /Kids [" + kids + "] /Count " + ofs_stone_to_obsidian(n) + " >>\nendobj\n";
+
+    // obj 3 e 4: fontes padrao
+    ofs_array_push(offsets, ofs_str_len(out));
+    out = out + "3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n";
+    ofs_array_push(offsets, ofs_str_len(out));
+    out = out + "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n";
+
+    // paginas
+    k = 0;
+    while (k < n) {
+        forge p: PdfPagina = ofs_array_get(doc.paginas, k);
+        ofs_array_push(offsets, ofs_str_len(out));
+        forge num: stone = 5 + k;
+        forge num_stream: stone = 5 + n + k;
+        out = out + ofs_stone_to_obsidian(num) + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "
+            + ofs_stone_to_obsidian(p.largura) + " " + ofs_stone_to_obsidian(p.altura)
+            + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "
+            + ofs_stone_to_obsidian(num_stream) + " 0 R >>\nendobj\n";
+        k = k + 1;
+    }
+
+    // streams de conteudo
+    k = 0;
+    while (k < n) {
+        forge p: PdfPagina = ofs_array_get(doc.paginas, k);
+        forge conteudo: obsidian = pdf_conteudo(p);
+        ofs_array_push(offsets, ofs_str_len(out));
+        forge num: stone = 5 + n + k;
+        out = out + ofs_stone_to_obsidian(num) + " 0 obj\n<< /Length "
+            + ofs_stone_to_obsidian(ofs_str_len(conteudo)) + " >>\nstream\n"
+            + conteudo + "\nendstream\nendobj\n";
+        k = k + 1;
+    }
+
+    // info
+    if (tem_info) {
+        ofs_array_push(offsets, ofs_str_len(out));
+        forge campos: obsidian = "";
+        if (ofs_str_len(doc.info.titulo) > 0) { campos = campos + "/Title " + pdf_utf16_hex(doc.info.titulo); }
+        if (ofs_str_len(doc.info.autor) > 0) { campos = campos + " /Author " + pdf_utf16_hex(doc.info.autor); }
+        if (ofs_str_len(doc.info.assunto) > 0) { campos = campos + " /Subject " + pdf_utf16_hex(doc.info.assunto); }
+        if (ofs_str_len(doc.info.criador) > 0) { campos = campos + " /Creator " + pdf_utf16_hex(doc.info.criador); }
+        // sem espaco sobrando quando o primeiro campo vem vazio
+        if (ofs_str_substr(campos, 0, 1) == " ") { campos = ofs_str_substr(campos, 1, ofs_str_len(campos) - 1); }
+        out = out + ofs_stone_to_obsidian(obj_info) + " 0 obj\n<< " + campos + " /Producer (ofs-libs pdf 0.1.0) >>\nendobj\n";
+    }
+
+    // xref
+    forge xref_pos: stone = ofs_str_len(out);
+    forge xref: obsidian = "xref\n0 " + ofs_stone_to_obsidian(total_obj + 1) + "\n";
+    xref = xref + "0000000000 65535 f \n";
+    k = 0;
+    while (k < total_obj) {
+        xref = xref + pdf_10dig(ofs_array_get(offsets, k)) + " 00000 n \n";
+        k = k + 1;
+    }
+    out = out + xref;
+
+    // trailer
+    out = out + "trailer\n<< /Size " + ofs_stone_to_obsidian(total_obj + 1) + " /Root 1 0 R";
+    if (tem_info) {
+        out = out + " /Info " + ofs_stone_to_obsidian(obj_info) + " 0 R";
+    }
+    out = out + " >>\nstartxref\n" + ofs_stone_to_obsidian(xref_pos) + "\n%%EOF\n";
+    return out;
+}
