@@ -78,5 +78,9 @@
   {
     "name": "smtp-cliente",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "ed25519",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   }
 ]

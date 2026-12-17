@@ -1,0 +1,9 @@
+name = ed25519
+version = 0.1.0
+description = Assinaturas Ed25519 (RFC 8032) sobre OpenSSL do sistema: gerar chaves, assinar e verificar com vetores oficiais
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ed25519.ofs
+channel = beta
+tags = ed25519, assinatura, criptografia, rfc8032
+include = lib
