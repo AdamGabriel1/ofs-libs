@@ -1,0 +1,142 @@
+// base32: codificacao e decodificacao Base32 (RFC 4648), com padding na saida e
+// entrada aceita com ou sem padding, mais a variante "Extended Hex" (base32hex,
+// RFC 4648 secao 7). Sem dependencias.
+//
+// Bytes entram e saem como Array<stone> com valores 0..255 (o padrao do
+// repositorio para listas de bytes). Decodificacao estrita: caractere fora do
+// alfabeto, tamanho impossivel (resto 1, 3 ou 6 modulo 8), '=' no meio, padding
+// a mais ou bits de descarte nao nulos devolvem ok=false sem escrever nada
+// (codificacao canonica, RFC 4648 secao 3.5).
+
+monolith B32Bytes { ok: bool  bytes: Array<stone> }
+
+// Alfabeto padrao (A-Z2-7).
+vein b32_tab() -> obsidian {
+    return "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+}
+
+// Alfabeto "Extended Hex" (0-9A-V), RFC 4648 secao 7.
+vein b32_tab_hex() -> obsidian {
+    return "0123456789ABCDEFGHIJKLMNOPQRSTUV";
+}
+
+// Valor 0..31 de um caractere do alfabeto padrao (maiuscula ou minuscula), ou -1.
+vein b32_val(c: stone) -> stone {
+    if (c >= 65 && c <= 90) { return c - 65; }
+    if (c >= 97 && c <= 122) { return c - 97; }
+    if (c >= 50 && c <= 55) { return c - 24; }
+    return -1;
+}
+
+// Valor 0..31 de um caractere do alfabeto hex (maiuscula ou minuscula), ou -1.
+vein b32_val_hex(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 65 && c <= 86) { return c - 55; }
+    if (c >= 97 && c <= 118) { return c - 87; }
+    return -1;
+}
+
+// Codifica bytes em Base32 padrao com padding ate multiplo de 8.
+// Devolve "" se algum byte estiver fora de 0..255.
+vein b32_codificar(b: Array<stone>) -> obsidian {
+    return _b32_codifica_com(b, b32_tab());
+}
+
+// Codifica bytes em base32hex com padding. Devolve "" com byte invalido.
+vein b32_codificar_hex(b: Array<stone>) -> obsidian {
+    return _b32_codifica_com(b, b32_tab_hex());
+}
+
+vein _b32_codifica_com(b: Array<stone>, tab: obsidian) -> obsidian {
+    forge n: stone = ofs_array_len(b);
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = ofs_array_get(b, i);
+        if (v < 0 || v > 255) { return ""; }
+        i = i + 1;
+    }
+    forge out: obsidian = "";
+    forge acc: stone = 0;
+    forge bits: stone = 0;
+    i = 0;
+    while (i < n) {
+        acc = ((acc << 8) | ofs_array_get(b, i)) & 65535;
+        bits = bits + 8;
+        while (bits >= 5) {
+            bits = bits - 5;
+            out = out + ofs_str_substr(tab, (acc >> bits) & 31, 1);
+        }
+        i = i + 1;
+    }
+    if (bits > 0) {
+        out = out + ofs_str_substr(tab, (acc << (5 - bits)) & 31, 1);
+    }
+    // padding ate multiplo de 8
+    forge falta: stone = (8 - (ofs_str_len(out) % 8)) % 8;
+    i = 0;
+    while (i < falta) {
+        out = out + "=";
+        i = i + 1;
+    }
+    return out;
+}
+
+// Decodifica Base32 padrao (com ou sem padding, maiuscula ou minuscula).
+// ok=false em: caractere invalido, '=' no meio, tamanho impossivel (n%8 em
+// {1,3,6}), padding alem do esperado ou bits de descarte nao nulos.
+vein b32_decodificar(s: obsidian) -> B32Bytes {
+    return _b32_decodifica_com(s, b32_val);
+}
+
+// Decodifica base32hex (com ou sem padding).
+vein b32_decodificar_hex(s: obsidian) -> B32Bytes {
+    return _b32_decodifica_com(s, b32_val_hex);
+}
+
+vein _b32_decodifica_com(s: obsidian, val: vein(stone) -> stone) -> B32Bytes {
+    forge r: B32Bytes;
+    r.ok = false;
+    r.bytes = [];
+    forge n: stone = ofs_str_len(s);
+    // desconta o padding do fim
+    forge m: stone = n;
+    while (m > 0 && ofs_str_char_at(s, m - 1) == 61) { m = m - 1; }
+    forge pads: stone = n - m;
+    // '=' so pode estar no fim (e no maximo 6)
+    forge i: stone = 0;
+    while (i < m) {
+        if (ofs_str_char_at(s, i) == 61) { return r; }
+        if (val(ofs_str_char_at(s, i)) < 0) { return r; }
+        i = i + 1;
+    }
+    forge resto: stone = m % 8;
+    if (resto == 1 || resto == 3 || resto == 6) { return r; }
+    // padding completo ((8-resto)%8) ou nenhum; outra quantidade e erro
+    forge pad_exato: stone = (8 - resto) % 8;
+    if (pads != 0 && pads != pad_exato) { return r; }
+    forge acc: stone = 0;
+    forge bits: stone = 0;
+    i = 0;
+    while (i < m) {
+        forge v: stone = val(ofs_str_char_at(s, i));
+        acc = ((acc << 5) | v) & 65535;
+        bits = bits + 5;
+        if (bits >= 8) {
+            bits = bits - 8;
+            ofs_array_push(r.bytes, (acc >> bits) & 255);
+        }
+        i = i + 1;
+    }
+    // bits de descarte do fim precisam ser zero (codificacao canonica, RFC 3.5)
+    if (bits > 0) {
+        forge baixos: stone = acc & ((1 << bits) - 1);
+        if (baixos != 0) { return r; }
+    }
+    r.ok = true;
+    return r;
+}
+
+// O texto e Base32 padrao valido (mesmas regras da decodificacao)?
+vein b32_validar(s: obsidian) -> bool {
+    return b32_decodificar(s).ok;
+}

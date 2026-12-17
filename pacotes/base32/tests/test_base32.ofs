@@ -1,0 +1,142 @@
+// Testes do base32 (RFC 4648): vetores oficiais da secao 10, variante hex
+// (secao 7), padding, bits finais nao canonicos, erros e ida e volta.
+attach {F:../lib/base32.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// bytes de um texto ASCII
+vein bytes_de(s: obsidian) -> Array<stone> {
+    forge b: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        ofs_array_push(b, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    return b;
+}
+
+// Compara dois arrays de bytes
+vein mesmos_bytes(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        if (ofs_array_get(a, i) != ofs_array_get(b, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+core main() {
+    // ---- vetores oficiais RFC 4648 secao 10 ----
+    chk("b32 vetor RFC: vazio", b32_codificar(bytes_de("")) == "");
+    chk("b32 vetor RFC: f", b32_codificar(bytes_de("f")) == "MY======");
+    chk("b32 vetor RFC: fo", b32_codificar(bytes_de("fo")) == "MZXQ====");
+    chk("b32 vetor RFC: foo", b32_codificar(bytes_de("foo")) == "MZXW6===");
+    chk("b32 vetor RFC: foob", b32_codificar(bytes_de("foob")) == "MZXW6YQ=");
+    chk("b32 vetor RFC: fooba", b32_codificar(bytes_de("fooba")) == "MZXW6YTB");
+    chk("b32 vetor RFC: foobar", b32_codificar(bytes_de("foobar")) == "MZXW6YTBOI======");
+
+    // ---- decodificacao dos mesmos vetores, com padding ----
+    chk("b32 decodifica vazio", b32_decodificar("").ok && ofs_array_len(b32_decodificar("").bytes) == 0);
+    forge d1: B32Bytes = b32_decodificar("MY======");
+    chk("b32 decodifica MY====== para f", d1.ok && mesmos_bytes(d1.bytes, bytes_de("f")));
+    forge d7: B32Bytes = b32_decodificar("MZXW6YTBOI======");
+    chk("b32 decodifica foobar completo", d7.ok && mesmos_bytes(d7.bytes, bytes_de("foobar")));
+    forge d4: B32Bytes = b32_decodificar("MZXW6YQ=");
+    chk("b32 decodifica foob com padding", d4.ok && mesmos_bytes(d4.bytes, bytes_de("foob")));
+
+    // ---- sem padding: aceito na decodificacao ----
+    forge d2: B32Bytes = b32_decodificar("MZXQ");
+    chk("b32 decodifica fo sem padding", d2.ok && mesmos_bytes(d2.bytes, bytes_de("fo")));
+    forge d3: B32Bytes = b32_decodificar("MZXW6");
+    chk("b32 decodifica foo sem padding", d3.ok && mesmos_bytes(d3.bytes, bytes_de("foo")));
+    forge d5: B32Bytes = b32_decodificar("MZXW6YTB");
+    chk("b32 decodifica fooba sem padding", d5.ok && mesmos_bytes(d5.bytes, bytes_de("fooba")));
+    forge d6: B32Bytes = b32_decodificar("MZXW6YTBOI");
+    chk("b32 decodifica foobar sem padding", d6.ok && mesmos_bytes(d6.bytes, bytes_de("foobar")));
+    forge d8: B32Bytes = b32_decodificar("MZXW6YQ");
+    chk("b32 decodifica foob sem padding", d8.ok && mesmos_bytes(d8.bytes, bytes_de("foob")));
+
+    // ---- minusculas aceitas ----
+    forge dm: B32Bytes = b32_decodificar("mzxw6ytboi");
+    chk("b32 decodifica minusculas", dm.ok && mesmos_bytes(dm.bytes, bytes_de("foobar")));
+    forge dma: B32Bytes = b32_decodificar("mZxW6");
+    chk("b32 decodifica mistura de caixa", dma.ok && mesmos_bytes(dma.bytes, bytes_de("foo")));
+
+    // ---- ida e volta ----
+    forge rts: Array<obsidian> = ["", "f", "fo", "foo", "foob", "fooba", "foobar", "hello world!", "0123456789abcdef"];
+    forge volta_ok: bool = true;
+    forge t: stone = 0;
+    while (t < ofs_array_len(rts)) {
+        forge s: obsidian = ofs_array_get(rts, t);
+        forge cod: obsidian = b32_codificar(bytes_de(s));
+        forge dec: B32Bytes = b32_decodificar(cod);
+        if (!dec.ok || !mesmos_bytes(dec.bytes, bytes_de(s))) { volta_ok = false; }
+        t = t + 1;
+    }
+    chk("b32 ida e volta em 10 entradas", volta_ok);
+
+    // ---- variante base32hex (RFC 4648 secao 7, vetores da secao 10) ----
+    chk("b32hex vetor RFC: vazio", b32_codificar_hex(bytes_de("")) == "");
+    chk("b32hex vetor RFC: f", b32_codificar_hex(bytes_de("f")) == "CO======");
+    chk("b32hex vetor RFC: fo", b32_codificar_hex(bytes_de("fo")) == "CPNG====");
+    chk("b32hex vetor RFC: foo", b32_codificar_hex(bytes_de("foo")) == "CPNMU===");
+    chk("b32hex vetor RFC: foob", b32_codificar_hex(bytes_de("foob")) == "CPNMUOG=");
+    chk("b32hex vetor RFC: fooba", b32_codificar_hex(bytes_de("fooba")) == "CPNMUOJ1");
+    chk("b32hex vetor RFC: foobar", b32_codificar_hex(bytes_de("foobar")) == "CPNMUOJ1E8======");
+    forge h1: B32Bytes = b32_decodificar_hex("CO======");
+    chk("b32hex decodifica f", h1.ok && mesmos_bytes(h1.bytes, bytes_de("f")));
+    forge h2: B32Bytes = b32_decodificar_hex("CPNMUOJ1E8");
+    chk("b32hex decodifica foobar sem padding", h2.ok && mesmos_bytes(h2.bytes, bytes_de("foobar")));
+    forge hv: bool = true;
+    t = 0;
+    while (t < ofs_array_len(rts)) {
+        forge s: obsidian = ofs_array_get(rts, t);
+        forge dec2: B32Bytes = b32_decodificar_hex(b32_codificar_hex(bytes_de(s)));
+        if (!dec2.ok || !mesmos_bytes(dec2.bytes, bytes_de(s))) { hv = false; }
+        t = t + 1;
+    }
+    chk("b32hex ida e volta em 10 entradas", hv);
+
+    // ---- validar ----
+    chk("b32 validar texto bom com padding", b32_validar("MZXW6YTBOI======"));
+    chk("b32 validar texto bom sem padding", b32_validar("MZXW6YTBOI"));
+    chk("b32 validar vazio", b32_validar(""));
+    chk("b32 validar minusculas", b32_validar("mzxq"));
+    chk("b32 validar caractere fora do alfabeto", b32_validar("MZ1W") == false);
+    chk("b32 validar '=' no meio", b32_validar("MY=A") == false);
+    chk("b32 validar tamanho impossivel (1)", b32_validar("A") == false);
+    chk("b32 validar tamanho impossivel (3)", b32_validar("ABC") == false);
+    chk("b32 validar tamanho impossivel (6)", b32_validar("ABCDEF") == false);
+    chk("b32 validar padding demais", b32_validar("MY=========") == false);
+    chk("b32 validar bits finais nao canonicos", b32_validar("MZXW6YR") == false);
+
+    // ---- erros de decodificacao ----
+    forge e1: B32Bytes = b32_decodificar("MZ1W");
+    chk("b32 decodifica caractere invalido recusa", e1.ok == false);
+    forge e2: B32Bytes = b32_decodificar("MY=A");
+    chk("b32 decodifica '=' no meio recusa", e2.ok == false);
+    forge e3: B32Bytes = b32_decodificar("A");
+    chk("b32 decodifica tamanho 1 recusa", e3.ok == false);
+    forge e4: B32Bytes = b32_decodificar("ABC");
+    chk("b32 decodifica tamanho 3 recusa", e4.ok == false);
+    forge e5: B32Bytes = b32_decodificar("ABCDEF");
+    chk("b32 decodifica tamanho 6 recusa", e5.ok == false);
+    forge e6: B32Bytes = b32_decodificar("MY=========");
+    chk("b32 decodifica padding demais recusa", e6.ok == false);
+    // bits finais nao canonicos: "MZXW6YR" — R (17 = 10001) tem os 3 bits de descarte nao nulos
+    forge e7: B32Bytes = b32_decodificar("MZXW6YR");
+    chk("b32 decodifica bits finais nao canonicos recusa", e7.ok == false);
+    forge e8: B32Bytes = b32_decodificar("MZXW6YQ");
+    chk("b32 decodifica bits finais canonicos aceita", e8.ok);
+    forge e9: B32Bytes = b32_decodificar_hex("MZ1W");
+    chk("b32hex decodifica alfabeto trocado recusa", e9.ok == false);
+
+    // ---- bytes fora da faixa na entrada ----
+    forge ruim: Array<stone> = [1, 256];
+    chk("b32 codificar byte 256 recusa", b32_codificar(ruim) == "");
+    forge ruim2: Array<stone> = [-1];
+    chk("b32 codificar byte negativo recusa", b32_codificar(ruim2) == "");
+}
