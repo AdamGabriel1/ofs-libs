@@ -1,0 +1,12 @@
+name = normalizacao-unicode
+version = 0.1.0
+description = Normalizacao Unicode NFC, NFD, NFKC e NFKD (UAX #15) com tabelas embutidas (Unicode 15.0.0)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/normalizacao_unicode.ofs
+channel = beta
+tags = unicode, normalizacao, nfc, nfkd, uax15
+include = lib
+
+[deps]
+texto-unicode = ^0.1.0

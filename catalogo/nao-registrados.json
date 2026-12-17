@@ -66,5 +66,9 @@
   {
     "name": "trie",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "normalizacao-unicode",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   }
 ]
