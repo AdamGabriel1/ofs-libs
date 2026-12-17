@@ -1,0 +1,1043 @@
+// qrcode: geracao de QR Code (ISO/IEC 18004) — modo byte, niveis L/M/Q/H,
+// versoes 1 a 10. Saida em matriz de modulos, ASCII e SVG. Sem dependencias.
+//
+// Pipeline: escolha de versao por capacidade; bitstream (modo 0100 +
+// contagem + dados + terminador + preenchimento 0xEC/0x11); Reed-Solomon por
+// bloco (GF(256), polinomio 0x11D); intercalacao de blocos; montagem
+// (localizadores, separadores, tempos, alinhamentos, modulo escuro,
+// informacao de formato com BCH, versao com BCH quando >= 7); colocacao em
+// zigue-zague; 8 mascaras com escolha pela penalidade do ISO.
+//
+// Verificacao: os testes comparam a matriz inteira com a referencia gerada
+// pela biblioteca qrcode do Python (BSD) — mesmos dados, nenhum codigo
+// copiado; ver docs/adr/0001-referencia.md.
+
+// ---- tabelas (ISO/IEC 18004) ----
+
+// estrutura de blocos por versao/nivel: "VER|NIV|grupos|ec"
+// grupos: "19x1" ou "15x2+16x2" (blocos de N dados, M blocos)
+forge QR_TABELA: obsidian = (
+    "1|L|19x1|7\n" +
+    "1|M|16x1|10\n" +
+    "1|Q|13x1|13\n" +
+    "1|H|9x1|17\n" +
+    "2|L|34x1|10\n" +
+    "2|M|28x1|16\n" +
+    "2|Q|22x1|22\n" +
+    "2|H|16x1|28\n" +
+    "3|L|55x1|15\n" +
+    "3|M|44x1|26\n" +
+    "3|Q|17x2|18\n" +
+    "3|H|13x2|22\n" +
+    "4|L|80x1|20\n" +
+    "4|M|32x2|18\n" +
+    "4|Q|24x2|26\n" +
+    "4|H|9x4|16\n" +
+    "5|L|108x1|26\n" +
+    "5|M|43x2|24\n" +
+    "5|Q|15x2+16x2|18\n" +
+    "5|H|11x2+12x2|22\n" +
+    "6|L|68x2|18\n" +
+    "6|M|27x4|16\n" +
+    "6|Q|19x4|24\n" +
+    "6|H|15x4|28\n" +
+    "7|L|78x2|20\n" +
+    "7|M|31x4|18\n" +
+    "7|Q|38x2+39x2|18\n" +
+    "7|H|14x4+15x4|26\n" +
+    "8|L|97x2|24\n" +
+    "8|M|38x2+39x2|22\n" +
+    "8|Q|18x4+19x2|22\n" +
+    "8|H|14x4+15x2|26\n" +
+    "9|L|116x2|30\n" +
+    "9|M|36x3+37x2|22\n" +
+    "9|Q|16x4+17x4|20\n" +
+    "9|H|12x4+13x4|24\n" +
+    "10|L|68x2+69x2|18\n" +
+    "10|M|43x4+44x1|26\n" +
+    "10|Q|19x6+20x2|24\n" +
+    "10|H|15x6+16x2|28"
+);
+
+// centros de alinhamento por versao (2..10; a 1 nao tem)
+forge QR_ALIGN: obsidian = (
+    "2|6,18\n" +
+    "3|6,22\n" +
+    "4|6,26\n" +
+    "5|6,30\n" +
+    "6|6,34\n" +
+    "7|6,22,38\n" +
+    "8|6,24,42\n" +
+    "9|6,26,46\n" +
+    "10|6,28,50"
+);
+
+monolith QrOpcoes { nivel: obsidian  versao: stone }
+monolith QrMatriz { ok: bool  erro: obsidian  versao: stone  nivel: obsidian  tamanho: stone  mascara: stone  modulos: Array<Array<stone>> }
+
+// ---- GF(256), polinomio 0x11D ----
+
+forge _qr_exp: Array<stone> = [];
+forge _qr_log: Array<stone> = [];
+
+vein _qr_gf() -> void {
+    if (ofs_array_len(_qr_exp) > 0) { return; }
+    forge x: stone = 1;
+    forge i: stone = 0;
+    while (i < 255) {
+        ofs_array_push(_qr_exp, x);
+        forge lg: stone = 0;
+        if (x == 1) { lg = 0; } else { lg = _qr_procura_log(x); }
+        ofs_array_push(_qr_log, lg);
+        x = x * 2;
+        if (x >= 256) { x = x ^ 285; }
+        i = i + 1;
+    }
+}
+
+// log por busca (usado so na montagem inicial)
+vein _qr_procura_log(x: stone) -> stone {
+    // multiplica por alfa ate achar x
+    forge v: stone = 1;
+    forge i: stone = 0;
+    while (i < 255) {
+        if (v == x) { return i; }
+        v = v * 2;
+        if (v >= 256) { v = v ^ 285; }
+        i = i + 1;
+    }
+    return 0;
+}
+
+// multiplicacao em GF(256)
+vein _qr_mul(a: stone, b: stone) -> stone {
+    if (a == 0 || b == 0) { return 0; }
+    _qr_gf();
+    // log de v = exp[i-1] — usa busca linear no _qr_exp
+    forge la: stone = _qr_log_de(a);
+    forge lb: stone = _qr_log_de(b);
+    forge soma: stone = la + lb;
+    soma = soma % 255;
+    return ofs_array_get(_qr_exp, soma);
+}
+
+// log de v (v != 0) por busca em _qr_exp
+vein _qr_log_de(v: stone) -> stone {
+    forge i: stone = 0;
+    while (i < 255) {
+        if (ofs_array_get(_qr_exp, i) == v) { return i; }
+        i = i + 1;
+    }
+    return 0;
+}
+
+// ---- polinomio gerador de RS ----
+
+// g em ordem desc: g[0] e o coeficiente de x^n; g[n] e o constante (1)
+vein _qr_gerador(n: stone) -> Array<stone> {
+    forge g: Array<stone> = [1];
+    forge i: stone = 0;
+    while (i < n) {
+        // multiplica por (x + alfa^i): g' = x*g + alfa^i * g
+        _qr_gf();
+        forge alfa: stone = ofs_array_get(_qr_exp, i);
+        forge tam: stone = ofs_array_len(g);
+        forge novo: Array<stone> = [];
+        forge j: stone = 0;
+        while (j <= tam) {
+            forge v: stone = 0;
+            if (j < tam) { v = ofs_array_get(g, j); }                    // x*g
+            if (j > 0) { v = v ^ _qr_mul(ofs_array_get(g, j - 1), alfa); }   // + a*g
+            ofs_array_push(novo, v);
+            j = j + 1;
+        }
+        g = novo;
+        i = i + 1;
+    }
+    return g;
+}
+
+// codigos de correcao de `dados` com n simbolos EC
+vein _qr_ec(dados: Array<stone>, n: stone) -> Array<stone> {
+    forge g: Array<stone> = _qr_gerador(n);
+    forge rem: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(rem, 0); i = i + 1; }
+    i = 0;
+    while (i < ofs_array_len(dados)) {
+        forge f: stone = ofs_array_get(dados, i) ^ ofs_array_get(rem, 0);
+        forge j: stone = 0;
+        while (j < n - 1) {
+            ofs_array_set(rem, j, ofs_array_get(rem, j + 1));
+            j = j + 1;
+        }
+        ofs_array_set(rem, n - 1, 0);
+        if (f != 0) {
+            j = 0;
+            while (j < n) {
+                ofs_array_set(rem, j, ofs_array_get(rem, j) ^ _qr_mul(ofs_array_get(g, j + 1), f));
+                j = j + 1;
+            }
+        }
+        i = i + 1;
+    }
+    return rem;
+}
+
+// ---- parse das tabelas ----
+
+vein _qr_linhas(s: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(s);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(s, i) == 10) {
+            if (i > ini) { ofs_array_push(out, ofs_str_substr(s, ini, i - ini)); }
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// campo k (separado por '|') da linha
+vein _qr_campo(l: obsidian, k: stone) -> obsidian {
+    forge ini: stone = 0;
+    forge atual: stone = 0;
+    forge i: stone = 0;
+    while (i <= ofs_str_len(l)) {
+        if (i == ofs_str_len(l) || ofs_str_char_at(l, i) == 124) {
+            if (atual == k) { return ofs_str_substr(l, ini, i - ini); }
+            ini = i + 1;
+            atual = atual + 1;
+        }
+        i = i + 1;
+    }
+    return "";
+}
+
+// posicao do caractere c (ou -1)
+vein _qr_acha(s: obsidian, c: stone) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == c) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// inteiro de um texto decimal
+vein _qr_int_de(s: obsidian) -> stone {
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        v = v * 10 + (ofs_str_char_at(s, i) - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+// soma os grupos de uma linha de blocos ("19x1" ou "15x2+16x2")
+vein _qr_soma_grupos(grupos: obsidian) -> stone {
+    forge total: stone = 0;
+    forge ini: stone = 0;
+    forge j: stone = 0;
+    while (j <= ofs_str_len(grupos)) {
+        if (j == ofs_str_len(grupos) || ofs_str_char_at(grupos, j) == 43) {
+            forge parte: obsidian = ofs_str_substr(grupos, ini, j - ini);
+            forge x: stone = _qr_acha(parte, 120);
+            forge nd: stone = _qr_int_de(ofs_str_substr(parte, 0, x));
+            forge nb: stone = _qr_int_de(ofs_str_substr(parte, x + 1, ofs_str_len(parte) - x - 1));
+            total = total + nd * nb;
+            ini = j + 1;
+        }
+        j = j + 1;
+    }
+    return total;
+}
+
+// lista de blocos (dados por bloco)
+vein _qr_blocos(ver: stone, nivel: obsidian) -> Array<stone> {
+    forge out: Array<stone> = [];
+    forge linhas: Array<obsidian> = _qr_linhas(QR_TABELA);
+    forge i: stone = 0;
+    while (i < ofs_array_len(linhas)) {
+        forge l: obsidian = ofs_array_get(linhas, i);
+        if (_qr_campo(l, 0) == ofs_stone_to_obsidian(ver) && _qr_campo(l, 1) == nivel) {
+            forge grupos: obsidian = _qr_campo(l, 2);
+            forge ini: stone = 0;
+            forge j: stone = 0;
+            while (j <= ofs_str_len(grupos)) {
+                if (j == ofs_str_len(grupos) || ofs_str_char_at(grupos, j) == 43) {
+                    forge parte: obsidian = ofs_str_substr(grupos, ini, j - ini);
+                    forge x: stone = _qr_acha(parte, 120);
+                    forge nd: stone = _qr_int_de(ofs_str_substr(parte, 0, x));
+                    forge nb: stone = _qr_int_de(ofs_str_substr(parte, x + 1, ofs_str_len(parte) - x - 1));
+                    forge k: stone = 0;
+                    while (k < nb) { ofs_array_push(out, nd); k = k + 1; }
+                    ini = j + 1;
+                }
+                j = j + 1;
+            }
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// EC por bloco
+vein _qr_ec_por_bloco(ver: stone, nivel: obsidian) -> stone {
+    forge linhas: Array<obsidian> = _qr_linhas(QR_TABELA);
+    forge i: stone = 0;
+    while (i < ofs_array_len(linhas)) {
+        forge l: obsidian = ofs_array_get(linhas, i);
+        if (_qr_campo(l, 0) == ofs_stone_to_obsidian(ver) && _qr_campo(l, 1) == nivel) {
+            return _qr_int_de(_qr_campo(l, 3));
+        }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// codewords de dados da versao/nivel (-1 se nao existe)
+vein _qr_capacidade(ver: stone, nivel: obsidian) -> stone {
+    forge linhas: Array<obsidian> = _qr_linhas(QR_TABELA);
+    forge i: stone = 0;
+    while (i < ofs_array_len(linhas)) {
+        forge l: obsidian = ofs_array_get(linhas, i);
+        if (_qr_campo(l, 0) == ofs_stone_to_obsidian(ver) && _qr_campo(l, 1) == nivel) {
+            return _qr_soma_grupos(_qr_campo(l, 2));
+        }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// centros de alinhamento da versao ([] para a 1)
+vein _qr_align(ver: stone) -> Array<stone> {
+    forge out: Array<stone> = [];
+    if (ver == 1) { return out; }
+    forge linhas: Array<obsidian> = _qr_linhas(QR_ALIGN);
+    forge i: stone = 0;
+    while (i < ofs_array_len(linhas)) {
+        forge l: obsidian = ofs_array_get(linhas, i);
+        forge b: stone = _qr_acha(l, 124);
+        if (_qr_int_de(ofs_str_substr(l, 0, b)) == ver) {
+            forge resto: obsidian = ofs_str_substr(l, b + 1, ofs_str_len(l) - b - 1);
+            forge ini: stone = 0;
+            forge j: stone = 0;
+            while (j <= ofs_str_len(resto)) {
+                if (j == ofs_str_len(resto) || ofs_str_char_at(resto, j) == 44) {
+                    ofs_array_push(out, _qr_int_de(ofs_str_substr(resto, ini, j - ini)));
+                    ini = j + 1;
+                }
+                j = j + 1;
+            }
+            return out;
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// bits de contagem do modo byte (8 nas versoes 1-9, 16 na 10)
+vein _qr_bits_contagem(ver: stone) -> stone {
+    if (ver <= 9) { return 8; }
+    return 16;
+}
+
+// indicador de nivel: L=01, M=00, Q=11, H=10
+vein _qr_nivel_bits(nivel: obsidian) -> stone {
+    if (nivel == "L") { return 1; }
+    if (nivel == "M") { return 0; }
+    if (nivel == "Q") { return 3; }
+    return 2;
+}
+
+// ---- bitstream e intercalacao ----
+
+// coloca `valor` em n bits no fim da lista
+vein _qr_bota(bits: Array<stone>, valor: stone, n: stone) -> void {
+    forge j: stone = n - 1;
+    while (j >= 0) {
+        ofs_array_push(bits, (valor >> j) & 1);
+        j = j - 1;
+    }
+}
+
+// bytes com EC intercalado da versao/nivel para os dados
+vein _qr_bytes(ver: stone, nivel: obsidian, dados: Array<stone>) -> Array<stone> {
+    forge capacidade: stone = _qr_capacidade(ver, nivel);
+    forge bits: Array<stone> = [];
+    _qr_bota(bits, 4, 4);
+    _qr_bota(bits, ofs_array_len(dados), _qr_bits_contagem(ver));
+    forge i: stone = 0;
+    while (i < ofs_array_len(dados)) {
+        _qr_bota(bits, ofs_array_get(dados, i), 8);
+        i = i + 1;
+    }
+    forge limite: stone = capacidade * 8;
+    forge restam: stone = limite - ofs_array_len(bits);
+    forge term: stone = 4;
+    if (restam < term) { term = restam; }
+    i = 0;
+    while (i < term) { ofs_array_push(bits, 0); i = i + 1; }
+    while (ofs_array_len(bits) % 8 != 0) { ofs_array_push(bits, 0); }
+    forge falta: stone = (limite - ofs_array_len(bits)) / 8;
+    i = 0;
+    while (i < falta) {
+        if (i % 2 == 0) { _qr_bota(bits, 236, 8); }
+        else { _qr_bota(bits, 17, 8); }
+        i = i + 1;
+    }
+    // converte em bytes
+    forge bytes: Array<stone> = [];
+    i = 0;
+    while (i + 8 <= ofs_array_len(bits)) {
+        forge b: stone = 0;
+        forge j: stone = 0;
+        while (j < 8) {
+            b = b * 2 + ofs_array_get(bits, i + j);
+            j = j + 1;
+        }
+        ofs_array_push(bytes, b);
+        i = i + 8;
+    }
+    // blocos + EC + intercalacao
+    forge blocos: Array<stone> = _qr_blocos(ver, nivel);
+    forge necc: stone = _qr_ec_por_bloco(ver, nivel);
+    forge dcdata: Array<Array<stone>> = [];
+    forge ecdata: Array<Array<stone>> = [];
+    forge off: stone = 0;
+    forge b2: stone = 0;
+    while (b2 < ofs_array_len(blocos)) {
+        forge nd: stone = ofs_array_get(blocos, b2);
+        forge bloco: Array<stone> = [];
+        forge j: stone = 0;
+        while (j < nd) {
+            ofs_array_push(bloco, ofs_array_get(bytes, off + j));
+            j = j + 1;
+        }
+        off = off + nd;
+        ofs_array_push(dcdata, bloco);
+        ofs_array_push(ecdata, _qr_ec(bloco, necc));
+        b2 = b2 + 1;
+    }
+    forge maxdc: stone = 0;
+    b2 = 0;
+    while (b2 < ofs_array_len(blocos)) {
+        if (ofs_array_get(blocos, b2) > maxdc) { maxdc = ofs_array_get(blocos, b2); }
+        b2 = b2 + 1;
+    }
+    forge out: Array<stone> = [];
+    i = 0;
+    while (i < maxdc) {
+        b2 = 0;
+        while (b2 < ofs_array_len(blocos)) {
+            if (i < ofs_array_get(blocos, b2)) { ofs_array_push(out, ofs_array_get(ofs_array_get(dcdata, b2), i)); }
+            b2 = b2 + 1;
+        }
+        i = i + 1;
+    }
+    i = 0;
+    while (i < necc) {
+        b2 = 0;
+        while (b2 < ofs_array_len(blocos)) {
+            if (i < ofs_array_len(ofs_array_get(ecdata, b2))) { ofs_array_push(out, ofs_array_get(ofs_array_get(ecdata, b2), i)); }
+            b2 = b2 + 1;
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// ---- montagem da matriz ----
+
+vein _qr_vazia(ver: stone) -> Array<Array<stone>> {
+    forge tam: stone = 17 + 4 * ver;
+    forge m: Array<Array<stone>> = [];
+    forge i: stone = 0;
+    while (i < tam) {
+        forge l: Array<stone> = [];
+        forge j: stone = 0;
+        while (j < tam) { ofs_array_push(l, -1); j = j + 1; }
+        ofs_array_push(m, l);
+        i = i + 1;
+    }
+    return m;
+}
+
+// localizador 7x7 + separador (regiao 9x9) com canto em (r, c)
+vein _qr_localizador(m: Array<Array<stone>>, r: stone, c: stone) -> void {
+    forge tam: stone = ofs_array_len(m);
+    forge dr: stone = -1;
+    while (dr <= 7) {
+        forge dc: stone = -1;
+        while (dc <= 7) {
+            forge rr: stone = r + dr;
+            forge cc: stone = c + dc;
+            if (rr >= 0 && rr < tam && cc >= 0 && cc < tam) {
+                forge escuro: bool = false;
+                if (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) {
+                    if (dr == 0 || dr == 6 || dc == 0 || dc == 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) { escuro = true; }
+                }
+                if (escuro) { ofs_array_set(ofs_array_get(m, rr), cc, 1); }
+                else { ofs_array_set(ofs_array_get(m, rr), cc, 0); }
+            }
+            dc = dc + 1;
+        }
+        dr = dr + 1;
+    }
+}
+
+// padroes de alinhamento
+vein _qr_alinhamentos(m: Array<Array<stone>>, ver: stone) -> void {
+    forge pos: Array<stone> = _qr_align(ver);
+    forge tam: stone = ofs_array_len(m);
+    forge i: stone = 0;
+    while (i < ofs_array_len(pos)) {
+        forge j: stone = 0;
+        while (j < ofs_array_len(pos)) {
+            forge r: stone = ofs_array_get(pos, i);
+            forge c: stone = ofs_array_get(pos, j);
+            if (ofs_array_get(ofs_array_get(m, r), c) < 0) {
+                forge dr: stone = -2;
+                while (dr <= 2) {
+                    forge dc: stone = -2;
+                    while (dc <= 2) {
+                        forge escuro: bool = false;
+                        if (dr == -2 || dr == 2 || dc == -2 || dc == 2 || (dr == 0 && dc == 0)) { escuro = true; }
+                        if (r + dr >= 0 && r + dr < tam && c + dc >= 0 && c + dc < tam) {
+                            if (escuro) { ofs_array_set(ofs_array_get(m, r + dr), c + dc, 1); }
+                            else { ofs_array_set(ofs_array_get(m, r + dr), c + dc, 0); }
+                        }
+                        dc = dc + 1;
+                    }
+                    dr = dr + 1;
+                }
+            }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+}
+
+// padroes de tempo (linha/coluna 6)
+vein _qr_tempos(m: Array<Array<stone>>) -> void {
+    forge tam: stone = ofs_array_len(m);
+    forge r: stone = 8;
+    while (r < tam - 8) {
+        if (ofs_array_get(ofs_array_get(m, r), 6) < 0) {
+            if (r % 2 == 0) { ofs_array_set(ofs_array_get(m, r), 6, 1); }
+            else { ofs_array_set(ofs_array_get(m, r), 6, 0); }
+        }
+        r = r + 1;
+    }
+    forge c: stone = 8;
+    while (c < tam - 8) {
+        if (ofs_array_get(ofs_array_get(m, 6), c) < 0) {
+            if (c % 2 == 0) { ofs_array_set(ofs_array_get(m, 6), c, 1); }
+            else { ofs_array_set(ofs_array_get(m, 6), c, 0); }
+        }
+        c = c + 1;
+    }
+}
+
+// grau do bit mais alto (0 para 0)
+vein _qr_grau(v: stone) -> stone {
+    if (v == 0) { return 0; }
+    forge g: stone = -1;
+    forge x: stone = v;
+    while (x > 0) {
+        g = g + 1;
+        x = x >> 1;
+    }
+    return g;
+}
+
+// BCH da informacao de formato (15 bits, mascara 0x5412)
+vein _qr_bch_formato(dados: stone) -> stone {
+    forge d: stone = dados << 10;
+    while (_qr_grau(d) >= _qr_grau(1335)) {
+        d = d ^ (1335 << (_qr_grau(d) - _qr_grau(1335)));
+    }
+    return ((dados << 10) | d) ^ 21522;
+}
+
+// BCH do numero de versao (18 bits)
+vein _qr_bch_versao(ver: stone) -> stone {
+    forge d: stone = ver << 12;
+    while (_qr_grau(d) >= _qr_grau(7973)) {
+        d = d ^ (7973 << (_qr_grau(d) - _qr_grau(7973)));
+    }
+    return (ver << 12) | d;
+}
+
+// escreve a informacao de formato e o modulo escuro fixo
+vein _qr_formato(m: Array<Array<stone>>, nivel: obsidian, mascara: stone) -> void {
+    forge tam: stone = ofs_array_len(m);
+    forge dados: stone = (_qr_nivel_bits(nivel) << 3) | mascara;
+    forge bits: stone = _qr_bch_formato(dados);
+    forge i: stone = 0;
+    while (i < 15) {
+        forge mod: stone = (bits >> i) & 1;
+        if (i < 6) { ofs_array_set(ofs_array_get(m, i), 8, mod); }
+        else if (i < 8) { ofs_array_set(ofs_array_get(m, i + 1), 8, mod); }
+        else { ofs_array_set(ofs_array_get(m, tam - 15 + i), 8, mod); }
+        forge mod2: stone = (bits >> i) & 1;
+        if (i < 8) { ofs_array_set(ofs_array_get(m, 8), tam - i - 1, mod2); }
+        else if (i < 9) { ofs_array_set(ofs_array_get(m, 8), 15 - i, mod2); }
+        else { ofs_array_set(ofs_array_get(m, 8), 14 - i, mod2); }
+        i = i + 1;
+    }
+    ofs_array_set(ofs_array_get(m, tam - 8), 8, 1);
+}
+
+// escreve a informacao de formato em MODO TESTE: todas as celulas claras.
+// A comparacao de mascaras do ISO e feita com o formato ainda em branco (e o
+// modulo escuro fixo apagado), exatamente como o "setup_type_info(test=True)"
+// da biblioteca de referencia — a matriz final so ganha o formato real
+// depois da escolha da mascara.
+vein _qr_formato_teste(m: Array<Array<stone>>) -> void {
+    forge tam: stone = ofs_array_len(m);
+    forge i: stone = 0;
+    while (i < 15) {
+        if (i < 6) { ofs_array_set(ofs_array_get(m, i), 8, 0); }
+        else if (i < 8) { ofs_array_set(ofs_array_get(m, i + 1), 8, 0); }
+        else { ofs_array_set(ofs_array_get(m, tam - 15 + i), 8, 0); }
+        if (i < 8) { ofs_array_set(ofs_array_get(m, 8), tam - i - 1, 0); }
+        else if (i < 9) { ofs_array_set(ofs_array_get(m, 8), 15 - i, 0); }
+        else { ofs_array_set(ofs_array_get(m, 8), 14 - i, 0); }
+        i = i + 1;
+    }
+    ofs_array_set(ofs_array_get(m, tam - 8), 8, 0);
+}
+
+// escreve a informacao de versao (versao >= 7)
+vein _qr_info_versao(m: Array<Array<stone>>, ver: stone) -> void {
+    if (ver < 7) { return; }
+    forge tam: stone = ofs_array_len(m);
+    forge bits: stone = _qr_bch_versao(ver);
+    forge i: stone = 0;
+    while (i < 18) {
+        forge mod: stone = (bits >> i) & 1;
+        ofs_array_set(ofs_array_get(m, i / 3), (i % 3) + tam - 8 - 3, mod);
+        ofs_array_set(ofs_array_get(m, (i % 3) + tam - 8 - 3), i / 3, mod);
+        i = i + 1;
+    }
+}
+
+// informacao de versao em modo teste (versao >= 7): tudo claro
+vein _qr_info_versao_teste(m: Array<Array<stone>>, ver: stone) -> void {
+    if (ver < 7) { return; }
+    forge tam: stone = ofs_array_len(m);
+    forge i: stone = 0;
+    while (i < 18) {
+        ofs_array_set(ofs_array_get(m, i / 3), (i % 3) + tam - 8 - 3, 0);
+        ofs_array_set(ofs_array_get(m, (i % 3) + tam - 8 - 3), i / 3, 0);
+        i = i + 1;
+    }
+}
+
+// a mascara `padrao` e verdadeira em (r, c)?
+vein _qr_mascara_casa(padrao: stone, r: stone, c: stone) -> bool {
+    if (padrao == 0) { return (r + c) % 2 == 0; }
+    if (padrao == 1) { return r % 2 == 0; }
+    if (padrao == 2) { return c % 3 == 0; }
+    if (padrao == 3) { return (r + c) % 3 == 0; }
+    if (padrao == 4) { return ((r / 2) + (c / 3)) % 2 == 0; }
+    if (padrao == 5) { return ((r * c) % 2 + (r * c) % 3) == 0; }
+    if (padrao == 6) { return (((r * c) % 2 + (r * c) % 3) % 2) == 0; }
+    return (((r * c) % 3 + (r + c) % 2) % 2) == 0;
+}
+
+// coloca os bytes em zigue-zague aplicando a mascara
+//
+// Os pares de colunas vem de uma varredura crua que pula a coluna 6 (tempo):
+// pares (23,24), (21,22), ..., (7,8), (4,5), (2,3), (0,1). O ajuste "col-1"
+// quando a coluna crua e <= 6 vale SO para a coluna crua da vez — 6 vira 5,
+// 4 vira 3 e 2 vira 1 — porque a subsequente parte da crua seguinte, nao da
+// ajustada. Guardar o ajuste na propria variavel do laco (col = col - 1 e
+// depois col = col - 2) pularia os pares (2,3) e (0,1) e deslocaria o dado.
+vein _qr_mapa(m: Array<Array<stone>>, dados: Array<stone>, padrao: stone) -> void {
+    forge tam: stone = ofs_array_len(m);
+    forge inc: stone = -1;
+    forge linha: stone = tam - 1;
+    forge bitidx: stone = 7;
+    forge byteidx: stone = 0;
+    forge ndados: stone = ofs_array_len(dados);
+    forge colraw: stone = tam - 1;
+    while (colraw > 0) {
+        forge col: stone = colraw;
+        if (colraw <= 6) { col = colraw - 1; }
+        while (true) {
+            forge c: stone = col;
+            while (c >= col - 1) {
+                if (ofs_array_get(ofs_array_get(m, linha), c) < 0) {
+                    forge escuro: stone = 0;
+                    if (byteidx < ndados) {
+                        escuro = (ofs_array_get(dados, byteidx) >> bitidx) & 1;
+                    }
+                    if (_qr_mascara_casa(padrao, linha, c)) {
+                        escuro = 1 - escuro;
+                    }
+                    ofs_array_set(ofs_array_get(m, linha), c, escuro);
+                    bitidx = bitidx - 1;
+                    if (bitidx < 0) {
+                        byteidx = byteidx + 1;
+                        bitidx = 7;
+                    }
+                }
+                c = c - 1;
+            }
+            linha = linha + inc;
+            if (linha < 0 || linha >= tam) {
+                linha = linha - inc;
+                inc = 0 - inc;
+                break;
+            }
+        }
+        colraw = colraw - 2;
+    }
+}
+
+// copia profunda da matriz
+vein _qr_copia(m: Array<Array<stone>>) -> Array<Array<stone>> {
+    forge out: Array<Array<stone>> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(m)) {
+        forge l: Array<stone> = [];
+        forge j: stone = 0;
+        while (j < ofs_array_len(ofs_array_get(m, i))) {
+            ofs_array_push(l, ofs_array_get(ofs_array_get(m, i), j));
+            j = j + 1;
+        }
+        ofs_array_push(out, l);
+        i = i + 1;
+    }
+    return out;
+}
+
+// padrao N3 na linha a partir de c (11 modulos)
+vein _qr_n3_linha(l: Array<stone>, c: stone) -> bool {
+    forge p1: bool = ofs_array_get(l, c + 1) == 0 && ofs_array_get(l, c + 4) == 1 && ofs_array_get(l, c + 5) == 0
+        && ofs_array_get(l, c + 6) == 1 && ofs_array_get(l, c + 9) == 0
+        && ofs_array_get(l, c) == 1 && ofs_array_get(l, c + 2) == 1 && ofs_array_get(l, c + 3) == 1
+        && ofs_array_get(l, c + 7) == 0 && ofs_array_get(l, c + 8) == 0 && ofs_array_get(l, c + 10) == 0;
+    forge p2: bool = ofs_array_get(l, c + 1) == 0 && ofs_array_get(l, c + 4) == 1 && ofs_array_get(l, c + 5) == 0
+        && ofs_array_get(l, c + 6) == 1 && ofs_array_get(l, c + 9) == 0
+        && ofs_array_get(l, c) == 0 && ofs_array_get(l, c + 2) == 0 && ofs_array_get(l, c + 3) == 0
+        && ofs_array_get(l, c + 7) == 1 && ofs_array_get(l, c + 8) == 1 && ofs_array_get(l, c + 10) == 1;
+    return p1 || p2;
+}
+
+// padrao N3 na coluna a partir de r
+vein _qr_n3_coluna(m: Array<Array<stone>>, r: stone, c: stone) -> bool {
+    forge p1: bool = ofs_array_get(ofs_array_get(m, r + 1), c) == 0 && ofs_array_get(ofs_array_get(m, r + 4), c) == 1
+        && ofs_array_get(ofs_array_get(m, r + 5), c) == 0 && ofs_array_get(ofs_array_get(m, r + 6), c) == 1
+        && ofs_array_get(ofs_array_get(m, r + 9), c) == 0
+        && ofs_array_get(ofs_array_get(m, r), c) == 1 && ofs_array_get(ofs_array_get(m, r + 2), c) == 1
+        && ofs_array_get(ofs_array_get(m, r + 3), c) == 1
+        && ofs_array_get(ofs_array_get(m, r + 7), c) == 0 && ofs_array_get(ofs_array_get(m, r + 8), c) == 0
+        && ofs_array_get(ofs_array_get(m, r + 10), c) == 0;
+    forge p2: bool = ofs_array_get(ofs_array_get(m, r + 1), c) == 0 && ofs_array_get(ofs_array_get(m, r + 4), c) == 1
+        && ofs_array_get(ofs_array_get(m, r + 5), c) == 0 && ofs_array_get(ofs_array_get(m, r + 6), c) == 1
+        && ofs_array_get(ofs_array_get(m, r + 9), c) == 0
+        && ofs_array_get(ofs_array_get(m, r), c) == 0 && ofs_array_get(ofs_array_get(m, r + 2), c) == 0
+        && ofs_array_get(ofs_array_get(m, r + 3), c) == 0
+        && ofs_array_get(ofs_array_get(m, r + 7), c) == 1 && ofs_array_get(ofs_array_get(m, r + 8), c) == 1
+        && ofs_array_get(ofs_array_get(m, r + 10), c) == 1;
+    return p1 || p2;
+}
+
+// penalidade (N1..N4)
+vein _qr_penalidade(m: Array<Array<stone>>) -> stone {
+    forge tam: stone = ofs_array_len(m);
+    forge p: stone = 0;
+    // N1
+    forge r: stone = 0;
+    while (r < tam) {
+        forge run: stone = 1;
+        forge c: stone = 1;
+        while (c < tam) {
+            if (ofs_array_get(ofs_array_get(m, r), c) == ofs_array_get(ofs_array_get(m, r), c - 1)) { run = run + 1; }
+            else {
+                if (run >= 5) { p = p + run - 2; }
+                run = 1;
+            }
+            c = c + 1;
+        }
+        if (run >= 5) { p = p + run - 2; }
+        r = r + 1;
+    }
+    forge c2: stone = 0;
+    while (c2 < tam) {
+        forge run: stone = 1;
+        r = 1;
+        while (r < tam) {
+            if (ofs_array_get(ofs_array_get(m, r), c2) == ofs_array_get(ofs_array_get(m, r - 1), c2)) { run = run + 1; }
+            else {
+                if (run >= 5) { p = p + run - 2; }
+                run = 1;
+            }
+            r = r + 1;
+        }
+        if (run >= 5) { p = p + run - 2; }
+        c2 = c2 + 1;
+    }
+    // N2
+    r = 0;
+    while (r < tam - 1) {
+        c2 = 0;
+        while (c2 < tam - 1) {
+            forge v: stone = ofs_array_get(ofs_array_get(m, r), c2);
+            if (v == ofs_array_get(ofs_array_get(m, r), c2 + 1)
+                && v == ofs_array_get(ofs_array_get(m, r + 1), c2)
+                && v == ofs_array_get(ofs_array_get(m, r + 1), c2 + 1)) {
+                p = p + 3;
+            }
+            c2 = c2 + 1;
+        }
+        r = r + 1;
+    }
+    // N3
+    r = 0;
+    while (r < tam) {
+        c2 = 0;
+        while (c2 + 10 < tam) {
+            if (_qr_n3_linha(ofs_array_get(m, r), c2)) { p = p + 40; }
+            c2 = c2 + 1;
+        }
+        r = r + 1;
+    }
+    c2 = 0;
+    while (c2 < tam) {
+        r = 0;
+        while (r + 10 < tam) {
+            if (_qr_n3_coluna(m, r, c2)) { p = p + 40; }
+            r = r + 1;
+        }
+        c2 = c2 + 1;
+    }
+    // N4: proporcao de modulos escuros. A nota e 10 por cada 5% de desvio
+    // da metade, truncada. Para chegar ao mesmo valor sem ponto flutuante, o
+    // desvio e calculado da fracao exata |escuros*100 - 50*n^2| sobre 5*n^2 —
+    // arredondar a percentagem ANTES de tirar o modulo deslocaria a nota em
+    // casos como 45,58% (desvio real 4,42 -> nota 0, contra 5 inteiro -> 10).
+    forge escuros: stone = 0;
+    r = 0;
+    while (r < tam) {
+        c2 = 0;
+        while (c2 < tam) {
+            if (ofs_array_get(ofs_array_get(m, r), c2) == 1) { escuros = escuros + 1; }
+            c2 = c2 + 1;
+        }
+        r = r + 1;
+    }
+    forge dif: stone = escuros * 100 - 50 * tam * tam;
+    if (dif < 0) { dif = 0 - dif; }
+    p = p + (dif / (5 * tam * tam)) * 10;
+    return p;
+}
+
+// ---- geracao ----
+
+// Gera o QR do texto (modo byte, UTF-8) com nivel e versao (0 = menor que couber).
+vein qr_gerar(texto: obsidian, opcoes: QrOpcoes) -> QrMatriz {
+    forge r: QrMatriz;
+    r.ok = false; r.erro = ""; r.versao = 0; r.tamanho = 0; r.mascara = 0; r.nivel = "L"; r.modulos = [];
+    forge nivel: obsidian = opcoes.nivel;
+    if (ofs_str_len(nivel) == 0) { nivel = "L"; }
+    if (nivel != "L" && nivel != "M" && nivel != "Q" && nivel != "H") {
+        r.erro = "qrcode: nivel invalido (use L, M, Q ou H)";
+        return r;
+    }
+    if (opcoes.versao < 0 || opcoes.versao > 10) {
+        r.erro = "qrcode: versao fora do escopo (1 a 10; 0 escolhe)";
+        return r;
+    }
+    forge dados: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(texto)) {
+        ofs_array_push(dados, ofs_str_char_at(texto, i));
+        i = i + 1;
+    }
+    if (ofs_array_len(dados) == 0) {
+        r.erro = "qrcode: texto vazio";
+        return r;
+    }
+    forge ver: stone = opcoes.versao;
+    if (ver == 0) {
+        ver = 1;
+        while (ver <= 10) {
+            forge cap: stone = _qr_capacidade(ver, nivel);
+            forge preciso: stone = 4 + _qr_bits_contagem(ver) + 8 * ofs_array_len(dados);
+            if (preciso <= cap * 8) { break; }
+            ver = ver + 1;
+        }
+        if (ver > 10) {
+            r.erro = "qrcode: dados grandes demais para a versao 10 no nivel " + nivel + " (limite do escopo 0.1.0)";
+            return r;
+        }
+    } else {
+        forge cap: stone = _qr_capacidade(ver, nivel);
+        forge preciso: stone = 4 + _qr_bits_contagem(ver) + 8 * ofs_array_len(dados);
+        if (preciso > cap * 8) {
+            r.erro = "qrcode: dados nao cabem na versao " + ofs_stone_to_obsidian(ver) + " nivel " + nivel;
+            return r;
+        }
+    }
+    forge bytes: Array<stone> = _qr_bytes(ver, nivel, dados);
+    forge base: Array<Array<stone>> = _qr_vazia(ver);
+    forge tam: stone = 17 + 4 * ver;
+    _qr_localizador(base, 0, 0);
+    _qr_localizador(base, tam - 7, 0);
+    _qr_localizador(base, 0, tam - 7);
+    _qr_alinhamentos(base, ver);
+    _qr_tempos(base);
+    forge melhor: stone = -1;
+    forge melhor_p: stone = -1;
+    forge mk: stone = 0;
+    // comparacao de mascaras em modo teste (formato em branco), como manda o
+    // ISO e como a referencia faz: a matriz candidata leva o formato real so
+    // depois de a mascara vencedora ser conhecida.
+    while (mk < 8) {
+        forge m: Array<Array<stone>> = _qr_copia(base);
+        _qr_formato_teste(m);
+        _qr_info_versao_teste(m, ver);
+        _qr_mapa(m, bytes, mk);
+        forge p: stone = _qr_penalidade(m);
+        if (melhor < 0 || p < melhor_p) {
+            melhor = mk;
+            melhor_p = p;
+        }
+        mk = mk + 1;
+    }
+    forge final: Array<Array<stone>> = _qr_copia(base);
+    _qr_formato(final, nivel, melhor);
+    _qr_info_versao(final, ver);
+    _qr_mapa(final, bytes, melhor);
+    r.modulos = final;
+    r.mascara = melhor;
+    r.ok = true;
+    r.versao = ver;
+    r.nivel = nivel;
+    r.tamanho = tam;
+    return r;
+}
+
+// ---- validacao estrutural ----
+
+// localizador 7x7 intacto em (r, c)?
+vein _qr_localizador_ok(m: Array<Array<stone>>, r: stone, c: stone) -> bool {
+    forge dr: stone = 0;
+    while (dr < 7) {
+        forge dc: stone = 0;
+        while (dc < 7) {
+            forge esperado: stone = 0;
+            if (dr == 0 || dr == 6 || dc == 0 || dc == 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) { esperado = 1; }
+            if (ofs_array_get(ofs_array_get(m, r + dr), c + dc) != esperado) { return false; }
+            dc = dc + 1;
+        }
+        dr = dr + 1;
+    }
+    return true;
+}
+
+// A matriz tem a estrutura certa? (tamanho, localizadores, tempos, modulo
+// escuro e as duas copias da informacao de formato coerentes)
+vein qr_validar(m: QrMatriz) -> bool {
+    if (!m.ok) { return false; }
+    forge tam: stone = m.tamanho;
+    if (m.versao < 1 || m.versao > 10) { return false; }
+    if (tam != 17 + 4 * m.versao) { return false; }
+    if (ofs_array_len(m.modulos) != tam) { return false; }
+    forge i: stone = 0;
+    while (i < tam) {
+        if (ofs_array_len(ofs_array_get(m.modulos, i)) != tam) { return false; }
+        forge j: stone = 0;
+        while (j < tam) {
+            forge v: stone = ofs_array_get(ofs_array_get(m.modulos, i), j);
+            if (v != 0 && v != 1) { return false; }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    if (!_qr_localizador_ok(m.modulos, 0, 0)) { return false; }
+    if (!_qr_localizador_ok(m.modulos, tam - 7, 0)) { return false; }
+    if (!_qr_localizador_ok(m.modulos, 0, tam - 7)) { return false; }
+    i = 8;
+    while (i < tam - 8) {
+        forge esperado: stone = 0;
+        if (i % 2 == 0) { esperado = 1; }
+        if (ofs_array_get(ofs_array_get(m.modulos, i), 6) != esperado) { return false; }
+        if (ofs_array_get(ofs_array_get(m.modulos, 6), i) != esperado) { return false; }
+        i = i + 1;
+    }
+    if (ofs_array_get(ofs_array_get(m.modulos, tam - 8), 8) != 1) { return false; }
+    forge b1: stone = 0;
+    forge b2: stone = 0;
+    i = 0;
+    while (i < 15) {
+        forge t1: stone = 0;
+        forge t2: stone = 0;
+        if (i < 6) { t1 = ofs_array_get(ofs_array_get(m.modulos, i), 8); }
+        else if (i < 8) { t1 = ofs_array_get(ofs_array_get(m.modulos, i + 1), 8); }
+        else { t1 = ofs_array_get(ofs_array_get(m.modulos, tam - 15 + i), 8); }
+        if (i < 8) { t2 = ofs_array_get(ofs_array_get(m.modulos, 8), tam - i - 1); }
+        else if (i < 9) { t2 = ofs_array_get(ofs_array_get(m.modulos, 8), 15 - i); }
+        else { t2 = ofs_array_get(ofs_array_get(m.modulos, 8), 14 - i); }
+        b1 = b1 | (t1 << i);
+        b2 = b2 | (t2 << i);
+        i = i + 1;
+    }
+    return b1 == b2;
+}
+
+// ---- saidas ----
+
+// ASCII: dois caracteres por modulo, quiet zone de 4
+vein qr_para_ascii(m: QrMatriz) -> obsidian {
+    if (!m.ok) { return ""; }
+    forge tam: stone = m.tamanho;
+    forge total: stone = tam + 8;
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < total) {
+        forge j: stone = 0;
+        while (j < total) {
+            forge escuro: bool = false;
+            if (i >= 4 && i < 4 + tam && j >= 4 && j < 4 + tam) {
+                escuro = ofs_array_get(ofs_array_get(m.modulos, i - 4), j - 4) == 1;
+            }
+            if (escuro) { out = out + "##"; }
+            else { out = out + "  "; }
+            j = j + 1;
+        }
+        out = out + "\n";
+        i = i + 1;
+    }
+    return out;
+}
+
+// SVG: retangulo por modulo escuro, quiet zone de 4
+vein qr_para_svg(m: QrMatriz) -> obsidian {
+    if (!m.ok) { return ""; }
+    forge tam: stone = m.tamanho;
+    forge total: stone = tam + 8;
+    forge out: obsidian = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + ofs_stone_to_obsidian(total) + " " + ofs_stone_to_obsidian(total) + "\" width=\"" + ofs_stone_to_obsidian(total * 4) + "\" height=\"" + ofs_stone_to_obsidian(total * 4) + "\">";
+    out = out + "<rect width=\"" + ofs_stone_to_obsidian(total) + "\" height=\"" + ofs_stone_to_obsidian(total) + "\" fill=\"#ffffff\"/>";
+    forge i: stone = 0;
+    while (i < tam) {
+        forge j: stone = 0;
+        while (j < tam) {
+            if (ofs_array_get(ofs_array_get(m.modulos, i), j) == 1) {
+                out = out + "<rect x=\"" + ofs_stone_to_obsidian(j + 4) + "\" y=\"" + ofs_stone_to_obsidian(i + 4) + "\" width=\"1\" height=\"1\" fill=\"#000000\"/>";
+            }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    return out + "</svg>";
+}
