@@ -1,0 +1,12 @@
+name = jsonl
+version = 0.1.0
+description = JSON Lines: leitura e escrita com o numero da linha no erro de parse
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/jsonl.ofs
+channel = beta
+tags = jsonl, json, lines, parser
+include = lib
+
+[deps]
+json = ^0.1.0

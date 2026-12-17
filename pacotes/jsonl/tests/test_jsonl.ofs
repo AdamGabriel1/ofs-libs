@@ -1,0 +1,131 @@
+// Testes do jsonl: JSON Lines com o numero da linha no erro de parse, ida e volta
+// e casos invalidos (linha em branco, linha invalida no meio, texto apos o valor).
+attach {F:../lib/jsonl.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// O erro come com "linha N:" para N >= 1?
+vein erro_da_linha(e: obsidian, n: stone) -> bool {
+    forge pre: obsidian = "linha " + ofs_stone_to_obsidian(n) + ":";
+    forge tam: stone = ofs_str_len(pre);
+    if (ofs_str_len(e) < tam) { return false; }
+    return ofs_str_substr(e, 0, tam) == pre;
+}
+
+core main() {
+    // ---- parsear_linha ----
+    forge l1: JsonlLinha = jsonl_parsear_linha("{\"a\": 1}");
+    chk("jsonl parsear linha objeto ok", l1.ok);
+    forge l2: JsonlLinha = jsonl_parsear_linha("[1, 2, 3]");
+    chk("jsonl parsear linha array ok", l2.ok);
+    forge l3: JsonlLinha = jsonl_parsear_linha("42");
+    chk("jsonl parsear linha numero ok", l3.ok);
+    forge l4: JsonlLinha = jsonl_parsear_linha("\"texto\"");
+    chk("jsonl parsear linha string ok", l4.ok);
+    forge l5: JsonlLinha = jsonl_parsear_linha("null");
+    chk("jsonl parsear linha null ok", l5.ok);
+    forge l6: JsonlLinha = jsonl_parsear_linha("true");
+    chk("jsonl parsear linha boolean ok", l6.ok);
+    forge l7: JsonlLinha = jsonl_parsear_linha("");
+    chk("jsonl parsear linha vazia recusa", l7.ok == false);
+    forge l8: JsonlLinha = jsonl_parsear_linha("   ");
+    chk("jsonl parsear linha so espacos recusa", l8.ok == false);
+    forge l9: JsonlLinha = jsonl_parsear_linha("{\"a\":}");
+    chk("jsonl parsear linha invalida recusa", l9.ok == false);
+    forge l10: JsonlLinha = jsonl_parsear_linha("{} lixo");
+    chk("jsonl parsear linha com resto recusa", l10.ok == false);
+    forge l11: JsonlLinha = jsonl_parsear_linha("{\"nome\": \"João\"}");
+    chk("jsonl parsear linha utf8 ok", l11.ok);
+
+    // ---- serializar_linha ----
+    forge v1: stone = jsonl_parsear_linha("{\"a\":1,\"b\":\"x\"}").valor;
+    chk("jsonl serializar linha objeto", jsonl_serializar_linha(v1) == "{\"a\":1,\"b\":\"x\"}");
+    forge v2: stone = jsonl_parsear_linha("[1, 2.5, \"café\"]").valor;
+    chk("jsonl serializar linha array", jsonl_serializar_linha(v2) == "[1,2.5,\"café\"]");
+    forge vn: stone = jsonl_parsear_linha("null").valor;
+    chk("jsonl serializar linha null", jsonl_serializar_linha(vn) == "null");
+    chk("jsonl serializar handle invalido recusa", jsonl_serializar_linha(-1) == "");
+
+    // ---- ler ----
+    forge t1: JsonlResultado = jsonl_ler("{\"a\":1}\n{\"a\":2}\n{\"a\":3}\n");
+    chk("jsonl ler tres linhas ok", t1.ok);
+    chk("jsonl ler devolve 3 registros", t1.ok && ofs_array_len(t1.valores) == 3);
+    chk("jsonl ler registro 1 e o valor da linha 1", t1.ok && jsonl_serializar_linha(ofs_array_get(t1.valores, 0)) == "{\"a\":1}");
+    chk("jsonl ler registro 3 e o valor da linha 3", t1.ok && jsonl_serializar_linha(ofs_array_get(t1.valores, 2)) == "{\"a\":3}");
+
+    forge t2: JsonlResultado = jsonl_ler("");
+    chk("jsonl ler texto vazio devolve 0 registros", t2.ok && ofs_array_len(t2.valores) == 0);
+
+    forge t3: JsonlResultado = jsonl_ler("1");
+    chk("jsonl ler sem barra n final ok", t3.ok && ofs_array_len(t3.valores) == 1);
+
+    // CRLF: tolerado como separador de linha
+    forge t4: JsonlResultado = jsonl_ler("1\r\n2\r\n");
+    chk("jsonl ler com CRLF ok", t4.ok && ofs_array_len(t4.valores) == 2);
+
+    // linha em branco no meio: erro com numero da linha
+    forge t5: JsonlResultado = jsonl_ler("{\"a\":1}\n\n{\"a\":3}");
+    chk("jsonl ler linha em branco recusa", t5.ok == false);
+    chk("jsonl erro aponta a linha 2", erro_da_linha(t5.erro, 2));
+
+    // linha invalida no meio: erro com numero da linha
+    forge t6: JsonlResultado = jsonl_ler("{\"a\":1}\n{\"a\" 2}\n{\"a\":3}");
+    chk("jsonl ler linha invalida recusa", t6.ok == false);
+    chk("jsonl erro invalido aponta a linha 2", erro_da_linha(t6.erro, 2));
+
+    // erro na primeira e na ultima linha
+    forge t7: JsonlResultado = jsonl_ler("erro\n1");
+    chk("jsonl erro na primeira linha aponta linha 1", t7.ok == false && erro_da_linha(t7.erro, 1));
+    forge t8: JsonlResultado = jsonl_ler("1\n2\n[quebrado");
+    chk("jsonl erro na ultima linha aponta linha 3", t8.ok == false && erro_da_linha(t8.erro, 3));
+
+    // ler erro nao devolve valores parciais
+    forge t9: JsonlResultado = jsonl_ler("1\n2\n#\n4");
+    chk("jsonl ler com erro devolve lista vazia", t9.ok == false && ofs_array_len(t9.valores) == 0);
+
+    // ---- escrever ----
+    forge reg: Array<stone> = [];
+    ofs_array_push(reg, jsonl_parsear_linha("{\"a\":1}").valor);
+    ofs_array_push(reg, jsonl_parsear_linha("{\"a\":2}").valor);
+    ofs_array_push(reg, jsonl_parsear_linha("\"fim\"").valor);
+    forge saida: obsidian = jsonl_escrever(reg);
+    chk("jsonl escrever une com LF", saida == "{\"a\":1}\n{\"a\":2}\n\"fim\"\n");
+
+    forge reg2: Array<stone> = [];
+    chk("jsonl escrever lista vazia devolve vazio", jsonl_escrever(reg2) == "");
+
+    // registro invalido: recusa sem escrever nada parcial
+    forge reg3: Array<stone> = [];
+    ofs_array_push(reg3, jsonl_parsear_linha("{\"a\":1}").valor);
+    ofs_array_push(reg3, -1);
+    chk("jsonl escrever registro invalido recusa", jsonl_escrever(reg3) == "");
+
+    // ---- ida e volta ----
+    forge fonte: obsidian = "{\"nome\":\"ana\",\"nums\":[1,2.5,3]}\n[true,false]\n\"linha três\"\n7\n";
+    forge ida: JsonlResultado = jsonl_ler(fonte);
+    forge volta: obsidian = jsonl_escrever(ida.valores);
+    forge ida2: JsonlResultado = jsonl_ler(volta);
+    chk("jsonl ida e volta preserva a contagem", ida.ok && ida2.ok && ofs_array_len(ida.valores) == ofs_array_len(ida2.valores));
+    forge mesma: bool = true;
+    forge k: stone = 0;
+    while (k < ofs_array_len(ida.valores)) {
+        if (jsonl_serializar_linha(ofs_array_get(ida.valores, k)) != jsonl_serializar_linha(ofs_array_get(ida2.valores, k))) { mesma = false; }
+        k = k + 1;
+    }
+    chk("jsonl ida e volta preserva cada registro", mesma);
+    chk("jsonl ida e volta texto reconstruido", volta == fonte);
+
+    // ---- validar ----
+    forge va: JsonlValida = jsonl_validar("1\n2\n3\n");
+    chk("jsonl validar texto bom", va.ok && va.total == 3);
+    forge vb: JsonlValida = jsonl_validar("1\n(\n3");
+    chk("jsonl validar texto com erro", vb.ok == false);
+    chk("jsonl validar erro aponta a linha 2", erro_da_linha(vb.erro, 2));
+    forge vc: JsonlValida = jsonl_validar("");
+    chk("jsonl validar texto vazio ok", vc.ok && vc.total == 0);
+    forge vd: JsonlValida = jsonl_validar("1\n\n2");
+    chk("jsonl validar linha em branco recusa", vd.ok == false);
+    chk("jsonl validar branco aponta a linha 2", erro_da_linha(vd.erro, 2));
+}

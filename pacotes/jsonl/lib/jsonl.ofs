@@ -1,0 +1,138 @@
+// jsonl: JSON Lines (jsonlines.org): cada linha e um valor JSON completo.
+// Ler/validar apontam o numero da linha no erro; escrever junta os registros com LF.
+// Dependencia: json (ofs-libs), que por cima da stdlib json.ofs devolve erros com
+// posicao. Aqui a posicao vira "linha N: <erro>".
+//
+// Regras de linha: separador LF; CRLF no fim da linha e tolerado; linha em branco
+// (vazia ou so espacos) e erro; lixo depois do valor na mesma linha e erro. O texto
+// vazio e valido (0 registros). Erro em qualquer linha devolve ok=false com a lista
+// de valores vazia (sem resultado parcial).
+
+// Dependencia: json (ofs-libs), anexado por caminho relativo como os demais
+// pacotes do repositorio (attach {json} acharia a stdlib json.ofs primeiro).
+// jsonx.parse devolve -1 em erro e jsonx.last_error traz a mensagem com posicao.
+
+attach {F:../../json/lib/json.ofs}
+
+monolith JsonlLinha { ok: bool  erro: obsidian  valor: stone }
+monolith JsonlResultado { ok: bool  erro: obsidian  valores: Array<stone> }
+monolith JsonlValida { ok: bool  erro: obsidian  total: stone }
+
+// A linha e branca (vazia ou so espacos/tabs/CR)?
+vein jsonl_branca(linha: obsidian) -> bool {
+    forge n: stone = ofs_str_len(linha);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(linha, i);
+        if (c != 32 && c != 9 && c != 13) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Parseia uma linha unica: um valor JSON completo sem resto. Blank recusa.
+vein jsonl_parsear_linha(linha: obsidian) -> JsonlLinha {
+    forge r: JsonlLinha;
+    r.ok = false; r.erro = ""; r.valor = -1;
+    if (jsonl_branca(linha)) {
+        r.erro = "linha em branco";
+        return r;
+    }
+    forge h: stone = jsonx.parse(linha);
+    if (h < 0) {
+        r.erro = jsonx.last_error();
+        return r;
+    }
+    r.ok = true;
+    r.valor = h;
+    return r;
+}
+
+// Serializa um registro em uma linha (JSON compacto). Handle invalido devolve "".
+vein jsonl_serializar_linha(valor: stone) -> obsidian {
+    if (valor < 0) { return ""; }
+    return json.stringify(valor);
+}
+
+// Divide o texto em linhas por LF (o CR final de cada linha e descartado).
+// Devolve Array<obsidian>; a ultima linha apos um LF final e vazia.
+vein jsonl_linhas(texto: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(texto);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(texto, i) == 10) {
+            forge fim: stone = i;
+            if (fim > ini && ofs_str_char_at(texto, fim - 1) == 13) { fim = fim - 1; }
+            ofs_array_push(out, ofs_str_substr(texto, ini, fim - ini));
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// Parseia todas as linhas do texto JSONL. Primeiro erro devolve ok=false com
+// "linha N: <erro>" e a lista de valores vazia.
+vein jsonl_ler(texto: obsidian) -> JsonlResultado {
+    forge r: JsonlResultado;
+    r.ok = false; r.erro = ""; r.valores = [];
+    forge linhas: Array<obsidian> = jsonl_linhas(texto);
+    forge nl: stone = ofs_array_len(linhas);
+    // linha apos o LF final: ignora; so conta se tiver conteudo
+    forge ultima: stone = nl;
+    if (ultima > 0 && jsonl_branca(ofs_array_get(linhas, ultima - 1))) { ultima = ultima - 1; }
+    forge k: stone = 0;
+    while (k < ultima) {
+        forge l: obsidian = ofs_array_get(linhas, k);
+        if (jsonl_branca(l)) {
+            r.erro = "linha " + ofs_stone_to_obsidian(k + 1) + ": linha em branco";
+            r.valores = [];
+            return r;
+        }
+        forge h: stone = jsonx.parse(l);
+        if (h < 0) {
+            r.erro = "linha " + ofs_stone_to_obsidian(k + 1) + ": " + jsonx.last_error();
+            r.valores = [];
+            return r;
+        }
+        ofs_array_push(r.valores, h);
+        k = k + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+// Escreve os registros como texto JSONL (um por linha, LF final). Handle invalido
+// devolve "" (nada parcial).
+vein jsonl_escrever(registros: Array<stone>) -> obsidian {
+    forge out: obsidian = "";
+    forge n: stone = ofs_array_len(registros);
+    forge i: stone = 0;
+    while (i < n) {
+        forge h: stone = ofs_array_get(registros, i);
+        if (h < 0) { return ""; }
+        i = i + 1;
+    }
+    i = 0;
+    while (i < n) {
+        out = out + json.stringify(ofs_array_get(registros, i)) + "\n";
+        i = i + 1;
+    }
+    return out;
+}
+
+// So a validacao: ok/total sem os valores.
+vein jsonl_validar(texto: obsidian) -> JsonlValida {
+    forge r: JsonlValida;
+    r.ok = false; r.erro = ""; r.total = 0;
+    forge res: JsonlResultado = jsonl_ler(texto);
+    if (!res.ok) {
+        r.erro = res.erro;
+        return r;
+    }
+    r.ok = true;
+    r.total = ofs_array_len(res.valores);
+    return r;
+}
