@@ -1,0 +1,13 @@
+name = temporario
+version = 0.1.0
+description = Arquivos e diretorios temporarios com nomes unicos (entropia) e remocao restrita ao proprio escopo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/temporario.ofs
+channel = beta
+tags = temporario, tmp, arquivo, seguranca
+include = lib
+
+[deps]
+caminho = ^0.1.0
+random = ^0.1.0

@@ -1,0 +1,139 @@
+// temporario: cria arquivos e diretorios temporarios com nomes unicos e
+// remocao explicita RESTRITA ao que o pacote criou. Dependencias: caminho e
+// random (ofs-libs); fs e stdlib.
+//
+// Contra link simbolico na criacao (o runtime nao tem O_EXCL nem O_NOFOLLOW,
+// e open(2) com O_CREAT SEGUE link): o arquivo temporario e criado DENTRO de
+// um diretorio-envelope recem-criado por mkdir(2), que nao segue link e falha
+// com EEXIST se o nome ja existir. Dentro de uma pasta nova, pre-criar link
+// nao e possivel — ver docs/adr/0001-link-simbolico.md.
+//
+// Escopo da remocao: o pacote registra o que criou; tmp_remover so aceita
+// esses caminhos (arquivo + envelope junto). Nada fora do escopo e apagado.
+//
+// Base: $TMPDIR (ou /tmp), como o fs_sys.temp_base da linguagem.
+
+attach {fs}
+attach {F:../../caminho/lib/caminho.ofs}
+attach {F:../../random/lib/random.ofs}
+
+// registro do escopo: caminhos de arquivo criados (o envelope e apagado junto)
+forge _tmp_arquivos: Array<obsidian> = [];
+// registro de diretorios criados
+forge _tmp_diretorios: Array<obsidian> = [];
+
+// Base dos temporarios (TMPDIR ou /tmp).
+vein tmp_base() -> obsidian {
+    forge t: obsidian = getenv("TMPDIR");
+    if (ofs_str_len(t) > 0) { return t; }
+    return "/tmp";
+}
+
+// Nome unico com entropia: prefixo + 16 hex aleatorios + sufixo.
+vein tmp_nome(prefixo: obsidian, sufixo: obsidian) -> obsidian {
+    return prefixo + "." + token_hex(8) + sufixo;
+}
+
+// O nome de peça e valido (sem barra, sem ..)?
+vein _tmp_peca_ok(s: obsidian) -> bool {
+    if (ofs_str_len(s) == 0) { return true; }
+    if (ofs_str_contains(s, "/")) { return false; }
+    if (ofs_str_contains(s, "..")) { return false; }
+    if (ofs_str_contains(s, "\\")) { return false; }
+    return true;
+}
+
+// Cria um arquivo temporario VAZIO e devolve o caminho. "" se nao conseguir
+// (nome invalido, permissoes, ou colisoes demais). O arquivo nasce dentro de
+// um diretorio-envelope proprio: a criacao nao segue link simbolico.
+vein tmp_criar_arquivo(prefixo: obsidian, sufixo: obsidian) -> obsidian {
+    if (ofs_str_len(prefixo) == 0) { prefixo = "ofs"; }
+    if (!_tmp_peca_ok(prefixo) || !_tmp_peca_ok(sufixo)) { return ""; }
+    forge base: obsidian = tmp_base();
+    forge tentativa: stone = 0;
+    while (tentativa < 8) {
+        // 1) envelope com nome aleatorio (mkdir nao segue link; EEXIST falha)
+        forge env: obsidian = caminho_junta(base, "tmp-" + token_hex(8));
+        if (fs.mkdir(env)) {
+            // 2) o arquivo dentro do envelope novo: pasta vazia, sem pre-criacao possivel
+            forge arq: obsidian = caminho_junta(env, tmp_nome(prefixo, sufixo));
+            if (fs.write(arq, "")) {
+                ofs_array_push(_tmp_arquivos, arq);
+                return arq;
+            }
+            // nao deu para gravar: entrega o envelope limpo
+            fs.remove(env);
+        }
+        tentativa = tentativa + 1;
+    }
+    return "";
+}
+
+// Cria um diretorio temporario e devolve o caminho. "" em falha.
+vein tmp_criar_diretorio(prefixo: obsidian) -> obsidian {
+    if (ofs_str_len(prefixo) == 0) { prefixo = "ofs"; }
+    if (!_tmp_peca_ok(prefixo)) { return ""; }
+    forge base: obsidian = tmp_base();
+    forge tentativa: stone = 0;
+    while (tentativa < 8) {
+        forge dir: obsidian = caminho_junta(base, tmp_nome(prefixo, ".d"));
+        if (fs.mkdir(dir)) {
+            ofs_array_push(_tmp_diretorios, dir);
+            return dir;
+        }
+        tentativa = tentativa + 1;
+    }
+    return "";
+}
+
+// Apaga um temporario criado por este pacote (arquivo ou diretorio com o que
+// tiver dentro). Fora do escopo (nao criado aqui): recusa e devolve false.
+vein tmp_remover(caminho: obsidian) -> bool {
+    // arquivo do pacote: apaga e entrega o envelope junto
+    forge i: stone = 0;
+    while (i < ofs_array_len(_tmp_arquivos)) {
+        if (ofs_array_get(_tmp_arquivos, i) == caminho) {
+            fs.remove(caminho);
+            forge env: obsidian = caminho_dir(caminho);
+            fs.remove(env);
+            _tmp_apaga_registro(_tmp_arquivos, i);
+            return true;
+        }
+        i = i + 1;
+    }
+    // diretorio do pacote: apaga com o conteudo (pasta criada por este pacote)
+    i = 0;
+    while (i < ofs_array_len(_tmp_diretorios)) {
+        if (ofs_array_get(_tmp_diretorios, i) == caminho) {
+            fs.remove_all(caminho);
+            _tmp_apaga_registro(_tmp_diretorios, i);
+            return true;
+        }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Tira o elemento i da lista (sem buraco).
+vein _tmp_apaga_registro(l: Array<obsidian>, i: stone) -> void {
+    forge n: stone = ofs_array_len(l);
+    forge j: stone = i;
+    while (j < n - 1) {
+        ofs_array_set(l, j, ofs_array_get(l, j + 1));
+        j = j + 1;
+    }
+    ofs_array_pop(l);
+}
+
+// O caminho e um local valido de temporario: dentro da base (TMPDIR ou /tmp),
+// sem ".." na rota, sem saida da base por prefixo parecido.
+vein tmp_validar_local(caminho: obsidian) -> bool {
+    if (ofs_str_len(caminho) == 0) { return false; }
+    forge base: obsidian = tmp_base();
+    if (caminho == base) { return true; }   // a raiz da base faz parte do escopo
+    forge pref: obsidian = base + "/";
+    if (ofs_str_len(caminho) < ofs_str_len(pref)) { return false; }
+    if (ofs_str_substr(caminho, 0, ofs_str_len(pref)) != pref) { return false; }
+    if (ofs_str_contains(caminho, "..")) { return false; }
+    return true;
+}
