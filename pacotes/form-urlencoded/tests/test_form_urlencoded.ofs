@@ -1,0 +1,139 @@
+// Testes do form-urlencoded: serializacao e parse de
+// application/x-www-form-urlencoded (WHATWG URL Standard) com chaves repetidas,
+// espaco como '+', %XX em qualquer caixa e bytes >= 128 (UTF-8).
+attach {F:../lib/form_urlencoded.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Decodifica `texto` e devolve (chaves, valores) — helper de teste.
+vein dec(texto: obsidian) -> bool {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    return fu_decodificar(texto, ch, va);
+}
+
+// Decodifica e devolve o valor da chave k (primeira), ou "[erro]".
+vein dec_obter(texto: obsidian, k: obsidian) -> obsidian {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    if (!fu_decodificar(texto, ch, va)) { return "[erro]"; }
+    return fu_obter(ch, va, k);
+}
+
+// Quantos valores a chave k tem depois de decodificar texto.
+vein dec_total(texto: obsidian, k: obsidian) -> stone {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    if (!fu_decodificar(texto, ch, va)) { return -1; }
+    return ofs_array_len(fu_obter_todos(ch, va, k));
+}
+
+// O i-esimo valor da chave k.
+vein dec_valor(texto: obsidian, k: obsidian, i: stone) -> obsidian {
+    forge ch: Array<obsidian> = [];
+    forge va: Array<obsidian> = [];
+    if (!fu_decodificar(texto, ch, va)) { return "[erro]"; }
+    forge t: Array<obsidian> = fu_obter_todos(ch, va, k);
+    if (i >= ofs_array_len(t)) { return "[falta]"; }
+    return ofs_array_get(t, i);
+}
+
+core main() {
+    // ---- decodificar: espaco como + e %XX (exemplos do WHATWG) ----
+    chk("fu a=b+c decodifica espaco", dec_obter("a=b+c", "a") == "b c");
+    chk("fu a=b%20c decodifica espaco", dec_obter("a=b%20c", "a") == "b c");
+    chk("fu a=b%2Bc decodifica mais", dec_obter("a=b%2Bc", "a") == "b+c");
+    chk("fu a=b%2bc hex minusculo", dec_obter("a=b%2bc", "a") == "b+c");
+    chk("fu a=%61%62 decodifica hex do nome", dec_obter("a=%61%62", "a") == "ab");
+    chk("fu nome com hex no nome", dec_obter("%6E%6F%6D%65=x", "nome") == "x");
+    chk("fu a&b: par sem = tem valor vazio", dec_obter("a&b=1", "a") == "");
+    chk("fu a=: nome vazio", dec_obter("=x", "") == "x");
+    chk("fu a=1&b=2: dois pares", dec_obter("a=1&b=2", "b") == "2");
+    chk("fu texto vazio: nenhum par", dec(""));
+    chk("fu par vazio & ignora", dec("a=1&&b=2"));
+
+    // ---- chaves repetidas ----
+    chk("fu chaves repetidas mantem as duas", dec_total("a=b&a=c", "a") == 2);
+    chk("fu chaves repetidas ordem", dec_valor("a=b&a=c", "a", 0) == "b" && dec_valor("a=b&a=c", "a", 1) == "c");
+    chk("fu chave repetida tres vezes", dec_total("a=1&a=2&a=3", "a") == 3);
+
+    // ---- bytes >= 128 (UTF-8) ----
+    chk("fu a=%C3%A9 vira é", dec_obter("a=%C3%A9", "a") == "é");
+    chk("fu a=%c3%a9 hex minusculo vira é", dec_obter("a=%c3%a9", "a") == "é");
+    chk("fu a=%E4%B8%AD vira 中", dec_obter("a=%E4%B8%AD", "a") == "中");
+
+    // ---- erros de parse ----
+    chk("fu a=%zz recusa hex invalido", dec("a=%zz") == false);
+    chk("fu a=%C recusa truncado", dec("a=%C") == false);
+    chk("fu a=% recusa truncado", dec("a=%") == false);
+    chk("fu a=%00 recusa NUL", dec("a=%00") == false);
+    chk("fu a=%1f recusa controle", dec("a=%1f") == false);
+    chk("fu a=%7f recusa DEL", dec("a=%7f") == false);
+    chk("fu byte cru >= 128 recusa", dec("a=\xE9") == false);
+    chk("fu controle cru recusa", dec("a=\x01") == false);
+
+    // ---- codificar ----
+    forge ch1: Array<obsidian> = ["a", "b"];
+    forge va1: Array<obsidian> = ["c d", "e+f"];
+    chk("fu codificar espaco e mais", fu_codificar(ch1, va1) == "a=c+d&b=e%2Bf");
+    forge ch2: Array<obsidian> = ["nome"];
+    forge va2: Array<obsidian> = ["João"];
+    chk("fu codificar utf8", fu_codificar(ch2, va2) == "nome=Jo%C3%A3o");
+    forge ch3: Array<obsidian> = ["*", "-._", "a"];
+    forge va3: Array<obsidian> = ["*", "-._", "0Aa_Z"];
+    chk("fu codificar deixa *-._ e alfanumerico", fu_codificar(ch3, va3) == "*=*&-._=-._&a=0Aa_Z");
+    forge ch4: Array<obsidian> = ["a"];
+    forge va4: Array<obsidian> = ["1"];
+    chk("fu codificar simples", fu_codificar(ch4, va4) == "a=1");
+    chk("fu codificar vazio", fu_codificar([], []) == "");
+    forge ch5: Array<obsidian> = ["a"];
+    forge va5: Array<obsidian> = [""];
+    chk("fu codificar valor vazio", fu_codificar(ch5, va5) == "a=");
+    forge ch6: Array<obsidian> = ["a", "a"];
+    forge va6: Array<obsidian> = ["1", "2"];
+    chk("fu codificar chaves repetidas", fu_codificar(ch6, va6) == "a=1&a=2");
+    forge ch7: Array<obsidian> = ["a&b", "c=d"];
+    forge va7: Array<obsidian> = ["x", "y"];
+    chk("fu codificar & e = escapados", fu_codificar(ch7, va7) == "a%26b=x&c%3Dd=y");
+
+    // ---- obter / obter_todos ----
+    forge ch: Array<obsidian> = ["cor", "tamanho", "cor", "cor"];
+    forge va: Array<obsidian> = ["azul", "M", "vermelho", "verde"];
+    chk("fu obter devolve a primeira", fu_obter(ch, va, "cor") == "azul");
+    chk("fu obter ausente devolve vazio", fu_obter(ch, va, "preco") == "");
+    forge tds: Array<obsidian> = fu_obter_todos(ch, va, "cor");
+    chk("fu obter_todos devolve 3", ofs_array_len(tds) == 3);
+    chk("fu obter_todos ordem", ofs_array_get(tds, 0) == "azul" && ofs_array_get(tds, 1) == "vermelho" && ofs_array_get(tds, 2) == "verde");
+    chk("fu obter_todos ausente devolve vazio", ofs_array_len(fu_obter_todos(ch, va, "preco")) == 0);
+
+    // ---- ida e volta ----
+    forge rts: Array<obsidian> = ["a b=c d", "é=à", "a+b=c+d+e", "a&b=c=d", "a=b c", "*=* -._", "%%=%", "a=é中"];
+    forge volta_ok: bool = true;
+    forge i: stone = 0;
+    while (i < ofs_array_len(rts)) {
+        forge s: obsidian = ofs_array_get(rts, i);
+        forge chv: Array<obsidian> = [];
+        forge vav: Array<obsidian> = [];
+        // divide manual "k=v"
+        forge eq: stone = ofs_str_len(s);
+        forge j: stone = 0;
+        while (j < ofs_str_len(s)) {
+            if (ofs_str_char_at(s, j) == 61) { eq = j; j = ofs_str_len(s); }
+            j = j + 1;
+        }
+        ofs_array_push(chv, ofs_str_substr(s, 0, eq));
+        ofs_array_push(vav, ofs_str_substr(s, eq + 1, ofs_str_len(s) - eq - 1));
+        forge ser: obsidian = fu_codificar(chv, vav);
+        forge chv2: Array<obsidian> = [];
+        forge vav2: Array<obsidian> = [];
+        if (!fu_decodificar(ser, chv2, vav2)) { volta_ok = false; }
+        else {
+            if (ofs_array_get(chv2, 0) != ofs_array_get(chv, 0)) { volta_ok = false; }
+            if (ofs_array_get(vav2, 0) != ofs_array_get(vav, 0)) { volta_ok = false; }
+        }
+        i = i + 1;
+    }
+    chk("fu ida e volta em 8 entradas (com utf8 e escapes)", volta_ok);
+}

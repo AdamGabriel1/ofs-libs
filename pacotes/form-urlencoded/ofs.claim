@@ -1,0 +1,12 @@
+name = form-urlencoded
+version = 0.1.0
+description = application/x-www-form-urlencoded (WHATWG): codifica e decodifica com chaves repetidas, espaco como + e %XX
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/form_urlencoded.ofs
+channel = beta
+tags = form, urlencoded, web, whatwg
+include = lib
+
+[deps]
+url = ^0.1.0
