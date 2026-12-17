@@ -4,6 +4,7 @@
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/../../../tests/suite_lib.sh"
+fail=0
 
 fx="$here/fixtures"
 rm -rf "$fx"
@@ -14,6 +15,8 @@ printf '\x01\x02\xff\xfe'       > "$fx/bytes.bin"      # 4 bytes, sem NUL
 printf 'AB\x00CD'               > "$fx/com_nul.bin"    # com byte 0
 : > "$fx/vazio.txt"
 
-suite_padrao_tests "$here"
+# a fixture e relativa ao CWD; o teste roda de dentro de tests/
+(cd "$here" && suite_padrao_tests "$here") || fail=1
 
 rm -rf "$fx"
+exit $fail

@@ -4,6 +4,7 @@
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/../../../tests/suite_lib.sh"
+fail=0
 
 # fixture
 fixture="$here/tmp_walk"
@@ -19,7 +20,9 @@ ln -sfn "$fixture/sub" "$fixture/link"
 chmod 000 "$fixture/fechada"
 trap 'chmod 755 "$fixture/fechada" 2>/dev/null; rm -rf "$fixture"' EXIT
 
-suite_padrao_tests "$here"
+# a fixture e relativa ao CWD; o teste roda de dentro de tests/
+(cd "$here" && suite_padrao_tests "$here") || fail=1
 
 # restaura permissao para a limpeza do trap
 chmod 755 "$fixture/fechada" 2>/dev/null
+exit $fail
