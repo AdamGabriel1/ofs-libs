@@ -1,0 +1,9 @@
+name = mime-tipos
+version = 0.1.0
+description = Tipos MIME por extensao, extensoes por tipo, texto/binario e validacao estrutural (RFC 6838)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/mime_tipos.ofs
+channel = beta
+tags = mime, media-type, rfc6838
+include = lib
