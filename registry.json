@@ -2438,6 +2438,33 @@
           "size": 9142
         }
       }
+    },
+    {
+      "name": "negociacao-http",
+      "description": "Interpreta Accept, Accept-Language e Accept-Encoding com pesos q (RFC 9110)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "http",
+        "negociacao",
+        "accept",
+        "rfc9110"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/negociacao_http.ofs",
+          "file": "negociacao-http-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-negociacao-http-0.1.0/negociacao-http-0.1.0.tar.gz",
+          "sha256": "16bd448df7de35ee4a5a30fbd02f13bfb332398f794f476c6b000c2d33bdcae4",
+          "size": 8947
+        }
+      }
     }
   ]
 }
