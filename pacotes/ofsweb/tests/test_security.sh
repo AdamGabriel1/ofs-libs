@@ -45,9 +45,11 @@ fail() { echo "FAIL $1"; status=1; }
 # Envia os bytes de $1 (\000 e \r\n interpretados) e devolve a resposta, sem CR.
 # Le ate o servidor fechar ou ate $2 segundos (padrao 5).
 request() {
-  local secs="${2:-5}"
+  local secs="${2:-5}" raw="$1"
+  # Pede fechamento: HTTP/1.1 mantem a conexao aberta e o cat so parava no timeout (5 s por pedido).
+  if [[ "$raw" == *'\r\n\r\n' ]]; then raw="${raw%'\r\n\r\n'}\r\nConnection: close\r\n\r\n"; fi
   exec 3<>/dev/tcp/127.0.0.1/$port
-  printf '%b' "$1" >&3
+  printf '%b' "$raw" >&3
   timeout "$secs" cat <&3 >"$resp_file" 2>/dev/null
   exec 3<&-
   tr -d '\r' <"$resp_file"
