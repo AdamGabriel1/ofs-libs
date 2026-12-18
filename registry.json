@@ -2304,6 +2304,32 @@
           "size": 7287
         }
       }
+    },
+    {
+      "name": "mime-tipos",
+      "description": "Tipos MIME por extensao, extensoes por tipo, texto/binario e validacao estrutural (RFC 6838)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "mime",
+        "media-type",
+        "rfc6838"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/mime_tipos.ofs",
+          "file": "mime-tipos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mime-tipos-0.1.0/mime-tipos-0.1.0.tar.gz",
+          "sha256": "dc0f902ceee66a8d18bf20a0e5c56f1bbe77c9b2ceca5030919dc9eb9577db2f",
+          "size": 8534
+        }
+      }
     }
   ]
 }
