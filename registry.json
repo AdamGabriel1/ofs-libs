@@ -2465,6 +2465,33 @@
           "size": 8947
         }
       }
+    },
+    {
+      "name": "cache-http",
+      "description": "Interpreta Cache-Control, Expires, ETag e Last-Modified e calcula validade (RFC 9111)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "http",
+        "cache",
+        "rfc9111",
+        "validade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/cache_http.ofs",
+          "file": "cache-http-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cache-http-0.1.0/cache-http-0.1.0.tar.gz",
+          "sha256": "a0e8bbb973cc6f7e950e8f02b0274960d9dcf069ab08e4172953897e2ae49080",
+          "size": 9463
+        }
+      }
     }
   ]
 }
