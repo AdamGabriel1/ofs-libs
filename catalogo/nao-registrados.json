@@ -4,10 +4,6 @@
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
-    "name": "temporario",
-    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "ip-rede",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
