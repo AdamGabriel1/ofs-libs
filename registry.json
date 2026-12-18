@@ -2277,6 +2277,33 @@
           "size": 6873
         }
       }
+    },
+    {
+      "name": "hkdf",
+      "description": "Derivacao de chaves HKDF (RFC 5869) com HMAC-SHA-256: extract e expand, saida em hex",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "hkdf",
+        "rfc5869",
+        "kdf",
+        "criptografia"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/hkdf.ofs",
+          "file": "hkdf-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hkdf-0.1.0/hkdf-0.1.0.tar.gz",
+          "sha256": "ca31c9bcff4f4a5fbea559e232f769caec46a1394082c53f2e53e476a5c31525",
+          "size": 7287
+        }
+      }
     }
   ]
 }

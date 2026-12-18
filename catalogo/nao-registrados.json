@@ -4,10 +4,6 @@
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
-    "name": "hkdf",
-    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "mime-tipos",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
