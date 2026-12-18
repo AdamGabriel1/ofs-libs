@@ -1,0 +1,101 @@
+// Testes do temporario: arquivos e diretorios temporarios com nomes unicos
+// (entropia do random + diretorio-envelope contra link simbolico), remocao
+// restrita ao proprio escopo e validacao do local.
+attach {F:../lib/temporario.ofs}
+attach {fs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // ---- criar_arquivo ----
+    forge f1: obsidian = tmp_criar_arquivo("teste", ".dat");
+    chk("tmp criar arquivo devolve caminho", ofs_str_len(f1) > 0);
+    chk("tmp criar arquivo existe e e arquivo", fs.is_file(f1));
+    chk("tmp criar arquivo comeca vazio", fs.size(f1) == 0);
+    chk("tmp criar arquivo tem o prefixo no nome", ofs_str_contains(f1, "teste"));
+    chk("tmp criar arquivo tem o sufixo no nome", ofs_str_contains(f1, ".dat"));
+    chk("tmp criar arquivo dentro da base", tmp_validar_local(f1));
+    forge f2: obsidian = tmp_criar_arquivo("teste", ".dat");
+    chk("tmp dois arquivos, nomes diferentes", f1 != f2);
+    chk("tmp segundo arquivo tambem existe", fs.is_file(f2));
+
+    // prefixo vazio ganha padrao; sufixo vazio vale
+    forge f3: obsidian = tmp_criar_arquivo("", "");
+    chk("tmp prefixo e sufixo vazios funcionam", ofs_str_len(f3) > 0 && fs.is_file(f3));
+    chk("tmp prefixo padrao ofs no nome", ofs_str_contains(f3, "ofs"));
+
+    // prefixo com barra e recusado (criaria subpasta)
+    chk("tmp prefixo com barra recusa", tmp_criar_arquivo("a/b", "") == "");
+    chk("tmp sufixo com barra recusa", tmp_criar_arquivo("a", "/x") == "");
+
+    // escrever no arquivo criado e apagar
+    chk("tmp escrever no arquivo criado", fs.write(f1, "dados"));
+    chk("tmp conteudo gravado", fs.read(f1) == "dados");
+
+    // ---- criar_diretorio ----
+    forge d1: obsidian = tmp_criar_diretorio("dirteste");
+    chk("tmp criar diretorio devolve caminho", ofs_str_len(d1) > 0);
+    chk("tmp criar diretorio e pasta", fs.is_dir(d1));
+    chk("tmp criar diretorio tem o prefixo", ofs_str_contains(d1, "dirteste"));
+    chk("tmp criar diretorio dentro da base", tmp_validar_local(d1));
+    forge d2: obsidian = tmp_criar_diretorio("dirteste");
+    chk("tmp dois diretorios, nomes diferentes", d1 != d2);
+    chk("tmp diretorio vazio e gravavel", fs.write(d1 + "/arq.txt", "x") && fs.read(d1 + "/arq.txt") == "x");
+
+    // ---- unicidade: 20 criacoes seguidas ----
+    forge unicos: Array<obsidian> = [];
+    forge i: stone = 0;
+    forge todos_distintos: bool = true;
+    while (i < 20) {
+        forge p: obsidian = tmp_criar_arquivo("multi", ".tmp");
+        if (ofs_str_len(p) == 0) { todos_distintos = false; }
+        forge j: stone = 0;
+        while (j < ofs_array_len(unicos)) {
+            if (ofs_array_get(unicos, j) == p) { todos_distintos = false; }
+            j = j + 1;
+        }
+        ofs_array_push(unicos, p);
+        i = i + 1;
+    }
+    chk("tmp 20 criacoes todas uteis e distintas", todos_distintos && ofs_array_len(unicos) == 20);
+
+    // ---- remover: so o que o pacote criou ----
+    chk("tmp remover arquivo criado", tmp_remover(f1));
+    chk("tmp removido nao existe mais", !fs.exists(f1));
+    chk("tmp remover ja removido recusa", tmp_remover(f1) == false);
+    chk("tmp remover caminho fora do escopo recusa", tmp_remover("/etc/hostname") == false);
+    chk("tmp remover caminho inexistente recusa", tmp_remover("/tmp/nao-existe-com-certeza.ofs") == false);
+    chk("tmp remover arquivo de fora recusa", tmp_remover("arquivo_fora.txt") == false);
+    fs.write("arquivo_fora.txt", "conteudo");
+    chk("tmp remover arquivo criado a mao recusa", tmp_remover("arquivo_fora.txt") == false);
+    chk("tmp fora do escopo continua la", fs.exists("arquivo_fora.txt"));
+    fs.remove("arquivo_fora.txt");
+
+    // remover diretorio criado (mesmo com conteudo)
+    chk("tmp remover diretorio criado com conteudo", tmp_remover(d1));
+    chk("tmp diretorio removido", !fs.exists(d1));
+
+    // ---- validar_local ----
+    chk("tmp validar local de arquivo criado", tmp_validar_local(f2));
+    chk("tmp validar local de diretorio criado", tmp_validar_local(d2));
+    forge base: obsidian = tmp_base();
+    chk("tmp validar caminho dentro da base", tmp_validar_local(base + "/qualquer"));
+    chk("tmp validar caminho fora da base recusa", tmp_validar_local("/home/z/arquivo.txt") == false);
+    chk("tmp validar vazio recusa", tmp_validar_local("") == false);
+    chk("tmp validar com .. recusa", tmp_validar_local(base + "/../escape") == false);
+    chk("tmp validar a raiz da base", tmp_validar_local(base));
+    chk("tmp validar caminho parecido recusa", tmp_validar_local(base + "-parecido/arq") == false);
+
+    // ---- limpeza de tudo que criou ----
+    i = 0;
+    forge limpo: bool = true;
+    while (i < ofs_array_len(unicos)) {
+        if (!tmp_remover(ofs_array_get(unicos, i))) { limpo = false; }
+        i = i + 1;
+    }
+    chk("tmp limpa os 20 multi", limpo);
+    tmp_remover(f2); tmp_remover(f3); tmp_remover(d2);
+    chk("tmp base sem entupir (arquivos sumiram)", !fs.exists(f2) && !fs.exists(f3) && !fs.exists(d2));
+}

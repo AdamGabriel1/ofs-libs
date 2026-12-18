@@ -1,0 +1,9 @@
+name = negociacao-http
+version = 0.1.0
+description = Interpreta Accept, Accept-Language e Accept-Encoding com pesos q (RFC 9110)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/negociacao_http.ofs
+channel = beta
+tags = http, negociacao, accept, rfc9110
+include = lib

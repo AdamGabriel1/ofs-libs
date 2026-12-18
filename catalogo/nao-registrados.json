@@ -2,5 +2,89 @@
   {
     "name": "json-resposta",
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
+  },
+  {
+    "name": "binario",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "jsonl",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "pdf",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "base32",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "hkdf",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "mime-tipos",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "form-urlencoded",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "arquivo-atomico",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "temporario",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "ip-rede",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "negociacao-http",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "cache-http",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "fs-walk",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "snapshot",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "fixtures",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "trie",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "normalizacao-unicode",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "entrada-terminal",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "qrcode",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "smtp-cliente",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "ed25519",
+    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   }
 ]

@@ -1,0 +1,190 @@
+claim rift
+// Servidor SMTP falso (sem TLS) para os testes do smtp_cliente. Porta em SMTP_FALSO_PORTA
+// (run.sh escolhe porta livre). Sem STARTTLS de verdade: responde 454 — os testes de
+// upgrade usam o servidor TLS em Python. Com SMTP_FALSO_RECUSA=1, a saudacao vem 554.
+//
+// Cenarios por entrada:
+//   EHLO com dominio contendo "lento"  -> dorme 1 s antes do 250 (estoura o prazo do teste)
+//   EHLO com dominio contendo "semehlo" -> 500 (conectar falha em ehlo)
+//   EHLO de resto -> 250-teste, 250-AUTH LOGIN PLAIN, 250 OK (nao anuncia STARTTLS)
+//   AUTH qualquer -> 538 (cliente correto nem manda sem TLS)
+//   STARTTLS      -> 454 TLS indisponivel
+//   MAIL FROM:<ruim@...> -> 550; resto 250
+//   RCPT TO:<naoexiste@...> -> 550; resto 250
+//   DATA          -> 354, le ate \r\n.\r\n, responde "250 recebido N bytes"
+//   QUIT          -> 221
+attach {ofsweb}
+attach {xenolith:sys/socket.h}
+attach {xenolith:string.h}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein usleep(us: u32) -> i32
+extern vein getenv(name: obsidian) -> obsidian
+
+// ---- leitura de linha um byte por vez ----
+
+fracture vein srv_envia(fd: stone, s: obsidian) -> void {
+    forge total: stone = ofs_str_len(s);
+    forge enviado: stone = 0;
+    while (enviado < total) {
+        forge n: stone = 0;
+        fracture {
+            n = send(fd as i32, (((s as stone) + enviado) as obsidian), total - enviado, 16384 as i32) as stone;
+        }
+        if (n <= 0) { return; }
+        enviado = enviado + n;
+    }
+}
+
+fracture vein srv_resposta(fd: stone, codigo: stone, texto: obsidian) -> void {
+    srv_envia(fd, ofs_stone_to_obsidian(codigo) + " " + texto + "\r\n");
+}
+
+// le uma linha CRLF (sem o CRLF); devolve comprimento ou -1
+fracture vein srv_linha(fd: stone, buf: *stone, cap: stone) -> stone {
+    forge n: stone = 0;
+    memset(buf, 0, cap);
+    while (n < cap - 1) {
+        forge got: stone = sock.recv_into(fd, buf, n, n + 1);
+        if (got <= 0) { return -1; }
+        forge b: stone = srv_get8(buf, n);
+        if (b == 10) {
+            if (n > 0) { srv_put8(buf, n - 1, 0); }
+            return n;
+        }
+        n = n + 1;
+    }
+    return n;
+}
+
+// le o conteudo do DATA ate \r\n.\r\n; devolve total de bytes lidos
+fracture vein srv_le_dados(fd: stone, buf: *stone, cap: stone) -> stone {
+    forge total: stone = 0;
+    while (total < cap) {
+        forge got: stone = sock.recv_into(fd, buf, total, total + 1);
+        if (got <= 0) { break; }
+        total = total + 1;
+        if (total >= 5) {
+            forge fim: bool = true;
+            forge k: stone = 0;
+            while (k < 5) {
+                forge pos: stone = total - 5 + k;
+                if (srv_get8(buf, pos) != ofs_str_char_at("\r\n.\r\n", k)) { fim = false; }
+                k = k + 1;
+            }
+            if (fim) { return total; }
+        }
+    }
+    return total;
+}
+
+// byte 0..255 na posicao i de buf
+fracture vein srv_get8(base: *stone, i: stone) -> stone {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture { v = *p; }
+        return (v as stone) & 255;
+    }
+}
+
+// escreve o byte v na posicao i de buf
+fracture vein srv_put8(base: *stone, i: stone, v: stone) -> void {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge b: u8 = (v & 255) as u8;
+        fracture { *p = b; }
+    }
+}
+
+// o comando começa com maiusculas? (compara o inicio)
+vein srv_comeca(s: obsidian, prefixo: obsidian) -> bool {
+    forge n: stone = ofs_str_len(prefixo);
+    if (ofs_str_len(s) < n) { return false; }
+    return ofs_str_eq(ofs_str_substr(s, 0, n), prefixo);
+}
+
+// contem a agulha?
+vein srv_contem(s: obsidian, agulha: obsidian) -> bool {
+    return ofs_str_contains(s, agulha);
+}
+
+forge SRV_CAP: obsidian = "250-teste\r\n250-AUTH LOGIN PLAIN\r\n250 OK\r\n";
+
+// transforma buffer em texto ate o NUL
+fracture vein srv_texto(buf: *stone) -> obsidian {
+    return (buf as stone) as obsidian;
+}
+
+fracture vein srv_trata(fd: stone) -> void {
+    forge cap: stone = 1048576;
+    forge buf: *stone = ofs_alloc(cap);
+    forge recusa: obsidian = getenv("SMTP_FALSO_RECUSA");
+    if (srv_contem(recusa, "1")) {
+        srv_resposta(fd, 554, "recusado no hello");
+        sock.tcp_close(fd);
+        ofs_free(buf);
+        return;
+    }
+    srv_resposta(fd, 220, "teste ESMTP pronto");
+    while (true) {
+        forge n: stone = srv_linha(fd, buf, 1024);
+        if (n < 0) { break; }
+        forge cmd: obsidian = srv_texto(buf);
+        if (srv_comeca(cmd, "EHLO")) {
+            if (srv_contem(cmd, "lento")) {
+                usleep(1000000);
+                srv_envia(fd, SRV_CAP);
+            }
+            else if (srv_contem(cmd, "semehlo")) {
+                srv_resposta(fd, 500, "EHLO recusado");
+            }
+            else {
+                srv_envia(fd, SRV_CAP);
+            }
+        }
+        else if (srv_comeca(cmd, "HELO")) { srv_resposta(fd, 250, "teste"); }
+        else if (srv_comeca(cmd, "AUTH")) { srv_resposta(fd, 538, "exigia criptografia para AUTH"); }
+        else if (srv_comeca(cmd, "STARTTLS")) { srv_resposta(fd, 454, "TLS indisponivel"); }
+        else if (srv_comeca(cmd, "MAIL FROM:")) {
+            if (srv_contem(cmd, "ruim@")) { srv_resposta(fd, 550, "remetente recusado"); }
+            else { srv_resposta(fd, 250, "ok"); }
+        }
+        else if (srv_comeca(cmd, "RCPT TO:")) {
+            if (srv_contem(cmd, "naoexiste@")) { srv_resposta(fd, 550, "destinatario recusado"); }
+            else { srv_resposta(fd, 250, "ok"); }
+        }
+        else if (srv_comeca(cmd, "DATA")) {
+            srv_resposta(fd, 354, "mande o corpo");
+            forge nb: stone = srv_le_dados(fd, buf, cap);
+            srv_resposta(fd, 250, "recebido " + ofs_stone_to_obsidian(nb) + " bytes");
+        }
+        else if (srv_comeca(cmd, "RSET")) { srv_resposta(fd, 250, "ok"); }
+        else if (srv_comeca(cmd, "QUIT")) {
+            srv_resposta(fd, 221, "tchau");
+            break;
+        }
+        else { srv_resposta(fd, 500, "comando desconhecido"); }
+    }
+    sock.tcp_close(fd);
+    ofs_free(buf);
+}
+
+core main() {
+    forge porta_txt: obsidian = getenv("SMTP_FALSO_PORTA");
+    forge porta: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(porta_txt)) {
+        porta = porta * 10 + (ofs_str_char_at(porta_txt, i) - 48);
+        i = i + 1;
+    }
+    forge srv: stone = sock.tcp_listen("127.0.0.1", porta, 16);
+    if (srv < 0) { echo("FAIL servidor nao subiu"); return; }
+    while (true) {
+        forge c: stone = sock.tcp_accept(srv);
+        if (c < 0) { break; }
+        sock.set_recv_timeout(c, 10);
+        srv_trata(c);
+    }
+}

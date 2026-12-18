@@ -1,0 +1,133 @@
+// Testes do cache-http: parse de Cache-Control, armazenabilidade (RFC 9111
+// secao 3), validade por max-age/Expires, validadores e cabecalhos de
+// revalidacao, com a conversao de data HTTP (IMF-fixdate) para epoch.
+attach {F:../lib/cache_http.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // ---- parsear_controle ----
+    forge c1: CacheControle = chc_parsear_controle("max-age=3600");
+    chk("chc max-age=3600", c1.ok && c1.max_age == 3600);
+    forge c2: CacheControle = chc_parsear_controle("no-cache, no-store");
+    chk("chc no-cache e no-store", c2.ok && c2.no_cache && c2.no_store);
+    forge c3: CacheControle = chc_parsear_controle("private, max-age=0");
+    chk("chc private e max-age=0", c3.ok && c3.privado && c3.max_age == 0);
+    forge c4: CacheControle = chc_parsear_controle("");
+    chk("chc vazio ok sem nada", c4.ok && c4.max_age == -1 && !c4.no_store);
+    forge c5: CacheControle = chc_parsear_controle("max-age=60, must-revalidate, immutable");
+    chk("chc must-revalidate e immutable", c5.ok && c5.must_revalidate && c5.immutable);
+    forge c6: CacheControle = chc_parsear_controle("s-maxage=30, public");
+    chk("chc s-maxage e public", c6.ok && c6.s_maxage == 30 && c6.publico);
+    forge c7: CacheControle = chc_parsear_controle("max-age=x");
+    chk("chc max-age com lixo recusa", c7.ok == false);
+    forge c8: CacheControle = chc_parsear_controle("max-age=-5");
+    chk("chc max-age negativo recusa", c8.ok == false);
+    forge c9: CacheControle = chc_parsear_controle("directive-estranha=1");
+    chk("chc diretiva desconhecida e ignorada", c9.ok && c9.max_age == -1);
+    forge c10: CacheControle = chc_parsear_controle("no-cache=\"field\"");
+    chk("chc no-cache com campo citado", c10.ok && c10.no_cache);
+    forge c11: CacheControle = chc_parsear_controle("MAX-AGE=120");
+    chk("chc diretiva em caixa alta", c11.ok && c11.max_age == 120);
+
+    // ---- pode_armazenar ----
+    chk("chc 200 com max-age armazena", chc_pode_armazenar(200, "Cache-Control: max-age=60"));
+    chk("chc 203 armazena", chc_pode_armazenar(203, ""));
+    chk("chc 404 armazena", chc_pode_armazenar(404, ""));
+    chk("chc 405 armazena", chc_pode_armazenar(405, ""));
+    chk("chc 501 armazena", chc_pode_armazenar(501, ""));
+    chk("chc 403 nao armazena", chc_pode_armazenar(403, "") == false);
+    chk("chc 500 nao armazena", chc_pode_armazenar(500, "") == false);
+    chk("chc 302 nao armazena", chc_pode_armazenar(302, "") == false);
+    chk("chc no-store nunca armazena", chc_pode_armazenar(200, "Cache-Control: no-store") == false);
+    chk("chc no-store mesmo com max-age", chc_pode_armazenar(200, "Cache-Control: max-age=60, no-store") == false);
+    chk("chc authorization sem permissao nao armazena", chc_pode_armazenar(200, "Authorization: Bearer x") == false);
+    chk("chc authorization com public armazena", chc_pode_armazenar(200, "Authorization: Bearer x\r\nCache-Control: public, max-age=60"));
+    chk("chc authorization com s-maxage armazena", chc_pode_armazenar(200, "Authorization: Bearer x\r\nCache-Control: s-maxage=60"));
+    chk("chc authorization com private nao armazena", chc_pode_armazenar(200, "Authorization: Bearer x\r\nCache-Control: private") == false);
+    chk("chc 301 armazena", chc_pode_armazenar(301, ""));
+    chk("chc 204 armazena", chc_pode_armazenar(204, ""));
+    chk("chc 206 armazena", chc_pode_armazenar(206, ""));
+    chk("chc 300 armazena", chc_pode_armazenar(300, ""));
+    chk("chc 410 armazena", chc_pode_armazenar(410, ""));
+    chk("chc 414 armazena", chc_pode_armazenar(414, ""));
+
+    // ---- conversao de data HTTP ----
+    chk("chc data 1994-11-06 08:49:37 GMT", chc_para_epoch("Sun, 06 Nov 1994 08:49:37 GMT") == 784111777);
+    chk("chc data epoca zero", chc_para_epoch("Thu, 01 Jan 1970 00:00:00 GMT") == 0);
+    chk("chc data bissexto", chc_para_epoch("Wed, 29 Feb 2012 23:59:59 GMT") == 1330559999);
+    chk("chc data fim do milenio", chc_para_epoch("Fri, 31 Dec 1999 23:59:59 GMT") == 946684799);
+    chk("chc data sem GMT recusa", chc_para_epoch("Sun, 06 Nov 1994 08:49:37") == -1);
+    chk("chc data mes errado recusa", chc_para_epoch("Sun, 06 Nex 1994 08:49:37 GMT") == -1);
+    chk("chc data dia 32 recusa", chc_para_epoch("Sun, 32 Nov 1994 08:49:37 GMT") == -1);
+    chk("chc data hora 24 recusa", chc_para_epoch("Sun, 06 Nov 1994 24:00:00 GMT") == -1);
+    chk("chc data vazio recusa", chc_para_epoch("") == -1);
+    chk("chc data lixo recusa", chc_para_epoch("data") == -1);
+    chk("chc data dia 30 em fevereiro recusa", chc_para_epoch("Sun, 30 Feb 1994 08:49:37 GMT") == -1);
+    chk("chc data 29 de fevereiro em nao bissexto recusa", chc_para_epoch("Sun, 29 Feb 2001 08:49:37 GMT") == -1);
+
+    // ---- expirada ----
+    forge r1: CacheResposta;
+    r1.status = 200;
+    r1.cabecalhos = "Cache-Control: max-age=60";
+    r1.recebida_em = 1000;
+    chk("chc ainda fresca um segundo antes do fim", chc_expirada(r1, 1059) == false);
+    chk("chc expirada no limite exato (idade = vida)", chc_expirada(r1, 1060));
+    chk("chc expirada depois do fim", chc_expirada(r1, 1061));
+    forge r2: CacheResposta;
+    r2.status = 200;
+    r2.cabecalhos = "Cache-Control: max-age=0";
+    r2.recebida_em = 1000;
+    chk("chc max-age=0 expira na hora", chc_expirada(r2, 1000));
+
+    // Expires sem max-age
+    forge r3: CacheResposta;
+    r3.status = 200;
+    r3.cabecalhos = "Expires: Fri, 31 Dec 1999 23:59:59 GMT";
+    r3.recebida_em = 946684000;
+    chk("chc Expires futuro nao expirou", chc_expirada(r3, 946684000) == false);
+    forge r4: CacheResposta;
+    r4.status = 200;
+    r4.cabecalhos = "Expires: Thu, 01 Jan 1970 00:00:00 GMT";
+    r4.recebida_em = 0;
+    chk("chc Expires passado expirou", chc_expirada(r4, 1));
+
+    // max-age ganha de Expires
+    forge r5: CacheResposta;
+    r5.status = 200;
+    r5.cabecalhos = "Cache-Control: max-age=100\r\nExpires: Thu, 01 Jan 1970 00:00:00 GMT";
+    r5.recebida_em = 1000;
+    chk("chc max-age ganha de Expires", chc_expirada(r5, 1050) == false);
+
+    // sem informacao de frescor: considera expirada (conservador)
+    forge r6: CacheResposta;
+    r6.status = 200;
+    r6.cabecalhos = "";
+    r6.recebida_em = 1000;
+    chk("chc sem frescor e conservador", chc_expirada(r6, 1000));
+
+    // no-cache: precisa revalidar sempre — expirada devolve true
+    forge r7: CacheResposta;
+    r7.status = 200;
+    r7.cabecalhos = "Cache-Control: no-cache, max-age=1000";
+    r7.recebida_em = 1000;
+    chk("chc no-cache sempre precisa revalidar", chc_expirada(r7, 1001));
+
+    // ---- validadores ----
+    forge vh: obsidian = "ETag: \"abc123\"\r\nLast-Modified: Sun, 06 Nov 1994 08:49:37 GMT";
+    forge val1: CacheValidadores = chc_validadores(vh);
+    chk("chc validador etag", val1.etag == "\"abc123\"");
+    chk("chc validador last-modified", val1.ultima_mod == "Sun, 06 Nov 1994 08:49:37 GMT");
+    forge val2: CacheValidadores = chc_validadores("Server: x");
+    chk("chc validadores ausentes", val2.etag == "" && val2.ultima_mod == "");
+    forge val3: CacheValidadores = chc_validadores("etag: W/\"weak\"");
+    chk("chc validador caixa baixa", val3.etag == "W/\"weak\"");
+
+    // ---- revalidacao ----
+    chk("chc revalidacao com os dois", chc_revalidacao("\"abc123\"", "Sun, 06 Nov 1994 08:49:37 GMT") == "If-None-Match: \"abc123\"\r\nIf-Modified-Since: Sun, 06 Nov 1994 08:49:37 GMT");
+    chk("chc revalidacao so etag", chc_revalidacao("\"abc123\"", "") == "If-None-Match: \"abc123\"");
+    chk("chc revalidacao so data", chc_revalidacao("", "Sun, 06 Nov 1994 08:49:37 GMT") == "If-Modified-Since: Sun, 06 Nov 1994 08:49:37 GMT");
+    chk("chc revalidacao vazia", chc_revalidacao("", "") == "");
+}

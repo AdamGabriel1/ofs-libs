@@ -1,0 +1,120 @@
+// Testes do arquivo-atomico: gravacao com temporario no mesmo diretorio e
+// renomeacao, substituicao, validacao de destino e limpeza dos temporarios
+// (nem gravando nem falhando pode sobrar arquivo .tmp).
+attach {F:../lib/arquivo_atomico.ofs}
+attach {fs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Conta arquivos com o padrao no nome dentro da pasta de teste.
+vein conta_tmp(padrao: obsidian) -> stone {
+    forge n: stone = 0;
+    forge e: Array<obsidian> = fs.list("tmp_atomico");
+    forge i: stone = 0;
+    while (i < ofs_array_len(e)) {
+        forge nome: obsidian = ofs_array_get(e, i);
+        forge achou: bool = false;
+        forge j: stone = 0;
+        while (j + ofs_str_len(padrao) - 1 < ofs_str_len(nome) && !achou) {
+            if (ofs_str_substr(nome, j, ofs_str_len(padrao)) == padrao) { achou = true; }
+            j = j + 1;
+        }
+        if (achou) { n = n + 1; }
+        i = i + 1;
+    }
+    return n;
+}
+
+core main() {
+    // pasta de teste limpa
+    fs.remove_all("tmp_atomico");
+    fs.mkdir("tmp_atomico");
+
+    // ---- gravar ----
+    forge r1: ArqRes = aat_gravar("tmp_atomico/a.txt", "conteudo um");
+    chk("aat gravar novo ok", r1.ok);
+    chk("aat gravar novo le de volta", fs.read("tmp_atomico/a.txt") == "conteudo um");
+    forge r2: ArqRes = aat_gravar("tmp_atomico/a.txt", "conteudo dois");
+    chk("aat gravar substitui existente", r2.ok);
+    chk("aat gravar substituido le de volta", fs.read("tmp_atomico/a.txt") == "conteudo dois");
+    forge r3: ArqRes = aat_gravar("tmp_atomico/vazio.txt", "");
+    chk("aat gravar conteudo vazio", r3.ok && fs.size("tmp_atomico/vazio.txt") == 0);
+    forge r4: ArqRes = aat_gravar("tmp_atomico/c.txt", "linha\ncom \\ e \"aspas\" e bytes altos: é");
+    chk("aat gravar utf8 e escapes", r4.ok && fs.read("tmp_atomico/c.txt") == "linha\ncom \\ e \"aspas\" e bytes altos: é");
+    forge r5: ArqRes = aat_gravar("tmp_atomico/grande.txt", aat_repete("x", 100000));
+    chk("aat gravar 100 KB", r5.ok && fs.size("tmp_atomico/grande.txt") == 100000);
+
+    // ---- erros de gravar ----
+    forge e1: ArqRes = aat_gravar("tmp_atomico", "x");
+    chk("aat gravar em cima de pasta recusa", e1.ok == false && ofs_str_len(e1.erro) > 0);
+    forge e2: ArqRes = aat_gravar("tmp_atomico/nao_existe/a.txt", "x");
+    chk("aat gravar em pasta inexistente recusa", e2.ok == false);
+    forge e3: ArqRes = aat_gravar("", "x");
+    chk("aat gravar destino vazio recusa", e3.ok == false);
+    forge e4: ArqRes = aat_gravar("tmp_atomico/", "x");
+    chk("aat gravar destino com barra no fim recusa", e4.ok == false);
+    forge e5: ArqRes = aat_gravar("tmp_atomico/../fora.txt", "x");
+    chk("aat gravar destino com .. recusa", e5.ok == false);
+    forge e6: ArqRes = aat_gravar("tmp_atomico/d.txt", "");
+    chk("aat gravar apos erros ainda funciona", e6.ok);
+
+    // ---- sem temporarios sobrando ----
+    chk("aat sem temporarios apos gravacoes", conta_tmp(".tmp") == 0);
+    // gravacao falha (pasta inexistente) tambem nao deixa sujeira fora daqui
+    forge e7: ArqRes = aat_gravar("tmp_atomico/nao_existe/a.txt", "x");
+    chk("aat erro de pasta nao grava parcial", e7.ok == false && !fs.exists("tmp_atomico/nao_existe/a.txt"));
+    chk("aat sem temporarios apos erro", conta_tmp(".tmp") == 0);
+
+    // ---- substituir ----
+    aat_gravar("tmp_atomico/origem.txt", "novo conteudo");
+    forge s1: ArqRes = aat_substituir("tmp_atomico/origem.txt", "tmp_atomico/a.txt");
+    chk("aat substituir ok", s1.ok);
+    chk("aat substituido tem o novo conteudo", fs.read("tmp_atomico/a.txt") == "novo conteudo");
+    chk("aat origem sumiu apos substituir", !fs.exists("tmp_atomico/origem.txt"));
+    forge s2: ArqRes = aat_substituir("tmp_atomico/falta.txt", "tmp_atomico/a.txt");
+    chk("aat substituir origem inexistente recusa", s2.ok == false && ofs_str_len(s2.erro) > 0);
+    forge s3: ArqRes = aat_substituir("tmp_atomico/a.txt", "tmp_atomico");
+    chk("aat substituir para pasta recusa", s3.ok == false);
+    chk("aat destino intacto apos recusa", fs.read("tmp_atomico/a.txt") == "novo conteudo");
+    forge s4: ArqRes = aat_substituir("tmp_atomico/a.txt", "");
+    chk("aat substituir destino vazio recusa", s4.ok == false);
+    chk("aat sem temporarios apos substituicoes", conta_tmp(".tmp") == 0);
+
+    // ---- validar_destino ----
+    chk("aat validar destino ok", aat_validar_destino("tmp_atomico/b.txt"));
+    chk("aat validar destino com caminho absoluto", aat_validar_destino("/tmp/arquivo.txt"));
+    chk("aat validar destino vazio recusa", aat_validar_destino("") == false);
+    chk("aat validar destino com barra no fim recusa", aat_validar_destino("tmp_atomico/") == false);
+    chk("aat validar destino so barra recusa", aat_validar_destino("/") == false);
+    chk("aat validar destino ponto recusa", aat_validar_destino(".") == false);
+    chk("aat validar destino ponto-ponto recusa", aat_validar_destino("..") == false);
+    chk("aat validar destino com .. recusa", aat_validar_destino("tmp_atomico/../x.txt") == false);
+    chk("aat validar destino em pasta inexistente recusa", aat_validar_destino("tmp_atomico/falta/b.txt") == false);
+
+    // gravar e substituir consecutivos: o arquivo final e o ultimo conteudo
+    forge g1: ArqRes = aat_gravar("tmp_atomico/seq.txt", "1");
+    aat_gravar("tmp_atomico/seq2.txt", "2");
+    forge g2: ArqRes = aat_substituir("tmp_atomico/seq2.txt", "tmp_atomico/seq.txt");
+    chk("aat sequencia gravar+substituir", g1.ok && g2.ok && fs.read("tmp_atomico/seq.txt") == "2");
+    chk("aat nada de .tmp no fim de tudo", conta_tmp(".tmp") == 0);
+
+    // limpeza
+    fs.remove_all("tmp_atomico");
+    chk("aat pasta de teste removida", !fs.exists("tmp_atomico"));
+}
+
+// Repete o caractere n vezes (por dobramento, sem custo quadratico).
+vein aat_repete(c: obsidian, n: stone) -> obsidian {
+    forge s: obsidian = c;
+    while (ofs_str_len(s) * 2 <= n) {
+        s = s + s;
+    }
+    forge falta: stone = n - ofs_str_len(s);
+    while (falta > 0) {
+        s = s + c;
+        falta = falta - 1;
+    }
+    return s;
+}

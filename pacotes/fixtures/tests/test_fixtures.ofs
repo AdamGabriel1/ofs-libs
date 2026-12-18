@@ -1,0 +1,64 @@
+// Testes do fixtures: carregar dados de teste (texto e bytes) de uma pasta
+// padrao, conferir existencia e o caso do byte 0 (que o fs.read/obsidian
+// nao atravessa). A fixture vem do run.sh.
+attach {F:../lib/fixtures.ofs}
+attach {fs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    fix_pasta("fixtures");
+
+    // ---- carregar generico / texto ----
+    chk("fix carregar texto", fix_carregar("texto.txt") == "linha um\nlinha dois\n");
+    chk("fix carregar_texto", fix_carregar_texto("texto.txt") == "linha um\nlinha dois\n");
+    chk("fix carregar utf8", fix_carregar("pequeno.txt") == "acao e cafe");
+    chk("fix carregar vazio devolve vazio", fix_carregar("vazio.txt") == "");
+    chk("fix carregar inexistente devolve vazio", fix_carregar("nao_existe.txt") == "");
+    chk("fix carregar_texto inexistente devolve vazio", fix_carregar_texto("nao_existe.txt") == "");
+
+    // ---- carregar_bytes ----
+    forge b1: FixBytes = fix_carregar_bytes("bytes.bin");
+    chk("fix bytes ok", b1.ok);
+    chk("fix bytes quantidade", ofs_array_len(b1.bytes) == 4);
+    chk("fix bytes valores", ofs_array_get(b1.bytes, 0) == 1 && ofs_array_get(b1.bytes, 1) == 2
+        && ofs_array_get(b1.bytes, 2) == 255 && ofs_array_get(b1.bytes, 3) == 254);
+    forge b2: FixBytes = fix_carregar_bytes("vazio.txt");
+    chk("fix bytes vazio ok e vazio", b2.ok && ofs_array_len(b2.bytes) == 0);
+    forge b3: FixBytes = fix_carregar_bytes("nao_existe.bin");
+    chk("fix bytes inexistente recusa", b3.ok == false);
+    forge b4: FixBytes = fix_carregar_bytes("texto.txt");
+    chk("fix bytes de texto tambem vale", b4.ok && ofs_array_len(b4.bytes) == 20);
+
+    // byte 0 no meio: detectado (tamanho do arquivo > bytes lidos)
+    forge b5: FixBytes = fix_carregar_bytes("com_nul.bin");
+    chk("fix bytes com NUL recusa", b5.ok == false);
+    chk("fix bytes com NUL explica", ofs_str_len(b5.erro) > 0);
+
+    // ---- validar_existencia ----
+    chk("fix validar_existencia ok", fix_validar_existencia("texto.txt"));
+    chk("fix validar_existencia ok 2", fix_validar_existencia("bytes.bin"));
+    chk("fix validar_existencia falso", fix_existe("nao_existe.txt") == false);
+    chk("fix validar_existencia vazio recusa", fix_existe("") == false);
+    chk("fix validar_existencia com .. recusa", fix_existe("../run.sh") == false);
+    chk("fix validar_existencia com barra dupla recusa", fix_existe("a//b") == false);
+
+    // ---- nomes com subpasta ----
+    fs.mkdir("fixtures/sub");
+    fs.write("fixtures/sub/interno.txt", "interno");
+    chk("fix nome com subpasta carrega", fix_carregar("sub/interno.txt") == "interno");
+    chk("fix validar_existencia em subpasta", fix_validar_existencia("sub/interno.txt"));
+    fs.remove_all("fixtures/sub");
+
+    // ---- pasta configuravel ----
+    fs.mkdir("fixtures2");
+    fs.write("fixtures2/outro.txt", "de outra pasta");
+    fix_pasta("fixtures2");
+    chk("fix pasta nova carrega", fix_carregar("outro.txt") == "de outra pasta");
+    chk("fix pasta nova nao ve a antiga", fix_carregar("texto.txt") == "");
+    fix_pasta("fixtures");
+    fs.remove_all("fixtures2");
+    chk("fix limpeza", !fs.exists("fixtures2"));
+}

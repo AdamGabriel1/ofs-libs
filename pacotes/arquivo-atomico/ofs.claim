@@ -1,0 +1,12 @@
+name = arquivo-atomico
+version = 0.1.0
+description = Gravacao atomica de arquivo: temporario no mesmo diretorio e renomeacao, com validacao do destino
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/arquivo_atomico.ofs
+channel = beta
+tags = arquivo, atomico, rename, io
+include = lib
+
+[deps]
+caminho = ^0.1.0

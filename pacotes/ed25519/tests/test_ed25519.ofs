@@ -1,0 +1,160 @@
+claim rift
+// Testes do ed25519: os tres primeiros vetores oficiais do RFC 8032 secao 7.1
+// (chave publica derivada, assinatura byte a byte e verificacao), mais a
+// rejeicao de ponto invalido, S >= L, adulteracoes e a rodada com chave gerada.
+attach {F:../lib/ed25519.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// hex -> bytes 0..255
+vein hex_bytes(s: obsidian) -> Array<stone> {
+    forge out: Array<stone> = [];
+    forge n: stone = ofs_str_len(s) / 2;
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = 0;
+        forge j: stone = 0;
+        while (j < 2) {
+            forge c: stone = ofs_str_char_at(s, i * 2 + j);
+            forge d: stone = 0;
+            if (c >= 97) { d = c - 87; }
+            else if (c >= 65) { d = c - 55; }
+            else { d = c - 48; }
+            v = v * 16 + d;
+            j = j + 1;
+        }
+        ofs_array_push(out, v);
+        i = i + 1;
+    }
+    return out;
+}
+
+// bytes -> hex minusculo
+vein bytes_hex(b: Array<stone>) -> obsidian {
+    forge out: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(b)) {
+        forge v: stone = ofs_array_get(b, i);
+        forge hi: stone = v / 16;
+        forge lo: stone = v % 16;
+        forge dig: obsidian = "0123456789abcdef";
+        out = out + ofs_str_substr(dig, hi, 1) + ofs_str_substr(dig, lo, 1);
+        i = i + 1;
+    }
+    return out;
+}
+
+// os dois arrays sao iguais?
+vein iguais(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        if (ofs_array_get(a, i) != ofs_array_get(b, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+core main() {
+    // ---- RFC 8032 secao 7.1, TEST 1 (mensagem vazia) ----
+    forge s1: Array<stone> = hex_bytes("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
+    forge p1: Array<stone> = hex_bytes("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+    forge g1: Array<stone> = hex_bytes("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b");
+
+    forge d1: EdChaves = ed25519_publico_de(s1);
+    chk("ed T1 chave publica derivada do segredo", d1.ok && iguais(d1.publico, p1));
+
+    forge vazia: Array<stone> = [];
+    forge a1: EdAssinatura = ed25519_assinar(s1, vazia);
+    chk("ed T1 assinatura bate com o RFC 8032", a1.ok && iguais(a1.assinatura, g1));
+    chk("ed T1 assinatura tem 64 bytes", a1.ok && ofs_array_len(a1.assinatura) == 64);
+    chk("ed T1 verificar aceita", ed25519_verificar(p1, g1, vazia));
+
+    // ---- TEST 2 (mensagem 0x72) ----
+    forge s2: Array<stone> = hex_bytes("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624a8d6ae2e4a8d1e69");
+    forge p2: Array<stone> = hex_bytes("461de208866bf599d9c81487ffe7b131e34f9cfd428660e4dbb752359e318097");
+    forge g2: Array<stone> = hex_bytes("be52cb052b309081803166049600024966f30ae48a81527eeaf241d1d56e37781d6a20e62f0e9bf0fc25b3553df00236ef4913794f0189bdb863460fad9de80e");
+    forge m2: Array<stone> = [114];
+
+    forge d2: EdChaves = ed25519_publico_de(s2);
+    chk("ed T2 chave publica derivada", d2.ok && iguais(d2.publico, p2));
+    forge a2: EdAssinatura = ed25519_assinar(s2, m2);
+    chk("ed T2 assinatura bate com o RFC 8032", a2.ok && iguais(a2.assinatura, g2));
+    chk("ed T2 verificar aceita", ed25519_verificar(p2, g2, m2));
+
+    // ---- TEST 3 (mensagem af82) ----
+    forge s3: Array<stone> = hex_bytes("c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7");
+    forge p3: Array<stone> = hex_bytes("fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025");
+    forge g3: Array<stone> = hex_bytes("6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a");
+    forge m3: Array<stone> = [175, 130];
+
+    forge d3: EdChaves = ed25519_publico_de(s3);
+    chk("ed T3 chave publica derivada", d3.ok && iguais(d3.publico, p3));
+    forge a3: EdAssinatura = ed25519_assinar(s3, m3);
+    chk("ed T3 assinatura bate com o RFC 8032", a3.ok && iguais(a3.assinatura, g3));
+    chk("ed T3 verificar aceita", ed25519_verificar(p3, g3, m3));
+
+    // ---- rejeicoes ----
+    chk("ed mensagem trocada rejeita", ed25519_verificar(p1, g1, m2) == false);
+    chk("ed assinatura adulterada rejeita", ed25519_verificar(p1, hex_bytes("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100c"), vazia) == false);
+    chk("ed chave publica trocada rejeita", ed25519_verificar(p2, g1, vazia) == false);
+
+    // ponto invalido: byte 31 com bits acima do sinal -> y >= p
+    forge mau: Array<stone> = hex_bytes("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f70751ff");
+    chk("ed ponto invalido rejeita", ed25519_verificar(mau, g1, vazia) == false);
+
+    // S >= L: segunda metade da assinatura fora da faixa
+    forge s_maior: Array<stone> = [];
+    forge k: stone = 0;
+    while (k < 32) { ofs_array_push(s_maior, ofs_array_get(g1, k)); k = k + 1; }
+    k = 0;
+    while (k < 32) { ofs_array_push(s_maior, 255); k = k + 1; }
+    chk("ed S fora da faixa rejeita", ed25519_verificar(p1, s_maior, vazia) == false);
+
+    // ---- erros de entrada ----
+    forge a_curto: EdAssinatura = ed25519_assinar(hex_bytes("0102"), vazia);
+    chk("ed segredo curto recusa", a_curto.ok == false && ofs_str_len(a_curto.erro) > 0);
+    forge a_grande: EdAssinatura = ed25519_assinar(s1, [256]);
+    chk("ed mensagem com byte 256 recusa", a_grande.ok == false && ofs_str_len(a_grande.erro) > 0);
+
+    // ---- gerar chaves e rodada ----
+    forge ch: EdChaves = ed25519_gerar_chaves();
+    chk("ed gerar chaves ok (32 + 32)", ch.ok && ofs_array_len(ch.segredo) == 32 && ofs_array_len(ch.publico) == 32);
+    forge bytes_ok: bool = true;
+    k = 0;
+    while (k < 32) {
+        if (ofs_array_get(ch.segredo, k) < 0 || ofs_array_get(ch.segredo, k) > 255) { bytes_ok = false; }
+        if (ofs_array_get(ch.publico, k) < 0 || ofs_array_get(ch.publico, k) > 255) { bytes_ok = false; }
+        k = k + 1;
+    }
+    chk("ed chaves geradas tem bytes 0..255", bytes_ok);
+
+    forge ch2: EdChaves = ed25519_gerar_chaves();
+    chk("ed duas geracoes dao segredos diferentes", iguais(ch.segredo, ch2.segredo) == false);
+
+    forge texto: Array<stone> = [];
+    forge txt: obsidian = "acao e cafe";
+    k = 0;
+    while (k < ofs_str_len(txt)) { ofs_array_push(texto, ofs_str_char_at(txt, k)); k = k + 1; }
+    forge rodada: EdAssinatura = ed25519_assinar(ch.segredo, texto);
+    chk("ed assina com chave gerada (64 bytes)", rodada.ok && ofs_array_len(rodada.assinatura) == 64);
+    chk("ed verificar aceita a rodada", ed25519_verificar(ch.publico, rodada.assinatura, texto));
+    chk("ed verificar rejeita com outra chave", ed25519_verificar(ch2.publico, rodada.assinatura, texto) == false);
+
+    // publico_de consistente com o par gerado
+    forge dch: EdChaves = ed25519_publico_de(ch.segredo);
+    chk("ed publico_de bate com o par gerado", dch.ok && iguais(dch.publico, ch.publico));
+
+    // ---- tamanhos errados ----
+    forge pub_curto: Array<stone> = [];
+    k = 0;
+    while (k < 31) { ofs_array_push(pub_curto, ofs_array_get(p1, k)); k = k + 1; }
+    chk("ed publico curto rejeita", ed25519_verificar(pub_curto, g1, vazia) == false);
+    forge sig_curta: Array<stone> = [];
+    k = 0;
+    while (k < 63) { ofs_array_push(sig_curta, ofs_array_get(g1, k)); k = k + 1; }
+    chk("ed assinatura curta rejeita", ed25519_verificar(p1, sig_curta, vazia) == false);
+    chk("ed publico com byte 256 rejeita", ed25519_verificar([256], g1, vazia) == false);
+}

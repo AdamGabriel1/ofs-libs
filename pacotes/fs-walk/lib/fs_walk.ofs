@@ -1,0 +1,180 @@
+// fs-walk: percorre diretorios recursivamente com filtros de inclusao e
+// exclusao (glob sobre o caminho RELATIVO a raiz), listando arquivos,
+// diretorios e tamanho total. Dependencias: glob e caminho (ofs-libs).
+//
+// Tipos de entrada (pelo d_type do readdir, direto pelo Rift como o fs_sys
+// da linguagem faz):
+//   - pasta de verdade: listada em fsw_diretorios e descida na recursao;
+//   - link simbolico: aparece em fsw_listar (como o que e), mas NAO entra em
+//     fsw_arquivos nem no tamanho (seguir o link e exatamente o que nao
+//     queremos — e sem seguir, tamanho e alvo sao desconhecidos);
+//   - demais entradas (arquivo, fifo, socket...): arquivos.
+//   - DT_UNKNOWN (alguns sistemas de arquivos): a pergunta is_dir decide;
+//     link nesse caso e indistinguivel de arquivo.
+//
+// Pasta sem permissao: o opendir falha e ela sai sem conteudo (nao da para
+// distinguir de vazia sem errno — ver docs/adr/0001-limites.md). A pasta em
+// si continua aparecendo na listagem do pai.
+//
+// Filtros: incluir/excluir casam o caminho relativo a raiz com glob_match
+// ("*" nao cruza "/", "**" cruza). Exclusao ganha de inclusao. vazio = tudo
+// (incluir) / nada (excluir). prof_max: 0 = sem limite; 1 = so a raiz.
+
+claim rift
+
+attach {fs}
+attach {F:../../caminho/lib/caminho.ofs}
+attach {F:../../glob/lib/glob.ofs}
+
+rift vein fsw_opendir(path: obsidian) -> *stone bind "opendir" abi c
+rift vein fsw_readdir(dir: *stone) -> *stone bind "readdir" abi c
+rift vein fsw_closedir(dir: *stone) -> i32 bind "closedir" abi c
+
+monolith FswOpcoes {
+    incluir: obsidian
+    excluir: obsidian
+    prof_max: stone      // 0 = sem limite
+}
+
+monolith FswColeta {
+    arquivos: Array<obsidian>   // caminhos completos
+    pastas: Array<obsidian>
+    links: Array<obsidian>
+}
+
+// byte em p + off
+vein fsw_byte(p: *stone, off: stone) -> stone {
+    fracture { return *(((p as stone) + off) as *u8) as stone; }
+    return 0;
+}
+
+// texto C em p + off (o buffer do readdir e sobrescrito na proxima chamada)
+vein fsw_cstr(p: *stone, off: stone) -> obsidian {
+    forge n: stone = 0;
+    while (fsw_byte(p, off + n) != 0) { n = n + 1; }
+    forge buf: *stone = ofs_alloc(n + 1);
+    fracture {
+        forge i: stone = 0;
+        while (i < n) {
+            *(((buf as stone) + i) as *u8) = *(((p as stone) + off + i) as *u8);
+            i = i + 1;
+        }
+        *(((buf as stone) + n) as *u8) = 0 as u8;
+        return buf as obsidian;
+    }
+    return "";
+}
+
+// Classifica a entrada pelo d_type: 0 = pasta, 1 = link, 2 = arquivo.
+vein fsw_classe(d: *stone, caminho: obsidian) -> stone {
+    forge t: stone = fsw_byte(d, fs_abi.type_off());
+    if (t == 4) { return 0; }            // DT_DIR
+    if (t == 10) { return 1; }           // DT_LNK
+    if (t == 0) {                          // DT_UNKNOWN: pergunta ao opendir
+        if (fs.is_dir(caminho)) { return 0; }
+        return 2;
+    }
+    return 2;                             // DT_REG e demais
+}
+
+// Percorre a arvore (sem filtros): pasta de verdade desce, link nao.
+vein fsw_coletar(dir: obsidian, rel: obsidian, prof: stone, op: FswOpcoes, c: FswColeta) -> void {
+    if (op.prof_max > 0 && prof >= op.prof_max) { return; }
+    forge d: *stone = fsw_opendir(dir);
+    if (d == null) { return; }   // sem permissao ou sumiu: sem conteudo
+    forge noff: stone = fs_abi.name_off();
+    while (true) {
+        forge e: *stone = fsw_readdir(d);
+        if (e == null) { break; }
+        forge nome: obsidian = fsw_cstr(e, noff);
+        if (nome == "." || nome == "..") { continue; }
+        forge completo: obsidian = caminho_junta(dir, nome);
+        forge rel_filho: obsidian = caminho_junta(rel, nome);
+        forge classe: stone = fsw_classe(e, completo);
+        if (classe == 0) {
+            ofs_array_push(c.pastas, completo);
+            fsw_coletar(completo, rel_filho, prof + 1, op, c);
+        } else if (classe == 1) {
+            ofs_array_push(c.links, completo);
+        } else {
+            ofs_array_push(c.arquivos, completo);
+        }
+    }
+    fsw_closedir(d);
+}
+
+// Prefixo da raiz para tirar do caminho: sempre com "/" no fim.
+vein fsw_prefixo(diretorio: obsidian) -> obsidian {
+    forge p: obsidian = caminho_junta(diretorio, "");
+    forge n: stone = ofs_str_len(p);
+    if (n == 0) { return p; }
+    if (ofs_str_char_at(p, n - 1) == 47) { return p; }
+    return p + "/";
+}
+
+// Filtra a lista pela classe pedida ("a" arquivo, "p" pasta, "l" link, "t" tudo).
+vein fsw_filtra(diretorio: obsidian, op: FswOpcoes, lista: Array<obsidian>) -> Array<obsidian> {
+    forge base: obsidian = fsw_prefixo(diretorio);
+    forge out: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(lista)) {
+        forge p: obsidian = ofs_array_get(lista, i);
+        forge rel: obsidian = ofs_str_substr(p, ofs_str_len(base), ofs_str_len(p) - ofs_str_len(base));
+        if (fsw_passa(rel, op.incluir, op.excluir)) { ofs_array_push(out, p); }
+        i = i + 1;
+    }
+    sort.obsidians(out);
+    return out;
+}
+
+// Coleta a arvore e devolve a classe pedida ("a", "p", "l" ou "t" = todas).
+vein fsw_da_classe(diretorio: obsidian, op: FswOpcoes, classe: obsidian) -> Array<obsidian> {
+    forge c: FswColeta;
+    c.arquivos = []; c.pastas = []; c.links = [];
+    fsw_coletar(diretorio, "", 0, op, c);
+    if (classe == "a") { return fsw_filtra(diretorio, op, c.arquivos); }
+    if (classe == "p") { return fsw_filtra(diretorio, op, c.pastas); }
+    if (classe == "l") { return fsw_filtra(diretorio, op, c.links); }
+    forge tudo: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.arquivos)) { ofs_array_push(tudo, ofs_array_get(c.arquivos, i)); i = i + 1; }
+    i = 0;
+    while (i < ofs_array_len(c.pastas)) { ofs_array_push(tudo, ofs_array_get(c.pastas, i)); i = i + 1; }
+    i = 0;
+    while (i < ofs_array_len(c.links)) { ofs_array_push(tudo, ofs_array_get(c.links, i)); i = i + 1; }
+    return fsw_filtra(diretorio, op, tudo);
+}
+
+// O caminho relativo passa pelos filtros?
+vein fsw_passa(rel: obsidian, incluir: obsidian, excluir: obsidian) -> bool {
+    if (ofs_str_len(incluir) > 0 && !glob_match(incluir, rel)) { return false; }
+    if (ofs_str_len(excluir) > 0 && glob_match(excluir, rel)) { return false; }
+    return true;
+}
+
+// Tudo que passa pelos filtros (arquivos, pastas e links), em ordem alfabetica.
+vein fsw_listar(diretorio: obsidian, op: FswOpcoes) -> Array<obsidian> {
+    return fsw_da_classe(diretorio, op, "t");
+}
+
+// So os arquivos (links ficam de fora), em ordem alfabetica.
+vein fsw_arquivos(diretorio: obsidian, op: FswOpcoes) -> Array<obsidian> {
+    return fsw_da_classe(diretorio, op, "a");
+}
+
+// So as pastas de verdade (a raiz nao entra; links de fora), em ordem.
+vein fsw_diretorios(diretorio: obsidian, op: FswOpcoes) -> Array<obsidian> {
+    return fsw_da_classe(diretorio, op, "p");
+}
+
+// Soma dos tamanhos dos arquivos que passam pelos filtros (links nao contam).
+vein fsw_tamanho_total(diretorio: obsidian, op: FswOpcoes) -> stone {
+    forge arquivos: Array<obsidian> = fsw_arquivos(diretorio, op);
+    forge total: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(arquivos)) {
+        total = total + fs.size(ofs_array_get(arquivos, i));
+        i = i + 1;
+    }
+    return total;
+}

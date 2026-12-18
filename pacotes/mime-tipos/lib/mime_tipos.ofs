@@ -1,0 +1,231 @@
+// mime-tipos: identifica tipos MIME a partir de extensoes, lista extensoes de um
+// tipo e diz se um tipo e texto ou binario. Validacao estrutural do RFC 6838.
+// Sem dependencias.
+//
+// A tabela e curada (extensoes comuns e seus tipos IANA ou, quando so existe
+// convencao, o formato x- clássico); nao e o registro IANA inteiro. Comparacoes
+// de extensao e de tipo sao insensiveis a caixa. "Desconhecido" devolve ""
+// (extensao) ou lista vazia (extensoes); e_binario trata tipo valido nao listado
+// como binario por padrao (conservador); tipo invalido nao e nem texto nem binario.
+
+// ---- tabela extensao -> tipo ----
+forge MIME_EXT: Array<obsidian> =  [
+    "txt", "html", "htm", "css", "js", "mjs", "json", "xml", "csv", "md",
+    "pdf", "png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "tif", "tiff",
+    "svg", "ico", "mp3", "wav", "ogg", "flac", "aac", "m4a", "mid", "mp4",
+    "webm", "avi", "mov", "mkv", "zip", "gz", "bz2", "xz", "tar", "rar",
+    "7z", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp",
+    "epub", "eml", "ics", "wasm", "bin", "exe", "woff", "woff2", "ttf", "otf",
+    "yaml", "yml"
+];
+
+forge MIME_TIPO: Array<obsidian> =  [
+    "text/plain", "text/html", "text/html", "text/css", "text/javascript",
+    "text/javascript", "application/json", "application/xml", "text/csv", "text/markdown",
+    "application/pdf", "image/png", "image/jpeg", "image/jpeg", "image/gif",
+    "image/webp", "image/avif", "image/bmp", "image/tiff", "image/tiff",
+    "image/svg+xml", "image/vnd.microsoft.icon", "audio/mpeg", "audio/wav", "application/ogg",
+    "audio/flac", "audio/aac", "audio/mp4", "audio/midi", "video/mp4",
+    "video/webm", "video/x-msvideo", "video/quicktime", "video/x-matroska", "application/zip",
+    "application/gzip", "application/x-bzip2", "application/x-xz", "application/x-tar", "application/vnd.rar",
+    "application/x-7z-compressed", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.oasis.opendocument.text", "application/vnd.oasis.opendocument.spreadsheet", "application/vnd.oasis.opendocument.presentation",
+    "application/epub+zip", "message/rfc822", "text/calendar", "application/wasm", "application/octet-stream",
+    "application/octet-stream", "font/woff", "font/woff2", "font/ttf", "font/otf",
+    "application/yaml", "application/yaml"
+];
+
+// Tipos de conteudo textual (alem de text/*): tratados como texto em e_texto.
+forge MIME_TEXTO_EXTRA: Array<obsidian> = [
+    "application/json", "application/xml", "application/javascript", "application/yaml",
+    "application/xhtml+xml", "image/svg+xml", "application/toml"
+];
+
+// Tira espacos e tabs das pontas.
+vein mime_trim(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge ini: stone = 0;
+    forge fim: stone = n;
+    while (ini < fim && (ofs_str_char_at(s, ini) == 32 || ofs_str_char_at(s, ini) == 9)) { ini = ini + 1; }
+    while (fim > ini && (ofs_str_char_at(s, fim - 1) == 32 || ofs_str_char_at(s, fim - 1) == 9)) { fim = fim - 1; }
+    return ofs_str_substr(s, ini, fim - ini);
+}
+
+// Caixa baixa de s (so bytes A-Z; o resto passa igual, inclusive UTF-8).
+vein mime_minuscula(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 65 && c <= 90) {
+            out = out + ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", c, 1);
+        } else {
+            out = out + ofs_str_substr(s, i, 1);
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// Extensao (com ou sem ponto, caixa livre) -> tipo MIME, ou "" se desconhecida.
+vein mime_por_extensao(ext: obsidian) -> obsidian {
+    forge e: obsidian = mime_minuscula(ext);
+    forge n: stone = ofs_str_len(e);
+    if (n == 0) { return ""; }
+    if (ofs_str_char_at(e, 0) == 46) { e = ofs_str_substr(e, 1, n - 1); n = n - 1; }
+    if (n == 0) { return ""; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(MIME_EXT)) {
+        if (e == ofs_array_get(MIME_EXT, i)) { return ofs_array_get(MIME_TIPO, i); }
+        i = i + 1;
+    }
+    return "";
+}
+
+// Tipo MIME (caixa livre, sem parametros) -> extensoes conhecidas dele.
+vein mime_extensoes(tipo: obsidian) -> Array<obsidian> {
+    forge t: obsidian = mime_minuscula(mime_sob_parametros(tipo));
+    forge out: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(MIME_TIPO)) {
+        if (t == ofs_array_get(MIME_TIPO, i)) {
+            ofs_array_push(out, ofs_array_get(MIME_EXT, i));
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// Tira parametros ("; charset=...") do tipo e devolve so "tipo/subtipo" em caixa baixa.
+vein mime_sob_parametros(tipo: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(tipo);
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(tipo, i) == 59) { return mime_minuscula(ofs_str_substr(tipo, 0, i)); }
+        i = i + 1;
+    }
+    return mime_minuscula(tipo);
+}
+
+// O tipo e de conteudo textual (text/*, json, xml, yaml, svg, xhtml, toml)?
+// Tipo invalido devolve false.
+vein mime_e_texto(tipo: obsidian) -> bool {
+    if (!mime_validar(tipo)) { return false; }
+    forge t: obsidian = mime_sob_parametros(tipo);
+    if (ofs_str_substr(t, 0, 5) == "text/") { return true; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(MIME_TEXTO_EXTRA)) {
+        if (t == ofs_array_get(MIME_TEXTO_EXTRA, i)) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// O tipo e binario: imagem/audio/video/arquivos/etc., ou qualquer tipo valido
+// desconhecido (padrao conservador). Tipo invalido devolve false.
+vein mime_e_binario(tipo: obsidian) -> bool {
+    if (!mime_validar(tipo)) { return false; }
+    return !mime_e_texto(tipo);
+}
+
+// Caractere permitido em nome de tipo/subtipo (RFC 6838: ALPHA, DIGITO e !#$&^_+.-
+vein mime_char_nome(c: stone) -> bool {
+    if (c >= 48 && c <= 57) { return true; }
+    if (c >= 65 && c <= 90) { return true; }
+    if (c >= 97 && c <= 122) { return true; }
+    if (c == 33 || c == 35 || c == 36 || c == 38) { return true; }   // ! # $ &
+    if (c == 94 || c == 95 || c == 43 || c == 45 || c == 46) { return true; } // ^ _ + - .
+    return false;
+}
+
+// O tipo segue a estrutura do RFC 6838 (tipo/subtipo [; parametro=val])?
+vein mime_validar(tipo: obsidian) -> bool {
+    forge n: stone = ofs_str_len(tipo);
+    if (n == 0 || n > 255) { return false; }
+    // separa o primeiro segmento (ate ';') do resto (parametros)
+    forge fim_ts: stone = n;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(tipo, i);
+        if (c == 59) { fim_ts = i; break; }
+        if (c == 32 || c == 9) { return false; }   // espaco antes do ';' nao vale
+        i = i + 1;
+    }
+    // tipo/subtipo: uma barra, dois tokens de 1..127 chars validos
+    forge ts: obsidian = ofs_str_substr(tipo, 0, fim_ts);
+    forge m: stone = ofs_str_len(ts);
+    forge barras: stone = 0;
+    forge pos_barra: stone = -1;
+    i = 0;
+    while (i < m) {
+        if (ofs_str_char_at(ts, i) == 47) {
+            barras = barras + 1;
+            pos_barra = i;
+        }
+        i = i + 1;
+    }
+    if (barras != 1) { return false; }
+    forge tp: obsidian = ofs_str_substr(ts, 0, pos_barra);
+    forge sub: obsidian = ofs_str_substr(ts, pos_barra + 1, m - pos_barra - 1);
+    if (ofs_str_len(tp) < 1 || ofs_str_len(tp) > 127) { return false; }
+    if (ofs_str_len(sub) < 1 || ofs_str_len(sub) > 127) { return false; }
+    forge j: stone = 0;
+    while (j < ofs_str_len(tp)) {
+        if (!mime_char_nome(ofs_str_char_at(tp, j))) { return false; }
+        j = j + 1;
+    }
+    j = 0;
+    while (j < ofs_str_len(sub)) {
+        if (!mime_char_nome(ofs_str_char_at(sub, j))) { return false; }
+        j = j + 1;
+    }
+    // parametros: ; nome=valor (valor pode ser aspas simples ou duplas)
+    if (fim_ts < n) {
+        forge resto: obsidian = ofs_str_substr(tipo, fim_ts + 1, n - fim_ts - 1);
+        forge r: stone = ofs_str_len(resto);
+        forge ini: stone = 0;
+        forge k: stone = 0;
+        forge em_param: bool = false;
+        while (k <= r) {
+            if (k == r || ofs_str_char_at(resto, k) == 59) {
+                forge p: obsidian = mime_trim(ofs_str_substr(resto, ini, k - ini));
+                if (ofs_str_len(p) == 0) { return false; }
+                forge ig: stone = -1;
+                forge q: stone = 0;
+                while (q < ofs_str_len(p)) {
+                    if (ofs_str_char_at(p, q) == 61) { ig = q; break; }
+                    q = q + 1;
+                }
+                if (ig <= 0 || ig == ofs_str_len(p) - 1) { return false; }  // sem '=' ou lado vazio
+                forge nome: obsidian = mime_trim(ofs_str_substr(p, 0, ig));
+                forge valor: obsidian = mime_trim(ofs_str_substr(p, ig + 1, ofs_str_len(p) - ig - 1));
+                forge w: stone = 0;
+                while (w < ofs_str_len(nome)) {
+                    if (!mime_char_nome(ofs_str_char_at(nome, w))) { return false; }
+                    w = w + 1;
+                }
+                if (ofs_str_len(valor) >= 2 && (ofs_str_char_at(valor, 0) == 34 || ofs_str_char_at(valor, 0) == 39)) {
+                    // aspas: precisa fechar com a mesma aspas no fim
+                    if (ofs_str_char_at(valor, ofs_str_len(valor) - 1) != ofs_str_char_at(valor, 0)) { return false; }
+                } else {
+                    w = 0;
+                    while (w < ofs_str_len(valor)) {
+                        if (!mime_char_nome(ofs_str_char_at(valor, w))) { return false; }
+                        w = w + 1;
+                    }
+                }
+                ini = k + 1;
+                em_param = true;
+            }
+            k = k + 1;
+        }
+        if (!em_param) { return false; }
+    }
+    return true;
+}
+
+// Todas as extensoes da tabela (para inspecao/teste).
+vein mime_todas_extensoes() -> Array<obsidian> {
+    return MIME_EXT;
+}

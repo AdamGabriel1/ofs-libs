@@ -1,0 +1,120 @@
+// Testes do fs-walk: listagem recursiva com filtros de inclusao/exclusao,
+// arquivos, diretorios e tamanho total. A arvore (com link simbolico e pasta
+// sem permissao) vem do run.sh.
+attach {F:../lib/fs_walk.ofs}
+attach {fs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// A lista contem o caminho?
+vein contem(l: Array<obsidian>, v: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) {
+        if (ofs_array_get(l, i) == v) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+core main() {
+    forge raiz: obsidian = "tmp_walk";
+
+    // ---- opcoes neutras: tudo ----
+    forge op: FswOpcoes;
+    op.incluir = ""; op.excluir = ""; op.prof_max = 0;
+
+    forge tudo: Array<obsidian> = fsw_listar(raiz, op);
+    chk("fsw listar traz a.txt", contem(tudo, "tmp_walk/a.txt"));
+    chk("fsw listar traz b.log", contem(tudo, "tmp_walk/b.log"));
+    chk("fsw listar traz sub", contem(tudo, "tmp_walk/sub"));
+    chk("fsw listar traz sub/c.txt", contem(tudo, "tmp_walk/sub/c.txt"));
+    chk("fsw listar traz sub/d.bin", contem(tudo, "tmp_walk/sub/d.bin"));
+    chk("fsw listar traz sub/prof", contem(tudo, "tmp_walk/sub/prof"));
+    chk("fsw listar traz sub/prof/e.txt", contem(tudo, "tmp_walk/sub/prof/e.txt"));
+    chk("fsw listar traz vazia", contem(tudo, "tmp_walk/vazia"));
+    chk("fsw listar traz fechada (a pasta)", contem(tudo, "tmp_walk/fechada"));
+    chk("fsw listar NAO entra na pasta sem permissao", contem(tudo, "tmp_walk/fechada/x.txt") == false);
+    chk("fsw listar mostra o link como entrada", contem(tudo, "tmp_walk/link"));
+    chk("fsw listar NAO segue o link simbolico", contem(tudo, "tmp_walk/link/c.txt") == false);
+    chk("fsw listar ordem alfabetica", ofs_array_len(tudo) >= 9 && ofs_array_get(tudo, 0) == "tmp_walk/a.txt");
+    chk("fsw listar quantidade exata (10 entradas)", ofs_array_len(tudo) == 10);
+
+    // ---- arquivos ----
+    forge arqs: Array<obsidian> = fsw_arquivos(raiz, op);
+    chk("fsw arquivos so arquivos", contem(arqs, "tmp_walk/a.txt") && contem(arqs, "tmp_walk/sub/prof/e.txt"));
+    chk("fsw arquivos sem sub", contem(arqs, "tmp_walk/sub") == false);
+    chk("fsw arquivos sem vazia", contem(arqs, "tmp_walk/vazia") == false);
+    chk("fsw arquivos EXCLUI o link", contem(arqs, "tmp_walk/link") == false);
+    chk("fsw arquivos quantidade (5)", ofs_array_len(arqs) == 5);
+
+    // ---- diretorios ----
+    forge dirs: Array<obsidian> = fsw_diretorios(raiz, op);
+    chk("fsw diretorios so pastas", contem(dirs, "tmp_walk/sub") && contem(dirs, "tmp_walk/sub/prof") && contem(dirs, "tmp_walk/vazia"));
+    chk("fsw diretorios sem arquivos", contem(dirs, "tmp_walk/a.txt") == false);
+    chk("fsw diretorios sem o link", contem(dirs, "tmp_walk/link") == false);
+    chk("fsw diretorios quantidade (4)", ofs_array_len(dirs) == 4);
+    chk("fsw diretorios traz a raiz? nao", contem(dirs, "tmp_walk") == false);
+
+    // ---- tamanho total ----
+    chk("fsw tamanho total soma os arquivos (link nao conta)", fsw_tamanho_total(raiz, op) == 34);
+    forge op2: FswOpcoes;
+    op2.incluir = "**/*.txt"; op2.excluir = ""; op2.prof_max = 0;
+    chk("fsw tamanho com filtro **/*.txt (10+7+9)", fsw_tamanho_total(raiz, op2) == 26);
+
+    // ---- filtro de inclusao ----
+    forge op3: FswOpcoes;
+    op3.incluir = "**/*.txt"; op3.excluir = ""; op3.prof_max = 0;
+    forge so_txt: Array<obsidian> = fsw_arquivos(raiz, op3);
+    chk("fsw filtro incluir **/*.txt traz os tres", contem(so_txt, "tmp_walk/a.txt") && contem(so_txt, "tmp_walk/sub/c.txt") && contem(so_txt, "tmp_walk/sub/prof/e.txt"));
+    chk("fsw filtro incluir **/*.txt tira b.log", contem(so_txt, "tmp_walk/b.log") == false);
+    chk("fws filtro incluir **/*.txt sem sub (nao e arquivo)", contem(so_txt, "tmp_walk/sub") == false);
+    chk("fsw filtro incluir **/*.txt quantidade 3", ofs_array_len(so_txt) == 3);
+
+    // incluir com **: so abaixo de sub
+    forge op4: FswOpcoes;
+    op4.incluir = "sub/**"; op4.excluir = ""; op4.prof_max = 0;
+    forge sub_all: Array<obsidian> = fsw_arquivos(raiz, op4);
+    chk("fsw incluir sub/** pega o aninhado", contem(sub_all, "tmp_walk/sub/prof/e.txt"));
+    chk("fsw incluir sub/** tira a raiz", contem(sub_all, "tmp_walk/a.txt") == false);
+    chk("fsw incluir sub/** quantidade 3", ofs_array_len(sub_all) == 3);
+
+    // ---- filtro de exclusao ----
+    forge op5: FswOpcoes;
+    op5.incluir = ""; op5.excluir = "sub/**"; op5.prof_max = 0;
+    forge fora_sub: Array<obsidian> = fsw_arquivos(raiz, op5);
+    chk("fsw excluir sub/** tira o aninhado", contem(fora_sub, "tmp_walk/sub/c.txt") == false);
+    chk("fsw excluir sub/** mantem a raiz", contem(fora_sub, "tmp_walk/a.txt") && contem(fora_sub, "tmp_walk/b.log"));
+    chk("fsw excluir sub/** quantidade 2", ofs_array_len(fora_sub) == 2);
+
+    forge op6: FswOpcoes;
+    op6.incluir = "**/*.txt"; op6.excluir = "**/c.txt"; op6.prof_max = 0;
+    forge txt_sem_c: Array<obsidian> = fsw_arquivos(raiz, op6);
+    chk("fsw excluir ganha de incluir no mesmo item", contem(txt_sem_c, "tmp_walk/sub/c.txt") == false);
+    chk("fsw incluir com excluir parcial mantem os outros", contem(txt_sem_c, "tmp_walk/a.txt") && contem(txt_sem_c, "tmp_walk/sub/prof/e.txt"));
+
+    // ---- profundidade maxima ----
+    forge op7: FswOpcoes;
+    op7.incluir = ""; op7.excluir = ""; op7.prof_max = 1;
+    forge raso: Array<obsidian> = fsw_listar(raiz, op7);
+    chk("fsw prof_max 1 traz a raiz", contem(raso, "tmp_walk/a.txt"));
+    chk("fsw prof_max 1 traz sub", contem(raso, "tmp_walk/sub"));
+    chk("fsw prof_max 1 tira o aninhado", contem(raso, "tmp_walk/sub/c.txt") == false);
+    chk("fsw prof_max 1 quantidade 6", ofs_array_len(raso) == 6);
+
+    forge op8: FswOpcoes;
+    op8.incluir = ""; op8.excluir = ""; op8.prof_max = 2;
+    forge medio: Array<obsidian> = fsw_listar(raiz, op8);
+    chk("fsw prof_max 2 traz sub/c.txt", contem(medio, "tmp_walk/sub/c.txt"));
+    chk("fsw prof_max 2 tira prof/e.txt", contem(medio, "tmp_walk/sub/prof/e.txt") == false);
+
+    // ---- casos de borda ----
+    chk("fsw listar pasta inexistente e vazio", ofs_array_len(fsw_listar("tmp_nao_existe", op)) == 0);
+    chk("fsw arquivos pasta inexistente e vazio", ofs_array_len(fsw_arquivos("tmp_nao_existe", op)) == 0);
+    chk("fsw tamanho pasta inexistente e 0", fsw_tamanho_total("tmp_nao_existe", op) == 0);
+    chk("fsw listar vazia e vazio", ofs_array_len(fsw_listar("tmp_walk/vazia", op)) == 0);
+    chk("fsw diretorios de vazia e vazio", ofs_array_len(fsw_diretorios("tmp_walk/vazia", op)) == 0);
+    chk("fsw tamanho de vazia e 0", fsw_tamanho_total("tmp_walk/vazia", op) == 0);
+    chk("fsw listar em cima de arquivo e vazio", ofs_array_len(fsw_listar("tmp_walk/a.txt", op)) == 0);
+}

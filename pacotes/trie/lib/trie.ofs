@@ -1,0 +1,131 @@
+// trie: arvore de prefixos para busca e autocomplete. Chave e texto UTF-8;
+// a arvore percorre BYTE a byte (por isso qualquer chave UTF-8 vale). Valor
+// e stone. Sem dependencias.
+//
+// Representacao: nos por id (stone) em listas chatas, o padrao do repositorio
+// (arvore-ordenada, grafo). Os filhos de cada no ficam num textmap (stdlib)
+// do proprio no: char (um byte como texto) -> id do filho. trie_remover
+// desmarca o fim; os nos ficam na arvore (nao encolhe — documentado no
+// README). trie_prefixo devolve as chaves completas que tem o prefixo, em
+// ordem alfabetica.
+
+attach {textmap}
+attach {sort}
+
+monolith Trie { fim: Array<bool>  valor: Array<stone>  mapa: Array<stone> }
+monolith TrieAchado { ok: bool  valor: stone }
+
+// Trie vazia com a raiz (no 0).
+vein trie_criar() -> Trie {
+    forge t: Trie;
+    t.fim = [];
+    t.valor = [];
+    t.mapa = [];
+    forge m: stone = textmap.new();
+    ofs_array_push(t.fim, false);
+    ofs_array_push(t.valor, 0);
+    ofs_array_push(t.mapa, m);
+    return t;
+}
+
+// Cria um no novo e devolve o id.
+vein _trie_no_novo(t: Trie) -> stone {
+    forge m: stone = textmap.new();
+    ofs_array_push(t.fim, false);
+    ofs_array_push(t.valor, 0);
+    ofs_array_push(t.mapa, m);
+    return ofs_array_len(t.fim) - 1;
+}
+
+// Insere a chave com o valor (substitui o valor se a chave ja existir).
+vein trie_inserir(t: Trie, chave: obsidian, valor: stone) -> void {
+    forge no: stone = 0;
+    forge n: stone = ofs_str_len(chave);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: obsidian = ofs_str_substr(chave, i, 1);
+        forge filho: stone = textmap.get(ofs_array_get(t.mapa, no), c);
+        if (filho < 0) {
+            filho = _trie_no_novo(t);
+            textmap.set(ofs_array_get(t.mapa, no), c, filho);
+        }
+        no = filho;
+        i = i + 1;
+    }
+    ofs_array_set(t.fim, no, true);
+    ofs_array_set(t.valor, no, valor);
+}
+
+// Busca a chave: { ok, valor }. Chave ausente: ok=false.
+vein trie_buscar(t: Trie, chave: obsidian) -> TrieAchado {
+    forge r: TrieAchado;
+    r.ok = false; r.valor = 0;
+    forge no: stone = 0;
+    forge n: stone = ofs_str_len(chave);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: obsidian = ofs_str_substr(chave, i, 1);
+        forge filho: stone = textmap.get(ofs_array_get(t.mapa, no), c);
+        if (filho < 0) { return r; }
+        no = filho;
+        i = i + 1;
+    }
+    if (!ofs_array_get(t.fim, no)) { return r; }
+    r.ok = true;
+    r.valor = ofs_array_get(t.valor, no);
+    return r;
+}
+
+// Coleta, a partir do no `no`, as continuacoes (bytes) de `embaixo` que
+// terminam em fim de chave, juntando em `out` o prefixo + continuacao.
+vein _trie_coleta(t: Trie, no: stone, embaixo: obsidian, out: Array<obsidian>) -> void {
+    if (ofs_array_get(t.fim, no)) {
+        ofs_array_push(out, embaixo);
+    }
+    forge m: stone = ofs_array_get(t.mapa, no);
+    forge chaves: Array<obsidian> = textmap.keys(m);
+    forge i: stone = 0;
+    while (i < ofs_array_len(chaves)) {
+        forge c: obsidian = ofs_array_get(chaves, i);
+        forge filho: stone = textmap.get(m, c);
+        _trie_coleta(t, filho, embaixo + c, out);
+        i = i + 1;
+    }
+}
+
+// Chaves completas que comecam pelo prefixo (ordem alfabetica). Prefixo
+// vazio devolve todas as chaves.
+vein trie_prefixo(t: Trie, prefixo: obsidian) -> Array<obsidian> {
+    forge out: Array<obsidian> = [];
+    forge no: stone = 0;
+    forge n: stone = ofs_str_len(prefixo);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: obsidian = ofs_str_substr(prefixo, i, 1);
+        forge filho: stone = textmap.get(ofs_array_get(t.mapa, no), c);
+        if (filho < 0) { return out; }
+        no = filho;
+        i = i + 1;
+    }
+    _trie_coleta(t, no, prefixo, out);
+    sort.obsidians(out);
+    return out;
+}
+
+// Remove a chave (desmarca o fim). true se a chave existia; false se nao.
+// Os nos ficam na arvore — a estrutura nao encolhe (ver README).
+vein trie_remover(t: Trie, chave: obsidian) -> bool {
+    forge no: stone = 0;
+    forge n: stone = ofs_str_len(chave);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: obsidian = ofs_str_substr(chave, i, 1);
+        forge filho: stone = textmap.get(ofs_array_get(t.mapa, no), c);
+        if (filho < 0) { return false; }
+        no = filho;
+        i = i + 1;
+    }
+    if (!ofs_array_get(t.fim, no)) { return false; }
+    ofs_array_set(t.fim, no, false);
+    return true;
+}

@@ -11,6 +11,7 @@
 # http-cliente e ofsweb sorteiam porta livre; o unico fixo do ofsweb e 8081 (test_site.sh), que nenhuma
 # outra suite liga. Por isso so redis e websocket ficam em SERIAL.
 set -u
+inicio=$(date +%s)
 root="$(cd "$(dirname "$0")/.." && pwd)"
 logdir="${TMPDIR:-/tmp}"
 jobs="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
@@ -51,10 +52,22 @@ resumido=0
 interrompido=0
 
 # Imprime o resumo uma unica vez, com o que ja terminou (inclusive em morte do script).
+# Depois do resumo, mostra o fim do log de cada falha, para nao precisar abrir arquivo.
 resumo() {
     if [ "$resumido" -eq 0 ]; then
         resumido=1
         sort -k2 "$resultado" 2>/dev/null
+        local ok falhas interr pkg log
+        ok=$(grep -c '^PASS ' "$resultado" 2>/dev/null || true)
+        falhas=$(grep -c '^FAIL ' "$resultado" 2>/dev/null || true)
+        interr=$(grep -c '^INTERROMPIDO ' "$resultado" 2>/dev/null || true)
+        echo "Total: $ok ok, $falhas falha(s), $interr interrompida(s), em $(( $(date +%s) - inicio ))s"
+        awk '/^(FAIL|INTERROMPIDO) /{print $2}' "$resultado" 2>/dev/null | while read -r pkg; do
+            log="$logdir/ofs-suite-$pkg.log"
+            [ -f "$log" ] || continue
+            echo "--- fim do log de $pkg ($log)"
+            tail -n 15 "$log"
+        done
     fi
 }
 

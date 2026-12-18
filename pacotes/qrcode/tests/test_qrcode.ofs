@@ -1,0 +1,387 @@
+// Testes do qrcode: matrizes comparadas INTEIRAS contra a referencia gerada
+// pela biblioteca qrcode do Python (BSD; dados, nao codigo) para os quatro
+// niveis e tres entradas — o que cobre a mascara escolhida, o Reed-Solomon,
+// a montagem e a informacao de formato. Mais: GF(256) (vetor classico da
+// wikipedia 0x53*0xCA=0x01), validacao estrutural, saidas ASCII/SVG e erros.
+attach {F:../lib/qrcode.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// compara a matriz com as linhas de texto 0/1
+vein mesma(m: QrMatriz, linhas: Array<obsidian>) -> bool {
+    if (!m.ok) { return false; }
+    if (ofs_array_len(m.modulos) != ofs_array_len(linhas)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(linhas)) {
+        forge linha: obsidian = ofs_array_get(linhas, i);
+        forge j: stone = 0;
+        while (j < m.tamanho) {
+            forge esperado: stone = ofs_str_char_at(linha, j) - 48;
+            if (ofs_array_get(ofs_array_get(m.modulos, i), j) != esperado) { return false; }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    return true;
+}
+
+core main() {
+    // ---- GF(256): vetor classico (Wikipedia, GF(2^8) com 0x11D) ----
+    chk("qr gf 0x53 x 0xCA = 0x8F (0x11D)", _qr_mul(83, 202) == 143);
+    chk("qr gf 2 x 128 = 29", _qr_mul(2, 128) == 29);
+
+    forge linhas0: Array<obsidian> = [
+        "1111111011100001001111111", "1000001010100000001000001", "1011101000111011101011101", "1011101010001110101011101",
+        "1011101011111111101011101", "1000001011000111001000001", "1111111010101010101111111", "0000000000000100000000000",
+        "0001001001000011100111011", "1011110001100001101101001", "1101111100000101100110101", "0110000111100010010101010",
+        "1110111100001010101101001", "0101010111101101011001101", "1011011011001001111111011", "0101110101011110100001010",
+        "1110011001110101111111101", "0000000010101100100010011", "1111111000111000101010101", "1000001000100101100011101",
+        "1011101001000110111111010", "1011101011110110010010010", "1011101000110100001111001", "1000001000100001011101000",
+        "1111111000010001000111011",
+    ];
+    forge op0: QrOpcoes;
+    op0.nivel = "H"; op0.versao = 0;
+    forge q0: QrMatriz = qr_gerar("0123456789!", op0);
+    chk("qr matriz H / 0123456789! bate com a referencia", mesma(q0, linhas0));
+    chk("qr versao H / 0123456789! = 2", q0.versao == 2);
+    chk("qr validar H / 0123456789!", qr_validar(q0));
+
+    forge linhas1: Array<obsidian> = [
+        "1111111001100011101111111", "1000001011001010101000001", "1011101001000110101011101", "1011101001010101001011101",
+        "1011101000111111001011101", "1000001011011000001000001", "1111111010101010101111111", "0000000011001101100000000",
+        "0000111100110101001100010", "0010100100110010010011100", "1001101111111001010111100", "1101110001100101111110100",
+        "0000101001000011011100111", "1010100010001000100011100", "0000011000111110101111100", "0001010000111010010100110",
+        "1110101110100111111110100", "0000000010011100100011101", "1111111011011101101010000", "1000001011000001100011100",
+        "1011101011101100111110110", "1011101000110011011011101", "1011101001110111111101110", "1000001001011101000001110",
+        "1111111000100010001110111",
+    ];
+    forge op1: QrOpcoes;
+    op1.nivel = "H"; op1.versao = 0;
+    forge q1: QrMatriz = qr_gerar("Hello, World!", op1);
+    chk("qr matriz H / Hello, World! bate com a referencia", mesma(q1, linhas1));
+    chk("qr versao H / Hello, World! = 2", q1.versao == 2);
+    chk("qr validar H / Hello, World!", qr_validar(q1));
+
+    forge linhas2: Array<obsidian> = [
+        "1111111010011010101111111", "1000001010010100001000001", "1011101011111011101011101", "1011101001000000101011101",
+        "1011101000111111101011101", "1000001011010010101000001", "1111111010101010101111111", "0000000010110000000000000",
+        "0011101010100110011100111", "0001110101110010010001000", "0010111111111011011000111", "0101110001010010111100000",
+        "1100101100101111101111101", "1010000110110101001000000", "1001111010111001110111011", "1010010010001001000000011",
+        "1011111011010111111111101", "0000000011101111100010000", "1111111001000111101010011", "1000001001111110100011000",
+        "1011101011000100111110100", "1011101011110111110111001", "1011101010101000101000001", "1000001000100010001011001",
+        "1111111000010111011000111",
+    ];
+    forge op2: QrOpcoes;
+    op2.nivel = "H"; op2.versao = 0;
+    forge q2: QrMatriz = qr_gerar("abcde12345", op2);
+    chk("qr matriz H / abcde12345 bate com a referencia", mesma(q2, linhas2));
+    chk("qr versao H / abcde12345 = 2", q2.versao == 2);
+    chk("qr validar H / abcde12345", qr_validar(q2));
+
+    forge linhas3: Array<obsidian> = [
+        "11111110011000101010101111111", "10000010011100000111101000001", "10111010010011001010101011101", "10111010000110110111001011101",
+        "10111010111010011101001011101", "10000010000011110001001000001", "11111110101010101010101111111", "00000000100000001111000000000",
+        "00110011101111101001111010000", "01001001100011111000010010011", "00110111001111000100010100110", "11001000011110101011011010011",
+        "10001011011111010010010001010", "00111100011011101111001000101", "11110110111010110011110000101", "11101100101010010100011011000",
+        "00110010101010011010111010011", "00101001000011110001101000000", "10011110010100111111010001000", "00110100111001110001000001101",
+        "01110111010010101000111110001", "00000000100011101110100010011", "11111110100001100111101011100", "10000010000110110010100010001",
+        "10111010010000110010111110110", "10111010100110100101010111110", "10111010111001111011000001001", "10000010010110110001010101010",
+        "11111110011111000110110010110",
+    ];
+    forge op3: QrOpcoes;
+    op3.nivel = "H"; op3.versao = 0;
+    forge q3: QrMatriz = qr_gerar("acao e cafe - UTF8", op3);
+    chk("qr matriz H / acao e cafe - UTF8 bate com a referencia", mesma(q3, linhas3));
+    chk("qr versao H / acao e cafe - UTF8 = 3", q3.versao == 3);
+    chk("qr validar H / acao e cafe - UTF8", qr_validar(q3));
+
+    forge linhas4: Array<obsidian> = [
+        "111111100011101111111", "100000101110101000001", "101110100011101011101", "101110101100101011101",
+        "101110100100101011101", "100000101001001000001", "111111101010101111111", "000000000100000000000",
+        "111110111001010101010", "111111010001110010111", "101000111100111101100", "001011000001100110100",
+        "101100110000111001000", "000000001110101010111", "111111101101000100000", "100000100010000000111",
+        "101110101111011001001", "101110101110101010100", "101110101010110101000", "100000101011100100100",
+        "111111101100101001010",
+    ];
+    forge op4: QrOpcoes;
+    op4.nivel = "L"; op4.versao = 0;
+    forge q4: QrMatriz = qr_gerar("0123456789!", op4);
+    chk("qr matriz L / 0123456789! bate com a referencia", mesma(q4, linhas4));
+    chk("qr versao L / 0123456789! = 1", q4.versao == 1);
+    chk("qr validar L / 0123456789!", qr_validar(q4));
+
+    forge linhas5: Array<obsidian> = [
+        "111111101000101111111", "100000100010101000001", "101110100001101011101", "101110100010101011101",
+        "101110100101101011101", "100000100110001000001", "111111101010101111111", "000000001000000000000",
+        "110110100011001000001", "011111010100111111100", "001011110001110000111", "100110011010110010100",
+        "011010111011110111010", "000000001000000011011", "111111100010101110100", "100000100010111011111",
+        "101110101110110011010", "101110101111000000000", "101110100010110111111", "100000101110101111111",
+        "111111101001011000000",
+    ];
+    forge op5: QrOpcoes;
+    op5.nivel = "L"; op5.versao = 0;
+    forge q5: QrMatriz = qr_gerar("Hello, World!", op5);
+    chk("qr matriz L / Hello, World! bate com a referencia", mesma(q5, linhas5));
+    chk("qr versao L / Hello, World! = 1", q5.versao == 1);
+    chk("qr validar L / Hello, World!", qr_validar(q5));
+
+    forge linhas6: Array<obsidian> = [
+        "111111101111101111111", "100000100101001000001", "101110100110001011101", "101110100111001011101",
+        "101110100010101011101", "100000100001101000001", "111111101010101111111", "000000001111100000000",
+        "110110100110101000001", "101011001010101100100", "110001111000010101011", "100100011111000000110",
+        "111011111010000111011", "000000001011101110110", "111111100100110111000", "100000100001101111100",
+        "101110101011110101000", "101110101111110100100", "101110100000001111111", "100000101110011101111",
+        "111111101101010010000",
+    ];
+    forge op6: QrOpcoes;
+    op6.nivel = "L"; op6.versao = 0;
+    forge q6: QrMatriz = qr_gerar("abcde12345", op6);
+    chk("qr matriz L / abcde12345 bate com a referencia", mesma(q6, linhas6));
+    chk("qr versao L / abcde12345 = 1", q6.versao == 1);
+    chk("qr validar L / abcde12345", qr_validar(q6));
+
+    forge linhas7: Array<obsidian> = [
+        "1111111010000001001111111", "1000001010011110001000001", "1011101011001000001011101", "1011101011101001101011101",
+        "1011101001101010101011101", "1000001011100000001000001", "1111111010101010101111111", "0000000000110101000000000",
+        "1100111000101100100101111", "0101110010000110100010000", "0101001001100001000100100", "0100010101001011011000101",
+        "1110111010010110111100101", "1110000110101000100011100", "0001101001011111100110000", "0001110001010101100001100",
+        "1110101111101100111110101", "0000000010100110100010000", "1111111000100000101011100", "1000001011001011100010111",
+        "1011101010110110111110101", "1011101001101001001101011", "1011101001011110011100110", "1000001011110101010001110",
+        "1111111010101100001110111",
+    ];
+    forge op7: QrOpcoes;
+    op7.nivel = "L"; op7.versao = 0;
+    forge q7: QrMatriz = qr_gerar("acao e cafe - UTF8", op7);
+    chk("qr matriz L / acao e cafe - UTF8 bate com a referencia", mesma(q7, linhas7));
+    chk("qr versao L / acao e cafe - UTF8 = 2", q7.versao == 2);
+    chk("qr validar L / acao e cafe - UTF8", qr_validar(q7));
+
+    forge linhas8: Array<obsidian> = [
+        "111111100011001111111", "100000100011001000001", "101110101011101011101", "101110101101001011101",
+        "101110101110101011101", "100000101001001000001", "111111101010101111111", "000000001010000000000",
+        "101111100011001111100", "111001000001110010111", "101110100100111101100", "011011011001100110100",
+        "011110111000111001000", "000000001000101010111", "111111100001000100000", "100000101110000000111",
+        "101110101011011001001", "101110101010101010100", "101110101000110101000", "100000100001100100100",
+        "111111101100101001010",
+    ];
+    forge op8: QrOpcoes;
+    op8.nivel = "M"; op8.versao = 0;
+    forge q8: QrMatriz = qr_gerar("0123456789!", op8);
+    chk("qr matriz M / 0123456789! bate com a referencia", mesma(q8, linhas8));
+    chk("qr versao M / 0123456789! = 1", q8.versao == 1);
+    chk("qr validar M / 0123456789!", qr_validar(q8));
+
+    forge linhas9: Array<obsidian> = [
+        "111111100010001111111", "100000101101101000001", "101110101011101011101", "101110101011001011101",
+        "101110100010101011101", "100000100111001000001", "111111101010101111111", "000000001100000000000",
+        "100000101011011001110", "000101010010111111100", "011111101010111001110", "011010011101110001100",
+        "110110111001110111010", "000000001010011011000", "111111100000111100110", "100000100000111011111",
+        "101110100011111010011", "101110100010000011000", "101110100010110111111", "100000100010110111100",
+        "111111101101001010010",
+    ];
+    forge op9: QrOpcoes;
+    op9.nivel = "M"; op9.versao = 0;
+    forge q9: QrMatriz = qr_gerar("Hello, World!", op9);
+    chk("qr matriz M / Hello, World! bate com a referencia", mesma(q9, linhas9));
+    chk("qr versao M / Hello, World! = 1", q9.versao == 1);
+    chk("qr validar M / Hello, World!", qr_validar(q9));
+
+    forge linhas10: Array<obsidian> = [
+        "111111101100101111111", "100000101011101000001", "101110101010101011101", "101110100011001011101",
+        "101110101100101011101", "100000100001101000001", "111111101010101111111", "000000000101100000000",
+        "100111111100110010111", "000100001110101100100", "001100101010010101011", "101111010001000000110",
+        "010010111100000111011", "000000001111101110110", "111111101110110111000", "100000101001101111100",
+        "101110101111110101000", "101110101101110100100", "101110100110001111111", "100000100000011101111",
+        "111111101101010010000",
+    ];
+    forge op10: QrOpcoes;
+    op10.nivel = "M"; op10.versao = 0;
+    forge q10: QrMatriz = qr_gerar("abcde12345", op10);
+    chk("qr matriz M / abcde12345 bate com a referencia", mesma(q10, linhas10));
+    chk("qr versao M / abcde12345 = 1", q10.versao == 1);
+    chk("qr validar M / abcde12345", qr_validar(q10));
+
+    forge linhas11: Array<obsidian> = [
+        "1111111001111000101111111", "1000001010100000001000001", "1011101010100000101011101", "1011101011101010101011101",
+        "1011101001001101101011101", "1000001001011110001000001", "1111111010101010101111111", "0000000010010100100000000",
+        "1000001011000011111001110", "0100100010000010000110100", "0001001100101001111100011", "1000000110111010100001010",
+        "1110001001110111001101011", "1010000011001110100101100", "1001111010100111011110111", "1010110101001110111010111",
+        "1011101101101011111111101", "0000000010100000100010000", "1111111001101110101011101", "1000001000010010100011000",
+        "1011101000110001111111101", "1011101000101101101001111", "1011101000100110100100001", "1000001000001100101000001",
+        "1111111010011101111111001",
+    ];
+    forge op11: QrOpcoes;
+    op11.nivel = "M"; op11.versao = 0;
+    forge q11: QrMatriz = qr_gerar("acao e cafe - UTF8", op11);
+    chk("qr matriz M / acao e cafe - UTF8 bate com a referencia", mesma(q11, linhas11));
+    chk("qr versao M / acao e cafe - UTF8 = 2", q11.versao == 2);
+    chk("qr validar M / acao e cafe - UTF8", qr_validar(q11));
+
+    forge linhas12: Array<obsidian> = [
+        "111111101100101111111", "100000101110101000001", "101110101010101011101", "101110101011001011101",
+        "101110101001001011101", "100000100001001000001", "111111101010101111111", "000000001010100000000",
+        "011010110100101011111", "011010011010000011001", "010110101101110011101", "011100001001010111010",
+        "010110110110010111001", "000000001100011011001", "111111101010001010001", "100000100101010001001",
+        "101110101011110111000", "101110100001011011010", "101110101110111011001", "100000101010010101010",
+        "111111100000100111011",
+    ];
+    forge op12: QrOpcoes;
+    op12.nivel = "Q"; op12.versao = 0;
+    forge q12: QrMatriz = qr_gerar("0123456789!", op12);
+    chk("qr matriz Q / 0123456789! bate com a referencia", mesma(q12, linhas12));
+    chk("qr versao Q / 0123456789! = 1", q12.versao == 1);
+    chk("qr validar Q / 0123456789!", qr_validar(q12));
+
+    forge linhas13: Array<obsidian> = [
+        "1111111000100000001111111", "1000001001110000101000001", "1011101010011101101011101", "1011101001111011101011101",
+        "1011101011100110101011101", "1000001010111111001000001", "1111111010101010101111111", "0000000001100010000000000",
+        "0100101011010111110110100", "1011100101110000010011100", "0101111111101111010111100", "0101010101111101111110100",
+        "1100001011100100011100111", "1001100111111010100011100", "0001111010101110101111100", "0010100010110100010100110",
+        "1110011001011111111110100", "0000000010011010100011101", "1111111001000111101010000", "1000001000101111100011100",
+        "1011101010100110111110110", "1011101001001111011011101", "1011101000101111111101110", "1000001011111111000001110",
+        "1111111001111010001110111",
+    ];
+    forge op13: QrOpcoes;
+    op13.nivel = "Q"; op13.versao = 0;
+    forge q13: QrMatriz = qr_gerar("Hello, World!", op13);
+    chk("qr matriz Q / Hello, World! bate com a referencia", mesma(q13, linhas13));
+    chk("qr versao Q / Hello, World! = 2", q13.versao == 2);
+    chk("qr validar Q / Hello, World!", qr_validar(q13));
+
+    forge linhas14: Array<obsidian> = [
+        "111111100110101111111", "100000101011001000001", "101110100100101011101", "101110101101001011101",
+        "101110101001101011101", "100000100110001000001", "111111101010101111111", "000000001011000000000",
+        "010111101100011011010", "101010010110101100100", "110110101110010101011", "101011010111000000110",
+        "000001101011100111011", "000000001010101110110", "111111100101010111000", "100000101000001111100",
+        "101110101111110101000", "101110101111110100100", "101110100010001111111", "100000101000011101111",
+        "111111100001010010000",
+    ];
+    forge op14: QrOpcoes;
+    op14.nivel = "Q"; op14.versao = 0;
+    forge q14: QrMatriz = qr_gerar("abcde12345", op14);
+    chk("qr matriz Q / abcde12345 bate com a referencia", mesma(q14, linhas14));
+    chk("qr versao Q / abcde12345 = 1", q14.versao == 1);
+    chk("qr validar Q / abcde12345", qr_validar(q14));
+
+    forge linhas15: Array<obsidian> = [
+        "1111111011010101101111111", "1000001011100101001000001", "1011101011111011001011101", "1011101011010101001011101",
+        "1011101011000110001011101", "1000001001001011001000001", "1111111010101010101111111", "0000000011111001100000000",
+        "0110101100101000001011111", "0111110100010101111001011", "0111011011001010011111111", "0001110011101111111100001",
+        "0010111101001010011000001", "0101000100010011111000111", "1000001111001110111101011", "0111110011111111000101000",
+        "1000011110111100111110001", "0000000010111101100011011", "1111111011011001101010111", "1000001000101011100010011",
+        "1011101011011000111110001", "1011101000101110010110000", "1011101011100011000111101", "1000001011101001110101010",
+        "1111111001111000101010011",
+    ];
+    forge op15: QrOpcoes;
+    op15.nivel = "Q"; op15.versao = 0;
+    forge q15: QrMatriz = qr_gerar("acao e cafe - UTF8", op15);
+    chk("qr matriz Q / acao e cafe - UTF8 bate com a referencia", mesma(q15, linhas15));
+    chk("qr versao Q / acao e cafe - UTF8 = 2", q15.versao == 2);
+    chk("qr validar Q / acao e cafe - UTF8", qr_validar(q15));
+
+    // ---- saidas ----
+    forge op: QrOpcoes;
+    op.nivel = "L"; op.versao = 0;
+    forge q: QrMatriz = qr_gerar("0123456789", op);
+    forge ascii: obsidian = qr_para_ascii(q);
+    chk("qr ascii tem 29 linhas (21 + 8)", conta_linhas(ascii) == 29);
+    chk("qr ascii largura 58 (29*2)", largura_linha(ascii) == 58);
+    forge svg: obsidian = qr_para_svg(q);
+    chk("qr svg comeca com <svg", ofs_str_substr(svg, 0, 4) == "<svg");
+    chk("qr svg termina com </svg>", ofs_str_substr(svg, ofs_str_len(svg) - 6, 6) == "</svg>");
+    chk("qr svg fundo branco presente", ofs_str_contains(svg, "fill=\"#ffffff\""));
+    chk("qr svg retangulos escuros presentes", conta_sub(svg, "fill=\"#000000\"") > 100);
+    chk("qr svg um rect por modulo escuro", conta_sub(svg, "fill=\"#000000\"") == conta_escuros(q));
+    chk("qr svg viewBox com quiet zone", ofs_str_contains(svg, "viewBox=\"0 0 29 29\""));
+
+    // ---- erros ----
+    forge ope: QrOpcoes;
+    ope.nivel = "X"; ope.versao = 0;
+    chk("qr nivel invalido recusa", qr_gerar("x", ope).ok == false);
+    forge opv: QrOpcoes;
+    opv.nivel = "L"; opv.versao = 11;
+    chk("qr versao 11 recusa (escopo 1-10)", qr_gerar("x", opv).ok == false);
+    chk("qr texto vazio recusa", qr_gerar("", op).ok == false);
+    forge opg: QrOpcoes;
+    opg.nivel = "H"; opg.versao = 0;
+    forge grande: obsidian = qr_repete("a", 300);
+    chk("qr dados grandes demais recusa", qr_gerar(grande, opg).ok == false);
+    forge opf: QrOpcoes;
+    opf.nivel = "L"; opf.versao = 1;
+    chk("qr nao cabe na versao 1 recusa", qr_gerar(qr_repete("a", 20), opf).ok == false);
+    chk("qr erro traz mensagem", ofs_str_len(qr_gerar(grande, opg).erro) > 0);
+
+    // validacao pega adulteracao
+    forge mau: QrMatriz = qr_gerar("0123456789", op);
+    forge r0: stone = ofs_array_get(ofs_array_get(mau.modulos, 0), 0);
+    ofs_array_set(ofs_array_get(mau.modulos, 0), 0, 1 - r0);
+    chk("qr validar rejeita localizador adulterado", qr_validar(mau) == false);
+
+    // utf8: acento entra como bytes
+    forge opt: QrOpcoes;
+    opt.nivel = "M"; opt.versao = 0;
+    forge qt: QrMatriz = qr_gerar("acao e cafe - UTF8", opt);
+    chk("qr utf8 gera e valida", qt.ok && qr_validar(qt));
+    chk("qr utf8 versao 2", qt.versao == 2);
+}
+
+// conta quantas linhas (\n) tem o texto
+vein conta_linhas(s: obsidian) -> stone {
+    forge n: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == 10) { n = n + 1; }
+        i = i + 1;
+    }
+    return n;
+}
+
+// largura da primeira linha
+vein largura_linha(s: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s) && ofs_str_char_at(s, i) != 10) { i = i + 1; }
+    return i;
+}
+
+// conta ocorrencias da agulha
+vein conta_sub(s: obsidian, agulha: obsidian) -> stone {
+    forge total: stone = 0;
+    forge n: stone = ofs_str_len(s);
+    forge m: stone = ofs_str_len(agulha);
+    if (m == 0 || n < m) { return 0; }
+    forge i: stone = 0;
+    while (i <= n - m) {
+        if (ofs_str_substr(s, i, m) == agulha) {
+            total = total + 1;
+            i = i + m;
+        } else { i = i + 1; }
+    }
+    return total;
+}
+
+// modulos escuros da matriz
+vein conta_escuros(m: QrMatriz) -> stone {
+    if (!m.ok) { return 0; }
+    forge total: stone = 0;
+    forge i: stone = 0;
+    while (i < m.tamanho) {
+        forge j: stone = 0;
+        while (j < m.tamanho) {
+            if (ofs_array_get(ofs_array_get(m.modulos, i), j) == 1) { total = total + 1; }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    return total;
+}
+
+// repete o caractere n vezes
+vein qr_repete(c: obsidian, n: stone) -> obsidian {
+    forge s: obsidian = c;
+    while (ofs_str_len(s) * 2 <= n) { s = s + s; }
+    forge falta: stone = n - ofs_str_len(s);
+    while (falta > 0) { s = s + c; falta = falta - 1; }
+    return s;
+}

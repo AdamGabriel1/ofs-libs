@@ -1,0 +1,52 @@
+// Testes do entrada-terminal: perguntar com padrao, confirmar com padrao e
+// respostas validas/invalidas, selecionar com indice e ler_senha (que recusa
+// sem eco disponivel). As respostas chegam pelo stdin na ordem (ver run.sh).
+attach {F:../lib/entrada_terminal.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    // ---- perguntar ----
+    forge r1: obsidian = et_perguntar("Nome", "anonimo");
+    chk("et perguntar devolve o digitado", r1 == "primeira resposta");
+    forge r2: obsidian = et_perguntar("Nome", "anonimo");
+    chk("et perguntar vazio devolve o padrao", r2 == "anonimo");
+    forge r3: obsidian = et_perguntar("Nome", "");
+    chk("et perguntar vazio sem padrao devolve vazio", r3 == "");
+
+    // ---- confirmar ----
+    forge c1: bool = et_confirmar("Gravar", true);
+    chk("et confirmar s devolve true", c1);
+    forge c2: bool = et_confirmar("Gravar", true);
+    chk("et confirmar n devolve false", c2 == false);
+    forge c3: bool = et_confirmar("Gravar", true);
+    chk("et confirmar vazio devolve o padrao true", c3);
+    forge c4: bool = et_confirmar("Gravar", false);
+    chk("et confirmar vazio devolve o padrao false", c4 == false);
+    forge c5: bool = et_confirmar("Gravar", false);
+    chk("et confirmar vazio com padrao false", c5 == false);
+
+    // ---- selecionar ----
+    forge opcoes: Array<obsidian> = ["vermelho", "verde", "azul"];
+    forge s1: stone = et_selecionar("Cor", opcoes);
+    chk("et selecionar 2 devolve o indice 1", s1 == 1);
+    forge s2: stone = et_selecionar("Cor", opcoes);
+    chk("et selecionar apos invalida (9) ainda espera valida", s2 == 0);
+    forge s3: stone = et_selecionar("Cor", opcoes);
+    chk("et selecionar 3 devolve o indice 2", s3 == 2);
+    forge s4: stone = et_selecionar("Cor", opcoes);
+    chk("et selecionar vazio devolve -1", s4 == -1);
+    forge s6: stone = et_selecionar("Cor", opcoes);
+    chk("et selecionar invalida e depois valida", s6 == 1);
+    forge vazias: Array<obsidian> = [];
+    forge s5: stone = et_selecionar("Cor", vazias);
+    chk("et selecionar sem opcoes devolve -1", s5 == -1);
+
+    // ---- ler_senha: recusa (a OFS nao tem controle de eco) ----
+    forge senha: obsidian = et_ler_senha("Senha");
+    chk("et ler_senha recusa e devolve vazio", senha == "");
+    forge vazia: bool = ofs_str_len(senha) == 0;
+    chk("et ler_senha nunca le o que foi digitado", vazia);
+}

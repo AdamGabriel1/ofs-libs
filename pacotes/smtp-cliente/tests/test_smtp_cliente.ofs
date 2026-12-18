@@ -1,0 +1,176 @@
+claim rift
+// Testes do smtp_cliente contra dois servidores falsos: um SMTP sem TLS em
+// servidor_falso.ofs (porta em SMTP_FALSO_PORTA; avariando saudacao 554 em
+// SMTP_FALSO_RECUSA_PORTA) e um SMTP com STARTTLS/AUTH em servidor_smtp_tls.py
+// (porta em SMTP_TLS_PORTA, CA em SMTP_TLS_CA, CA estranha em SMTP_TLS_CA_ERRADO).
+attach {F:../lib/smtp_cliente.ofs}
+
+extern vein getenv(name: obsidian) -> obsidian
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein porta_de(nome: obsidian) -> stone {
+    forge s: obsidian = getenv(nome);
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        v = v * 10 + (ofs_str_char_at(s, i) - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+// extrai o N de "recebido N bytes"
+vein bytes_de(texto: obsidian) -> stone {
+    forge marca: obsidian = "recebido ";
+    forge n: stone = ofs_str_len(texto);
+    forge m: stone = ofs_str_len(marca);
+    forge i: stone = 0;
+    while (i + m <= n) {
+        if (ofs_str_substr(texto, i, m) == marca) {
+            forge v: stone = 0;
+            forge j: stone = i + m;
+            while (j < n && ofs_str_char_at(texto, j) >= 48 && ofs_str_char_at(texto, j) <= 57) {
+                v = v * 10 + (ofs_str_char_at(texto, j) - 48);
+                j = j + 1;
+            }
+            return v;
+        }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// opcoes padrao
+vein opcoes(padrao_tls: obsidian) -> SmtpOpcoes {
+    forge o: SmtpOpcoes;
+    o.prazo_ms = 5000;
+    o.tls = padrao_tls;
+    o.ca_arquivo = "";
+    o.dominio = "ofs.local";
+    return o;
+}
+
+core main() {
+    forge porta_plana: stone = porta_de("SMTP_FALSO_PORTA");
+    forge porta_recusa: stone = porta_de("SMTP_FALSO_RECUSA_PORTA");
+    forge porta_tls: stone = porta_de("SMTP_TLS_PORTA");
+    forge ca: obsidian = getenv("SMTP_TLS_CA");
+    forge ca_errado: obsidian = getenv("SMTP_TLS_CA_ERRADO");
+
+    // ---- servidor plano (sem TLS): fluxo de envio ----
+    forge op: SmtpOpcoes = opcoes("sim");
+    forge c: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, op);
+    chk("smtp conectar ok (saudacao 220)", c.ok && ofs_str_len(c.erro) == 0);
+    chk("smtp conectar fica sem TLS (sem STARTTLS anunciado)", c.ok && c.tls == false);
+
+    forge para: Array<obsidian> = ["b@teste"];
+    forge msg: obsidian = "De: a@teste\nPara: b@teste\nAssunto: oia\n\nlinha normal\n.ponto no comeco\n..ponto dobrado\nfim\n";
+    // payload esperado: LF->CRLF, dot-stuffing e o ponto final
+    forge esperado: obsidian = "De: a@teste\r\nPara: b@teste\r\nAssunto: oia\r\n\r\nlinha normal\r\n..ponto no comeco\r\n...ponto dobrado\r\nfim\r\n.\r\n";
+    forge r_env: SmtpResposta = smtp_enviar(c, "a@teste", para, msg);
+    chk("smtp enviar aceito (250)", r_env.ok && r_env.codigo == 250);
+    chk("smtp enviar conta os bytes do dot-stuffing", bytes_de(r_env.texto) == ofs_str_len(esperado));
+
+    forge r_quit: SmtpResposta = smtp_encerrar(c);
+    chk("smtp encerrar (QUIT 221)", r_quit.ok && r_quit.codigo == 221);
+
+    // ---- AUTH sem TLS: recusa antes de mandar ----
+    forge c2: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, opcoes("sim"));
+    forge r_auth: SmtpResposta = smtp_autenticar(c2, "usuario@teste", "senha123", "");
+    chk("smtp auth sem TLS recusa (auth_sem_tls)", r_auth.erro == "auth_sem_tls");
+    chk("smtp auth sem TLS nao manda comando (codigo 0)", r_auth.codigo == 0);
+    smtp_encerrar(c2);
+
+    // ---- TLS exigido sem STARTTLS anunciado ----
+    forge c3: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, opcoes("exigir"));
+    chk("smtp tls exigido sem oferta recusa (tls_exigido)", c3.ok == false && c3.erro == "tls_exigido");
+
+    // ---- tls=nao conecta e fica plano (releio local) ----
+    forge c4: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, opcoes("nao"));
+    chk("smtp tls=nao conecta sem TLS", c4.ok && c4.tls == false);
+    smtp_encerrar(c4);
+
+    // ---- endereco com CRLF: recusa antes de mandar ----
+    forge c5: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, opcoes("sim"));
+    forge r_mau: SmtpResposta = smtp_enviar(c5, "a@b\r\nEVIL: x", ["b@teste"], "oi\n");
+    chk("smtp endereco com CRLF recusa (endereco_invalido)", r_mau.erro == "endereco_invalido" && r_mau.codigo == 0);
+    forge r_mau2: SmtpResposta = smtp_enviar(c5, "a@teste", ["b@t\r\nx"], "oi\n");
+    chk("smtp destinatario com CRLF recusa", r_mau2.erro == "endereco_invalido" && r_mau2.codigo == 0);
+    smtp_encerrar(c5);
+
+    // ---- RCPT e MAIL recusados pelo servidor ----
+    forge c6: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, opcoes("sim"));
+    forge r_rcpt: SmtpResposta = smtp_enviar(c6, "a@teste", ["naoexiste@teste"], "oi\n");
+    chk("smtp destinatario recusado (550)", r_rcpt.ok == false && r_rcpt.codigo == 550);
+    forge r_mail: SmtpResposta = smtp_enviar(c6, "ruim@teste", ["b@teste"], "oi\n");
+    chk("smtp remetente recusado (550)", r_mail.ok == false && r_mail.codigo == 550);
+    smtp_encerrar(c6);
+
+    // ---- mensagem so de ponto: stuffing minimo ----
+    forge c7: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, opcoes("sim"));
+    forge r_ponto: SmtpResposta = smtp_enviar(c7, "a@teste", ["b@teste"], ".\n");
+    chk("smtp mensagem de um ponto vira .. (7 bytes)", r_ponto.ok && bytes_de(r_ponto.texto) == 7);
+    smtp_encerrar(c7);
+
+    // ---- saudacao de recusa (554) ----
+    forge c8: SmtpConexao = smtp_conectar("127.0.0.1", porta_recusa, opcoes("sim"));
+    chk("smtp saudacao 554 recusa conexao", c8.ok == false && ofs_str_contains(c8.erro, "saudacao"));
+
+    // ---- porta fechada ----
+    forge c9: SmtpConexao = smtp_conectar("127.0.0.1", 1, opcoes("sim"));
+    chk("smtp conexao recusada (porta 1)", c9.ok == false && c9.erro == "conexao");
+
+    // ---- prazo vencido no EHLO (dominio lento) ----
+    forge op_lento: SmtpOpcoes = opcoes("sim");
+    op_lento.prazo_ms = 300;
+    op_lento.dominio = "lento.test";
+    forge c10: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, op_lento);
+    chk("smtp prazo vencido no EHLO (prazo)", c10.ok == false && c10.erro == "prazo");
+
+    // ---- EHLO recusado ----
+    forge op_se: SmtpOpcoes = opcoes("sim");
+    op_se.dominio = "semehlo.test";
+    forge c11: SmtpConexao = smtp_conectar("127.0.0.1", porta_plana, op_se);
+    chk("smtp EHLO recusado (ehlo)", c11.ok == false && c11.erro == "ehlo");
+
+    // ---- servidor TLS (Python): STARTTLS + AUTH + envio ----
+    forge op_tls: SmtpOpcoes = opcoes("sim");
+    op_tls.ca_arquivo = ca;
+    forge t: SmtpConexao = smtp_conectar("localhost", porta_tls, op_tls);
+    chk("smtp STARTTLS conclui (conexao TLS)", t.ok && t.tls);
+
+    forge r_tlog: SmtpResposta = smtp_autenticar(t, "usuario@teste", "senha123", "LOGIN");
+    chk("smtp AUTH LOGIN aceito (235)", r_tlog.ok && r_tlog.codigo == 235);
+
+    forge r_msg: SmtpResposta = smtp_enviar(t, "a@teste", ["b@teste"], "Assunto: tls\n\nvia TLS\n");
+    forge esperado_tls: obsidian = "Assunto: tls\r\n\r\nvia TLS\r\n.\r\n";
+    chk("smtp envio sobre TLS conta bytes", r_msg.ok && bytes_de(r_msg.texto) == ofs_str_len(esperado_tls));
+
+    forge r_tquit: SmtpResposta = smtp_encerrar(t);
+    chk("smtp encerrar sobre TLS (221)", r_tquit.ok && r_tquit.codigo == 221);
+
+    // ---- senha errada ----
+    forge op2: SmtpOpcoes = opcoes("sim");
+    op2.ca_arquivo = ca;
+    forge t2: SmtpConexao = smtp_conectar("localhost", porta_tls, op2);
+    forge r_err: SmtpResposta = smtp_autenticar(t2, "usuario@teste", "errada", "LOGIN");
+    chk("smtp AUTH LOGIN senha errada (535)", r_err.ok == false && r_err.codigo == 535);
+    smtp_encerrar(t2);
+
+    // ---- AUTH PLAIN ----
+    forge op3: SmtpOpcoes = opcoes("sim");
+    op3.ca_arquivo = ca;
+    forge t3: SmtpConexao = smtp_conectar("localhost", porta_tls, op3);
+    forge r_tpl: SmtpResposta = smtp_autenticar(t3, "usuario@teste", "senha123", "PLAIN");
+    chk("smtp AUTH PLAIN aceito (235)", r_tpl.ok && r_tpl.codigo == 235);
+    smtp_encerrar(t3);
+
+    // ---- CA errada: handshake recusado ----
+    forge op_ca: SmtpOpcoes = opcoes("sim");
+    op_ca.ca_arquivo = ca_errado;
+    forge t4: SmtpConexao = smtp_conectar("localhost", porta_tls, op_ca);
+    chk("smtp CA estranha recusa handshake (tls_handshake)", t4.ok == false && t4.erro == "tls_handshake");
+}

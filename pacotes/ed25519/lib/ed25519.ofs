@@ -1,0 +1,289 @@
+// ed25519: assinaturas Ed25519 (RFC 8032) sobre o OpenSSL do sistema, ligado
+// em runtime por OFS_FFI_LIBS="-lcrypto" (o desenho do https-cliente: sem
+// criptografia escrita aqui). Semente de 32 bytes gera o par; assinatura de 64
+// bytes; verificacao recusa ponto invalido e S fora da faixa (o OpenSSL aplica
+// as regras do RFC 8032 5.1.7). CAUTION: canal beta — ver README e o ADR 0001.
+claim rift
+attach {random}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein EVP_PKEY_new_raw_private_key(tipo: stone, motor: stone, semente: obsidian, n: stone) -> *stone
+extern vein EVP_PKEY_new_raw_public_key(tipo: stone, motor: stone, publico: obsidian, n: stone) -> *stone
+extern vein EVP_PKEY_free(chave: *stone) -> void
+extern vein EVP_PKEY_get_raw_public_key(chave: *stone, destino: obsidian, tamanho: *stone) -> i32
+extern vein EVP_MD_CTX_new() -> *stone
+extern vein EVP_MD_CTX_free(ctx: *stone) -> void
+extern vein EVP_DigestSignInit(ctx: *stone, px: stone, md: stone, motor: stone, chave: *stone) -> i32
+extern vein EVP_DigestSign(ctx: *stone, sig: obsidian, tamanho: *stone, msg: obsidian, nmsg: stone) -> i32
+extern vein EVP_DigestVerifyInit(ctx: *stone, px: stone, md: stone, motor: stone, chave: *stone) -> i32
+extern vein EVP_DigestVerify(ctx: *stone, sig: obsidian, nsig: stone, msg: obsidian, nmsg: stone) -> i32
+
+// EVP_PKEY_ED25519 = NID_ED25519 = 1087 (obj_mac.h)
+forge ED25519_NID: stone = 1087;
+forge ED25519_TAM_SEED: stone = 32;
+forge ED25519_TAM_SIG: stone = 64;
+
+monolith EdChaves {
+    ok: bool
+    erro: obsidian
+    segredo: Array<stone>   // 32 bytes 0..255
+    publico: Array<stone>   // 32 bytes 0..255
+}
+
+monolith EdAssinatura {
+    ok: bool
+    erro: obsidian
+    assinatura: Array<stone>   // 64 bytes 0..255
+}
+
+// ---- validacao e conversao de bytes ----
+
+// o array tem n bytes todos em 0..255?
+vein ed_bytes_ok(b: Array<stone>, n: stone) -> bool {
+    if (ofs_array_len(b) != n) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = ofs_array_get(b, i);
+        if (v < 0 || v > 255) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// array de bytes -> buffer cru com o NUL de guarda
+fracture vein ed_buf_de(b: Array<stone>, n: stone) -> *stone {
+    forge buf: *stone = ofs_alloc(n + 1);
+    forge i: stone = 0;
+    while (i < n) {
+        forge p: *u8 = ((buf as stone) + i) as *u8;
+        forge v: u8 = (ofs_array_get(b, i) & 255) as u8;
+        fracture { *p = v; }
+        i = i + 1;
+    }
+    forge z: *u8 = ((buf as stone) + n) as *u8;
+    fracture {
+        forge zero: u8 = 0 as u8;
+        *z = zero;
+    }
+    return buf;
+}
+
+// buffer cru -> array de bytes
+fracture vein ed_bytes_de(buf: *stone, n: stone) -> Array<stone> {
+    forge out: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) {
+        forge p: *u8 = ((buf as stone) + i) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture { v = *p; }
+        ofs_array_push(out, (v as stone) & 255);
+        i = i + 1;
+    }
+    return out;
+}
+
+// valor de um caractere hex, ou -1
+vein ed_hex_val(c: stone) -> stone {
+    if (c >= 97 && c <= 102) { return c - 87; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    if (c >= 48 && c <= 57) { return c - 48; }
+    return -1;
+}
+
+// semente aleatoria: random.secure_bytes da stdlib (hex) -> 32 bytes
+fracture vein ed_seed_aleatoria() -> Array<stone> {
+    forge hex: obsidian = random.secure_bytes(ED25519_TAM_SEED);
+    forge out: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ED25519_TAM_SEED) {
+        forge hi: stone = ed_hex_val(ofs_str_char_at(hex, i * 2));
+        forge lo: stone = ed_hex_val(ofs_str_char_at(hex, i * 2 + 1));
+        if (hi < 0 || lo < 0) { return out; }
+        ofs_array_push(out, hi * 16 + lo);
+        i = i + 1;
+    }
+    return out;
+}
+
+// chave publica derivada de uma semente valida pelo EVP; ok=false em erro
+fracture vein ed_publica_de_buf(segredo: *stone) -> EdChaves {
+    forge r: EdChaves;
+    r.ok = false;
+    r.erro = "";
+    r.segredo = [];
+    r.publico = [];
+    forge pk: *stone = EVP_PKEY_new_raw_private_key(ED25519_NID, 0, ((segredo as stone) as obsidian), ED25519_TAM_SEED);
+    if ((pk as stone) == 0) {
+        r.erro = "chave";
+        return r;
+    }
+    forge pub: *stone = ofs_alloc(ED25519_TAM_SEED + 1);
+    forge len: *stone = ofs_alloc(16);
+    *len = ED25519_TAM_SEED;
+    forge okn: stone = EVP_PKEY_get_raw_public_key(pk, ((pub as stone) as obsidian), len);
+    if (okn != 1 || *len != ED25519_TAM_SEED) {
+        EVP_PKEY_free(pk);
+        ofs_free(pub);
+        ofs_free(len);
+        r.erro = "chave_publica";
+        return r;
+    }
+    r.publico = ed_bytes_de(pub, ED25519_TAM_SEED);
+    EVP_PKEY_free(pk);
+    ofs_free(pub);
+    ofs_free(len);
+    r.ok = true;
+    return r;
+}
+
+// ---- API ----
+
+// Gera um par de chaves: semente de 32 bytes aleatorios (random da stdlib) e a
+// chave publica derivada. Erros: entropia, chave, chave_publica.
+fracture vein ed25519_gerar_chaves() -> EdChaves {
+    forge r: EdChaves;
+    r.ok = false;
+    r.erro = "";
+    r.segredo = [];
+    r.publico = [];
+    forge seed: Array<stone> = ed_seed_aleatoria();
+    if (ofs_array_len(seed) != ED25519_TAM_SEED) {
+        r.erro = "entropia";
+        return r;
+    }
+    forge segredo: *stone = ed_buf_de(seed, ED25519_TAM_SEED);
+    forge d: EdChaves = ed_publica_de_buf(segredo);
+    ofs_free(segredo);
+    if (!d.ok) {
+        r.erro = d.erro;
+        return r;
+    }
+    r.segredo = seed;
+    r.publico = d.publico;
+    r.ok = true;
+    return r;
+}
+
+// Deriva a chave publica do segredo (semente de 32 bytes). Erro: segredo_invalido, chave_publica.
+fracture vein ed25519_publico_de(segredo: Array<stone>) -> EdChaves {
+    forge r: EdChaves;
+    r.ok = false;
+    r.erro = "";
+    r.segredo = [];
+    r.publico = [];
+    if (!ed_bytes_ok(segredo, ED25519_TAM_SEED)) {
+        r.erro = "segredo_invalido";
+        return r;
+    }
+    forge buf: *stone = ed_buf_de(segredo, ED25519_TAM_SEED);
+    forge d: EdChaves = ed_publica_de_buf(buf);
+    ofs_free(buf);
+    if (!d.ok) {
+        r.erro = d.erro;
+        return r;
+    }
+    r.segredo = segredo;
+    r.publico = d.publico;
+    r.ok = true;
+    return r;
+}
+
+// Assina a mensagem (bytes 0..255) com o segredo (semente de 32 bytes):
+// assinatura de 64 bytes. Erros: segredo_invalido, mensagem_invalida,
+// assinatura (falha do EVP).
+fracture vein ed25519_assinar(segredo: Array<stone>, mensagem: Array<stone>) -> EdAssinatura {
+    forge r: EdAssinatura;
+    r.ok = false;
+    r.erro = "";
+    r.assinatura = [];
+    if (!ed_bytes_ok(segredo, ED25519_TAM_SEED)) {
+        r.erro = "segredo_invalido";
+        return r;
+    }
+    forge nmsg: stone = ofs_array_len(mensagem);
+    forge i: stone = 0;
+    while (i < nmsg) {
+        forge v: stone = ofs_array_get(mensagem, i);
+        if (v < 0 || v > 255) {
+            r.erro = "mensagem_invalida";
+            return r;
+        }
+        i = i + 1;
+    }
+    forge buf_segredo: *stone = ed_buf_de(segredo, ED25519_TAM_SEED);
+    forge pk: *stone = EVP_PKEY_new_raw_private_key(ED25519_NID, 0, ((buf_segredo as stone) as obsidian), ED25519_TAM_SEED);
+    ofs_free(buf_segredo);
+    if ((pk as stone) == 0) {
+        r.erro = "chave";
+        return r;
+    }
+    forge ctx: *stone = EVP_MD_CTX_new();
+    if ((ctx as stone) == 0) {
+        EVP_PKEY_free(pk);
+        r.erro = "contexto";
+        return r;
+    }
+    if (EVP_DigestSignInit(ctx, 0, 0, 0, pk) != 1) {
+        EVP_MD_CTX_free(ctx);
+        EVP_PKEY_free(pk);
+        r.erro = "assinatura";
+        return r;
+    }
+    forge buf_msg: *stone = ed_buf_de(mensagem, nmsg);
+    forge buf_sig: *stone = ofs_alloc(ED25519_TAM_SIG + 1);
+    forge len: *stone = ofs_alloc(16);
+    *len = ED25519_TAM_SIG;
+    forge okn: stone = EVP_DigestSign(ctx, ((buf_sig as stone) as obsidian), len, ((buf_msg as stone) as obsidian), nmsg);
+    EVP_MD_CTX_free(ctx);
+    EVP_PKEY_free(pk);
+    ofs_free(buf_msg);
+    if (okn != 1 || *len != ED25519_TAM_SIG) {
+        ofs_free(buf_sig);
+        ofs_free(len);
+        r.erro = "assinatura";
+        return r;
+    }
+    r.assinatura = ed_bytes_de(buf_sig, ED25519_TAM_SIG);
+    ofs_free(buf_sig);
+    ofs_free(len);
+    r.ok = true;
+    return r;
+}
+
+// Verifica: chave publica (32 bytes), assinatura (64 bytes) e mensagem.
+// false para qualquer coisa fora do formato ou reprovada pelo OpenSSL —
+// ponto invalido (y >= p), S fora da faixa, adulteracao, chave trocada.
+fracture vein ed25519_verificar(publico: Array<stone>, assinatura: Array<stone>, mensagem: Array<stone>) -> bool {
+    if (!ed_bytes_ok(publico, ED25519_TAM_SEED)) { return false; }
+    if (!ed_bytes_ok(assinatura, ED25519_TAM_SIG)) { return false; }
+    forge nmsg: stone = ofs_array_len(mensagem);
+    forge i: stone = 0;
+    while (i < nmsg) {
+        forge v: stone = ofs_array_get(mensagem, i);
+        if (v < 0 || v > 255) { return false; }
+        i = i + 1;
+    }
+    forge buf_pub: *stone = ed_buf_de(publico, ED25519_TAM_SEED);
+    forge pk: *stone = EVP_PKEY_new_raw_public_key(ED25519_NID, 0, ((buf_pub as stone) as obsidian), ED25519_TAM_SEED);
+    ofs_free(buf_pub);
+    if ((pk as stone) == 0) { return false; }
+    forge ctx: *stone = EVP_MD_CTX_new();
+    if ((ctx as stone) == 0) {
+        EVP_PKEY_free(pk);
+        return false;
+    }
+    if (EVP_DigestVerifyInit(ctx, 0, 0, 0, pk) != 1) {
+        EVP_MD_CTX_free(ctx);
+        EVP_PKEY_free(pk);
+        return false;
+    }
+    forge buf_msg: *stone = ed_buf_de(mensagem, nmsg);
+    forge buf_sig: *stone = ed_buf_de(assinatura, ED25519_TAM_SIG);
+    forge okn: stone = EVP_DigestVerify(ctx, ((buf_sig as stone) as obsidian), ED25519_TAM_SIG, ((buf_msg as stone) as obsidian), nmsg);
+    EVP_MD_CTX_free(ctx);
+    EVP_PKEY_free(pk);
+    ofs_free(buf_msg);
+    ofs_free(buf_sig);
+    return okn == 1;
+}

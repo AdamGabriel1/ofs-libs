@@ -1,0 +1,153 @@
+// binario: leitura e escrita de inteiros e bytes em buffers crus (*stone), com
+// endianness (be/le), offset e verificacao de limites. Sem dependencias.
+//
+// Toda funcao recebe o buffer, a CAPACIDADE dele (em bytes) e o offset. Fora dos
+// limites (offset negativo, ou offset + tamanho > cap): leitura devolve -1 (ou
+// ok=false) e escrita devolve false SEM escrever nada. Valor fora da faixa do tipo
+// (negativo ou maior que o maximo sem sinal) tambem e recusado sem escrever nada.
+//
+// Representacao de bytes na OFS (conferida no codigo-fonte da linguagem):
+// stone e inteiro com sinal de 64 bits; u8/u16/u32 sao sem sinal de verdade e as
+// operacoes com uN estendem com zeros. u32 sem perda: ler mascara com 0xFFFFFFFF,
+// escrever recusa acima de 4294967295. O acesso crua ao byte i e por ponteiro *u8
+// dentro de fracture (mesmo padrao de pacotes/hex e codificacao).
+
+// Le o byte em `off` (0..255), ou -1 se `off` estiver fora de [0, cap).
+vein bin_get8(base: *stone, cap: stone, off: stone) -> stone {
+    if (off < 0 || off >= cap) { return -1; }
+    fracture {
+        forge p: *u8 = ((base as stone) + off) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture {
+            v = *p;
+        }
+        return (v as stone) & 255;
+    }
+}
+
+// Grava o byte `v` (0..255) em `off`. Devolve false sem escrever se `off` estiver
+// fora de [0, cap) ou se `v` nao couber em um byte.
+vein bin_put8(base: *stone, cap: stone, off: stone, v: stone) -> bool {
+    if (off < 0 || off >= cap) { return false; }
+    if (v < 0 || v > 255) { return false; }
+    fracture {
+        forge p: *u8 = ((base as stone) + off) as *u8;
+        forge b: u8 = v as u8;
+        fracture {
+            *p = b;
+        }
+    }
+    return true;
+}
+
+// ---- u16 ----
+
+// Le u16 big-endian em `off` (0..65535), ou -1 se nao couber inteiro em [0, cap).
+vein bin_ler_u16_be(base: *stone, cap: stone, off: stone) -> stone {
+    if (off < 0 || off + 2 > cap) { return -1; }
+    return (bin_get8(base, cap, off) << 8) | bin_get8(base, cap, off + 1);
+}
+
+// Le u16 little-endian em `off` (0..65535), ou -1 se nao couber inteiro.
+vein bin_ler_u16_le(base: *stone, cap: stone, off: stone) -> stone {
+    if (off < 0 || off + 2 > cap) { return -1; }
+    return bin_get8(base, cap, off) | (bin_get8(base, cap, off + 1) << 8);
+}
+
+// Grava u16 big-endian `v` (0..65535) em `off`. false (sem escrever) se nao couber
+// ou se `v` estiver fora da faixa.
+vein bin_escrever_u16_be(base: *stone, cap: stone, off: stone, v: stone) -> bool {
+    if (off < 0 || off + 2 > cap) { return false; }
+    if (v < 0 || v > 65535) { return false; }
+    bin_put8(base, cap, off, v >> 8);
+    bin_put8(base, cap, off + 1, v & 255);
+    return true;
+}
+
+// Grava u16 little-endian `v` (0..65535) em `off`. Mesmas recusas.
+vein bin_escrever_u16_le(base: *stone, cap: stone, off: stone, v: stone) -> bool {
+    if (off < 0 || off + 2 > cap) { return false; }
+    if (v < 0 || v > 65535) { return false; }
+    bin_put8(base, cap, off, v & 255);
+    bin_put8(base, cap, off + 1, v >> 8);
+    return true;
+}
+
+// ---- u32 ----
+
+// Le u32 big-endian em `off` (0..4294967295, sem perda), ou -1 se nao couber inteiro.
+vein bin_ler_u32_be(base: *stone, cap: stone, off: stone) -> stone {
+    if (off < 0 || off + 4 > cap) { return -1; }
+    return ((bin_get8(base, cap, off) << 24) | (bin_get8(base, cap, off + 1) << 16)
+            | (bin_get8(base, cap, off + 2) << 8) | bin_get8(base, cap, off + 3)) & 4294967295;
+}
+
+// Le u32 little-endian em `off` (0..4294967295), ou -1 se nao couber inteiro.
+vein bin_ler_u32_le(base: *stone, cap: stone, off: stone) -> stone {
+    if (off < 0 || off + 4 > cap) { return -1; }
+    return (bin_get8(base, cap, off) | (bin_get8(base, cap, off + 1) << 8)
+            | (bin_get8(base, cap, off + 2) << 16) | (bin_get8(base, cap, off + 3) << 24)) & 4294967295;
+}
+
+// Grava u32 big-endian `v` (0..4294967295) em `off`. false (sem escrever) se nao
+// couber ou se `v` estiver fora da faixa.
+vein bin_escrever_u32_be(base: *stone, cap: stone, off: stone, v: stone) -> bool {
+    if (off < 0 || off + 4 > cap) { return false; }
+    if (v < 0 || v > 4294967295) { return false; }
+    bin_put8(base, cap, off, (v >> 24) & 255);
+    bin_put8(base, cap, off + 1, (v >> 16) & 255);
+    bin_put8(base, cap, off + 2, (v >> 8) & 255);
+    bin_put8(base, cap, off + 3, v & 255);
+    return true;
+}
+
+// Grava u32 little-endian `v` (0..4294967295) em `off`. Mesmas recusas.
+vein bin_escrever_u32_le(base: *stone, cap: stone, off: stone, v: stone) -> bool {
+    if (off < 0 || off + 4 > cap) { return false; }
+    if (v < 0 || v > 4294967295) { return false; }
+    bin_put8(base, cap, off, v & 255);
+    bin_put8(base, cap, off + 1, (v >> 8) & 255);
+    bin_put8(base, cap, off + 2, (v >> 16) & 255);
+    bin_put8(base, cap, off + 3, (v >> 24) & 255);
+    return true;
+}
+
+// ---- blocos de bytes ----
+
+// Resultado de bin_ler_bytes: ok=false quando o pedido sai dos limites.
+monolith BinBytes { ok: bool  bytes: Array<stone> }
+
+// Le `n` bytes a partir de `off` como Array<stone> (cada um 0..255).
+// ok=false se `off`/`n` negativos ou `off + n > cap` (nada e lido).
+vein bin_ler_bytes(base: *stone, cap: stone, off: stone, n: stone) -> BinBytes {
+    forge r: BinBytes;
+    r.ok = false;
+    r.bytes = [];
+    if (off < 0 || n < 0 || off + n > cap) { return r; }
+    forge i: stone = 0;
+    while (i < n) {
+        ofs_array_push(r.bytes, bin_get8(base, cap, off + i));
+        i = i + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+// Grava os bytes de `dados` (cada um 0..255) a partir de `off`. false (sem escrever
+// nada) se nao couber ou se algum valor estiver fora de 0..255.
+vein bin_escrever_bytes(base: *stone, cap: stone, off: stone, dados: Array<stone>) -> bool {
+    forge n: stone = ofs_array_len(dados);
+    if (off < 0 || off + n > cap) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = ofs_array_get(dados, i);
+        if (v < 0 || v > 255) { return false; }
+        i = i + 1;
+    }
+    i = 0;
+    while (i < n) {
+        bin_put8(base, cap, off + i, ofs_array_get(dados, i));
+        i = i + 1;
+    }
+    return true;
+}

@@ -1,0 +1,13 @@
+name = fs-walk
+version = 0.1.0
+description = Percorre diretorios recursivamente com filtros de inclusao e exclusao (glob), listando arquivos, pastas e tamanho
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/fs_walk.ofs
+channel = beta
+tags = fs, walk, diretorio, glob
+include = lib
+
+[deps]
+glob = ^0.1.0
+caminho = ^0.1.0

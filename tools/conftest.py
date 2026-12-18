@@ -50,6 +50,8 @@ def chave_ssh(tmp_path):
     def gera(nome: str) -> Path:
         chave = tmp_path / nome
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(chave)], check=True)
+        # ssh-keygen -Y sign recusa chave legível por outros; com umask 0002 (ex.: codespace) sai 0644.
+        chave.chmod(0o600)
         return chave
 
     return gera

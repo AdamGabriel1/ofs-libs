@@ -1,0 +1,200 @@
+// Testes do normalizacao-unicode: NFC/NFD/NFKC/NFKD (UAX #15) contra os
+// valores esperados gerados pelo modulo unicodedata do Python (Unicode
+// 15.0.0) — a mesma fonte das tabelas embutidas.
+// Bateria: exemplos classicos do UAX #15, Hangul, ligaduras,
+// compatibilidade, reordenacao canonica e 60 strings aleatorias (semente
+// fixa); mais idempotencia, casos conhecidos e esta_normalizado.
+attach {F:../lib/normalizacao_unicode.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge entradas: Array<obsidian> = [
+        "", "A", "\u00C5",
+        "A\u030A", "\u00E7", "c\u0327",
+        "\u00E9", "e\u0301", "\u00E9",
+        "\u1E9B\u0323", "q\u0307\u0323", "q\u0323\u0307",
+        "x\u0327\u0301", "\u0344\u0301", "\uAC00",
+        "\u1100\u1161", "\u1100\u1161\u11A8", "\uD55C\uAD6C\uC5B4",
+        "\u1103\u1161\u11A8", "\uFB01", "\uFB02",
+        "\u2126", "\u212B", "\u212Bngstr\u00F6m",
+        "\u00BD", "1\u20442", "\u216B",
+        "\u2460", "\u2474", "\u337F",
+        "\u3231", "\u01C6", "\u01C3",
+        "\uFF26\uFF35\uFF4C\uFF4C\uFF57\uFF49\uFF44\uFF54\uFF48", "\u00AA", "\u00B2",
+        "\u2462", "\uFB03", "Ffi",
+        "\u2126\u0338", "\u1F12F", "caf\u00E9",
+        "\uFEFFA", "\u00AD", "\uFB2C\u05D1\u05BC\u05C7",
+        "\u0F73", "\u09C7\u09BE", "\u3099\u309A",
+        "\u304C\u304E", "\u304C", "\u304B\u3099",
+        "\u0928\u093F", "\u0D4D\u0D15", "\u00C3",
+        "A\u0303", "xyz", "\uFF21\uFF22\uFF23",
+        "\uFB1D", "A\u030A\u0301", "\u03D3",
+        "\u03D2\u0301", "\uFFCA", "\u30D1",
+        "\u30CF\u3099", "\u1EBF", "e\u0302\u0301",
+        "\u00F8", "\u03A9\u0345",
+    ];
+    forge esperado_nfc: Array<obsidian> = [
+        "", "A", "\u00C5",
+        "\u00C5", "\u00E7", "\u00E7",
+        "\u00E9", "\u00E9", "\u00E9",
+        "\u1E9B\u0323", "q\u0323\u0307", "q\u0323\u0307",
+        "x\u0327\u0301", "\u0308\u0301\u0301", "\uAC00",
+        "\uAC00", "\uAC01", "\uD55C\uAD6C\uC5B4",
+        "\uB2E5", "\uFB01", "\uFB02",
+        "\u03A9", "\u00C5", "\u00C5ngstr\u00F6m",
+        "\u00BD", "1\u20442", "\u216B",
+        "\u2460", "\u2474", "\u337F",
+        "\u3231", "\u01C6", "\u01C3",
+        "\uFF26\uFF35\uFF4C\uFF4C\uFF57\uFF49\uFF44\uFF54\uFF48", "\u00AA", "\u00B2",
+        "\u2462", "\uFB03", "Ffi",
+        "\u03A9\u0338", "\u1F12F", "caf\u00E9",
+        "\uFEFFA", "\u00AD", "\u05E9\u05BC\u05C1\u05D1\u05C7\u05BC",
+        "\u0F71\u0F72", "\u09CB", "\u3099\u309A",
+        "\u304C\u304E", "\u304C", "\u304C",
+        "\u0928\u093F", "\u0D4D\u0D15", "\u00C3",
+        "\u00C3", "xyz", "\uFF21\uFF22\uFF23",
+        "\u05D9\u05B4", "\u01FA", "\u03D3",
+        "\u03D3", "\uFFCA", "\u30D1",
+        "\u30D0", "\u1EBF", "\u1EBF",
+        "\u00F8", "\u1FFC",
+    ];
+    forge esperado_nfd: Array<obsidian> = [
+        "", "A", "A\u030A",
+        "A\u030A", "c\u0327", "c\u0327",
+        "e\u0301", "e\u0301", "e\u0301",
+        "\u017F\u0323\u0307", "q\u0323\u0307", "q\u0323\u0307",
+        "x\u0327\u0301", "\u0308\u0301\u0301", "\u1100\u1161",
+        "\u1100\u1161", "\u1100\u1161\u11A8", "\u1112\u1161\u11AB\u1100\u116E\u110B\u1165",
+        "\u1103\u1161\u11A8", "\uFB01", "\uFB02",
+        "\u03A9", "A\u030A", "A\u030Angstro\u0308m",
+        "\u00BD", "1\u20442", "\u216B",
+        "\u2460", "\u2474", "\u337F",
+        "\u3231", "\u01C6", "\u01C3",
+        "\uFF26\uFF35\uFF4C\uFF4C\uFF57\uFF49\uFF44\uFF54\uFF48", "\u00AA", "\u00B2",
+        "\u2462", "\uFB03", "Ffi",
+        "\u03A9\u0338", "\u03B5\u0313\u0300F", "cafe\u0301",
+        "\uFEFFA", "\u00AD", "\u05E9\u05BC\u05C1\u05D1\u05C7\u05BC",
+        "\u0F71\u0F72", "\u09C7\u09BE", "\u3099\u309A",
+        "\u304B\u3099\u304D\u3099", "\u304B\u3099", "\u304B\u3099",
+        "\u0928\u093F", "\u0D4D\u0D15", "A\u0303",
+        "A\u0303", "xyz", "\uFF21\uFF22\uFF23",
+        "\u05D9\u05B4", "A\u030A\u0301", "\u03D2\u0301",
+        "\u03D2\u0301", "\uFFCA", "\u30CF\u309A",
+        "\u30CF\u3099", "e\u0302\u0301", "e\u0302\u0301",
+        "\u00F8", "\u03A9\u0345",
+    ];
+    forge esperado_nfkc: Array<obsidian> = [
+        "", "A", "\u00C5",
+        "\u00C5", "\u00E7", "\u00E7",
+        "\u00E9", "\u00E9", "\u00E9",
+        "\u1E69", "q\u0323\u0307", "q\u0323\u0307",
+        "x\u0327\u0301", "\u0308\u0301\u0301", "\uAC00",
+        "\uAC00", "\uAC01", "\uD55C\uAD6C\uC5B4",
+        "\uB2E5", "fi", "fl",
+        "\u03A9", "\u00C5", "\u00C5ngstr\u00F6m",
+        "1\u20442", "1\u20442", "XII",
+        "1", "(1)", "\u682A\u5F0F\u4F1A\u793E",
+        "(\u682A)", "d\u017E", "\u01C3",
+        "FUllwidth", "a", "2",
+        "3", "ffi", "Ffi",
+        "\u03A9\u0338", "\u1F12F", "caf\u00E9",
+        "\uFEFFA", "\u00AD", "\u05E9\u05BC\u05C1\u05D1\u05C7\u05BC",
+        "\u0F71\u0F72", "\u09CB", "\u3099\u309A",
+        "\u304C\u304E", "\u304C", "\u304C",
+        "\u0928\u093F", "\u0D4D\u0D15", "\u00C3",
+        "\u00C3", "xyz", "ABC",
+        "\u05D9\u05B4", "\u01FA", "\u038E",
+        "\u038E", "\u1167", "\u30D1",
+        "\u30D0", "\u1EBF", "\u1EBF",
+        "\u00F8", "\u1FFC",
+    ];
+    forge esperado_nfkd: Array<obsidian> = [
+        "", "A", "A\u030A",
+        "A\u030A", "c\u0327", "c\u0327",
+        "e\u0301", "e\u0301", "e\u0301",
+        "s\u0323\u0307", "q\u0323\u0307", "q\u0323\u0307",
+        "x\u0327\u0301", "\u0308\u0301\u0301", "\u1100\u1161",
+        "\u1100\u1161", "\u1100\u1161\u11A8", "\u1112\u1161\u11AB\u1100\u116E\u110B\u1165",
+        "\u1103\u1161\u11A8", "fi", "fl",
+        "\u03A9", "A\u030A", "A\u030Angstro\u0308m",
+        "1\u20442", "1\u20442", "XII",
+        "1", "(1)", "\u682A\u5F0F\u4F1A\u793E",
+        "(\u682A)", "dz\u030C", "\u01C3",
+        "FUllwidth", "a", "2",
+        "3", "ffi", "Ffi",
+        "\u03A9\u0338", "\u03B5\u0313\u0300F", "cafe\u0301",
+        "\uFEFFA", "\u00AD", "\u05E9\u05BC\u05C1\u05D1\u05C7\u05BC",
+        "\u0F71\u0F72", "\u09C7\u09BE", "\u3099\u309A",
+        "\u304B\u3099\u304D\u3099", "\u304B\u3099", "\u304B\u3099",
+        "\u0928\u093F", "\u0D4D\u0D15", "A\u0303",
+        "A\u0303", "xyz", "ABC",
+        "\u05D9\u05B4", "A\u030A\u0301", "\u03A5\u0301",
+        "\u03A5\u0301", "\u1167", "\u30CF\u309A",
+        "\u30CF\u3099", "e\u0302\u0301", "e\u0302\u0301",
+        "\u00F8", "\u03A9\u0345",
+    ];
+
+    forge i: stone = 0;
+    forge ok_nfc: bool = true;
+    forge ok_nfd: bool = true;
+    forge ok_nfkc: bool = true;
+    forge ok_nfkd: bool = true;
+    while (i < ofs_array_len(entradas)) {
+        forge e: obsidian = ofs_array_get(entradas, i);
+        if (nu_nfc(e) != ofs_array_get(esperado_nfc, i)) { ok_nfc = false; }
+        if (nu_nfd(e) != ofs_array_get(esperado_nfd, i)) { ok_nfd = false; }
+        if (nu_nfkc(e) != ofs_array_get(esperado_nfkc, i)) { ok_nfkc = false; }
+        if (nu_nfkd(e) != ofs_array_get(esperado_nfkd, i)) { ok_nfkd = false; }
+        i = i + 1;
+    }
+    chk("nu NFC em todas as entradas", ok_nfc);
+    chk("nu NFD em todas as entradas", ok_nfd);
+    chk("nu NFKC em todas as entradas", ok_nfkc);
+    chk("nu NFKD em todas as entradas", ok_nfkd);
+
+    // ---- casos conhecidos ----
+    chk("nu nfc de A+ring compoe", nu_nfc("A\u030A") == "Å");
+    chk("nu nfd de Å abre", nu_nfd("Å") == "A\u030A");
+    chk("nu nfc idempotente em Å", nu_nfc("Å") == "Å");
+    chk("nu nfkd de fi abre ligadura", nu_nfkd("\uFB01") == "fi");
+    chk("nu nfc mantem ligadura", nu_nfc("\uFB01") == "\uFB01");
+    chk("nu nfkc de Ω vira ohm grego", nu_nfkc("\u2126") == "\u03A9");
+    chk("nu nfkd de ½ abre fracao", nu_nfkd("\u00BD") == "1\u20442");
+    chk("nu nfc hangul compoe", nu_nfc("\u1100\u1161") == "\uAC00");
+    chk("nu nfd hangul abre", nu_nfd("\uAC00") == "\u1100\u1161");
+    chk("nu nfc LVT compoe com T", nu_nfc("\u1100\u1161\u11A8") == "\uAC01");
+    chk("nu nfd LVT abre em 3 jamo", nu_nfd("\uAC01") == "\u1100\u1161\u11A8");
+    chk("nu nfc katakana voiced compoe", nu_nfc("\u30AB\u3099") == "\u30AC");
+    chk("nu nfd katakana voiced abre", nu_nfd("\u30AC") == "\u30AB\u3099");
+    chk("nu reordenacao 0323+0307 igual aos dois lados", nu_nfd("q\u0323\u0307") == nu_nfd("q\u0307\u0323"));
+    chk("nu reordenacao produz mesma NFC", nu_nfc("q\u0323\u0307") == nu_nfc("q\u0307\u0323"));
+    chk("nu vazio nas quatro formas", nu_nfc("") == "" && nu_nfd("") == "" && nu_nfkc("") == "" && nu_nfkd("") == "");
+
+    // ---- idempotencia ----
+    forge idem: bool = true;
+    i = 0;
+    while (i < ofs_array_len(entradas)) {
+        forge e: obsidian = ofs_array_get(entradas, i);
+        if (nu_nfc(nu_nfc(e)) != nu_nfc(e)) { idem = false; }
+        if (nu_nfd(nu_nfd(e)) != nu_nfd(e)) { idem = false; }
+        if (nu_nfkc(nu_nfkc(e)) != nu_nfkc(e)) { idem = false; }
+        if (nu_nfkd(nu_nfkd(e)) != nu_nfkd(e)) { idem = false; }
+        i = i + 1;
+    }
+    chk("nu as quatro formas sao idempotentes", idem);
+
+    // ---- esta_normalizado ----
+    chk("nu esta nfc em texto ja nfc", nu_esta_normalizado("Å", "nfc"));
+    chk("nu nao esta nfc em decomposto", nu_esta_normalizado("A\u030A", "nfc") == false);
+    chk("nu esta nfd em decomposto", nu_esta_normalizado("A\u030A", "nfd"));
+    chk("nu nao esta nfd em precomposto", nu_esta_normalizado("Å", "nfd") == false);
+    chk("nu nao esta nfkc em ligadura", nu_esta_normalizado("\uFB01", "nfkc") == false);
+    chk("nu esta nfkc depois de nfkc", nu_esta_normalizado(nu_nfkc("\uFB01"), "nfkc"));
+    chk("nu forma invalida devolve false", nu_esta_normalizado("A", "xxx") == false);
+    chk("nu esta nfd em string simples", nu_esta_normalizado("abc", "nfd"));
+    chk("nu vazio esta normalizado nas quatro", nu_esta_normalizado("", "nfc") && nu_esta_normalizado("", "nfd")
+        && nu_esta_normalizado("", "nfkc") && nu_esta_normalizado("", "nfkd"));
+}

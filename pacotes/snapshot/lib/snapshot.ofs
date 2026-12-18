@@ -1,0 +1,95 @@
+// snapshot: testes de snapshot — compara a saida atual com um arquivo de
+// referencia e nunca atualiza sozinho. Dependencias: ofstest (PASS/FAIL),
+// diff (unificado na falha) e caminho (nome de arquivo seguro).
+//
+// Regra central: sna_comparar NUNCA escreve. Referencia inexistente e falha
+// (e nao cria o arquivo). A unica forma de mudar a referencia e a chamada
+// explicita de sna_atualizar (ou sna_salvar) — nenhuma variavel de ambiente
+// dispara atualizacao, para nao haver "atualiza sozinho em CI".
+//
+// Arquivos de referencia: <diretorio>/<nome>.snap (default "snapshots").
+// O diretorio e configurado por sna_diretorio. Nome invalido (com "/",
+// ".." ou vazio) e recusado. Na falha, o diff unificado sai no lugar do
+// PASS/FAIL silencioso: quem le o log ve o que mudou.
+
+attach {fs}
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../../diff/lib/diff.ofs}
+attach {F:../../caminho/lib/caminho.ofs}
+
+forge _sna_dir: obsidian = "snapshots";
+
+// Define a pasta dos arquivos de referencia (criada se precisar ao salvar).
+vein sna_diretorio(diretorio: obsidian) -> void {
+    _sna_dir = diretorio;
+}
+
+// O nome e seguro como nome de arquivo (sem barra, sem "..", nao vazio)?
+vein sna_nome_ok(nome: obsidian) -> bool {
+    if (ofs_str_len(nome) == 0) { return false; }
+    if (ofs_str_contains(nome, "/")) { return false; }
+    if (ofs_str_contains(nome, "..")) { return false; }
+    if (ofs_str_contains(nome, "\\")) { return false; }
+    return true;
+}
+
+// Caminho do arquivo de referencia do nome.
+vein sna_caminho(nome: obsidian) -> obsidian {
+    return caminho_junta(_sna_dir, nome + ".snap");
+}
+
+// Salva a referencia (cria ou sobrescreve). false em nome invalido ou erro
+// de gravacao.
+vein sna_salvar(nome: obsidian, conteudo: obsidian) -> bool {
+    if (!sna_nome_ok(nome)) { return false; }
+    if (!fs.is_dir(_sna_dir)) {
+        if (!fs.mkdir(_sna_dir)) { return false; }
+    }
+    return fs.write(sna_caminho(nome), conteudo);
+}
+
+// Carrega a referencia ("" se nao existir ou nome invalido).
+vein sna_carregar(nome: obsidian) -> obsidian {
+    if (!sna_nome_ok(nome)) { return ""; }
+    if (!fs.exists(sna_caminho(nome))) { return ""; }
+    return fs.read(sna_caminho(nome));
+}
+
+// Comparacao silenciosa: so a resposta (true/false), sem imprimir nada.
+// Nunca escreve; sem referencia devolve false. Quem quer log com PASS/FAIL
+// e diff usa sna_comparar.
+vein sna_igual(nome: obsidian, atual: obsidian) -> bool {
+    if (!sna_nome_ok(nome)) { return false; }
+    if (!fs.exists(sna_caminho(nome))) { return false; }
+    return sna_carregar(nome) == atual;
+}
+
+// Comparacao: casa o conteudo atual com a referencia e registra no ofstest
+// (PASS/FAIL); na diferenca imprime o diff unificado antes do veredicto.
+// Nunca escreve. Sem referencia: falha (o arquivo nao e criado). Devolve o
+// resultado para quem decide sem contar com o log.
+vein sna_comparar(nome: obsidian, atual: obsidian) -> bool {
+    if (!sna_igual(nome, atual)) {
+        if (sna_nome_ok(nome) && fs.exists(sna_caminho(nome))) {
+            // diff unificado do esperado para o atual (linhas informativas)
+            forge esperado: obsidian = sna_carregar(nome);
+            forge ops: Array<DiffOp> = diff.diff_textos(esperado, atual);
+            forge u: Array<obsidian> = diff.unificado(ops, "referencia", "atual", 3);
+            echo("  diff esperado -> atual:");
+            forge i: stone = 0;
+            while (i < ofs_array_len(u)) {
+                echo(ofs_array_get(u, i));
+                i = i + 1;
+            }
+        }
+        ofstest_check("snapshot " + nome, false);
+        return false;
+    }
+    ofstest_check("snapshot " + nome, true);
+    return true;
+}
+
+// Atualizacao EXPLICITA da referencia. false em nome invalido ou erro.
+vein sna_atualizar(nome: obsidian, conteudo: obsidian) -> bool {
+    return sna_salvar(nome, conteudo);
+}

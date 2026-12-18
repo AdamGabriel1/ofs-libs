@@ -1,0 +1,355 @@
+// negociacao-http: interpreta Accept, Accept-Language e Accept-Encoding com
+// pesos q (RFC 9110, secoes 12.5.1, 12.5.3 e 12.5.4). Sem dependencias.
+//
+// Regras de casamento:
+//   Accept: range mais ESPECIFICO manda (a/b > a/* > */*); q=0 rejeita;
+//   q ausente vale 1. Sem header (string vazia): tudo aceitavel com q=1.
+//   Accept-Language: o PRIMEIRO range, na ordem do header, que casa (exato ou
+//   por prefixo com hifen, como o basic filtering do RFC 4647) aplica o q
+//   dele; "*" casa com qualquer idioma nao casado antes.
+//   Accept-Encoding: range mais especifico (exato > "*"); o coding identity
+//   e aceitavel por padrao quando nao casado (RFC 9110 12.5.3) e sem header.
+//
+// q e mantido internamente em milesimos (0..1000) para nao andar com float.
+// Entradas malformadas (q fora de 0..1, com mais de 3 decimais ou com letra)
+// sao descartadas silenciosamente como ranges invalidos — a entrada ruim nao
+// derruba o header inteiro; o teste cobre cada caso.
+
+monolith NegEntrada { valor: obsidian  q: stone }   // q em milesimos
+
+// Caixa baixa byte a byte.
+vein neg_minuscula(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 65 && c <= 90) { c = c + 32; }
+        out = out + ofs_str_substr(s, i, 0);
+        forge ch: obsidian = ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", c - 32, 1);
+        out = out + ch;
+        i = i + 1;
+    }
+    return out;
+}
+
+// Tira espacos e tabs das pontas.
+vein neg_trim(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge ini: stone = 0;
+    forge fim: stone = n;
+    while (ini < fim && (ofs_str_char_at(s, ini) == 32 || ofs_str_char_at(s, ini) == 9)) { ini = ini + 1; }
+    while (fim > ini && (ofs_str_char_at(s, fim - 1) == 32 || ofs_str_char_at(s, fim - 1) == 9)) { fim = fim - 1; }
+    return ofs_str_substr(s, ini, fim - ini);
+}
+
+// Parse de um valor de q ("0", "0.9", "1.0", "0.123") em milesimos; -1 se invalido.
+vein neg_q_mil(txt: obsidian) -> stone {
+    forge n: stone = ofs_str_len(txt);
+    if (n == 0 || n > 6) { return -1; }
+    forge parte: stone = 0;      // parte inteira
+    forge decimal: stone = -1;   // -1: sem ponto; senao quantidade de digitos
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(txt, i);
+        if (c == 46) {
+            if (decimal >= 0) { return -1; }   // dois pontos
+            decimal = 0;
+        } else if (c >= 48 && c <= 57) {
+            v = v * 10 + (c - 48);
+            if (decimal >= 0) { decimal = decimal + 1; }
+        } else {
+            return -1;
+        }
+        i = i + 1;
+    }
+    if (decimal > 3) { return -1; }
+    if (v > 1000) { return -1; }
+    if (decimal == -1) { decimal = 0; }
+    // desloca os decimais para milesimos
+    forge k: stone = 3 - decimal;
+    while (k > 0) {
+        v = v * 10;
+        k = k - 1;
+    }
+    if (v > 1000) { return -1; }
+    return v;
+}
+
+// Parse do header em entradas com valor e q. Entrada invalida e pulada
+// (valor vazio ou q malformado vira 1 — a entrada segue valendo sem peso).
+vein neg_parsear(header: obsidian) -> Array<NegEntrada> {
+    forge out: Array<NegEntrada> = [];
+    forge n: stone = ofs_str_len(header);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(header, i) == 44) {
+            forge item: obsidian = neg_trim(ofs_str_substr(header, ini, i - ini));
+            ini = i + 1;
+            if (ofs_str_len(item) > 0) {
+                // separa valor e parametros
+                forge valor: obsidian = item;
+                forge resto: obsidian = "";
+                forge p: stone = 0;
+                while (p < ofs_str_len(item) && ofs_str_char_at(item, p) != 59) { p = p + 1; }
+                if (p < ofs_str_len(item)) {
+                    valor = neg_trim(ofs_str_substr(item, 0, p));
+                    resto = ofs_str_substr(item, p + 1, ofs_str_len(item) - p - 1);
+                }
+                valor = neg_minuscula(valor);
+                // procura q= nos parametros
+                forge q: stone = 1000;   // padrao 1.0
+                forge tem_q: bool = false;
+                forge j: stone = 0;
+                forge ini_p: stone = 0;
+                while (j <= ofs_str_len(resto)) {
+                    if (j == ofs_str_len(resto) || ofs_str_char_at(resto, j) == 59) {
+                        forge par: obsidian = neg_trim(ofs_str_substr(resto, ini_p, j - ini_p));
+                        ini_p = j + 1;
+                        if (ofs_str_len(par) > 2 && ofs_str_substr(par, 0, 2) == "q=") {
+                            forge valor_q: stone = neg_q_mil(ofs_str_substr(par, 2, ofs_str_len(par) - 2));
+                            if (valor_q >= 0) { q = valor_q; tem_q = true; }
+                        }
+                    }
+                    j = j + 1;
+                }
+                if (tem_q == false) { q = 1000; }
+                forge e: NegEntrada;
+                e.valor = valor;
+                e.q = q;
+                ofs_array_push(out, e);
+            }
+        }
+        i = i + 1;
+    }
+    return out;
+}
+
+// ---- Accept ----
+
+// Especificidade do range para o tipo: 3 = a/b exato, 2 = a/*, 1 = */*, 0 = nao casa.
+vein neg_casa_tipo(valor: obsidian, tipo: obsidian) -> stone {
+    forge t: obsidian = neg_minuscula(tipo);
+    if (valor == t) { return 3; }
+    forge barra_v: stone = ofs_str_len(valor);
+    forge i: stone = 0;
+    while (i < ofs_str_len(valor)) {
+        if (ofs_str_char_at(valor, i) == 47) { barra_v = i; break; }
+        i = i + 1;
+    }
+    if (valor == "*/*") { return 1; }
+    if (barra_v > 0 && ofs_str_substr(valor, barra_v, ofs_str_len(valor) - barra_v) == "/*") {
+        forge fam: obsidian = ofs_str_substr(valor, 0, barra_v);
+        forge fam_t: obsidian = ofs_str_substr(t, 0, barra_v);
+        if (ofs_str_len(t) > barra_v && ofs_str_char_at(t, barra_v) == 47 && fam == fam_t) { return 2; }
+    }
+    return 0;
+}
+
+// q (em milesimos) do range mais especifico que casa com o tipo; 0 se nenhum
+// casa e o header tem ranges; com header vazio, 1000.
+vein neg_q_tipo(header: obsidian, tipo: obsidian) -> stone {
+    forge entradas: Array<NegEntrada> = neg_parsear(header);
+    forge melhor_q: stone = 0;
+    forge melhor_esp: stone = 0;
+    forge achou: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_array_len(entradas)) {
+        forge e: NegEntrada = ofs_array_get(entradas, i);
+        forge esp: stone = neg_casa_tipo(e.valor, tipo);
+        if (esp > 0) {
+            if (!achou || esp > melhor_esp) {
+                melhor_q = e.q;
+                melhor_esp = esp;
+                achou = true;
+            }
+        }
+        i = i + 1;
+    }
+    if (!achou) {
+        if (ofs_array_len(entradas) == 0) { return 1000; }   // sem header: q=1
+        return 0;
+    }
+    return melhor_q;
+}
+
+// O tipo e aceitavel pelo header? (casamento com q > 0; header vazio aceita tudo)
+vein neg_aceita(header: obsidian, tipo: obsidian) -> bool {
+    return neg_q_tipo(header, tipo) > 0;
+}
+
+// Qualidade (0.0..1.0) do valor no header; -1.0 quando nao casado em header nao vazio.
+vein neg_qualidade(header: obsidian, valor: obsidian) -> crystal {
+    forge q: stone = neg_q_tipo(header, valor);
+    if (q == 0 && ofs_str_len(header) > 0) {
+        forge entradas: Array<NegEntrada> = neg_parsear(header);
+        if (ofs_array_len(entradas) == 0) { return 1.0; }
+        // confere se casou com q=0 (rejeitado) ou nao casou de verdade
+        forge i: stone = 0;
+        forge casou: bool = false;
+        while (i < ofs_array_len(entradas)) {
+            if (neg_casa_tipo(ofs_array_get(entradas, i).valor, valor) > 0) { casou = true; }
+            i = i + 1;
+        }
+        if (!casou) { return -1.0; }
+    }
+    return (q as crystal) / 1000.0;
+}
+
+// Melhor tipo disponivel pelo header (maior q; empate: mais especifico; ainda
+// empate: ordem da lista). "" se nenhum for aceitavel.
+vein neg_melhor_tipo(header: obsidian, disponiveis: Array<obsidian>) -> obsidian {
+    forge melhor: obsidian = "";
+    forge melhor_q: stone = -1;
+    forge melhor_esp: stone = -1;
+    forge i: stone = 0;
+    while (i < ofs_array_len(disponiveis)) {
+        forge d: obsidian = ofs_array_get(disponiveis, i);
+        forge entradas: Array<NegEntrada> = neg_parsear(header);
+        forge q: stone = neg_q_tipo(header, d);
+        forge esp: stone = 0;
+        forge j: stone = 0;
+        while (j < ofs_array_len(entradas)) {
+            forge e_esp: stone = neg_casa_tipo(ofs_array_get(entradas, j).valor, d);
+            if (e_esp > esp) { esp = e_esp; }
+            j = j + 1;
+        }
+        if (q > 0) {
+            if (q > melhor_q || (q == melhor_q && esp > melhor_esp)) {
+                melhor = d;
+                melhor_q = q;
+                melhor_esp = esp;
+            }
+        }
+        i = i + 1;
+    }
+    return melhor;
+}
+
+// ---- Accept-Language ----
+
+// O range casa com a tag? (exato, ou prefixo seguido de hifen: "en" casa "en-US")
+vein neg_casa_idioma(range: obsidian, tag: obsidian) -> bool {
+    if (range == tag) { return true; }
+    forge r: obsidian = range;
+    forge t: obsidian = tag;
+    if (ofs_str_len(r) < ofs_str_len(t)) {
+        if (ofs_str_substr(t, 0, ofs_str_len(r)) == r) {
+            if (ofs_str_len(t) > ofs_str_len(r) && ofs_str_char_at(t, ofs_str_len(r)) == 45) { return true; }
+        }
+    }
+    return false;
+}
+
+// q do PRIMEIRO range (na ordem) que casa com a tag (RFC 9110 12.5.4); 0 sem casamento.
+vein neg_q_idioma(header: obsidian, tag: obsidian) -> stone {
+    forge entradas: Array<NegEntrada> = neg_parsear(header);
+    forge t: obsidian = neg_minuscula(tag);
+    forge i: stone = 0;
+    while (i < ofs_array_len(entradas)) {
+        forge e: NegEntrada = ofs_array_get(entradas, i);
+        if (e.valor == "*") { return e.q; }
+        if (neg_casa_idioma(e.valor, t)) { return e.q; }
+        i = i + 1;
+    }
+    if (ofs_array_len(entradas) == 0) { return 1000; }   // sem header
+    return 0;
+}
+
+// O idioma e aceitavel? (q > 0; tag casa com range por prefixo)
+vein neg_aceita_idioma(header: obsidian, tag: obsidian) -> bool {
+    // aceita() generico cuida do Accept; idiomas usam a regra do primeiro casamento
+    return neg_q_idioma(header, tag) > 0;
+}
+
+// Melhor idioma disponivel (maior q; empate: ordem da lista). "" se nenhum.
+vein neg_melhor_idioma(header: obsidian, disponiveis: Array<obsidian>) -> obsidian {
+    forge melhor: obsidian = "";
+    forge melhor_q: stone = -1;
+    forge i: stone = 0;
+    while (i < ofs_array_len(disponiveis)) {
+        forge d: obsidian = ofs_array_get(disponiveis, i);
+        forge q: stone = neg_q_idioma(header, d);
+        if (q > 0 && q > melhor_q) {
+            melhor = d;
+            melhor_q = q;
+        }
+        i = i + 1;
+    }
+    return melhor;
+}
+
+// ---- Accept-Encoding ----
+
+// q do coding: range exato manda, senao "*", senao o padrao do identity, senao 0.
+vein neg_q_codificacao(header: obsidian, coding: obsidian) -> stone {
+    forge entradas: Array<NegEntrada> = neg_parsear(header);
+    forge c: obsidian = neg_minuscula(coding);
+    forge q_estrela: stone = -1;
+    forge i: stone = 0;
+    while (i < ofs_array_len(entradas)) {
+        forge e: NegEntrada = ofs_array_get(entradas, i);
+        if (e.valor == c) { return e.q; }
+        if (e.valor == "*") { q_estrela = e.q; }
+        i = i + 1;
+    }
+    if (q_estrela >= 0) { return q_estrela; }
+    if (ofs_array_len(entradas) == 0) { return 1000; }   // sem header
+    if (c == "identity") { return 1000; }                 // identity aceito por padrao
+    return 0;
+}
+
+// A codificacao e aceitavel? (q > 0)
+vein neg_aceita_codificacao(header: obsidian, coding: obsidian) -> bool {
+    return neg_q_codificacao(header, coding) > 0;
+}
+
+// Melhor codificacao disponivel (maior q; empate: ordem). "" se nenhuma.
+vein neg_melhor_codificacao(header: obsidian, disponiveis: Array<obsidian>) -> obsidian {
+    forge melhor: obsidian = "";
+    forge melhor_q: stone = -1;
+    forge i: stone = 0;
+    while (i < ofs_array_len(disponiveis)) {
+        forge d: obsidian = ofs_array_get(disponiveis, i);
+        forge q: stone = neg_q_codificacao(header, d);
+        if (q > 0 && q > melhor_q) {
+            melhor = d;
+            melhor_q = q;
+        }
+        i = i + 1;
+    }
+    return melhor;
+}
+
+// Qualidade (0.0..1.0) do idioma no header; -1.0 quando o header nao e vazio e
+// nenhum range casa com a tag.
+vein neg_qualidade_idioma(header: obsidian, tag: obsidian) -> crystal {
+    forge q: stone = neg_q_idioma(header, tag);
+    if (q == 0 && ofs_str_len(header) > 0) {
+        forge entradas: Array<NegEntrada> = neg_parsear(header);
+        if (ofs_array_len(entradas) == 0) { return 1.0; }
+    }
+    return (q as crystal) / 1000.0;
+}
+
+// Qualidade (0.0..1.0) da codificacao no header; -1.0 quando o header nao e
+// vazio e nenhum range casa.
+vein neg_qualidade_codificacao(header: obsidian, coding: obsidian) -> crystal {
+    forge q: stone = neg_q_codificacao(header, coding);
+    if (q == 0 && ofs_str_len(header) > 0) {
+        forge entradas: Array<NegEntrada> = neg_parsear(header);
+        if (ofs_array_len(entradas) == 0) { return 1.0; }
+        forge c: obsidian = neg_minuscula(coding);
+        forge i: stone = 0;
+        forge casou: bool = false;
+        while (i < ofs_array_len(entradas)) {
+            forge e: NegEntrada = ofs_array_get(entradas, i);
+            if (e.valor == c || e.valor == "*" || (c == "identity")) { casou = true; }
+            i = i + 1;
+        }
+        if (!casou) { return -1.0; }
+    }
+    return (q as crystal) / 1000.0;
+}

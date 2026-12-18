@@ -1,0 +1,128 @@
+// Testes do mime-tipos: extensao -> tipo, tipo -> extensoes, texto/binario,
+// validacao estrutural (RFC 6838) e casos de borda.
+attach {F:../lib/mime_tipos.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// A lista contem o valor?
+vein contem(l: Array<obsidian>, v: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) {
+        if (ofs_array_get(l, i) == v) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+core main() {
+    // ---- por_extensao ----
+    chk("mime pdf", mime_por_extensao("pdf") == "application/pdf");
+    chk("mime pdf com ponto", mime_por_extensao(".pdf") == "application/pdf");
+    chk("mime txt", mime_por_extensao("txt") == "text/plain");
+    chk("mime html", mime_por_extensao("html") == "text/html");
+    chk("mime css", mime_por_extensao("css") == "text/css");
+    chk("mime js", mime_por_extensao("js") == "text/javascript");
+    chk("mime json", mime_por_extensao("json") == "application/json");
+    chk("mime xml", mime_por_extensao("xml") == "application/xml");
+    chk("mime png", mime_por_extensao("png") == "image/png");
+    chk("mime jpg", mime_por_extensao("jpg") == "image/jpeg");
+    chk("mime jpeg", mime_por_extensao("jpeg") == "image/jpeg");
+    chk("mime gif", mime_por_extensao("gif") == "image/gif");
+    chk("mime svg", mime_por_extensao("svg") == "image/svg+xml");
+    chk("mime webp", mime_por_extensao("webp") == "image/webp");
+    chk("mime ico", mime_por_extensao("ico") == "image/vnd.microsoft.icon");
+    chk("mime mp3", mime_por_extensao("mp3") == "audio/mpeg");
+    chk("mime wav", mime_por_extensao("wav") == "audio/wav");
+    chk("mime ogg", mime_por_extensao("ogg") == "application/ogg");
+    chk("mime mp4", mime_por_extensao("mp4") == "video/mp4");
+    chk("mime webm", mime_por_extensao("webm") == "video/webm");
+    chk("mime zip", mime_por_extensao("zip") == "application/zip");
+    chk("mime gz", mime_por_extensao("gz") == "application/gzip");
+    chk("mime tar", mime_por_extensao("tar") == "application/x-tar");
+    chk("mime csv", mime_por_extensao("csv") == "text/csv");
+    chk("mime md", mime_por_extensao("md") == "text/markdown");
+    chk("mime yaml", mime_por_extensao("yaml") == "application/yaml");
+    chk("mime yml", mime_por_extensao("yml") == "application/yaml");
+    chk("mime docx", mime_por_extensao("docx") == "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    chk("mime xlsx", mime_por_extensao("xlsx") == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    chk("mime woff2", mime_por_extensao("woff2") == "font/woff2");
+    chk("mime wasm", mime_por_extensao("wasm") == "application/wasm");
+    chk("mime extensoes minusculas e maiusculas", mime_por_extensao("PDF") == "application/pdf");
+    chk("mime extensoes mista", mime_por_extensao("PdF") == "application/pdf");
+    chk("mime extensao desconhecida", mime_por_extensao("xyzdesconhecida") == "");
+    chk("mime extensao vazia", mime_por_extensao("") == "");
+    chk("mime extensao com espaco", mime_por_extensao(" pdf ") == "");
+    chk("mime extensao com barra", mime_por_extensao("a/pdf") == "");
+
+    // ---- extensoes ----
+    chk("mime extensoes de application/pdf contem pdf", contem(mime_extensoes("application/pdf"), "pdf"));
+    chk("mime extensoes de image/jpeg contem jpg e jpeg", contem(mime_extensoes("image/jpeg"), "jpg") && contem(mime_extensoes("image/jpeg"), "jpeg"));
+    chk("mime extensoes de text/plain contem txt", contem(mime_extensoes("text/plain"), "txt"));
+    chk("mime extensoes de tipo desconhecido e vazio", ofs_array_len(mime_extensoes("application/x-nao-existe")) == 0);
+    chk("mime extensoes com caixa alta", contem(mime_extensoes("APPLICATION/PDF"), "pdf"));
+    chk("mime extensoes de tipo vazio", ofs_array_len(mime_extensoes("")) == 0);
+
+    // ---- e_texto / e_binario ----
+    chk("mime text/plain e texto", mime_e_texto("text/plain"));
+    chk("mime text/csv e texto", mime_e_texto("text/csv"));
+    chk("mime application/json e texto", mime_e_texto("application/json"));
+    chk("mime application/xml e texto", mime_e_texto("application/xml"));
+    chk("mime image/svg+xml e texto", mime_e_texto("image/svg+xml"));
+    chk("mime application/yaml e texto", mime_e_texto("application/yaml"));
+    chk("mime text/plain com charset e texto", mime_e_texto("text/plain; charset=utf-8"));
+    chk("mime image/png nao e texto", mime_e_texto("image/png") == false);
+    chk("mime application/pdf nao e texto", mime_e_texto("application/pdf") == false);
+    chk("mime video/mp4 nao e texto", mime_e_texto("video/mp4") == false);
+    chk("mime image/png e binario", mime_e_binario("image/png"));
+    chk("mime application/zip e binario", mime_e_binario("application/zip"));
+    chk("mime application/pdf e binario", mime_e_binario("application/pdf"));
+    chk("mime text/plain nao e binario", mime_e_binario("text/plain") == false);
+    chk("mime tipo desconhecido e binario por padrao", mime_e_binario("application/x-desconhecido"));
+    chk("mime tipo invalido nao e binario", mime_e_binario("nao-e-tipo") == false);
+    chk("mime tipo invalido nao e texto", mime_e_texto("nao-e-tipo") == false);
+    chk("mime caixa alta vale para texto", mime_e_texto("TEXT/PLAIN"));
+
+    // ---- validar (RFC 6838) ----
+    chk("mime validar text/plain", mime_validar("text/plain"));
+    chk("mime validar application/pdf", mime_validar("application/pdf"));
+    chk("mime validar com parametro", mime_validar("text/plain; charset=utf-8"));
+    chk("mime validar com dois parametros", mime_validar("application/octet-stream; name=\"a.bin\""));
+    chk("mime validar subtipo com +xml", mime_validar("image/svg+xml"));
+    chk("mime validar subtipo com vnd", mime_validar("application/vnd.ms-excel"));
+    chk("mime validar subtipo com x-", mime_validar("application/x-qualquer"));
+    chk("mime validar caixa alta", mime_validar("TEXT/Plain"));
+    chk("mime validar sem barra", mime_validar("texto") == false);
+    chk("mime validar barra dupla", mime_validar("a//b") == false);
+    chk("mime validar barra no fim", mime_validar("a/") == false);
+    chk("mime validar vazio", mime_validar("") == false);
+    chk("mime validar espacos nas pontas", mime_validar(" text/plain") == false);
+    chk("mime validar caractere invalido no subtipo", mime_validar("text/plain,evil") == false);
+    chk("mime validar subtipo gigante", mime_validar("text/" + mime_subtipo_longo()) == false);
+    chk("mime validar parametro sem valor", mime_validar("text/plain; charset") == false);
+    chk("mime validar parametro vazio", mime_validar("text/plain; =utf-8") == false);
+
+    // ---- tabela consistente ----
+    // toda extensao da tabela devolve um tipo valido
+    forge exts: Array<obsidian> = mime_todas_extensoes();
+    forge todas_validas: bool = ofs_array_len(exts) > 50;
+    forge i: stone = 0;
+    while (i < ofs_array_len(exts)) {
+        forge t: obsidian = mime_por_extensao(ofs_array_get(exts, i));
+        if (t == "" || !mime_validar(t)) { todas_validas = false; }
+        i = i + 1;
+    }
+    chk("mime tabela com 50+ extensoes todas validas", todas_validas);
+}
+
+// Subtipo com mais de 127 caracteres (limite do RFC 6838).
+vein mime_subtipo_longo() -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < 130) {
+        s = s + "a";
+        i = i + 1;
+    }
+    return s;
+}

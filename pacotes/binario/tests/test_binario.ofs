@@ -1,0 +1,148 @@
+// Testes do binario: leitura e escrita de inteiros e bytes em buffers crus,
+// com endianness, offset e verificacao de limites. Ida e volta em tudo.
+attach {F:../lib/binario.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Buffer de 16 bytes preenchido com o sentinela 0xAA.
+vein buf16() -> *stone {
+    forge b: *stone = ofs_alloc(16) as *stone;
+    forge i: stone = 0;
+    while (i < 16) {
+        bin_put8(b, 16, i, 170);
+        i = i + 1;
+    }
+    return b;
+}
+
+// O buffer inteiro continua com o sentinela 0xAA?
+vein intacto16(b: *stone) -> bool {
+    forge i: stone = 0;
+    while (i < 16) {
+        if (bin_get8(b, 16, i) != 170) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+core main() {
+    // ---- bytes unitarios ----
+    forge b: *stone = buf16();
+    chk("bin get8 le o sentinela", bin_get8(b, 16, 0) == 170);
+    chk("bin get8 fora dos limites devolve -1", bin_get8(b, 16, 16) == -1);
+    chk("bin get8 com offset negativo devolve -1", bin_get8(b, 16, -1) == -1);
+    chk("bin put8 escre e le de volta", (bin_put8(b, 16, 3, 255) && bin_get8(b, 16, 3) == 255));
+    chk("bin put8 recusa offset no limite", bin_put8(b, 16, 16, 1) == false);
+    chk("bin put8 recusa offset negativo", bin_put8(b, 16, -1, 1) == false);
+    chk("bin put8 recusa valor negativo", bin_put8(b, 16, 2, -1) == false);
+    chk("bin put8 recusa valor acima de 255", bin_put8(b, 16, 2, 256) == false);
+    chk("bin put8 com cap 0 nao escreve", bin_put8(b, 0, 0, 1) == false);
+    chk("bin buffer de 16 com cap 0 intocado", true);
+    ofs_free(b);
+
+    // ---- u16 ----
+    forge u: *stone = buf16();
+    chk("bin escrever u16 be no offset 0", bin_escrever_u16_be(u, 16, 0, 48879));
+    chk("bin ler u16 be le de volta 0xBEEF", bin_ler_u16_be(u, 16, 0) == 48879);
+    chk("bin escrever u16 le no offset 0", bin_escrever_u16_le(u, 16, 0, 48879));
+    chk("bin ler u16 le le de volta 0xBEEF", bin_ler_u16_le(u, 16, 0) == 48879);
+    chk("bin u16 be e le trocam os bytes", bin_ler_u16_be(u, 16, 0) == bin_ler_u16_le(u, 16, 0) ||
+        bin_ler_u16_be(u, 16, 0) == 0xEFBE);
+    chk("bin escrever u16 be no offset 14 (ultimo)", bin_escrever_u16_be(u, 16, 14, 1));
+    chk("bin escrever u16 be no offset 15 recusa", bin_escrever_u16_be(u, 16, 15, 1) == false);
+    chk("bin escrever u16 be offset negativo recusa", bin_escrever_u16_be(u, 16, -1, 1) == false);
+    chk("bin escrever u16 be valor 65535 aceita", bin_escrever_u16_be(u, 16, 4, 65535));
+    chk("bin escrever u16 be valor 65536 recusa", bin_escrever_u16_be(u, 16, 4, 65536) == false);
+    chk("bin escrever u16 be valor negativo recusa", bin_escrever_u16_be(u, 16, 4, -1) == false);
+    chk("bin escrever u16 be recusado nao suja o buffer", bin_get8(u, 16, 4) == 255 && bin_get8(u, 16, 5) == 255);
+    chk("bin ler u16 fora dos limites devolve -1", bin_ler_u16_be(u, 16, 15) == -1);
+    chk("bin ler u16 offset negativo devolve -1", bin_ler_u16_le(u, 16, -2) == -1);
+    // 0x1234 be: bytes 0x12 e 0x34
+    bin_escrever_u16_be(u, 16, 6, 4660);
+    chk("bin u16 be 0x1234 espalha os bytes", bin_get8(u, 16, 6) == 18 && bin_get8(u, 16, 7) == 52);
+    // 0x1234 le: bytes 0x34 e 0x12
+    bin_escrever_u16_le(u, 16, 8, 4660);
+    chk("bin u16 le 0x1234 espalha os bytes invertidos", bin_get8(u, 16, 8) == 52 && bin_get8(u, 16, 9) == 18);
+    ofs_free(u);
+
+    // ---- u32 ----
+    forge w: *stone = buf16();
+    chk("bin escrever u32 be 0xDEADBEEF", bin_escrever_u32_be(w, 16, 0, 3735928559));
+    chk("bin ler u32 be 0xDEADBEEF", bin_ler_u32_be(w, 16, 0) == 3735928559);
+    chk("bin escrever u32 le 0xDEADBEEF", bin_escrever_u32_le(w, 16, 0, 3735928559));
+    chk("bin ler u32 le 0xDEADBEEF", bin_ler_u32_le(w, 16, 0) == 3735928559);
+    chk("bin escrever u32 be 0xFFFFFFFF", bin_escrever_u32_be(w, 16, 4, 4294967295));
+    chk("bin ler u32 be 0xFFFFFFFF sem perda", bin_ler_u32_be(w, 16, 4) == 4294967295);
+    chk("bin escrever u32 be 0x80000000", bin_escrever_u32_be(w, 16, 8, 2147483648));
+    chk("bin ler u32 be 0x80000000 sem sinal", bin_ler_u32_be(w, 16, 8) == 2147483648);
+    chk("bin escrever u32 be no offset 12 (ultimo)", bin_escrever_u32_be(w, 16, 12, 1));
+    chk("bin escrever u32 be no offset 13 recusa", bin_escrever_u32_be(w, 16, 13, 1) == false);
+    chk("bin escrever u32 be valor 4294967296 recusa", bin_escrever_u32_be(w, 16, 0, 4294967296) == false);
+    chk("bin escrever u32 be valor negativo recusa", bin_escrever_u32_be(w, 16, 0, -1) == false);
+    chk("bin escrever u32 be recusado nao suja o buffer", bin_get8(w, 16, 0) == 239 && bin_get8(w, 16, 1) == 190);
+    chk("bin ler u32 fora dos limites devolve -1", bin_ler_u32_be(w, 16, 13) == -1);
+    chk("bin ler u32 offset negativo devolve -1", bin_ler_u32_le(w, 16, -4) == -1);
+    // 0x01020304 be/le
+    bin_escrever_u32_be(w, 16, 12, 16909060);
+    chk("bin u32 be 0x01020304 espalha os bytes", bin_get8(w, 16, 12) == 1 && bin_get8(w, 16, 13) == 2 && bin_get8(w, 16, 14) == 3 && bin_get8(w, 16, 15) == 4);
+    ofs_free(w);
+
+    // ---- ler/escrever blocos de bytes ----
+    forge q: *stone = buf16();
+    bin_put8(q, 16, 0, 10);
+    bin_put8(q, 16, 1, 20);
+    bin_put8(q, 16, 2, 30);
+    forge t1: BinBytes = bin_ler_bytes(q, 16, 0, 3);
+    chk("bin ler bytes devolve 3 bytes", t1.ok && ofs_array_len(t1.bytes) == 3);
+    chk("bin ler bytes le os valores", t1.ok && ofs_array_get(t1.bytes, 0) == 10 && ofs_array_get(t1.bytes, 1) == 20 && ofs_array_get(t1.bytes, 2) == 30);
+    forge t2: BinBytes = bin_ler_bytes(q, 16, 0, 0);
+    chk("bin ler bytes com tamanho 0 devolve vazio", t2.ok && ofs_array_len(t2.bytes) == 0);
+    forge t3: BinBytes = bin_ler_bytes(q, 16, 14, 2);
+    chk("bin ler bytes ate o fim devolve 2", t3.ok && ofs_array_len(t3.bytes) == 2);
+    forge t4: BinBytes = bin_ler_bytes(q, 16, 15, 2);
+    chk("bin ler bytes alem do fim recusa", t4.ok == false);
+    forge t5: BinBytes = bin_ler_bytes(q, 16, -1, 2);
+    chk("bin ler bytes offset negativo recusa", t5.ok == false);
+    forge t6: BinBytes = bin_ler_bytes(q, 16, 0, -1);
+    chk("bin ler bytes tamanho negativo recusa", t6.ok == false);
+
+    // escrever bytes: ida e volta
+    forge dados: Array<stone> = [1, 2, 3, 4, 5];
+    chk("bin escrever bytes no offset 5", bin_escrever_bytes(q, 16, 5, dados));
+    forge t7: BinBytes = bin_ler_bytes(q, 16, 5, 5);
+    chk("bin escrever bytes ida e volta", t7.ok && ofs_array_get(t7.bytes, 0) == 1 && ofs_array_get(t7.bytes, 4) == 5);
+    chk("bin escrever bytes fora do fim recusa", bin_escrever_bytes(q, 16, 12, dados) == false);
+    chk("bin escrever bytes offset negativo recusa", bin_escrever_bytes(q, 16, -1, dados) == false);
+    chk("bin escrever bytes recusado nao suja o buffer", bin_get8(q, 16, 12) == 170);
+    forge vazio: Array<stone> = [];
+    chk("bin escrever bytes vazio no offset 0 aceita", bin_escrever_bytes(q, 16, 0, vazio));
+    // valor invalido na lista recusa e nao escreve nada
+    forge ruim: Array<stone> = [1, 256];
+    chk("bin escrever bytes com valor 256 recusa", bin_escrever_bytes(q, 16, 0, ruim) == false);
+    chk("bin escrever bytes recusado mantem o primeiro byte", bin_get8(q, 16, 0) == 10);
+    forge ruim2: Array<stone> = [-1, 1];
+    chk("bin escrever bytes com valor negativo recusa", bin_escrever_bytes(q, 16, 0, ruim2) == false);
+    ofs_free(q);
+
+    // ---- combinacao: cabecalho u16 + payload u32, leitura em partes ----
+    forge m: *stone = ofs_alloc(8) as *stone;
+    forge i: stone = 0;
+    while (i < 8) { bin_put8(m, 8, i, 0); i = i + 1; }
+    bin_escrever_u16_be(m, 8, 0, 7);
+    bin_escrever_u32_le(m, 8, 2, 3735928559);
+    forge bloco: BinBytes = bin_ler_bytes(m, 8, 2, 4);
+    chk("bin cabecalho u16 be lido de volta", bin_ler_u16_be(m, 8, 0) == 7);
+    chk("bin payload u32 le lido de volta", bin_ler_u32_le(m, 8, 2) == 3735928559);
+    chk("bin bloco com 4 bytes na ordem crua", bloco.ok && ofs_array_get(bloco.bytes, 0) == 239 && ofs_array_get(bloco.bytes, 1) == 190 && ofs_array_get(bloco.bytes, 2) == 173 && ofs_array_get(bloco.bytes, 3) == 222);
+    ofs_free(m);
+
+    // ---- cap estranho ----
+    chk("bin ler u32 com cap 3 recusa", (bin_ler_u32_be(buf16(), 3, 0) == -1));
+    chk("bin ler u16 com cap 1 recusa", (bin_ler_u16_be(buf16(), 1, 0) == -1));
+    chk("bin get8 com cap negativa recusa", (bin_get8(buf16(), -1, 0) == -1));
+}

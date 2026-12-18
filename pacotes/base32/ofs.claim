@@ -1,0 +1,9 @@
+name = base32
+version = 0.1.0
+description = Base32 (RFC 4648) com e sem padding e a variante Extended Hex, com decodificacao canonica estrita
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/base32.ofs
+channel = beta
+tags = base32, rfc4648, encoding
+include = lib

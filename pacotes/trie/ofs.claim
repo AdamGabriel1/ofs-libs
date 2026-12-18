@@ -1,0 +1,9 @@
+name = trie
+version = 0.1.0
+description = Arvore de prefixos para busca exata e autocomplete por prefixo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/trie.ofs
+channel = beta
+tags = trie, prefixo, autocomplete, busca
+include = lib

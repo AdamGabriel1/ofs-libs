@@ -1,0 +1,14 @@
+name = snapshot
+version = 0.1.0
+description = Testes de snapshot com arquivo de referencia: comparacao com diff na falha e atualizacao apenas explicita
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/snapshot.ofs
+channel = beta
+tags = teste, snapshot, diff
+include = lib
+
+[deps]
+ofstest = ^0.1.0
+diff = ^0.1.0
+caminho = ^0.1.0

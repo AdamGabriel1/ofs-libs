@@ -1,71 +1,29 @@
 // totp: codigos de uso unico baseados em tempo (RFC 6238) com HMAC-SHA256, e base32 (RFC 4648).
 // Passo de 30 s, 6 digitos. Verificacao aceita o passo anterior, o atual e o seguinte (janela +-1).
-// shortcut: so SHA-256 e 6 digitos; base32 de saida sem padding; nao checa bits finais zerados; nao bloqueia reuso de codigo.
+// shortcut: so SHA-256 e 6 digitos; base32 de saida sem padding; nao bloqueia reuso de codigo.
 // Risco: segredo vazio e recusado (HMAC com chave vazia seria forjavel).
+// O base32 agora vem do pacote base32 (decodificacao canonica estrita do RFC 4648).
 
 attach {hmac}
 attach {codificacao}
+attach {F:../../base32/lib/base32.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
 
-monolith B32Bytes { ok: bool  bytes: Array<stone> }
+// ---- base32: fachada sobre o pacote base32 (saida sem padding) ----
 
-vein totp_b32_tab() -> obsidian {
-    return "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-}
-
-// Valor 0..31 de um caractere base32 (maiusculo ou minusculo), ou -1.
-vein totp_b32_val(c: stone) -> stone {
-    if (c >= 65 && c <= 90) { return c - 65; }
-    if (c >= 97 && c <= 122) { return c - 97; }
-    if (c >= 50 && c <= 55) { return c - 24; }
-    return -1;
-}
-
-// Bytes (0..255) para base32, sem padding.
+// Bytes (0..255) para base32, sem padding (o formato de segredo do RFC 6238).
 vein totp_b32_codifica(b: Array<stone>) -> obsidian {
-    forge tab: obsidian = totp_b32_tab();
-    forge out: obsidian = "";
-    forge acc: stone = 0;
-    forge bits: stone = 0;
-    forge i: stone = 0;
-    while (i < ofs_array_len(b)) {
-        acc = ((acc << 8) | ofs_array_get(b, i)) & 65535;
-        bits = bits + 8;
-        while (bits >= 5) {
-            bits = bits - 5;
-            out = out + ofs_str_substr(tab, (acc >> bits) & 31, 1);
-        }
-        i = i + 1;
-    }
-    if (bits > 0) { out = out + ofs_str_substr(tab, (acc << (5 - bits)) & 31, 1); }
-    return out;
+    forge t: obsidian = b32_codificar(b);
+    forge n: stone = ofs_str_len(t);
+    while (n > 0 && ofs_str_char_at(t, n - 1) == 61) { n = n - 1; }
+    return ofs_str_substr(t, 0, n);
 }
 
-// base32 para bytes. Aceita maiusculo, minusculo e '=' final; ok=false para caractere invalido ou tamanho impossivel.
+// base32 para bytes (canonico: bits de descarte nao nulos recusam).
 vein totp_b32_decodifica(s: obsidian) -> B32Bytes {
-    forge r: B32Bytes;
-    r.ok = false; r.bytes = [];
-    forge n: stone = ofs_str_len(s);
-    while (n > 0 && ofs_str_char_at(s, n - 1) == 61) { n = n - 1; }
-    if (n % 8 == 1 || n % 8 == 3 || n % 8 == 6) { return r; }
-    forge acc: stone = 0;
-    forge bits: stone = 0;
-    forge i: stone = 0;
-    while (i < n) {
-        forge v: stone = totp_b32_val(ofs_str_char_at(s, i));
-        if (v < 0) { return r; }
-        acc = ((acc << 5) | v) & 65535;
-        bits = bits + 5;
-        if (bits >= 8) {
-            bits = bits - 8;
-            ofs_array_push(r.bytes, (acc >> bits) & 255);
-        }
-        i = i + 1;
-    }
-    r.ok = true;
-    return r;
+    return b32_decodificar(s);
 }
 
 // Copia a chave para um buffer novo de bytes. Quem chama libera com ofs_free.

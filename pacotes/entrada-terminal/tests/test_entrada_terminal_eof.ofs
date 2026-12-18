@@ -1,0 +1,19 @@
+// Testes do fim de entrada (stdin fechado): perguntar devolve padrao,
+// confirmar devolve padrao, selecionar devolve -1 e ler_senha recusa.
+attach {F:../lib/entrada_terminal.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge r1: obsidian = et_perguntar("Nome", "anonimo");
+    chk("et eof perguntar devolve o padrao", r1 == "anonimo");
+    forge c1: bool = et_confirmar("Gravar", true);
+    chk("et eof confirmar devolve o padrao", c1);
+    forge opcoes: Array<obsidian> = ["a", "b"];
+    forge s1: stone = et_selecionar("Escolha", opcoes);
+    chk("et eof selecionar devolve -1", s1 == -1);
+    forge senha: obsidian = et_ler_senha("Senha");
+    chk("et eof ler_senha recusa igual", senha == "");
+}

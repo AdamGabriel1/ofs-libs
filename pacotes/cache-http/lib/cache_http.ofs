@@ -1,0 +1,306 @@
+// cache-http: interpreta Cache-Control, Expires, ETag e Last-Modified e
+// calcula validade (RFC 9111). Dependencia: datas (ofs-libs) para a checagem
+// de calendario (bissexto e dias por mes) na conversao de data HTTP.
+//
+// Cabecalhos entram como bloco de texto com linhas "Nome: valor" separadas
+// por CRLF ou LF. Nomes de cabecalho e diretivas de Cache-Control sao
+// insensiveis a caixa.
+//
+// Escopo 0.1.0 (documentado no README): calculo de armazenabilidade pela
+// secao 3 do RFC 9111 (lista de codigos armazenaveis, no-store, Authorization
+// sem liberacao); validade por max-age (precede Expires) e por Expires;
+// validadores ETag/Last-Modified e os cabecalhos de revalidacao. Sem
+// heuristicas de frescor, sem idade com Date/Age, sem Vary.
+
+attach {F:../../datas/lib/datas.ofs}
+
+monolith CacheControle {
+    ok: bool
+    erro: obsidian
+    max_age: stone        // -1: ausente
+    s_maxage: stone        // -1: ausente
+    no_cache: bool
+    no_store: bool
+    privado: bool
+    publico: bool
+    must_revalidate: bool
+    immutable: bool
+}
+
+monolith CacheResposta {
+    status: stone
+    cabecalhos: obsidian
+    recebida_em: stone    // segundos desde a epoca
+}
+
+monolith CacheValidadores {
+    etag: obsidian
+    ultima_mod: obsidian
+}
+
+// ---- utilidades ----
+
+vein chc_minuscula(s: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 65 && c <= 90) { c = c + 32; }
+        out = out + ofs_str_substr(s, i, 0);
+        out = out + ofs_str_substr(" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", c - 32, 1);
+        i = i + 1;
+    }
+    return out;
+}
+
+// Valor de um cabecalho (nome em caixa livre) dentro do bloco; "" se ausente.
+vein chc_cabecalho(cabecalhos: obsidian, nome: obsidian) -> obsidian {
+    forge alvo: obsidian = chc_minuscula(nome) + ":";
+    forge n: stone = ofs_str_len(cabecalhos);
+    forge ini_linha: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(cabecalhos, i) == 10) {
+            forge fim_linha: stone = i;
+            if (fim_linha > ini_linha && ofs_str_char_at(cabecalhos, fim_linha - 1) == 13) { fim_linha = fim_linha - 1; }
+            forge linha: obsidian = ofs_str_substr(cabecalhos, ini_linha, fim_linha - ini_linha);
+            forge baixa: obsidian = chc_minuscula(linha);
+            if (ofs_str_len(baixa) > ofs_str_len(alvo) && ofs_str_substr(baixa, 0, ofs_str_len(alvo)) == alvo) {
+                // valor depois de "nome:" e dos espacos
+                forge p: stone = ofs_str_len(alvo);
+                while (p < ofs_str_len(linha) && (ofs_str_char_at(linha, p) == 32 || ofs_str_char_at(linha, p) == 9)) { p = p + 1; }
+                forge fim_v: stone = ofs_str_len(linha);
+                while (fim_v > p && (ofs_str_char_at(linha, fim_v - 1) == 32 || ofs_str_char_at(linha, fim_v - 1) == 9)) { fim_v = fim_v - 1; }
+                return ofs_str_substr(linha, p, fim_v - p);
+            }
+            ini_linha = i + 1;
+        }
+        i = i + 1;
+    }
+    return "";
+}
+
+// ---- parse de Cache-Control ----
+
+// Parse do header Cache-Control inteiro. Diretiva com valor invalido
+// (max-age com letra ou negativo) devolve ok=false com erro; diretivas
+// desconhecidas sao ignoradas; valor citado e aceito como presente.
+vein chc_parsear_controle(header: obsidian) -> CacheControle {
+    forge r: CacheControle;
+    r.ok = false; r.erro = "";
+    r.max_age = -1; r.s_maxage = -1;
+    r.no_cache = false; r.no_store = false; r.privado = false; r.publico = false;
+    r.must_revalidate = false; r.immutable = false;
+    forge n: stone = ofs_str_len(header);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(header, i) == 44) {
+            forge item: obsidian = "";
+            forge fim_d: stone = i;
+            // corta a partir de ';' (valor citado nao faz parte do nome)
+            forge k: stone = ini;
+            while (k < i && ofs_str_char_at(header, k) != 59) { k = k + 1; }
+            fim_d = k;
+            forge p: stone = ini;
+            forge f: stone = fim_d;
+            while (p < f && (ofs_str_char_at(header, p) == 32 || ofs_str_char_at(header, p) == 9)) { p = p + 1; }
+            while (f > p && (ofs_str_char_at(header, f - 1) == 32 || ofs_str_char_at(header, f - 1) == 9)) { f = f - 1; }
+            item = chc_minuscula(ofs_str_substr(header, p, f - p));
+            // separa nome e valor
+            forge nome: obsidian = item;
+            forge valor: obsidian = "";
+            forge ig: stone = -1;
+            k = 0;
+            while (k < ofs_str_len(item)) {
+                if (ofs_str_char_at(item, k) == 61) { ig = k; break; }
+                k = k + 1;
+            }
+            if (ig >= 0) {
+                nome = ofs_str_substr(item, 0, ig);
+                valor = ofs_str_substr(item, ig + 1, ofs_str_len(item) - ig - 1);
+                // tira aspas do valor
+                if (ofs_str_len(valor) >= 2 && ofs_str_char_at(valor, 0) == 34 && ofs_str_char_at(valor, ofs_str_len(valor) - 1) == 34) {
+                    valor = ofs_str_substr(valor, 1, ofs_str_len(valor) - 2);
+                }
+            }
+            if (ofs_str_len(nome) == 0) { ini = i + 1; i = i + 1; continue; }
+            if (nome == "no-cache") { r.no_cache = true; }
+            else if (nome == "no-store") { r.no_store = true; }
+            else if (nome == "private") { r.privado = true; }
+            else if (nome == "public") { r.publico = true; }
+            else if (nome == "must-revalidate") { r.must_revalidate = true; }
+            else if (nome == "immutable") { r.immutable = true; }
+            else if (nome == "max-age" || nome == "s-maxage") {
+                forge v: stone = 0;
+                forge j: stone = 0;
+                forge valido: bool = ofs_str_len(valor) > 0 && ofs_str_len(valor) <= 10;
+                while (valido && j < ofs_str_len(valor)) {
+                    forge c: stone = ofs_str_char_at(valor, j);
+                    if (c < 48 || c > 57) { valido = false; }
+                    else { v = v * 10 + (c - 48); }
+                    j = j + 1;
+                }
+                if (!valido) {
+                    r.erro = "cache-http: valor invalido para " + nome;
+                    return r;
+                }
+                if (nome == "max-age") { r.max_age = v; }
+                else { r.s_maxage = v; }
+            }
+            // desconhecidas: ignoradas
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+// ---- armazenabilidade (RFC 9111 secao 3) ----
+
+// O status esta na lista de codigos armazenaveis por padrao (RFC 9111 3).
+vein chc_status_armazenavel(status: stone) -> bool {
+    if (status == 200 || status == 203 || status == 204 || status == 206) { return true; }
+    if (status == 300 || status == 301 || status == 404 || status == 405) { return true; }
+    if (status == 410 || status == 414 || status == 501) { return true; }
+    return false;
+}
+
+// Pode armazenar a resposta? Recusa com no-store, status fora da lista e
+// Authorization sem liberacao (public/s-maxage/max-age) — RFC 9111 secao 3.
+vein chc_pode_armazenar(status: stone, cabecalhos: obsidian) -> bool {
+    forge cc: CacheControle = chc_parsear_controle(chc_cabecalho(cabecalhos, "Cache-Control"));
+    if (!cc.ok) { return false; }
+    if (cc.no_store) { return false; }
+    if (!chc_status_armazenavel(status)) { return false; }
+    forge auth: obsidian = chc_cabecalho(cabecalhos, "Authorization");
+    if (ofs_str_len(auth) > 0) {
+        if (cc.publico) { return true; }
+        if (cc.s_maxage > -1) { return true; }
+        if (cc.max_age > -1 && cc.max_age > 0) { return true; }
+        return false;
+    }
+    return true;
+}
+
+// ---- data HTTP (IMF-fixdate) para epoch ----
+
+// Indice do mes (0..11) pelo nome de tres letras, caixa livre; -1 se desconhecido.
+vein chc_mes(nome: obsidian) -> stone {
+    forge meses: Array<obsidian> = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+    forge m: obsidian = chc_minuscula(nome);
+    forge i: stone = 0;
+    while (i < 12) {
+        if (m == ofs_array_get(meses, i)) { return i + 1; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Inteiro decimal de [ini, fim); -1 se nao for tudo digito (1..n digitos).
+vein chc_num(s: obsidian, ini: stone, fim: stone) -> stone {
+    forge n: stone = fim - ini;
+    if (n < 1 || n > 10) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = ini;
+    while (i < fim) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return -1; }
+        v = v * 10 + (c - 48);
+        i = i + 1;
+    }
+    return v;
+}
+
+// Dias desde 1970-01-01 do calendario civil (algoritmo days_from_civil).
+vein chc_dias_civis(a: stone, m: stone, d: stone) -> stone {
+    forge y: stone = a;
+    if (m <= 2) { y = y - 1; }
+    forge era: stone = y / 400;
+    if (y < 0 && y % 400 != 0) { era = era - 1; }
+    forge yoe: stone = y - era * 400;
+    forge mp: stone = m + 0;
+    if (m > 2) { mp = m - 3; } else { mp = m + 9; }
+    forge doy: stone = (153 * mp + 2) / 5 + d - 1;
+    forge doe: stone = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
+// Converte data HTTP fixa ("Sun, 06 Nov 1994 08:49:37 GMT") em segundos
+// desde a epoca. -1 se a forma ou a data for invalida (mes inexistente,
+// dia fora do mes, hora fora). O dia da semana nao e conferido.
+vein chc_para_epoch(data: obsidian) -> stone {
+    forge n: stone = ofs_str_len(data);
+    // forma: "Xxx, DD Mmm YYYY HH:MM:SS GMT" = 5 + 20 caracteres
+    if (n < 25) { return -1; }
+    if (ofs_str_char_at(data, 3) != 44 || ofs_str_char_at(data, 4) != 32) { return -1; }
+    forge dia: stone = chc_num(data, 5, 7);
+    if (dia < 0) { return -1; }
+    if (ofs_str_char_at(data, 7) != 32) { return -1; }
+    forge mes: stone = chc_mes(ofs_str_substr(data, 8, 3));
+    if (mes < 1) { return -1; }
+    if (ofs_str_char_at(data, 11) != 32) { return -1; }
+    forge ano: stone = chc_num(data, 12, 16);
+    if (ano < 0 || ano < 1000) { return -1; }
+    if (ofs_str_char_at(data, 16) != 32) { return -1; }
+    forge hora: stone = chc_num(data, 17, 19);
+    forge minu: stone = chc_num(data, 20, 22);
+    forge segu: stone = chc_num(data, 23, 25);
+    if (hora < 0 || minu < 0 || segu < 0) { return -1; }
+    if (ofs_str_char_at(data, 19) != 58 || ofs_str_char_at(data, 22) != 58) { return -1; }
+    if (ofs_str_substr(data, 26, ofs_str_len(data) - 26) != "GMT") { return -1; }
+    // validacao de calendario pelo pacote datas (bissexto e dias por mes)
+    if (!datas_valida(ano, mes, dia)) { return -1; }
+    if (hora > 23 || minu > 59 || segu > 59) { return -1; }
+    forge dias: stone = chc_dias_civis(ano, mes, dia);
+    return dias * 86400 + hora * 3600 + minu * 60 + segu;
+}
+
+// ---- validade ----
+
+// A resposta esta expirada no instante `agora`? max-age precede Expires
+// (RFC 9111 4.2.1); no-cache exige revalidacao (devolve true); sem
+// informacao de frescor devolve true (conservador).
+vein chc_expirada(resposta: CacheResposta, agora: stone) -> bool {
+    forge cc: CacheControle = chc_parsear_controle(chc_cabecalho(resposta.cabecalhos, "Cache-Control"));
+    if (!cc.ok) { return true; }
+    if (cc.no_cache) { return true; }
+    if (cc.max_age > -1) {
+        // fresca so enquanto a idade for MENOR que a vida (RFC 9111 4.2):
+        // no limite exato a resposta ja esta velha
+        return agora >= resposta.recebida_em + cc.max_age;
+    }
+    forge exp: obsidian = chc_cabecalho(resposta.cabecalhos, "Expires");
+    if (ofs_str_len(exp) > 0) {
+        forge alvo: stone = chc_para_epoch(exp);
+        if (alvo >= 0) { return agora > alvo; }
+    }
+    return true;
+}
+
+// ---- validadores e revalidacao ----
+
+// ETag e Last-Modified do bloco de cabecalhos ("" quando ausentes).
+vein chc_validadores(cabecalhos: obsidian) -> CacheValidadores {
+    forge r: CacheValidadores;
+    r.etag = chc_cabecalho(cabecalhos, "ETag");
+    r.ultima_mod = chc_cabecalho(cabecalhos, "Last-Modified");
+    return r;
+}
+
+// Cabecalhos de revalidacao condicional para a proxima requisicao:
+// If-None-Match quando ha ETag e If-Modified-Since quando ha Last-Modified.
+// "" quando nao ha validador nenhum.
+vein chc_revalidacao(etag: obsidian, modificado: obsidian) -> obsidian {
+    forge out: obsidian = "";
+    if (ofs_str_len(etag) > 0) {
+        out = out + "If-None-Match: " + etag;
+    }
+    if (ofs_str_len(modificado) > 0) {
+        if (ofs_str_len(out) > 0) { out = out + "\r\n"; }
+        out = out + "If-Modified-Since: " + modificado;
+    }
+    return out;
+}

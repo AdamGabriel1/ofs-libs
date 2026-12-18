@@ -1,0 +1,440 @@
+// ip-rede: valida e normaliza IPv4 (RFC 791) e IPv6 (RFC 4291), faz parse de
+// CIDR (RFC 4632) e verifica pertencimento a rede e mesma rede. Sem
+// dependencias.
+//
+// Formas aceitas:
+//   IPv4: quatro grupos decimais 0..255 sem zero a esquerda ("01" e recusado).
+//   IPv6: grupos hex de 1 a 4 digitos, um "::" opcional comprimindo uma
+//   sequencia de grupos zero (que pode ser o endereco inteiro), e a forma com
+//   IPv4 embutido no fim ("::ffff:1.2.3.4"). A normalizacao segue o RFC 5952:
+//   caixa baixa, maior corrida de zeros comprimida (na primeira em empate);
+//   grupo zero sozinho NAO e comprimido; IPv4 embutido vira grupos hex.
+//
+// CIDR: "endereco/prefixo", prefixo 0..32 (v4) ou 0..128 (v6), sem zero a
+// esquerda no numero; endereco sem barra vale prefixo cheio da familia.
+// Erros: IprRede.ok=false com a mensagem em erro; contem/mesma_rede devolvem
+// false para entrada invalida.
+
+monolith IprRede { ok: bool  erro: obsidian  familia: stone  bytes: Array<stone>  prefixo: stone }
+
+// Valor de digito hex (minusculo ou maiusculo), ou -1.
+vein ipr_hex(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 97 && c <= 102) { return c - 87; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    return -1;
+}
+
+// E digito decimal?
+vein ipr_digito(c: stone) -> bool {
+    return c >= 48 && c <= 57;
+}
+
+// Valor de grupo decimal com 1..3 digitos, sem zero a esquerda; -1 se invalido.
+vein ipr_grupo_dec(s: obsidian, ini: stone, fim: stone) -> stone {
+    forge n: stone = fim - ini;
+    if (n < 1 || n > 3) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = ini;
+    while (i < fim) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (!ipr_digito(c)) { return -1; }
+        v = v * 10 + (c - 48);
+        i = i + 1;
+    }
+    if (n > 1 && ofs_str_char_at(s, ini) == 48) { return -1; }   // "01" recusado
+    if (v > 255) { return -1; }
+    return v;
+}
+
+// Valor de grupo hex de 1..4 digitos; -1 se invalido.
+vein ipr_grupo_hex(s: obsidian, ini: stone, fim: stone) -> stone {
+    forge n: stone = fim - ini;
+    if (n < 1 || n > 4) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = ini;
+    while (i < fim) {
+        forge c: stone = ipr_hex(ofs_str_char_at(s, i));
+        if (c < 0) { return -1; }
+        v = v * 16 + c;
+        i = i + 1;
+    }
+    return v;
+}
+
+// Conta quantas vezes a substring de 2 chars [a,b] aparece.
+vein ipr_conta_dois(s: obsidian, a: stone, b: stone) -> stone {
+    forge n: stone = 0;
+    forge i: stone = 0;
+    while (i + 1 < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == a && ofs_str_char_at(s, i + 1) == b) { n = n + 1; }
+        i = i + 1;
+    }
+    return n;
+}
+
+// A parte [ini,fim) e um IPv4 pontilhado valido? Devolve o indice do fim do IPv4
+// ou -1 (nao confere) — usado pelo IPv6 embutido.
+vein ipr_eh_v4(s: obsidian, ini: stone, fim: stone) -> bool {
+    forge g: stone = 0;     // grupo atual
+    forge ini_g: stone = ini;
+    forge i: stone = ini;
+    forge grupos: stone = 0;
+    while (i <= fim) {
+        if (i == fim || ofs_str_char_at(s, i) == 46) {
+            if (i == ini_g) { return false; }
+            if (ipr_grupo_dec(s, ini_g, i) < 0) { return false; }
+            grupos = grupos + 1;
+            ini_g = i + 1;
+            g = g + 1;
+        }
+        i = i + 1;
+    }
+    return grupos == 4;
+}
+
+// Parseia IPv4 -> 4 bytes, ou [] se invalido.
+vein ipr_bytes_v4(s: obsidian) -> Array<stone> {
+    forge out: Array<stone> = [];
+    forge n: stone = ofs_str_len(s);
+    forge ini_g: stone = 0;
+    forge i: stone = 0;
+    forge grupos: stone = 0;
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(s, i) == 46) {
+            forge v: stone = ipr_grupo_dec(s, ini_g, i);
+            if (v < 0) { return []; }
+            ofs_array_push(out, v);
+            grupos = grupos + 1;
+            ini_g = i + 1;
+        }
+        i = i + 1;
+    }
+    if (grupos != 4) { return []; }
+    return out;
+}
+
+// Parseia IPv6 -> 8 grupos de 16 bits, ou [] se invalido. Aceita "::" e IPv4 embutido.
+vein ipr_grupos_v6(s: obsidian) -> Array<stone> {
+    forge grupos: Array<stone> = [];
+    forge n: stone = ofs_str_len(s);
+    if (n == 0) { return []; }
+    // "::" so pode aparecer uma vez
+    if (ipr_conta_dois(s, 58, 58) > 1) { return []; }
+
+    // divide em antes/depois do "::" (se houver)
+    forge pos_dc: stone = -1;
+    forge i: stone = 0;
+    while (i + 1 < n) {
+        if (ofs_str_char_at(s, i) == 58 && ofs_str_char_at(s, i + 1) == 58) { pos_dc = i; break; }
+        i = i + 1;
+    }
+
+    // sem "::": 8 grupos, nada vazio
+    if (pos_dc < 0) {
+        if (ofs_str_char_at(s, 0) == 58 || ofs_str_char_at(s, n - 1) == 58) { return []; }
+        forge ini_g: stone = 0;
+        i = 0;
+        while (i <= n) {
+            if (i == n || ofs_str_char_at(s, i) == 58) {
+                // ultimo grupo pode ser IPv4 embutido
+                if (i == n && ofs_str_contains(ofs_str_substr(s, ini_g, n - ini_g), ".")) {
+                    if (!ipr_eh_v4(s, ini_g, n)) { return []; }
+                    ofs_array_push(grupos, 0);
+                    ofs_array_push(grupos, 0);
+                    ofs_array_push(grupos, 0);
+                    ofs_array_push(grupos, 0);
+                    forge vb: Array<stone> = ipr_bytes_v4(ofs_str_substr(s, ini_g, n - ini_g));
+                    ofs_array_push(grupos, ofs_array_get(vb, 0) * 256 + ofs_array_get(vb, 1));
+                    ofs_array_push(grupos, ofs_array_get(vb, 2) * 256 + ofs_array_get(vb, 3));
+                } else {
+                    forge v: stone = ipr_grupo_hex(s, ini_g, i);
+                    if (v < 0) { return []; }
+                    ofs_array_push(grupos, v);
+                }
+                ini_g = i + 1;
+            }
+            i = i + 1;
+        }
+        if (ofs_array_len(grupos) != 8) { return []; }
+        return grupos;
+    }
+
+    // com "::": cada lado vira uma lista de grupos
+    forge esq: Array<stone> = [];
+    forge dir: Array<stone> = [];
+    forge lado: Array<stone> = esq;
+    forge ini_g: stone = 0;
+    forge alvo: stone = pos_dc;
+    // lado esquerdo
+    if (pos_dc > 0) {
+        ini_g = 0;
+        i = 0;
+        while (i <= pos_dc) {
+            if (i == pos_dc || ofs_str_char_at(s, i) == 58) {
+                if (i == ini_g) { return []; }   // ":" solto
+                forge parte: obsidian = ofs_str_substr(s, ini_g, i - ini_g);
+                if (ofs_str_contains(parte, ".")) {
+                    // IPv4 embutido so vale no fim do endereco
+                    if (i != pos_dc) { return []; }
+                    if (!ipr_eh_v4(s, ini_g, i)) { return []; }
+                    forge vb: Array<stone> = ipr_bytes_v4(parte);
+                    ofs_array_push(esq, ofs_array_get(vb, 0) * 256 + ofs_array_get(vb, 1));
+                    ofs_array_push(esq, ofs_array_get(vb, 2) * 256 + ofs_array_get(vb, 3));
+                } else {
+                    forge v: stone = ipr_grupo_hex(s, ini_g, i);
+                    if (v < 0) { return []; }
+                    ofs_array_push(esq, v);
+                }
+                ini_g = i + 1;
+            }
+            i = i + 1;
+        }
+    }
+    // lado direito
+    forge fim_dir: stone = n;
+    if (pos_dc + 2 < n) {
+        ini_g = pos_dc + 2;
+        i = pos_dc + 2;
+        while (i <= n) {
+            if (i == n || ofs_str_char_at(s, i) == 58) {
+                if (i == ini_g) { return []; }   // ":" solto
+                forge parte: obsidian = ofs_str_substr(s, ini_g, i - ini_g);
+                if (ofs_str_contains(parte, ".")) {
+                    if (i != n) { return []; }    // so no fim
+                    if (!ipr_eh_v4(s, ini_g, i)) { return []; }
+                    forge vb: Array<stone> = ipr_bytes_v4(parte);
+                    ofs_array_push(dir, ofs_array_get(vb, 0) * 256 + ofs_array_get(vb, 1));
+                    ofs_array_push(dir, ofs_array_get(vb, 2) * 256 + ofs_array_get(vb, 3));
+                } else {
+                    forge v: stone = ipr_grupo_hex(s, ini_g, i);
+                    if (v < 0) { return []; }
+                    ofs_array_push(dir, v);
+                }
+                ini_g = i + 1;
+            }
+            i = i + 1;
+        }
+    } else {
+        if (pos_dc + 2 != n && pos_dc + 2 < n) { return []; }
+    }
+    forge ne: stone = ofs_array_len(esq);
+    forge nd: stone = ofs_array_len(dir);
+    if (ne + nd > 7) { return []; }   // "::" precisa comprimir pelo menos um grupo
+    // monta os 8
+    forge saida: Array<stone> = [];
+    i = 0;
+    while (i < ne) { ofs_array_push(saida, ofs_array_get(esq, i)); i = i + 1; }
+    while (i < 8 - nd) { ofs_array_push(saida, 0); i = i + 1; }
+    i = 0;
+    while (i < nd) { ofs_array_push(saida, ofs_array_get(dir, i)); i = i + 1; }
+    return saida;
+}
+
+// Familia do endereco (4 ou 6); 0 se invalido.
+vein ipr_familia(s: obsidian) -> stone {
+    if (ofs_str_len(s) > 0 && ofs_str_contains(s, ":")) {
+        forge g: Array<stone> = ipr_grupos_v6(s);
+        if (ofs_array_len(g) == 8) { return 6; }
+        return 0;
+    }
+    forge b: Array<stone> = ipr_bytes_v4(s);
+    if (ofs_array_len(b) == 4) { return 4; }
+    return 0;
+}
+
+// O endereco e IPv4 ou IPv6 valido?
+vein ipr_validar(endereco: obsidian) -> bool {
+    return ipr_familia(endereco) != 0;
+}
+
+// Endereco normalizado (RFC 5952 para o v6), ou "" se invalido.
+vein ipr_normalizar(endereco: obsidian) -> obsidian {
+    forge fam: stone = ipr_familia(endereco);
+    if (fam == 0) { return ""; }
+    if (fam == 4) { return endereco; }
+    forge g: Array<stone> = ipr_grupos_v6(endereco);
+    // maior corrida de grupos zero (tamanho >= 2), a primeira em empate
+    forge melhor_ini: stone = -1;
+    forge melhor_tam: stone = 1;
+    forge i: stone = 0;
+    while (i < 8) {
+        if (ofs_array_get(g, i) == 0) {
+            forge j: stone = i;
+            while (j < 8 && ofs_array_get(g, j) == 0) { j = j + 1; }
+            forge tam: stone = j - i;
+            if (tam > melhor_tam) { melhor_tam = tam; melhor_ini = i; }
+            i = j;
+        } else {
+            i = i + 1;
+        }
+    }
+    // hex de 16 bits em caixa baixa
+    forge hex: obsidian = "0123456789abcdef";
+    forge grp: Array<obsidian> = [];
+    i = 0;
+    while (i < 8) {
+        forge v: stone = ofs_array_get(g, i);
+        forge t: obsidian = "";
+        forge k: stone = 3;
+        while (k >= 0) {
+            t = t + ofs_str_substr(hex, (v >> (k * 4)) & 15, 1);
+            k = k - 1;
+        }
+        // tira zeros da esquerda
+        forge p: stone = 0;
+        while (p < 3 && ofs_str_char_at(t, p) == 48) { p = p + 1; }
+        ofs_array_push(grp, ofs_str_substr(t, p, 4 - p));
+        i = i + 1;
+    }
+    if (melhor_ini < 0) {
+        // sem compressao
+        forge out: obsidian = "";
+        i = 0;
+        while (i < 8) {
+            if (i > 0) { out = out + ":"; }
+            out = out + ofs_array_get(grp, i);
+            i = i + 1;
+        }
+        return out;
+    }
+    // comprime a corrida
+    forge antes: obsidian = "";
+    forge depois: obsidian = "";
+    i = 0;
+    while (i < melhor_ini) {
+        if (ofs_str_len(antes) > 0) { antes = antes + ":"; }
+        antes = antes + ofs_array_get(grp, i);
+        i = i + 1;
+    }
+    i = melhor_ini + melhor_tam;
+    while (i < 8) {
+        if (ofs_str_len(depois) > 0) { depois = depois + ":"; }
+        depois = depois + ofs_array_get(grp, i);
+        i = i + 1;
+    }
+    return antes + "::" + depois;
+}
+
+// Parse de CIDR "endereco/prefixo". Sem barra, o prefixo e o cheio da familia.
+vein ipr_parsear_cidr(rede: obsidian) -> IprRede {
+    forge r: IprRede;
+    r.ok = false; r.erro = ""; r.familia = 0; r.bytes = []; r.prefixo = 0;
+    forge n: stone = ofs_str_len(rede);
+    if (n == 0) { r.erro = "ip-rede: rede vazia"; return r; }
+    forge barra: stone = -1;
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(rede, i) == 47) {
+            if (barra >= 0) { r.erro = "ip-rede: mais de uma barra"; return r; }
+            barra = i;
+        }
+        i = i + 1;
+    }
+    forge ender: obsidian = rede;
+    forge pref_txt: obsidian = "";
+    if (barra >= 0) {
+        ender = ofs_str_substr(rede, 0, barra);
+        pref_txt = ofs_str_substr(rede, barra + 1, n - barra - 1);
+        if (ofs_str_len(pref_txt) == 0) { r.erro = "ip-rede: prefixo vazio"; return r; }
+    }
+    forge fam: stone = ipr_familia(ender);
+    if (fam == 0) { r.erro = "ip-rede: endereco invalido (" + ender + ")"; return r; }
+    forge largura: stone = 32;
+    if (fam == 6) { largura = 128; }
+    forge pref: stone = largura;
+    if (ofs_str_len(pref_txt) > 0) {
+        if (ofs_str_len(pref_txt) > 3) { r.erro = "ip-rede: prefixo gigante"; return r; }
+        pref = 0;
+        i = 0;
+        while (i < ofs_str_len(pref_txt)) {
+            forge c: stone = ofs_str_char_at(pref_txt, i);
+            if (!ipr_digito(c)) { r.erro = "ip-rede: prefixo com caractere invalido"; return r; }
+            pref = pref * 10 + (c - 48);
+            i = i + 1;
+        }
+        if (ofs_str_len(pref_txt) > 1 && ofs_str_char_at(pref_txt, 0) == 48) {
+            r.erro = "ip-rede: prefixo com zero a esquerda";
+            return r;
+        }
+        if (pref > largura) {
+            r.erro = "ip-rede: prefixo " + pref_txt + " acima da largura da familia";
+            return r;
+        }
+    }
+    // bytes do endereco
+    if (fam == 4) {
+        forge vb: Array<stone> = ipr_bytes_v4(ender);
+        if (ofs_array_len(vb) != 4) { r.erro = "ip-rede: endereco invalido"; return r; }
+        r.bytes = vb;
+    } else {
+        forge g: Array<stone> = ipr_grupos_v6(ender);
+        if (ofs_array_len(g) != 8) { r.erro = "ip-rede: endereco invalido"; return r; }
+        forge vb: Array<stone> = [];
+        i = 0;
+        while (i < 8) {
+            forge v: stone = ofs_array_get(g, i);
+            ofs_array_push(vb, (v >> 8) & 255);
+            ofs_array_push(vb, v & 255);
+            i = i + 1;
+        }
+        r.bytes = vb;
+    }
+    r.familia = fam;
+    r.prefixo = pref;
+    r.ok = true;
+    return r;
+}
+
+// O endereco pertence a rede (CIDR)? Familias diferentes ou entrada invalida: false.
+vein ipr_contem(rede: obsidian, endereco: obsidian) -> bool {
+    forge rr: IprRede = ipr_parsear_cidr(rede);
+    if (!rr.ok) { return false; }
+    forge fam: stone = ipr_familia(endereco);
+    if (fam != rr.familia) { return false; }
+    forge eb: Array<stone> = [];
+    if (fam == 4) {
+        eb = ipr_bytes_v4(endereco);
+        if (ofs_array_len(eb) != 4) { return false; }
+    } else {
+        forge g: Array<stone> = ipr_grupos_v6(endereco);
+        if (ofs_array_len(g) != 8) { return false; }
+        forge i: stone = 0;
+        while (i < 8) {
+            forge v: stone = ofs_array_get(g, i);
+            ofs_array_push(eb, (v >> 8) & 255);
+            ofs_array_push(eb, v & 255);
+            i = i + 1;
+        }
+    }
+    forge total: stone = 4;
+    if (fam == 6) { total = 16; }
+    forge resto: stone = rr.prefixo;
+    forge i: stone = 0;
+    while (i < total) {
+        if (resto >= 8) {
+            if (ofs_array_get(rr.bytes, i) != ofs_array_get(eb, i)) { return false; }
+            resto = resto - 8;
+        } else if (resto > 0) {
+            forge desl: stone = 8 - resto;
+            if ((ofs_array_get(rr.bytes, i) >> desl) != (ofs_array_get(eb, i) >> desl)) { return false; }
+            resto = 0;
+        } else {
+            return true;
+        }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Os dois enderecos estao na mesma rede de `prefixo` bits? Mesma familia obrigatoria.
+vein ipr_mesma_rede(a: obsidian, b: obsidian, prefixo: stone) -> bool {
+    forge fa: stone = ipr_familia(a);
+    forge fb: stone = ipr_familia(b);
+    if (fa == 0 || fa != fb) { return false; }
+    forge largura: stone = 32;
+    if (fa == 6) { largura = 128; }
+    if (prefixo < 0 || prefixo > largura) { return false; }
+    forge ca: obsidian = ipr_normalizar(a) + "/" + ofs_stone_to_obsidian(prefixo);
+    return ipr_contem(ca, b) && ipr_contem(ca, a);
+}
