@@ -1,0 +1,258 @@
+// etl: pipeline de extracao, transformacao e carga em etapas declaradas.
+// Compoe csv (extracao), json (valida a saida JSON) e sqlcli (carga em sqlite). Nao reimplementa parsers.
+// Etapas: csv (extrai, sempre a primeira); filtra e renomeia (transformam); json e sqlite (carga, sempre a ultima).
+// CSV nao tem tipo: todos os valores sao texto, e o JSON de saida tem so strings.
+// shortcut: tabela inteira em memoria e concatenacao de texto (quadratica), sem leitura por partes; carga sqlite recria o banco pelo historico do migra (rodar de novo com o mesmo arquivo nao reinsere) e o sqlcli imprime o COUNT e seus erros no stdout, upgrade: pacote sqlite direto para capturar a mensagem.
+
+attach {F:../../csv/lib/csv.ofs}
+attach {F:../../json/lib/json.ofs}
+attach {F:../../sqlcli/lib/sqlcli.ofs}
+
+// Etapa declarada: `tipo` diz o que faz; `a`, `b` e `n` guardam os argumentos de cada construtor abaixo.
+monolith EtlEtapa { tipo: obsidian  a: obsidian  b: obsidian  n: stone }
+// Resultado: ok, ou erro com a etapa (1 a N, na ordem do pipeline) e o nome dela. `saida` so vale na carga json.
+monolith EtlRes { ok: bool  etapa: stone  nome: obsidian  erro: obsidian  saida: obsidian }
+
+vein etl_csv(texto: obsidian, sep: stone) -> EtlEtapa {
+    forge e: EtlEtapa;
+    e.tipo = "csv"; e.a = texto; e.b = ""; e.n = sep;
+    return e;
+}
+
+vein etl_filtra(coluna: obsidian, valor: obsidian) -> EtlEtapa {
+    forge e: EtlEtapa;
+    e.tipo = "filtra"; e.a = coluna; e.b = valor; e.n = 0;
+    return e;
+}
+
+vein etl_renomeia(antiga: obsidian, nova: obsidian) -> EtlEtapa {
+    forge e: EtlEtapa;
+    e.tipo = "renomeia"; e.a = antiga; e.b = nova; e.n = 0;
+    return e;
+}
+
+vein etl_json() -> EtlEtapa {
+    forge e: EtlEtapa;
+    e.tipo = "json"; e.a = ""; e.b = ""; e.n = 0;
+    return e;
+}
+
+// Carga em sqlite: cria a tabela (colunas TEXT) e insere as linhas, pelo sqlcli.
+vein etl_sqlite(caminho: obsidian, tabela: obsidian) -> EtlEtapa {
+    forge e: EtlEtapa;
+    e.tipo = "sqlite"; e.a = caminho; e.b = tabela; e.n = 0;
+    return e;
+}
+
+vein etl_erro(etapa: stone, nome: obsidian, msg: obsidian) -> EtlRes {
+    forge r: EtlRes;
+    r.ok = false; r.etapa = etapa; r.nome = nome; r.erro = msg; r.saida = "";
+    return r;
+}
+
+// Posicao da coluna pelo nome; igual a quantidade de colunas se nao existe.
+vein etl_indice(cols: Array<obsidian>, nome: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(cols)) {
+        if (ofs_array_get(cols, i) == nome) { return i; }
+        i = i + 1;
+    }
+    return i;
+}
+
+// Le o CSV: primeira linha vira colunas, o resto vai para cels (linha a linha, colunas em ordem).
+// Devolve "" se deu certo, senao a mensagem do erro.
+vein etl_extrai(texto: obsidian, sep: stone, cols: Array<obsidian>, cels: Array<obsidian>) -> obsidian {
+    forge campos: Array<obsidian> = [];
+    forge tam: Array<stone> = [];
+    forge r: CsvRes = csv_parse(texto, sep, campos, tam);
+    if (!r.ok) {
+        if (r.erro_linha == 0) { return "separador invalido"; }
+        return "csv invalido na linha " + ofs_stone_to_obsidian(r.erro_linha);
+    }
+    if (r.linhas == 0) { return "csv vazio"; }
+    forge w: stone = ofs_array_get(tam, 0);
+    forge l: stone = 0;
+    while (l < r.linhas) {
+        if (ofs_array_get(tam, l) != w) {
+            return "linha " + ofs_stone_to_obsidian(l + 1) + " tem " + ofs_stone_to_obsidian(ofs_array_get(tam, l)) + " campos, esperado " + ofs_stone_to_obsidian(w);
+        }
+        l = l + 1;
+    }
+    forge k: stone = 0;
+    while (k < ofs_array_len(campos)) {
+        if (k < w) { ofs_array_push(cols, ofs_array_get(campos, k)); }
+        else { ofs_array_push(cels, ofs_array_get(campos, k)); }
+        k = k + 1;
+    }
+    return "";
+}
+
+// Linhas em que a coluna e igual ao valor. Resultado vai para `novas`.
+vein etl_filtra_linhas(cols: Array<obsidian>, cels: Array<obsidian>, coluna: obsidian, valor: obsidian, novas: Array<obsidian>) -> obsidian {
+    forge w: stone = ofs_array_len(cols);
+    forge idx: stone = etl_indice(cols, coluna);
+    if (idx == w) { return "coluna '" + coluna + "' nao existe"; }
+    forge r: stone = 0;
+    while (r * w < ofs_array_len(cels)) {
+        if (ofs_array_get(cels, r * w + idx) == valor) {
+            forge c: stone = 0;
+            while (c < w) { ofs_array_push(novas, ofs_array_get(cels, r * w + c)); c = c + 1; }
+        }
+        r = r + 1;
+    }
+    return "";
+}
+
+// Nomes de coluna para `novas`, com a coluna `antiga` trocada por `nova`.
+vein etl_renomeia_colunas(cols: Array<obsidian>, antiga: obsidian, nova: obsidian, novas: Array<obsidian>) -> obsidian {
+    forge w: stone = ofs_array_len(cols);
+    forge idx: stone = etl_indice(cols, antiga);
+    if (idx == w) { return "coluna '" + antiga + "' nao existe"; }
+    if (etl_indice(cols, nova) != w) { return "coluna '" + nova + "' ja existe"; }
+    forge k: stone = 0;
+    while (k < w) {
+        if (k == idx) { ofs_array_push(novas, nova); } else { ofs_array_push(novas, ofs_array_get(cols, k)); }
+        k = k + 1;
+    }
+    return "";
+}
+
+// Texto JSON entre aspas, com escape. Bytes UTF-8 passam como estao.
+vein etl_json_str(s: obsidian) -> obsidian {
+    forge hex: obsidian = "0123456789abcdef";
+    forge out: obsidian = "\"";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 34) { out = out + "\\\""; }
+        else if (c == 92) { out = out + "\\\\"; }
+        else if (c == 10) { out = out + "\\n"; }
+        else if (c == 13) { out = out + "\\r"; }
+        else if (c == 9) { out = out + "\\t"; }
+        else if (c < 32) { out = out + "\\u00" + ofs_str_substr(hex, c / 16, 1) + ofs_str_substr(hex, c % 16, 1); }
+        else { out = out + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return out + "\"";
+}
+
+// Array de objetos, uma por linha, chaves = colunas na ordem do CSV.
+vein etl_json_texto(cols: Array<obsidian>, cels: Array<obsidian>) -> obsidian {
+    forge w: stone = ofs_array_len(cols);
+    forge out: obsidian = "[";
+    forge r: stone = 0;
+    while (r * w < ofs_array_len(cels)) {
+        if (r > 0) { out = out + ","; }
+        out = out + "{";
+        forge c: stone = 0;
+        while (c < w) {
+            if (c > 0) { out = out + ","; }
+            out = out + etl_json_str(ofs_array_get(cols, c)) + ":" + etl_json_str(ofs_array_get(cels, r * w + c));
+            c = c + 1;
+        }
+        out = out + "}";
+        r = r + 1;
+    }
+    return out + "]";
+}
+
+// Nome de tabela ou coluna entre aspas duplas (aspa dentro dobra), para aceitar qualquer cabecalho.
+vein etl_ident(s: obsidian) -> obsidian {
+    forge out: obsidian = "\"";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 34) { out = out + "\"\""; } else { out = out + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return out + "\"";
+}
+
+// Literal SQL: aspa simples dobra; quebra de linha vira char(10), para o texto da migracao nao ter "\n" dentro do valor (o migra separa blocos por "\n---\n").
+vein etl_texto_sql(s: obsidian) -> obsidian {
+    forge out: obsidian = "'";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 39) { out = out + "''"; }
+        else if (c == 10) { out = out + "' || char(10) || '"; }
+        else { out = out + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return out + "'";
+}
+
+// Carga: migracao com CREATE TABLE e um bloco de INSERTs, executada pelo sqlcli, que tambem roda o SELECT de contagem.
+vein etl_carrega_sqlite(cols: Array<obsidian>, cels: Array<obsidian>, caminho: obsidian, tabela: obsidian) -> obsidian {
+    forge w: stone = ofs_array_len(cols);
+    forge nomes: obsidian = "(";
+    forge create: obsidian = "CREATE TABLE " + etl_ident(tabela) + " (";
+    forge c: stone = 0;
+    while (c < w) {
+        if (c > 0) { nomes = nomes + ", "; create = create + ", "; }
+        nomes = nomes + etl_ident(ofs_array_get(cols, c));
+        create = create + etl_ident(ofs_array_get(cols, c)) + " TEXT";
+        c = c + 1;
+    }
+    nomes = nomes + ")";
+    create = create + ");\n";
+    forge ins: obsidian = "";
+    forge r: stone = 0;
+    while (r * w < ofs_array_len(cels)) {
+        forge vals: obsidian = "";
+        c = 0;
+        while (c < w) {
+            if (c > 0) { vals = vals + ", "; }
+            vals = vals + etl_texto_sql(ofs_array_get(cels, r * w + c));
+            c = c + 1;
+        }
+        ins = ins + "INSERT INTO " + etl_ident(tabela) + " " + nomes + " VALUES (" + vals + ");\n";
+        r = r + 1;
+    }
+    forge mig: obsidian = create;
+    if (ins != "") { mig = create + "---\n" + ins; }
+    if (sqlcli_executa(caminho, mig, "SELECT COUNT(*) FROM " + etl_ident(tabela)) != 0) {
+        return "carga sqlite falhou (mensagem do sqlcli acima)";
+    }
+    return "";
+}
+
+// Roda o pipeline na ordem. Para na primeira etapa com erro e devolve a etapa e o nome dela.
+vein etl_executa(pipeline: Array<EtlEtapa>) -> EtlRes {
+    forge n: stone = ofs_array_len(pipeline);
+    if (n == 0) { return etl_erro(0, "", "pipeline sem etapas"); }
+    forge cols: Array<obsidian> = [];
+    forge cels: Array<obsidian> = [];
+    forge saida: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        forge e: EtlEtapa = ofs_array_get(pipeline, i);
+        forge msg: obsidian = "";
+        if (i == 0 && e.tipo != "csv") { msg = "a primeira etapa tem que ser csv"; }
+        else if (i > 0 && e.tipo == "csv") { msg = "csv so pode ser a primeira etapa"; }
+        else if ((e.tipo == "json" || e.tipo == "sqlite") && i != n - 1) { msg = "carga tem que ser a ultima etapa"; }
+        else if (e.tipo == "csv") { msg = etl_extrai(e.a, e.n, cols, cels); }
+        else if (e.tipo == "filtra") {
+            forge novas: Array<obsidian> = [];
+            msg = etl_filtra_linhas(cols, cels, e.a, e.b, novas);
+            if (msg == "") { cels = novas; }
+        }
+        else if (e.tipo == "renomeia") {
+            forge novas_cols: Array<obsidian> = [];
+            msg = etl_renomeia_colunas(cols, e.a, e.b, novas_cols);
+            if (msg == "") { cols = novas_cols; }
+        }
+        else if (e.tipo == "json") {
+            saida = etl_json_texto(cols, cels);
+            if (jsonx.parse(saida) < 0) { msg = "saida json invalida: " + jsonx.last_error(); }
+        }
+        else if (e.tipo == "sqlite") { msg = etl_carrega_sqlite(cols, cels, e.a, e.b); }
+        else { msg = "etapa desconhecida: " + e.tipo; }
+        if (msg != "") { return etl_erro(i + 1, e.tipo, msg); }
+        i = i + 1;
+    }
+    forge ok: EtlRes;
+    ok.ok = true; ok.etapa = 0; ok.nome = ""; ok.erro = ""; ok.saida = saida;
+    return ok;
+}
