@@ -2411,6 +2411,33 @@
           "size": 7453
         }
       }
+    },
+    {
+      "name": "ip-rede",
+      "description": "Valida e normaliza IPv4/IPv6, parse de CIDR e pertencimento a rede (RFC 791/4291/4632)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ip",
+        "cidr",
+        "rede",
+        "rfc4291"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/ip_rede.ofs",
+          "file": "ip-rede-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ip-rede-0.1.0/ip-rede-0.1.0.tar.gz",
+          "sha256": "7dd556ce9f9310eb3803a90b63c5c833f0ce2dd73736f09676005b11f8be4e35",
+          "size": 9142
+        }
+      }
     }
   ]
 }
