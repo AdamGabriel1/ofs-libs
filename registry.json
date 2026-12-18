@@ -2626,6 +2626,33 @@
           "size": 51036
         }
       }
+    },
+    {
+      "name": "entrada-terminal",
+      "description": "Perguntas, confirmacoes, selecao de opcoes e leitura de senha (que recusa sem controle de eco) no terminal",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "terminal",
+        "prompt",
+        "cli",
+        "interativo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/entrada_terminal.ofs",
+          "file": "entrada-terminal-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-entrada-terminal-0.1.0/entrada-terminal-0.1.0.tar.gz",
+          "sha256": "091a1c3f14882f1aeb48feadc1939020ce9a381f18a28c7098a0b92d1f77bd03",
+          "size": 7023
+        }
+      }
     }
   ]
 }
