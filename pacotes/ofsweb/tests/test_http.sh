@@ -45,8 +45,11 @@ fi
 # Envia o texto de $1 e devolve a resposta completa (o servidor fecha a conexao).
 request() {
   local resp
+  # Pede fechamento: sem isso HTTP/1.1 mantem a conexao e o cat so para no timeout.
+  local raw="$1"
+  if [[ "$raw" == *'\r\n\r\n' && "$raw" != *Transfer-Encoding* ]]; then raw="${raw%'\r\n\r\n'}\r\nConnection: close\r\n\r\n"; fi
   exec 3<>/dev/tcp/127.0.0.1/$port
-  printf '%b' "$1" >&3
+  printf '%b' "$raw" >&3
   resp=$(timeout 5 cat <&3 2>/dev/null)
   exec 3<&-
   printf '%s' "$resp"

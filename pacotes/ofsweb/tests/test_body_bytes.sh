@@ -37,8 +37,11 @@ fail() { echo "FAIL $1"; status=1; }
 # A resposta vai para um arquivo: bytes NUL nao cabem em variavel do bash.
 out="$(dirname "$server")/.body_bytes_resp.$$"
 request() {
+  # Pede fechamento: sem isso HTTP/1.1 mantem a conexao e o cat so para no timeout.
+  local raw="$1"
+  if [[ "$raw" == *'\r\n\r\n' && "$raw" != *Transfer-Encoding* ]]; then raw="${raw%'\r\n\r\n'}\r\nConnection: close\r\n\r\n"; fi
   exec 3<>/dev/tcp/127.0.0.1/$port
-  printf "$1" >&3
+  printf "$raw" >&3
   timeout 5 cat <&3 >"$out" 2>/dev/null
   exec 3<&-
   tr -d '\r' <"$out"
