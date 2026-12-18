@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "name": "decimal",
+    "motivo": "pacote novo 0.1.0, aguardando release"
+  },
+  {
+    "name": "etl",
+    "motivo": "pacote novo 0.1.0, aguardando release"
+  },
+  {
+    "name": "fila-trabalhos",
+    "motivo": "pacote novo 0.1.0, aguardando release"
+  },
+  {
+    "name": "maquina-estados",
+    "motivo": "pacote novo 0.1.0, aguardando release"
+  },
+  {
+    "name": "mqtt",
+    "motivo": "pacote novo 0.1.0, aguardando release"
+  }
+]
