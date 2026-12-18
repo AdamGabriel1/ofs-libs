@@ -2653,6 +2653,33 @@
           "size": 7023
         }
       }
+    },
+    {
+      "name": "qrcode",
+      "description": "Geracao de QR Code (ISO/IEC 18004) em modo byte, niveis L/M/Q/H, versoes 1 a 10, com matriz, ASCII e SVG",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "qrcode",
+        "iso18004",
+        "matriz",
+        "svg"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/qrcode.ofs",
+          "file": "qrcode-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-qrcode-0.1.0/qrcode-0.1.0.tar.gz",
+          "sha256": "b8e7f0cde09f6357cd38ba246ee40c3e8d1461c86a54f58e23ddeeae608857d2",
+          "size": 13554
+        }
+      }
     }
   ]
 }

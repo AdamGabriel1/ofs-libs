@@ -4,10 +4,6 @@
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
-    "name": "qrcode",
-    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "smtp-cliente",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
