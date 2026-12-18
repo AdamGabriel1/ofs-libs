@@ -2708,6 +2708,33 @@
           "size": 11226
         }
       }
+    },
+    {
+      "name": "ed25519",
+      "description": "Assinaturas Ed25519 (RFC 8032) sobre OpenSSL do sistema: gerar chaves, assinar e verificar com vetores oficiais",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ed25519",
+        "assinatura",
+        "criptografia",
+        "rfc8032"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/ed25519.ofs",
+          "file": "ed25519-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ed25519-0.1.0/ed25519-0.1.0.tar.gz",
+          "sha256": "10d6e0ca090bf2424910d957d6a0785efae62650d8af2453f0c24a9560e187d0",
+          "size": 8008
+        }
+      }
     }
   ]
 }
