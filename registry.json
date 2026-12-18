@@ -2790,6 +2790,34 @@
           "size": 8012
         }
       }
+    },
+    {
+      "name": "decimal",
+      "description": "Decimal de escala fixa (inteiro com escala) para valores monetarios, sem float",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "decimal",
+        "dinheiro",
+        "moeda",
+        "monetario",
+        "escala"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/decimal.ofs",
+          "file": "decimal-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-decimal-0.1.0/decimal-0.1.0.tar.gz",
+          "sha256": "e64552babafc3e3f9a70c118d0dc849d87be7971b015712c7a3b61f8f94511e1",
+          "size": 7208
+        }
+      }
     }
   ]
 }

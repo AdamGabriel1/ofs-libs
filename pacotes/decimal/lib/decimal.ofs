@@ -1,0 +1,205 @@
+// OFS decimal: valor = valor / 10^escala, em inteiro de 64 bits (stone), sem float.
+//
+// O tipo `stone` e i64 e o estouro DA A VOLTA em silencio (spec, LANGUAGE_REFERENCE). Por isso
+// cada operacao confere o estouro ANTES de contar. Erro vira `ok == false` com `erro` (texto).
+// Escala vai de 0 a 18. Sem dependencias.
+//
+//   attach {F:lib/decimal.ofs}
+//   forge a: Decimal = decimal.ler("12.34");
+//   forge b: Decimal = decimal.ler("0.66");
+//   forge s: Decimal = decimal.somar(a, b);        // s.ok, decimal.formatar(s) == "13.00"
+
+claim rift
+
+// ok: false = erro (erro diz qual). Com ok true, valor e escala valem; erro e "".
+monolith Decimal { ok: bool  valor: stone  escala: stone  erro: obsidian }
+
+// comparar: ok false = erro; ordem = -1, 0 ou 1 (menor, igual, maior).
+monolith Comparacao { ok: bool  ordem: stone  erro: obsidian }
+
+namespace decimal {
+
+    // ---- limites ----
+    vein maximo() -> stone { return 9223372036854775807; }
+    vein minimo() -> stone { return -9223372036854775807 - 1; }
+    vein escala_max() -> stone { return 18; }
+
+    // ---- conferencia de estouro (antes de operar) ----
+    vein soma_estoura(a: stone, b: stone) -> bool {
+        if (b > 0 && a > maximo() - b) { return true; }
+        if (b < 0 && a < minimo() - b) { return true; }
+        return false;
+    }
+
+    vein sub_estoura(a: stone, b: stone) -> bool {
+        if (b < 0 && a > maximo() + b) { return true; }
+        if (b > 0 && a < minimo() + b) { return true; }
+        return false;
+    }
+
+    vein mul_estoura(a: stone, b: stone) -> bool {
+        if (a == 0 || b == 0) { return false; }
+        if (a == -1) { return b == minimo(); }
+        if (b == -1) { return a == minimo(); }
+        // a/b truncado: para sinais iguais e negativos, a < trunc(MAX/b) equivale a a*b > MAX.
+        if (a > 0 && b > 0) { return a > maximo() / b; }
+        if (a > 0 && b < 0) { return b < minimo() / a; }
+        if (a < 0 && b > 0) { return a < minimo() / b; }
+        return a < maximo() / b;
+    }
+
+    vein pot10(e: stone) -> stone {
+        forge r: stone = 1;
+        forge i: stone = 0;
+        while (i < e) {
+            r = r * 10;
+            i = i + 1;
+        }
+        return r;
+    }
+
+    // ---- construcao ----
+    vein erro(msg: obsidian) -> Decimal {
+        forge r: Decimal;
+        r.ok = false;
+        r.valor = 0;
+        r.escala = 0;
+        r.erro = msg;
+        return r;
+    }
+
+    vein ok_de(v: stone, e: stone) -> Decimal {
+        forge r: Decimal;
+        r.ok = true;
+        r.valor = v;
+        r.escala = e;
+        r.erro = "";
+        return r;
+    }
+
+    // de_inteiro: n (sem escala) com escala e, de 0 a 18.
+    vein de_inteiro(n: stone, escala: stone) -> Decimal {
+        if (escala < 0 || escala > escala_max()) { return erro("escala fora de 0..18"); }
+        return ok_de(n, escala);
+    }
+
+    // ler: texto como "-12.34", "+3", ".5", "7.". Sem separador de milhar, sem exponencial.
+    vein ler(t: obsidian) -> Decimal {
+        forge n: stone = ofs_str_len(t);
+        forge i: stone = 0;
+        forge neg: bool = false;
+        if (n > 0 && ofs_str_char_at(t, 0) == 45) { neg = true; i = 1; }
+        if (n > 0 && ofs_str_char_at(t, 0) == 43) { i = 1; }
+        forge valor: stone = 0;
+        forge escala: stone = 0;
+        forge digitos: stone = 0;
+        forge ponto: bool = false;
+        while (i < n) {
+            forge c: stone = ofs_str_char_at(t, i);
+            if (c == 46) {
+                if (ponto) { return erro("mais de um ponto decimal"); }
+                ponto = true;
+            } else {
+                if (c < 48 || c > 57) { return erro("caractere invalido: " + t); }
+                digitos = digitos + 1;
+                if (ponto) {
+                    escala = escala + 1;
+                    if (escala > escala_max()) { return erro("mais de 18 casas decimais"); }
+                }
+                if (mul_estoura(valor, 10)) { return erro("estouro na leitura"); }
+                if (soma_estoura(valor * 10, c - 48)) { return erro("estouro na leitura"); }
+                valor = valor * 10 + (c - 48);
+            }
+            i = i + 1;
+        }
+        if (digitos == 0) { return erro("sem digitos"); }
+        // shortcut: o minimo i64 (-9223372036854775808) nao se le, so o intervalo simetrico; subir se for preciso.
+        if (neg) { valor = -valor; }
+        return ok_de(valor, escala);
+    }
+
+    // formatar: texto com ponto e sem zeros a mais. Ex.: 5 com escala 2 vira "0.05".
+    vein formatar(d: Decimal) -> obsidian {
+        if (!d.ok) { return ""; }
+        forge v: stone = d.valor;
+        forge e: stone = d.escala;
+        forge sinal: obsidian = "";
+        if (v < 0) { sinal = "-"; }
+        forge s: obsidian = "";
+        forge i: stone = 0;
+        // Gera digitos do menos para o mais significativo; sempre pelo menos e+1 digitos.
+        while (v != 0 || i < e + 1) {
+            forge dig: stone = v % 10;
+            if (dig < 0) { dig = -dig; }
+            s = "" + dig + s;
+            v = v / 10;
+            i = i + 1;
+            if (i == e && e > 0) { s = "." + s; }
+        }
+        return sinal + s;
+    }
+
+    // Alinha d para a escala e (e >= d.escala), multiplicando o valor por 10^(e - escala).
+    vein alinha(d: Decimal, e: stone) -> Decimal {
+        forge fator: stone = pot10(e - d.escala);
+        if (mul_estoura(d.valor, fator)) { return erro("estouro ao alinhar escalas"); }
+        return ok_de(d.valor * fator, e);
+    }
+
+    vein maior(a: stone, b: stone) -> stone {
+        if (a > b) { return a; }
+        return b;
+    }
+
+    vein somar(a: Decimal, b: Decimal) -> Decimal {
+        if (!a.ok) { return a; }
+        if (!b.ok) { return b; }
+        forge e: stone = maior(a.escala, b.escala);
+        forge x: Decimal = alinha(a, e);
+        if (!x.ok) { return x; }
+        forge y: Decimal = alinha(b, e);
+        if (!y.ok) { return y; }
+        if (soma_estoura(x.valor, y.valor)) { return erro("estouro na soma"); }
+        return ok_de(x.valor + y.valor, e);
+    }
+
+    vein subtrair(a: Decimal, b: Decimal) -> Decimal {
+        if (!a.ok) { return a; }
+        if (!b.ok) { return b; }
+        forge e: stone = maior(a.escala, b.escala);
+        forge x: Decimal = alinha(a, e);
+        if (!x.ok) { return x; }
+        forge y: Decimal = alinha(b, e);
+        if (!y.ok) { return y; }
+        if (sub_estoura(x.valor, y.valor)) { return erro("estouro na subtracao"); }
+        return ok_de(x.valor - y.valor, e);
+    }
+
+    // Escala do produto e a soma das escalas (sem arredondar); passa de 18 vira erro.
+    vein multiplicar(a: Decimal, b: Decimal) -> Decimal {
+        if (!a.ok) { return a; }
+        if (!b.ok) { return b; }
+        forge e: stone = a.escala + b.escala;
+        if (e > escala_max()) { return erro("escala do produto passa de 18"); }
+        if (mul_estoura(a.valor, b.valor)) { return erro("estouro na multiplicacao"); }
+        return ok_de(a.valor * b.valor, e);
+    }
+
+    vein comparar(a: Decimal, b: Decimal) -> Comparacao {
+        forge r: Comparacao;
+        r.ok = false;
+        r.ordem = 0;
+        r.erro = "";
+        if (!a.ok) { r.erro = a.erro; return r; }
+        if (!b.ok) { r.erro = b.erro; return r; }
+        forge e: stone = maior(a.escala, b.escala);
+        forge x: Decimal = alinha(a, e);
+        if (!x.ok) { r.erro = x.erro; return r; }
+        forge y: Decimal = alinha(b, e);
+        if (!y.ok) { r.erro = y.erro; return r; }
+        r.ok = true;
+        if (x.valor < y.valor) { r.ordem = -1; }
+        if (x.valor > y.valor) { r.ordem = 1; }
+        return r;
+    }
+}

@@ -1,0 +1,9 @@
+name = decimal
+version = 0.1.0
+description = Decimal de escala fixa (inteiro com escala) para valores monetarios, sem float
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/decimal.ofs
+channel = beta
+tags = decimal, dinheiro, moeda, monetario, escala
+include = lib
