@@ -2818,6 +2818,36 @@
           "size": 7208
         }
       }
+    },
+    {
+      "name": "fila-trabalhos",
+      "description": "Fila de trabalhos em memoria com trabalhadores, tentativas (retry) e agendamento (cron)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "fila",
+        "trabalhos",
+        "jobs",
+        "queue",
+        "retry",
+        "cron",
+        "agendamento"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/fila_trabalhos.ofs",
+          "file": "fila-trabalhos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fila-trabalhos-0.1.0/fila-trabalhos-0.1.0.tar.gz",
+          "sha256": "ab58f90f134b79befcbaa0749b674c0f79e7e01e74cb84267f8aad495bee857e",
+          "size": 6708
+        }
+      }
     }
   ]
 }
