@@ -4,10 +4,6 @@
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
-    "name": "form-urlencoded",
-    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "arquivo-atomico",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },

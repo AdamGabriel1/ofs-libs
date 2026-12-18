@@ -2330,6 +2330,33 @@
           "size": 8534
         }
       }
+    },
+    {
+      "name": "form-urlencoded",
+      "description": "application/x-www-form-urlencoded (WHATWG): codifica e decodifica com chaves repetidas, espaco como + e %XX",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "form",
+        "urlencoded",
+        "web",
+        "whatwg"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/form_urlencoded.ofs",
+          "file": "form-urlencoded-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-form-urlencoded-0.1.0/form-urlencoded-0.1.0.tar.gz",
+          "sha256": "86f731b8ce679c1939096e3508333f6a07d51da1c8ea9c338986a8b3ab109706",
+          "size": 7831
+        }
+      }
     }
   ]
 }
