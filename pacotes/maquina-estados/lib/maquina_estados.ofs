@@ -1,0 +1,56 @@
+// maquina-estados: tabela (origem, evento) -> destino. Evento sem transicao e recusado e o estado nao muda.
+// Uso: forge m: Maquina = maquina_nova("novo"); maquina_transicao(m, "novo", "pagar", "pago");
+//      forge r: Resposta = maquina_dispara(m, "pagar");  // r.ok, r.estado, r.erro
+// shortcut: busca linear sobre as transicoes (O(n)); bom ate algumas centenas. Subir para tabela hash se precisar.
+// Campos sao arrays: a Maquina passada a uma funcao compartilha o estado.
+
+monolith Maquina { origens: Array<obsidian>  eventos: Array<obsidian>  destinos: Array<obsidian>  atual: obsidian }
+monolith Resposta { ok: bool  estado: obsidian  erro: obsidian }
+
+vein maquina_nova(inicial: obsidian) -> Maquina {
+    forge m: Maquina;
+    m.origens = [];
+    m.eventos = [];
+    m.destinos = [];
+    m.atual = inicial;
+    return m;
+}
+
+vein maquina_indice(m: Maquina, origem: obsidian, evento: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(m.origens)) {
+        if (ofs_str_eq(ofs_array_get(m.origens, i), origem) && ofs_str_eq(ofs_array_get(m.eventos, i), evento)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Declara origem --evento--> destino. Declarar o mesmo par de novo troca o destino.
+vein maquina_transicao(m: Maquina, origem: obsidian, evento: obsidian, destino: obsidian) -> void {
+    forge i: stone = maquina_indice(m, origem, evento);
+    if (i >= 0) { ofs_array_set(m.destinos, i, destino); return; }
+    ofs_array_push(m.origens, origem);
+    ofs_array_push(m.eventos, evento);
+    ofs_array_push(m.destinos, destino);
+}
+
+vein maquina_estado(m: Maquina) -> obsidian {
+    return m.atual;
+}
+
+// Aplica o evento ao estado atual. Se nao houver transicao, ok=false, erro preenchido e o estado fica como estava.
+vein maquina_dispara(m: Maquina, evento: obsidian) -> Resposta {
+    forge r: Resposta;
+    r.ok = false;
+    r.erro = "";
+    r.estado = m.atual;
+    forge i: stone = maquina_indice(m, m.atual, evento);
+    if (i < 0) {
+        r.erro = "maquina-estados: transicao invalida: '" + evento + "' em '" + m.atual + "'";
+        return r;
+    }
+    m.atual = ofs_array_get(m.destinos, i);
+    r.ok = true;
+    r.estado = m.atual;
+    return r;
+}

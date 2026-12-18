@@ -2848,6 +2848,33 @@
           "size": 6708
         }
       }
+    },
+    {
+      "name": "maquina-estados",
+      "description": "Maquina de estados com tabela de transicoes; recusa transicao invalida sem mudar de estado",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "maquina",
+        "estados",
+        "transicoes",
+        "fsm"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/maquina_estados.ofs",
+          "file": "maquina-estados-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-maquina-estados-0.1.0/maquina-estados-0.1.0.tar.gz",
+          "sha256": "568109abfc11b4c63f83c83ab28eb8865b43c2f86e4f94e95905e6e28e410e1e",
+          "size": 5579
+        }
+      }
     }
   ]
 }
