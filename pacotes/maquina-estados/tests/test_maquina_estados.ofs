@@ -1,0 +1,48 @@
+attach {F:../lib/maquina_estados.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge m: Maquina = maquina_nova("novo");
+    maquina_transicao(m, "novo", "pagar", "pago");
+    maquina_transicao(m, "pago", "enviar", "enviado");
+    maquina_transicao(m, "enviado", "entregar", "entregue");
+    maquina_transicao(m, "novo", "cancelar", "cancelado");
+    chk("estado inicial e o passado", maquina_estado(m) == "novo");
+
+    forge r: Resposta = maquina_dispara(m, "pagar");
+    chk("transicao valida e aceita", r.ok && r.erro == "");
+    chk("transicao valida muda o estado", maquina_estado(m) == "pago" && r.estado == "pago");
+
+    r = maquina_dispara(m, "cancelar");
+    chk("evento de outro estado e recusado", !r.ok && r.erro != "");
+    chk("recusa nao muda o estado", maquina_estado(m) == "pago" && r.estado == "pago");
+
+    r = maquina_dispara(m, "inexistente");
+    chk("evento desconhecido e recusado sem mudar", !r.ok && maquina_estado(m) == "pago");
+
+    r = maquina_dispara(m, "enviar");
+    r = maquina_dispara(m, "entregar");
+    chk("fluxo ate o fim chega em entregue", r.ok && maquina_estado(m) == "entregue");
+
+    r = maquina_dispara(m, "entregar");
+    chk("estado final recusa qualquer evento", !r.ok && maquina_estado(m) == "entregue");
+
+    forge c: Maquina = maquina_nova("novo");
+    maquina_transicao(c, "novo", "cancelar", "cancelado");
+    r = maquina_dispara(c, "cancelar");
+    chk("ramo alternativo: cancelar do novo", r.ok && maquina_estado(c) == "cancelado");
+
+    maquina_transicao(c, "cancelado", "reabrir", "novo");
+    maquina_transicao(c, "cancelado", "reabrir", "pendente");
+    r = maquina_dispara(c, "reabrir");
+    chk("redeclarar a mesma transicao troca o destino", r.ok && maquina_estado(c) == "pendente");
+
+    forge s: Maquina = maquina_nova("a");
+    maquina_transicao(s, "a", "ir", "b");
+    forge outra: Maquina = maquina_nova("a");
+    r = maquina_dispara(s, "ir");
+    chk("maquinas sao independentes", maquina_estado(s) == "b" && maquina_estado(outra) == "a");
+}

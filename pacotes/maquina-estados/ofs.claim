@@ -1,0 +1,9 @@
+name = maquina-estados
+version = 0.1.0
+description = Maquina de estados com tabela de transicoes; recusa transicao invalida sem mudar de estado
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/maquina_estados.ofs
+channel = beta
+tags = maquina, estados, transicoes, fsm
+include = lib
