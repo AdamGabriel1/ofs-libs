@@ -217,6 +217,18 @@
     "motivo": ""
   },
   {
+    "name": "decimal",
+    "versao_claim": "0.1.0",
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
+    "licenca": "Apache-2.0",
+    "motivo": ""
+  },
+  {
     "name": "diff",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
@@ -289,7 +301,31 @@
     "motivo": ""
   },
   {
+    "name": "etl",
+    "versao_claim": "0.1.0",
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
+    "licenca": "Apache-2.0",
+    "motivo": ""
+  },
+  {
     "name": "eventos",
+    "versao_claim": "0.1.0",
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
+    "licenca": "Apache-2.0",
+    "motivo": ""
+  },
+  {
+    "name": "fila-trabalhos",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
