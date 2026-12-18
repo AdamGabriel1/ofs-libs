@@ -2735,6 +2735,33 @@
           "size": 8008
         }
       }
+    },
+    {
+      "name": "json-resposta",
+      "description": "Extrai o primeiro objeto/array JSON valido de um texto livre (cerca ```json, prosa), com erro e posicao quando nao ha JSON valido",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "json",
+        "resposta",
+        "modelo",
+        "extracao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/json_resposta.ofs",
+          "file": "json-resposta-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-resposta-0.1.0/json-resposta-0.1.0.tar.gz",
+          "sha256": "a031ad641834f0a65a7556b445459dcbaa6a0544b79c581c81c4e27f65eb6308",
+          "size": 6636
+        }
+      }
     }
   ]
 }
