@@ -6,6 +6,11 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ### Pacotes
 
+- Novo pacote `decimal` 0.1.0 publicado no registro (release `quarry-decimal-0.1.0`).
+- Novo pacote `etl` 0.1.0 publicado no registro (release `quarry-etl-0.1.0`).
+- Novo pacote `fila-trabalhos` 0.1.0 publicado no registro (release `quarry-fila-trabalhos-0.1.0`).
+- Novo pacote `maquina-estados` 0.1.0 publicado no registro (release `quarry-maquina-estados-0.1.0`).
+- Novo pacote `mqtt` 0.1.0 publicado no registro (release `quarry-mqtt-0.1.0`).
 - Novo pacote `binario` (leitura/escrita de inteiros e bytes em buffers crus, com limites; 64 checagens), fora do registro.
 - Novo pacote `jsonl` (JSON Lines com número da linha no erro; 41 checagens), fora do registro.
 - Novo pacote `pdf` (geração de PDF 1.4, subconjunto, com xref e `qpdf --check`; 64 checagens), fora do registro.
