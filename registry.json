@@ -2762,6 +2762,34 @@
           "size": 6636
         }
       }
+    },
+    {
+      "name": "etl",
+      "description": "Pipeline de extracao, transformacao e carga em etapas declaradas: csv, filtra, renomeia, json e sqlite",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "etl",
+        "pipeline",
+        "csv",
+        "json",
+        "sqlite"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/etl.ofs",
+          "file": "etl-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-etl-0.1.0/etl-0.1.0.tar.gz",
+          "sha256": "768e254d73f677d23d95179d90cdb2d7c749efe95824bb0c3790060e8971fce7",
+          "size": 8012
+        }
+      }
     }
   ]
 }

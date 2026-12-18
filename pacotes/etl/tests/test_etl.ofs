@@ -1,0 +1,83 @@
+attach {F:../lib/etl.ofs}
+attach {fs}
+attach {sqlite}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+core main() {
+    forge csv_ok: obsidian = "nome,idade,cidade\n\"Silva, Ana\",31,Sao Paulo\nBruno,27,Rio\nCarla,45,Sao Paulo\n";
+
+    // ---- CSV -> filtra -> renomeia -> JSON ----
+    forge p: Array<EtlEtapa> = [];
+    ofs_array_push(p, etl_csv(csv_ok, 44));
+    ofs_array_push(p, etl_filtra("cidade", "Sao Paulo"));
+    ofs_array_push(p, etl_renomeia("idade", "anos"));
+    ofs_array_push(p, etl_json());
+    forge r: EtlRes = etl_executa(p);
+    chk("pipeline csv -> json ok", r.ok && r.erro == "");
+    chk("json tem so as linhas filtradas, com colunas renomeadas",
+        r.saida == "[{\"nome\":\"Silva, Ana\",\"anos\":\"31\",\"cidade\":\"Sao Paulo\"},{\"nome\":\"Carla\",\"anos\":\"45\",\"cidade\":\"Sao Paulo\"}]");
+
+    // ---- escape no JSON de saida ----
+    forge p2: Array<EtlEtapa> = [];
+    ofs_array_push(p2, etl_csv("a,b\n\"x\"\"y\\z\",\"l1\nl2\"\n", 44));
+    ofs_array_push(p2, etl_json());
+    forge r2: EtlRes = etl_executa(p2);
+    chk("json escapa aspa, barra e quebra", r2.ok && r2.saida == "[{\"a\":\"x\\\"y\\\\z\",\"b\":\"l1\\nl2\"}]");
+
+    // ---- erro em etapa intermediaria: diz a etapa ----
+    forge p3: Array<EtlEtapa> = [];
+    ofs_array_push(p3, etl_csv(csv_ok, 44));
+    ofs_array_push(p3, etl_filtra("nao_existe", "x"));
+    ofs_array_push(p3, etl_json());
+    forge r3: EtlRes = etl_executa(p3);
+    chk("erro na etapa 2 e informado", !r3.ok && r3.etapa == 2 && r3.nome == "filtra");
+    chk("mensagem cita a coluna", ofs_str_substr(r3.erro, 0, 6) == "coluna" && r3.saida == "");
+
+    // ---- erro de CSV na etapa 1: linha com campos a menos ----
+    forge p4: Array<EtlEtapa> = [];
+    ofs_array_push(p4, etl_csv("a,b\n1,2\n3\n", 44));
+    ofs_array_push(p4, etl_json());
+    forge r4: EtlRes = etl_executa(p4);
+    chk("csv com linha curta: etapa 1 e linha 3", !r4.ok && r4.etapa == 1 && r4.nome == "csv" && r4.erro == "linha 3 tem 1 campos, esperado 2");
+
+    // ---- regras de ordem ----
+    forge p5: Array<EtlEtapa> = [];
+    ofs_array_push(p5, etl_json());
+    forge r5: EtlRes = etl_executa(p5);
+    chk("primeira etapa precisa ser csv", !r5.ok && r5.etapa == 1);
+    forge p6: Array<EtlEtapa> = [];
+    ofs_array_push(p6, etl_csv(csv_ok, 44));
+    ofs_array_push(p6, etl_json());
+    ofs_array_push(p6, etl_filtra("cidade", "Rio"));
+    forge r6: EtlRes = etl_executa(p6);
+    chk("carga fora do fim e erro na etapa 2", !r6.ok && r6.etapa == 2 && r6.nome == "json");
+
+    // ---- csv -> sqlite (carga via sqlcli) e conferencia com o sqlite ----
+    forge dir: obsidian = fs.temp_dir("etl");
+    forge caminho: obsidian = fs.join(dir, "pessoas.db");
+    fs.remove(caminho);
+    forge p7: Array<EtlEtapa> = [];
+    ofs_array_push(p7, etl_csv(csv_ok, 44));
+    ofs_array_push(p7, etl_filtra("cidade", "Sao Paulo"));
+    ofs_array_push(p7, etl_sqlite(caminho, "pessoas"));
+    forge r7: EtlRes = etl_executa(p7);
+    chk("carga sqlite ok", r7.ok);
+    forge db: *stone = sqlite.open(caminho);
+    forge st: *stone = sqlite.prepare(db, "SELECT COUNT(*), MIN(nome) FROM pessoas WHERE cidade = 'Sao Paulo'");
+    sqlite.step(st);
+    chk("sqlite recebeu as 2 linhas filtradas", sqlite.col_int(st, 0) == 2);
+    chk("sqlite guarda nome com virgula", sqlite.col_text(st, 1) == "Carla");
+    sqlite.finalize(st);
+    sqlite.close(db);
+    fs.remove(caminho);
+
+    // ---- falha na carga sqlite: etapa 2 ----
+    forge p8: Array<EtlEtapa> = [];
+    ofs_array_push(p8, etl_csv("a,a\n1,2\n", 44));
+    ofs_array_push(p8, etl_sqlite(fs.join(dir, "dup.db"), "t"));
+    forge r8: EtlRes = etl_executa(p8);
+    chk("falha de carga e dita pela etapa 2", !r8.ok && r8.etapa == 2 && r8.nome == "sqlite");
+}
