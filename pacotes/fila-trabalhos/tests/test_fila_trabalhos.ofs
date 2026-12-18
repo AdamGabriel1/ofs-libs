@@ -1,0 +1,76 @@
+attach {F:../lib/fila_trabalhos.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+// Trabalhador de teste: grava a ordem das cargas e falha `falhas_restantes` vezes antes de dar certo.
+forge vistos: Array<obsidian> = [];
+forge falhas_restantes: stone = 0;
+forge chamadas: stone = 0;
+
+vein grava(carga: obsidian) -> bool {
+    chamadas = chamadas + 1;
+    ofs_array_push(vistos, carga);
+    if (falhas_restantes > 0) { falhas_restantes = falhas_restantes - 1; return false; }
+    return true;
+}
+
+vein zera() -> void {
+    while (ofs_array_len(vistos) > 0) { ofs_array_pop(vistos); }
+    falhas_restantes = 0;
+    chamadas = 0;
+}
+
+core main() {
+    forge f: Fila = trabalhos.nova();
+    chk("fila nova: zero pendentes", trabalhos.pendentes(f) == 0);
+    chk("processa vazia: zero processados", trabalhos.processa(f, 0, 3, 0, grava) == 0);
+
+    zera();
+    trabalhos.envia(f, "a");
+    trabalhos.envia(f, "b");
+    chk("envia: dois pendentes", trabalhos.pendentes(f) == 2);
+    chk("processa: dois processados", trabalhos.processa(f, 0, 3, 0, grava) == 2);
+    chk("FIFO: a antes de b", ofs_array_len(vistos) == 2 && ofs_str_eq(ofs_array_get(vistos, 0), "a") && ofs_str_eq(ofs_array_get(vistos, 1), "b"));
+    chk("sucesso na 1a tentativa: uma chamada por item", chamadas == 2);
+    chk("apos processar: zero pendentes", trabalhos.pendentes(f) == 0 && ofs_array_len(trabalhos.falhas(f)) == 0);
+
+    zera();
+    falhas_restantes = 2;
+    trabalhos.envia(f, "retry");
+    chk("tentativas: sucesso apos 2 falhas", trabalhos.processa(f, 0, 5, 0, grava) == 1);
+    chk("tentativas: 3 chamadas", chamadas == 3);
+    chk("tentativas: nao vai para falhas", ofs_array_len(trabalhos.falhas(f)) == 0);
+
+    zera();
+    falhas_restantes = 100;
+    trabalhos.envia(f, "ruim");
+    trabalhos.processa(f, 0, 3, 0, grava);
+    chk("esgota tentativas: 3 chamadas", chamadas == 3);
+    chk("esgota tentativas: vai para falhas", ofs_array_len(trabalhos.falhas(f)) == 1 && ofs_str_eq(ofs_array_get(trabalhos.falhas(f), 0), "ruim"));
+
+    zera();
+    trabalhos.agenda(f, "uma-vez", 100);
+    chk("agendado conta como pendente", trabalhos.pendentes(f) == 1);
+    chk("antes do instante: nada roda", trabalhos.processa(f, 99, 1, 0, grava) == 0);
+    chk("no instante: roda uma vez", trabalhos.processa(f, 100, 1, 0, grava) == 1);
+    chk("agendamento unico some depois de rodar", trabalhos.pendentes(f) == 0 && trabalhos.processa(f, 500, 1, 0, grava) == 0);
+
+    zera();
+    forge ag: AgendaRes = trabalhos.agenda_cron(f, "*/5 * * * *", "cron", 0);
+    chk("cron valido aceito", ag.ok);
+    chk("cron: nada antes do primeiro disparo (300)", trabalhos.processa(f, 299, 1, 0, grava) == 0);
+    chk("cron: dispara em 300", trabalhos.processa(f, 300, 1, 0, grava) == 1);
+    chk("cron: continua pendente depois de disparar", trabalhos.pendentes(f) == 1);
+    chk("cron: nada entre disparos", trabalhos.processa(f, 450, 1, 0, grava) == 0);
+    chk("cron: dispara de novo em 600", trabalhos.processa(f, 600, 1, 0, grava) == 1);
+    chk("cron: carga correta", ofs_str_eq(ofs_array_get(vistos, 0), "cron"));
+
+    forge ruim: AgendaRes = trabalhos.agenda_cron(f, "99 * * * *", "x", 0);
+    chk("cron invalido recusado", !ruim.ok && ruim.erro != "");
+
+    forge f2: Fila = trabalhos.nova();
+    trabalhos.envia(f2, "de-f2");
+    chk("filas independentes", trabalhos.pendentes(f) == 1 && trabalhos.pendentes(f2) == 1);
+}

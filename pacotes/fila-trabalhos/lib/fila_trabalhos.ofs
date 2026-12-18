@@ -1,0 +1,127 @@
+// OFS fila-trabalhos: fila de trabalhos em memoria, com tentativas (retry) e agendamento (cron, UTC).
+// Nada roda sozinho: quem chama `trabalhos.processa` informa o instante atual e o trabalhador.
+//
+//   attach {F:lib/fila_trabalhos.ofs}
+//   forge f: Fila = trabalhos.nova();
+//   trabalhos.envia(f, "job-1");
+//   trabalhos.agenda_cron(f, "*/5 * * * *", "limpeza", agora);
+//   trabalhos.processa(f, agora, 3, 100, meu_trabalhador);   // meu_trabalhador: vein(obsidian) -> bool
+//
+// Cargas sao texto (obsidian). Trabalhador devolve true em sucesso; falha com todas as tentativas
+// vai para `trabalhos.falhas(f)`. Agendamento usa segundos UTC desde 1970 (cron: somente UTC).
+// shortcut: sincrono, sem threads: trabalhador nao pode chamar `processa` da mesma fila (globais de retry).
+// shortcut: recorrente com atraso perde ocorrencias intermediarias (roda uma vez no tick); subir se precisar de catch-up.
+// shortcut: agendados vencidos entram na fila na ordem do vetor, nao na ordem de `quando`.
+
+attach {F:../../colecoes/lib/colecoes.ofs}
+attach {F:../../retry/lib/retry.ofs}
+attach {F:../../cron/lib/cron.ofs}
+
+// Globais porque retry_executa recebe so `vein() -> bool`: o trabalho da vez fica aqui.
+forge trab_carga: obsidian = "";
+forge trab_trabalhador: vein(obsidian) -> bool;
+
+// prontos: FIFO de cargas para executar ja. agendados_*: vetores paralelos; expr "" = uma vez.
+monolith Fila {
+    prontos: FilaObsidian
+    falhas: Array<obsidian>
+    agendados_carga: Array<obsidian>
+    agendados_quando: Array<stone>
+    agendados_expr: Array<obsidian>
+}
+
+monolith AgendaRes { ok: bool  erro: obsidian }
+
+vein trab_tenta_atual() -> bool {
+    return trab_trabalhador(trab_carga);
+}
+
+namespace trabalhos {
+
+    vein nova() -> Fila {
+        forge f: Fila;
+        f.prontos = colecoes.fila_nova_obsidian();
+        f.falhas = [];
+        f.agendados_carga = [];
+        f.agendados_quando = [];
+        f.agendados_expr = [];
+        return f;
+    }
+
+    // Enfileira para executar no proximo processa.
+    vein envia(f: Fila, carga: obsidian) -> void {
+        colecoes.fila_push_obsidian(f.prontos, carga);
+    }
+
+    // Enfileira para executar quando o instante `quando` (UTC, segundos) for atingido.
+    vein agenda(f: Fila, carga: obsidian, quando: stone) -> void {
+        ofs_array_push(f.agendados_carga, carga);
+        ofs_array_push(f.agendados_quando, quando);
+        ofs_array_push(f.agendados_expr, "");
+    }
+
+    // Agenda recorrente: primeira ocorrencia estritamente depois de `agora`, depois a cada ocorrencia.
+    vein agenda_cron(f: Fila, expr: obsidian, carga: obsidian, agora: stone) -> AgendaRes {
+        forge r: AgendaRes;
+        r.ok = false; r.erro = "";
+        forge c: CronRes = cron_proximo(expr, agora);
+        if (!c.ok) { r.erro = c.erro; return r; }
+        ofs_array_push(f.agendados_carga, carga);
+        ofs_array_push(f.agendados_quando, c.instante);
+        ofs_array_push(f.agendados_expr, expr);
+        r.ok = true;
+        return r;
+    }
+
+    // Itens na fila (prontos + agendados), sem contar os que falharam.
+    vein pendentes(f: Fila) -> stone {
+        return colecoes.fila_len_obsidian(f.prontos) + ofs_array_len(f.agendados_carga);
+    }
+
+    vein falhas(f: Fila) -> Array<obsidian> {
+        return f.falhas;
+    }
+
+    // Move agendados vencidos (quando <= agora) para prontos. Recorrente volta ao vetor com o proximo instante.
+    vein trab_move_vencidos(f: Fila, agora: stone) -> void {
+        forge i: stone = 0;
+        while (i < ofs_array_len(f.agendados_carga)) {
+            if (ofs_array_get(f.agendados_quando, i) > agora) {
+                i = i + 1;
+            } else {
+                colecoes.fila_push_obsidian(f.prontos, ofs_array_get(f.agendados_carga, i));
+                forge expr: obsidian = ofs_array_get(f.agendados_expr, i);
+                forge prox: CronRes = cron_proximo(expr, agora);
+                if (expr != "" && prox.ok) {
+                    ofs_array_set(f.agendados_quando, i, prox.instante);
+                    i = i + 1;
+                } else {
+                    // remove trocando pelo ultimo: a ordem entre agendados nao e garantida
+                    forge ult: stone = ofs_array_len(f.agendados_carga) - 1;
+                    ofs_array_set(f.agendados_carga, i, ofs_array_get(f.agendados_carga, ult));
+                    ofs_array_set(f.agendados_quando, i, ofs_array_get(f.agendados_quando, ult));
+                    ofs_array_set(f.agendados_expr, i, ofs_array_get(f.agendados_expr, ult));
+                    ofs_array_pop(f.agendados_carga);
+                    ofs_array_pop(f.agendados_quando);
+                    ofs_array_pop(f.agendados_expr);
+                }
+            }
+        }
+    }
+
+    // Vence os agendados ate `agora` e executa tudo o que estiver pronto, ate `tentativas` por item
+    // (com backoff base_ms). Devolve quantos itens foram processados (sucesso ou falha).
+    vein processa(f: Fila, agora: stone, tentativas: stone, base_ms: stone, trabalhador: vein(obsidian) -> bool) -> stone {
+        trab_move_vencidos(f, agora);
+        forge n: stone = 0;
+        while (colecoes.fila_len_obsidian(f.prontos) > 0) {
+            forge item: ItemObsidian = colecoes.fila_pop_obsidian(f.prontos);
+            trab_carga = item.valor;
+            trab_trabalhador = trabalhador;
+            forge r: RetryRes = retry_executa(tentativas, base_ms, 0, trab_tenta_atual);
+            if (!r.ok) { ofs_array_push(f.falhas, item.valor); }
+            n = n + 1;
+        }
+        return n;
+    }
+}
