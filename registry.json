@@ -2492,6 +2492,33 @@
           "size": 9463
         }
       }
+    },
+    {
+      "name": "fs-walk",
+      "description": "Percorre diretorios recursivamente com filtros de inclusao e exclusao (glob), listando arquivos, pastas e tamanho",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "fs",
+        "walk",
+        "diretorio",
+        "glob"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/fs_walk.ofs",
+          "file": "fs-walk-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fs-walk-0.1.0/fs-walk-0.1.0.tar.gz",
+          "sha256": "a81c019bc985c2da8f25ad21eb01121a3a75eac5a918e9f33961d16fb227d645",
+          "size": 7896
+        }
+      }
     }
   ]
 }
