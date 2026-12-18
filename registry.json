@@ -2598,6 +2598,34 @@
           "size": 6510
         }
       }
+    },
+    {
+      "name": "normalizacao-unicode",
+      "description": "Normalizacao Unicode NFC, NFD, NFKC e NFKD (UAX #15) com tabelas embutidas (Unicode 15.0.0)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "unicode",
+        "normalizacao",
+        "nfc",
+        "nfkd",
+        "uax15"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/normalizacao_unicode.ofs",
+          "file": "normalizacao-unicode-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-normalizacao-unicode-0.1.0/normalizacao-unicode-0.1.0.tar.gz",
+          "sha256": "f3616d1531ac8a412d3e05eb66d028d6853b1682f62dbfe55604c0b9f685d882",
+          "size": 51036
+        }
+      }
     }
   ]
 }
