@@ -2545,6 +2545,32 @@
           "size": 6616
         }
       }
+    },
+    {
+      "name": "fixtures",
+      "description": "Carrega dados de teste (texto e bytes) de uma pasta padrao, com conferencia de existencia",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "fixture",
+        "dados"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/fixtures.ofs",
+          "file": "fixtures-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fixtures-0.1.0/fixtures-0.1.0.tar.gz",
+          "sha256": "e5814ba5fa0d96ad4dd42e6c35c740933ae556adb176e6c4625b5371df694fe8",
+          "size": 6483
+        }
+      }
     }
   ]
 }
