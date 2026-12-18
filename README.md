@@ -94,9 +94,12 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `base32` | publicado, 0.1.0 (beta) | Base32 (RFC 4648) com e sem padding e a variante Extended Hex, com decodificação canônica estrita | `pacotes/base32/` | `bash pacotes/base32/tests/run.sh` |
 | `binario` | publicado, 0.1.0 (beta) | Leitura e escrita de inteiros e bytes em buffers crus, com endianness, offset e verificação de limites | `pacotes/binario/` | `bash pacotes/binario/tests/run.sh` |
 | `cache-http` | publicado, 0.1.0 (beta) | Interpreta Cache-Control, Expires, ETag e Last-Modified e calcula validade (RFC 9111) | `pacotes/cache-http/` | `bash pacotes/cache-http/tests/run.sh` |
+| `decimal` | publicado, 0.1.0 (beta) | Decimal de escala fixa (inteiro com escala) para valores monetários, sem `float` | `pacotes/decimal/` | `bash pacotes/decimal/tests/run.sh` |
 | `ed25519` | publicado, 0.1.0 (beta) | Assinaturas Ed25519 (RFC 8032) sobre OpenSSL do sistema: gerar chaves, assinar e verificar com vetores oficiais | `pacotes/ed25519/` | `bash pacotes/ed25519/tests/run.sh` |
 | `entrada-terminal` | publicado, 0.1.0 (beta) | Perguntas, confirmações, seleção de opções e leitura de senha (que recusa sem controle de eco) no terminal | `pacotes/entrada-terminal/` | `bash pacotes/entrada-terminal/tests/run.sh` |
+| `etl` | publicado, 0.1.0 (beta) | Pipeline de extração, transformação e carga em etapas declaradas: csv, filtra, renomeia, json e sqlite | `pacotes/etl/` | `bash pacotes/etl/tests/run.sh` |
 | `eventos` | publicado, 0.1.0 (beta) | Assinatura e emissão de eventos por tópico, síncrono | `pacotes/eventos/` | `bash pacotes/eventos/tests/run.sh` |
+| `fila-trabalhos` | publicado, 0.1.0 (beta) | Fila de trabalhos em memória com trabalhadores, tentativas (retry) e agendamento (cron) | `pacotes/fila-trabalhos/` | `bash pacotes/fila-trabalhos/tests/run.sh` |
 | `fixtures` | publicado, 0.1.0 (beta) | Carrega dados de teste (texto e bytes) de uma pasta padrão, com conferência de existência | `pacotes/fixtures/` | `bash pacotes/fixtures/tests/run.sh` |
 | `form-urlencoded` | publicado, 0.1.0 (beta) | application/x-www-form-urlencoded (WHATWG): codifica e decodifica com chaves repetidas, espaço como + e %XX | `pacotes/form-urlencoded/` | `bash pacotes/form-urlencoded/tests/run.sh` |
 | `fs-walk` | publicado, 0.1.0 (beta) | Percorre diretórios recursivamente com filtros de inclusão e exclusão (glob), listando arquivos, pastas e tamanho | `pacotes/fs-walk/` | `bash pacotes/fs-walk/tests/run.sh` |
@@ -104,7 +107,9 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `ip-rede` | publicado, 0.1.0 (beta) | Valida e normaliza IPv4/IPv6, parse de CIDR e pertencimento a rede (RFC 791/4291/4632) | `pacotes/ip-rede/` | `bash pacotes/ip-rede/tests/run.sh` |
 | `json-resposta` | publicado, 0.1.0 (beta) | Extrai o primeiro objeto ou array JSON válido de um texto livre (cerca ```json, prosa), com erro e posição quando não há JSON válido | `pacotes/json-resposta/` | `bash pacotes/json-resposta/tests/run.sh` |
 | `jsonl` | publicado, 0.1.0 (beta) | JSON Lines: leitura e escrita com o número da linha no erro de parse | `pacotes/jsonl/` | `bash pacotes/jsonl/tests/run.sh` |
+| `maquina-estados` | publicado, 0.1.0 (beta) | Máquina de estados com tabela de transições; recusa transição inválida sem mudar de estado | `pacotes/maquina-estados/` | `bash pacotes/maquina-estados/tests/run.sh` |
 | `mime-tipos` | publicado, 0.1.0 (beta) | Tipos MIME por extensão, extensões por tipo, texto/binário e validação estrutural (RFC 6838) | `pacotes/mime-tipos/` | `bash pacotes/mime-tipos/tests/run.sh` |
+| `mqtt` | publicado, 0.1.0 (beta) | Cliente MQTT 3.1.1 sobre TCP (QoS 0, sem TLS): CONNECT, PUBLISH, SUBSCRIBE, PINGREQ e DISCONNECT | `pacotes/mqtt/` | `bash pacotes/mqtt/tests/run.sh` |
 | `negociacao-http` | publicado, 0.1.0 (beta) | Interpreta Accept, Accept-Language e Accept-Encoding com pesos q (RFC 9110) | `pacotes/negociacao-http/` | `bash pacotes/negociacao-http/tests/run.sh` |
 | `normalizacao-unicode` | publicado, 0.1.0 (beta) | Normalização Unicode NFC, NFD, NFKC e NFKD (UAX #15) com tabelas embutidas (Unicode 15.0.0) | `pacotes/normalizacao-unicode/` | `bash pacotes/normalizacao-unicode/tests/run.sh` |
 | `pdf` | publicado, 0.1.0 (beta) | Geração de PDF 1.4 (subconjunto): páginas, texto, linhas, retângulos, fontes padrão e xref com offsets corretos | `pacotes/pdf/` | `bash pacotes/pdf/tests/run.sh` |
