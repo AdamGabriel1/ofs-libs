@@ -2224,6 +2224,33 @@
           "size": 6972
         }
       }
+    },
+    {
+      "name": "pdf",
+      "description": "Geracao de PDF 1.4 (subconjunto): paginas, texto, linhas, retangulos, fontes padrao e xref com offsets corretos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "pdf",
+        "documento",
+        "geracao",
+        "report"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/pdf.ofs",
+          "file": "pdf-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pdf-0.1.0/pdf-0.1.0.tar.gz",
+          "sha256": "6b42f2f2574e3487f03c2789a76d9fd6ea3b05b535736caabfe0cc9613fd527d",
+          "size": 11014
+        }
+      }
     }
   ]
 }

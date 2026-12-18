@@ -4,10 +4,6 @@
     "motivo": "publicado pelo mantenedor; ainda não está em registry.json"
   },
   {
-    "name": "pdf",
-    "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "base32",
     "motivo": "pacote novo proposto; aguardando revisão e publicação pelo mantenedor"
   },
