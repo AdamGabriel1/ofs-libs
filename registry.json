@@ -2680,6 +2680,34 @@
           "size": 13554
         }
       }
+    },
+    {
+      "name": "smtp-cliente",
+      "description": "Cliente SMTP (RFC 5321) com STARTTLS (RFC 3207) sobre OpenSSL e AUTH LOGIN/PLAIN (RFC 4954); credenciais so dentro de TLS",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "smtp",
+        "email",
+        "tls",
+        "starttls",
+        "network"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/smtp_cliente.ofs",
+          "file": "smtp-cliente-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-smtp-cliente-0.1.0/smtp-cliente-0.1.0.tar.gz",
+          "sha256": "58e7bc44c9527b1afa5982d4e4ac852ea47bb7caf2a12aaa70188f46b40ba255",
+          "size": 11226
+        }
+      }
     }
   ]
 }
