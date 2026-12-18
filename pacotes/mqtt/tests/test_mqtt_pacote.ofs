@@ -1,0 +1,111 @@
+// Vetores de bytes do MQTT 3.1.1 (remaining length da tabela 2.4 da spec, pacotes fixos) e
+// casos de erro de entrada. Codec puro, sem rede.
+attach {F:../lib/mqtt_pacote.ofs}
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein bytes_eq(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        if (ofs_array_get(a, i) != ofs_array_get(b, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Texto com n letras 'a' (para strings de tamanho limite).
+vein texto_a(n: stone) -> obsidian {
+    forge b: StrBuf = strbuf.create(n + 1);
+    forge i: stone = 0;
+    while (i < n) { strbuf.append_char(b, 97); i = i + 1; }
+    forge s: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return s;
+}
+
+core main() {
+    // ---- remaining length (spec tabela 2.4) ----
+    chk("remaining 0 -> 00", bytes_eq(mqtt_remaining_enc(0).dados, [0]));
+    chk("remaining 127 -> 7F", bytes_eq(mqtt_remaining_enc(127).dados, [127]));
+    chk("remaining 128 -> 80 01", bytes_eq(mqtt_remaining_enc(128).dados, [128, 1]));
+    chk("remaining 16383 -> FF 7F", bytes_eq(mqtt_remaining_enc(16383).dados, [255, 127]));
+    chk("remaining 16384 -> 80 80 01", bytes_eq(mqtt_remaining_enc(16384).dados, [128, 128, 1]));
+    chk("remaining 2097151 -> FF FF 7F", bytes_eq(mqtt_remaining_enc(2097151).dados, [255, 255, 127]));
+    chk("remaining 2097152 -> 80 80 80 01", bytes_eq(mqtt_remaining_enc(2097152).dados, [128, 128, 128, 1]));
+    chk("remaining 268435455 -> FF FF FF 7F", bytes_eq(mqtt_remaining_enc(268435455).dados, [255, 255, 255, 127]));
+    chk("remaining 268435456 recusado", !mqtt_remaining_enc(268435456).ok);
+    chk("remaining negativo recusado", !mqtt_remaining_enc(-1).ok);
+
+    chk("decodifica 80 01 = 128 em 2 bytes", mqtt_remaining_dec([128, 1], 0).valor == 128
+        && mqtt_remaining_dec([128, 1], 0).usados == 2);
+    chk("decodifica FF FF FF 7F = 268435455", mqtt_remaining_dec([255, 255, 255, 127], 0).valor == 268435455);
+    chk("decodifica com 5 bytes com bit de continuacao recusa", !mqtt_remaining_dec([128, 128, 128, 128, 1], 0).ok);
+    chk("decodifica truncado recusa", mqtt_remaining_dec([128], 0).erro == "pacote_truncado");
+
+    // ---- CONNECT, PUBLISH, SUBSCRIBE, PING, DISCONNECT (vetores) ----
+    // CONNECT: protocolo "MQTT" nivel 4, flag clean, keepalive 60, clientid "c"
+    chk("CONNECT vetor (clientid c, keepalive 60, clean)", bytes_eq(
+        mqtt_connect("c", 60, true, "", "").dados,
+        [16, 13, 0, 4, 77, 81, 84, 84, 4, 2, 0, 60, 0, 1, 99]));
+    // CONNECT com usuario "u" e senha "p" (flags 0xC2 = user, password, clean)
+    chk("CONNECT com usuario e senha", bytes_eq(
+        mqtt_connect("c", 60, true, "u", "p").dados,
+        [16, 19, 0, 4, 77, 81, 84, 84, 4, 194, 0, 60, 0, 1, 99, 0, 1, 117, 0, 1, 112]));
+    chk("CONNECT clientid vazio com clean ok", mqtt_connect("", 0, true, "", "").ok);
+    chk("CONNECT clientid vazio sem clean recusado", mqtt_connect("", 0, false, "", "").erro == "clientid_vazio_sem_limpa");
+    chk("CONNECT senha sem usuario recusada", mqtt_connect("c", 0, true, "", "p").erro == "senha_sem_usuario");
+    chk("CONNECT keepalive 70000 recusado", mqtt_connect("c", 70000, true, "", "").erro == "keepalive_invalido");
+    chk("CONNECT clientid com 65536 bytes recusado",
+        mqtt_connect(texto_a(65536), 0, true, "", "").erro == "clientid_grande");
+
+    // PUBLISH topico "a/b" payload "hello", QoS 0 (0x30 + 10 bytes de corpo)
+    chk("PUBLISH vetor a/b hello", bytes_eq(
+        mqtt_publish("a/b", mqtt_arr_de_texto("hello"), false).dados,
+        [48, 10, 0, 3, 97, 47, 98, 104, 101, 108, 108, 111]));
+    chk("PUBLISH retain seta bit 0", mqtt_publish("a/b", mqtt_arr_de_texto("x"), true).dados[0] == 49);
+    chk("PUBLISH topico com + recusado", mqtt_publish("a/+", [], false).erro == "topico_invalido");
+    chk("PUBLISH topico vazio recusado", mqtt_publish("", [], false).erro == "topico_invalido");
+
+    // SUBSCRIBE id 1, filtro "a/b", QoS 0 pedido
+    chk("SUBSCRIBE vetor id 1 a/b", bytes_eq(
+        mqtt_subscribe(1, "a/b").dados,
+        [130, 8, 0, 1, 0, 3, 97, 47, 98, 0]));
+    chk("SUBSCRIBE filtro a/+/b aceito", mqtt_subscribe(1, "a/+/b").ok);
+    chk("SUBSCRIBE filtro # aceito", mqtt_subscribe(1, "#").ok);
+    chk("SUBSCRIBE filtro a/# aceito", mqtt_subscribe(1, "a/#").ok);
+    chk("SUBSCRIBE # no meio recusado", mqtt_subscribe(1, "a/#/b").erro == "filtro_invalido");
+    chk("SUBSCRIBE a# recusado", mqtt_subscribe(1, "a#").erro == "filtro_invalido");
+    chk("SUBSCRIBE a+b recusado", mqtt_subscribe(1, "a+b").erro == "filtro_invalido");
+    chk("SUBSCRIBE packet id 0 recusado", mqtt_subscribe(0, "a").erro == "packet_id_invalido");
+
+    chk("PINGREQ vetor C0 00", bytes_eq(mqtt_pingreq().dados, [192, 0]));
+    chk("DISCONNECT vetor E0 00", bytes_eq(mqtt_disconnect().dados, [224, 0]));
+
+    // ---- decodificacao ----
+    forge ca0: MqttConnack = mqtt_parse_connack([0, 0]);
+    chk("CONNACK 20 02 00 00: aceito, sem sessao", ca0.ok && !ca0.sessao && ca0.codigo == 0);
+    forge ca1: MqttConnack = mqtt_parse_connack([1, 0]);
+    chk("CONNACK com session present", ca1.ok && ca1.sessao);
+    chk("CONNACK codigo de recusa 5 lido", mqtt_parse_connack([0, 5]).codigo == 5);
+    chk("CONNACK tamanho errado recusado", mqtt_parse_connack([0]).erro == "connack_tamanho");
+    chk("CONNACK bit reservado recusado", mqtt_parse_connack([2, 0]).erro == "connack_flags");
+
+    forge sa: MqttSuback = mqtt_parse_suback([0, 1, 0]);
+    chk("SUBACK 90 03 00 01 00: id 1 e QoS 0", sa.ok && sa.id == 1 && sa.codigos[0] == 0);
+    forge sf: MqttSuback = mqtt_parse_suback([0, 2, 128]);
+    chk("SUBACK codigo 0x80 e falha de assinatura (lido, ok)", sf.ok && sf.codigos[0] == 128);
+    chk("SUBACK codigo invalido recusado", !mqtt_parse_suback([0, 1, 3]).ok);
+    chk("SUBACK curto recusado", mqtt_parse_suback([0]).erro == "suback_tamanho");
+
+    forge p1: MqttPublicacao = mqtt_parse_publish(48, [0, 3, 97, 47, 98, 104, 101, 108, 108, 111]);
+    chk("PUBLISH recebido: topico a/b", p1.ok && p1.topic == "a/b");
+    chk("PUBLISH recebido: payload hello", p1.ok && bytes_eq(p1.payload, mqtt_arr_de_texto("hello")));
+    chk("PUBLISH retain lido", mqtt_parse_publish(49, [0, 1, 97]).retain);
+    chk("PUBLISH QoS 1 recusado", mqtt_parse_publish(50, [0, 1, 97]).erro == "qos_nao_suportado");
+    chk("PUBLISH topico com NUL recusado", mqtt_parse_publish(48, [0, 2, 97, 0]).erro == "topico_com_nul");
+    chk("PUBLISH tamanho de topico maior que o corpo recusado", mqtt_parse_publish(48, [0, 9, 97]).erro == "publish_topico_invalido");
+    chk("PUBLISH curto recusado", mqtt_parse_publish(48, [0]).erro == "publish_truncado");
+}

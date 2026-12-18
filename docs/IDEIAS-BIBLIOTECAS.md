@@ -27,13 +27,13 @@ para a menos valiosa.
 1. **senha** (implementada: `pacotes/senha`, 0.1.0): hash de senha com PBKDF2-HMAC-SHA256 sobre `hmac` e `sha256` da stdlib. Complexidade média. Precisa de revisão de segurança antes de uso real.
 2. **cookies-assinados** (implementada: `pacotes/cookies-assinados`, 0.1.0): gerar e validar `Cookie`/`Set-Cookie` com HMAC, sem estado no servidor. Complexidade pequena. Fica fora da sessão do `ofsweb` (que já tem `ofs_sid` em memória), para não duplicar.
 3. **colecoes** (implementada: `pacotes/colecoes`, 0.1.0): fila FIFO, pilha e conjunto. Complexidade pequena. `heap` e `lru` não cobrem isso; é base para 4 e 6.
-4. **fila-trabalhos**: fila com trabalhadores, tentativas e agendamento, em memória. Complexidade média. Reaproveita `retry` e `cron`; Redis fica para depois.
-5. **maquina-estados**: tabela de transições que recusa transições inválidas. Complexidade pequena a média. Útil para pedidos, conexões e protocolos.
+4. **fila-trabalhos** (implementada: `pacotes/fila-trabalhos`, 0.1.0, publicada): fila com trabalhadores, tentativas e agendamento, em memória. Complexidade média. Reaproveita `retry` e `cron`; Redis fica para depois.
+5. **maquina-estados** (implementada: `pacotes/maquina-estados`, 0.1.0, publicada): tabela de transições que recusa transições inválidas. Complexidade pequena a média. Útil para pedidos, conexões e protocolos.
 6. **eventos** (implementada: `pacotes/eventos`, 0.1.0 beta): emissor e assinante com cancelamento de inscrição. Complexidade pequena. Desacopla `log`, `websocket` e a aplicação.
-7. **decimal**: aritmética inteira com escala, para valores monetários sem `float`. Complexidade média. Falta confirmar a largura do tipo inteiro na especificação da linguagem antes de implementar.
+7. **decimal** (implementada: `pacotes/decimal`, 0.1.0, publicada): aritmética inteira com escala, para valores monetários sem `float`. Complexidade média. Falta confirmar a largura do tipo inteiro na especificação da linguagem antes de implementar.
 8. **bench** (implementada: `pacotes/bench`, 0.1.0): medição de tempo de funções com `mono_ms`. Complexidade pequena. Dá base para decisões de performance.
-9. **mqtt**: cliente MQTT 3.1.1 sobre TCP. Complexidade grande. Para IoT, junto com `websocket`.
-10. **etl**: pipeline de extração, transformação e carga em etapas declaradas, compondo `csv`, `json` e `sqlcli`. Complexidade grande. É composição, não duplica nenhum pacote.
+9. **mqtt** (implementada: `pacotes/mqtt`, 0.1.0, publicada): cliente MQTT 3.1.1 sobre TCP. Complexidade grande. Para IoT, junto com `websocket`.
+10. **etl** (implementada: `pacotes/etl`, 0.1.0, publicada): pipeline de extração, transformação e carga em etapas declaradas, compondo `csv`, `json` e `sqlcli`. Complexidade grande. É composição, não duplica nenhum pacote.
 
 ## Descartadas por enquanto
 
@@ -66,4 +66,4 @@ MOON (`core/image.ofs`) tem a autorização do autor citada em `NOTICE` e no REA
 2. Pequena o suficiente para caber em um ciclo de teste e release.
 3. Sem dependência nova de terceiros (a regra do projeto).
 
-Sugestão de início (já implementada): **colecoes**, **cookies-assinados** e **senha** (esta com revisão de segurança). Próximas candidatas da lista (ainda não implementadas): **fila-trabalhos**, **maquina-estados**, **decimal**, **mqtt** e **etl**.
+Sugestão de início (já implementada): **colecoes**, **cookies-assinados** e **senha** (esta com revisão de segurança). Todas as cinco recomendadas restantes (**fila-trabalhos**, **maquina-estados**, **decimal**, **mqtt** e **etl**) foram implementadas e publicadas em 0.1.0 (releases `quarry-<nome>-0.1.0`).

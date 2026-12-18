@@ -1,0 +1,106 @@
+claim rift
+// Cliente MQTT contra o broker falso servidor_mqtt.py (porta em MQTT_PORTA; porta sem
+// servidor em MQTT_PORTA_FECHADA). Roteiro do broker descrito no proprio servidor_mqtt.py.
+attach {F:../lib/mqtt_cliente.ofs}
+
+extern vein getenv(name: obsidian) -> obsidian
+
+vein chk(nome: obsidian, passou: bool) {
+    if (passou) { echo("PASS " + nome); } else { echo("FAIL " + nome); }
+}
+
+vein porta_de(nome: obsidian) -> stone {
+    forge s: obsidian = getenv(nome);
+    forge n: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        n = n * 10 + (ofs_str_char_at(s, i) - 48);
+        i = i + 1;
+    }
+    return n;
+}
+
+vein iguais(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        if (ofs_array_get(a, i) != ofs_array_get(b, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+core main() {
+    forge porta: stone = porta_de("MQTT_PORTA");
+    forge fechada: stone = porta_de("MQTT_PORTA_FECHADA");
+
+    // conexao recusada pelo broker (CONNACK 5)
+    forge r: MqttConexao = mqtt_conectar("127.0.0.1", porta, "recusa", 60, "", "", 3000);
+    chk("CONNACK recusado: ok falso", !r.ok);
+    chk("CONNACK recusado: erro connack_recusado", r.erro == "connack_recusado" && r.codigo == 5);
+
+    // resposta que nao e CONNACK
+    forge sc: MqttConexao = mqtt_conectar("127.0.0.1", porta, "sem_connack", 60, "", "", 3000);
+    chk("resposta sem CONNACK: erro connack_esperado", !sc.ok && sc.erro == "connack_esperado");
+
+    // porta sem servidor
+    forge cf: MqttConexao = mqtt_conectar("127.0.0.1", fechada, "c", 60, "", "", 3000);
+    chk("porta fechada: erro conexao", !cf.ok && cf.erro == "conexao");
+
+    // clientid vazio: aceito com clean session (o cliente sempre usa clean)
+    forge cv: MqttConexao = mqtt_conectar("127.0.0.1", porta, "", 60, "", "", 3000);
+    chk("clientid vazio com clean session conecta", cv.ok && cv.codigo == 0);
+    mqtt_desconectar(cv);
+
+    // sessao normal
+    forge c: MqttConexao = mqtt_conectar("127.0.0.1", porta, "ofs-teste", 60, "", "", 3000);
+    chk("CONNECT ok: conexao aberta com codigo 0", c.ok && c.codigo == 0 && c.erro == "");
+
+    // PUBLISH e eco com payload binario (inclui NUL e 255)
+    forge bin: Array<stone> = [0, 255, 0, 7];
+    chk("publicar payload binario", mqtt_publicar(c, "bin/x", bin, false));
+    chk("publicar topico com curinga recusado sem derrubar conexao",
+        !mqtt_publicar(c, "a/+", bin, false) && c.erro == "topico_invalido" && c.ok);
+
+    // PING: PINGRESP e descartado; sem mensagem no prazo nao derruba a conexao
+    // (conexao propria: o broker ecoa o PUBLISH acima, que nao foi assinado)
+    forge cp: MqttConexao = mqtt_conectar("127.0.0.1", porta, "ofs-ping", 60, "", "", 3000);
+    chk("ping enviado", mqtt_ping(cp));
+    forge vazio: MqttPublicacao = mqtt_proxima(cp, 300);
+    chk("sem mensagem no prazo: erro sem_mensagem e conexao aberta",
+        !vazio.ok && vazio.erro == "sem_mensagem" && cp.ok);
+    mqtt_desconectar(cp);
+
+    // assinatura e recebimento do eco
+    chk("assinar bin/x", mqtt_assinar(c, "bin/x"));
+    chk("publicar apos assinar", mqtt_publicar(c, "bin/x", bin, false));
+    forge m: MqttPublicacao = mqtt_proxima(c, 3000);
+    chk("eco: topico bin/x", m.ok && m.topic == "bin/x");
+    chk("eco: payload binario preservado", m.ok && iguais(m.payload, bin));
+
+    // PUBLISH que chega antes do SUBACK vai para a fila
+    // (conexao propria: o eco de publicacoes anteriores nao pode vir antes na fila)
+    forge cq: MqttConexao = mqtt_conectar("127.0.0.1", porta, "ofs-fila", 60, "", "", 3000);
+    chk("assinar pre", mqtt_assinar(cq, "pre"));
+    forge fila: MqttPublicacao = mqtt_proxima(cq, 3000);
+    mqtt_desconectar(cq);
+    chk("fila: mensagem recebida antes do SUBACK", fila.ok && fila.topic == "pre" && iguais(fila.payload, mqtt_arr_de_texto("p1")));
+
+    // assinatura recusada pelo broker (SUBACK 0x80): conexao continua
+    chk("assinatura recusada: falso", !mqtt_assinar(c, "negada"));
+    chk("assinatura recusada: erro e conexao aberta", c.erro == "assinatura_recusada" && c.ok);
+
+    // PUBLISH com remaining length acima do limite: erro explicito, conexao fechada
+    chk("pacote acima de 1 MiB recusado", !mqtt_assinar(c, "grande") && c.erro == "pacote_grande" && !c.ok);
+
+    // conexao nova para o remaining length invalido
+    forge c2: MqttConexao = mqtt_conectar("127.0.0.1", porta, "ofs-teste-2", 60, "", "", 3000);
+    chk("segunda conexao ok", c2.ok);
+    chk("remaining length invalido recusado", !mqtt_assinar(c2, "lixo") && c2.erro == "remaining_length_invalido");
+
+    // desconectar fecha
+    forge c3: MqttConexao = mqtt_conectar("127.0.0.1", porta, "ofs-teste-3", 60, "", "", 3000);
+    mqtt_desconectar(c3);
+    chk("desconectar fecha a conexao", !c3.ok);
+    chk("publicar em conexao fechada recusado", !mqtt_publicar(c3, "a", bin, false) && c3.erro == "fechada");
+}
