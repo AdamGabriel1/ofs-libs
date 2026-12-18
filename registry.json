@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-15",
+  "updated": "2026-12-18",
   "packages": [
     {
       "name": "regex",
@@ -2168,6 +2168,33 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-proptest-0.1.0/proptest-0.1.0.tar.gz",
           "sha256": "44c6c200e7bd4cfbf11eccbc4a3edc4a69b9f41e9ec9228bff55e544558c5fbb",
           "size": 6292
+        }
+      }
+    },
+    {
+      "name": "binario",
+      "description": "Leitura e escrita de inteiros e bytes em buffers crus, com endianness, offset e verificacao de limites",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "binario",
+        "bytes",
+        "endian",
+        "buffer"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/binario.ofs",
+          "file": "binario-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-binario-0.1.0/binario-0.1.0.tar.gz",
+          "sha256": "4d98014b35bf4672278811c41d9012a3ac8f5530a1f6a7ff7cd31dfda35291e3",
+          "size": 7164
         }
       }
     }
