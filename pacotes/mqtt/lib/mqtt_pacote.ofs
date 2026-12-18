@@ -1,0 +1,343 @@
+// mqtt_pacote: codificacao e decodificacao de pacotes MQTT 3.1.1 (OASIS, secao 2 e 3), puro.
+// Bytes sao Array<stone> com valores 0..255 (nao obsidian, que termina em NUL). Entradas da
+// rede sao validadas: remaining length (no maximo 4 bytes, 268435455), strings (no maximo 65535
+// bytes, sem NUL), packet id e filtros. Erros voltam em `ok`/`erro`, nunca por excecao.
+attach {strbuf}
+
+const MQTT_CONNECT: stone = 1;
+const MQTT_CONNACK: stone = 2;
+const MQTT_PUBLISH: stone = 3;
+const MQTT_SUBSCRIBE: stone = 8;
+const MQTT_SUBACK: stone = 9;
+const MQTT_PINGREQ: stone = 12;
+const MQTT_PINGRESP: stone = 13;
+const MQTT_DISCONNECT: stone = 14;
+const MQTT_REMAINING_MAX: stone = 268435455;
+const MQTT_STRING_MAX: stone = 65535;
+
+monolith MqttBytes {
+    ok: bool
+    erro: obsidian
+    dados: Array<stone>
+}
+
+monolith MqttRemaining {
+    ok: bool
+    erro: obsidian
+    valor: stone
+    usados: stone
+}
+
+monolith MqttPublicacao {
+    ok: bool
+    erro: obsidian
+    topic: obsidian
+    payload: Array<stone>
+    retain: bool
+}
+
+monolith MqttConnack {
+    ok: bool
+    erro: obsidian
+    sessao: bool
+    codigo: stone
+}
+
+monolith MqttSuback {
+    ok: bool
+    erro: obsidian
+    id: stone
+    codigos: Array<stone>
+}
+
+vein mqtt_bytes_erro(erro: obsidian) -> MqttBytes {
+    forge r: MqttBytes;
+    r.ok = false;
+    r.erro = erro;
+    r.dados = [];
+    return r;
+}
+
+// Bytes de um texto (sem NUL: obsidian nao tem). Use para payload vindo de texto.
+vein mqtt_arr_de_texto(s: obsidian) -> Array<stone> {
+    forge a: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        ofs_array_push(a, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    return a;
+}
+
+// Remaining length (2.2.3): 1 a 4 bytes de 7 bits, bit 7 = ha mais bytes.
+vein mqtt_remaining_enc(n: stone) -> MqttBytes {
+    if (n < 0 || n > MQTT_REMAINING_MAX) { return mqtt_bytes_erro("remaining_length_grande"); }
+    forge r: MqttBytes;
+    r.ok = true;
+    r.erro = "";
+    r.dados = [];
+    forge x: stone = n;
+    while (true) {
+        forge d: stone = x % 128;
+        x = x / 128;
+        if (x > 0) { d = d | 128; }
+        ofs_array_push(r.dados, d);
+        if (x == 0) { break; }
+    }
+    return r;
+}
+
+// Le o remaining length a partir de pos. Erro se faltar byte ou se passar de 4 bytes.
+vein mqtt_remaining_dec(dados: Array<stone>, pos: stone) -> MqttRemaining {
+    forge r: MqttRemaining;
+    r.ok = false;
+    r.erro = "pacote_truncado";
+    r.valor = 0;
+    r.usados = 0;
+    forge mult: stone = 1;
+    forge i: stone = 0;
+    while (true) {
+        if (pos + i >= ofs_array_len(dados)) { return r; }
+        forge b: stone = ofs_array_get(dados, pos + i);
+        r.valor = r.valor + (b & 127) * mult;
+        if ((b & 128) == 0) {
+            r.ok = true;
+            r.erro = "";
+            r.usados = i + 1;
+            return r;
+        }
+        if (i == 3) {
+            r.erro = "remaining_length_invalido";
+            return r;
+        }
+        mult = mult * 128;
+        i = i + 1;
+    }
+    return r;
+}
+
+// Anexa todos os bytes de src ao fim de dst.
+vein mqtt_anexa(dst: Array<stone>, src: Array<stone>) -> void {
+    forge i: stone = 0;
+    while (i < ofs_array_len(src)) {
+        ofs_array_push(dst, ofs_array_get(src, i));
+        i = i + 1;
+    }
+}
+
+// Inteiro de 16 bits big-endian (2.2.2).
+vein mqtt_u16_push(dst: Array<stone>, v: stone) -> void {
+    ofs_array_push(dst, (v >> 8) & 255);
+    ofs_array_push(dst, v & 255);
+}
+
+// String UTF-8 com prefixo de 2 bytes (1.5.3). Recusa mais de 65535 bytes.
+vein mqtt_str_push(dst: Array<stone>, s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    if (n > MQTT_STRING_MAX) { return false; }
+    mqtt_u16_push(dst, n);
+    forge i: stone = 0;
+    while (i < n) {
+        ofs_array_push(dst, ofs_str_char_at(s, i));
+        i = i + 1;
+    }
+    return true;
+}
+
+// Monta o pacote: byte de tipo/flags, remaining length e corpo.
+vein mqtt_quadro_enc(cabeca: stone, corpo: Array<stone>) -> MqttBytes {
+    forge rem: MqttBytes = mqtt_remaining_enc(ofs_array_len(corpo));
+    if (!rem.ok) { return rem; }
+    forge r: MqttBytes;
+    r.ok = true;
+    r.erro = "";
+    r.dados = [];
+    ofs_array_push(r.dados, cabeca);
+    mqtt_anexa(r.dados, rem.dados);
+    mqtt_anexa(r.dados, corpo);
+    return r;
+}
+
+// CONNECT (3.1). Usuario e senha vazios = ausentes. Senha exige usuario (3.1.2.9).
+// Clientid vazio so com limpa = true (3.1.3.1).
+vein mqtt_connect(clientid: obsidian, keepalive: stone, limpa: bool, usuario: obsidian, senha: obsidian) -> MqttBytes {
+    if (keepalive < 0 || keepalive > 65535) { return mqtt_bytes_erro("keepalive_invalido"); }
+    if (ofs_str_len(clientid) == 0 && !limpa) { return mqtt_bytes_erro("clientid_vazio_sem_limpa"); }
+    if (ofs_str_len(senha) > 0 && ofs_str_len(usuario) == 0) { return mqtt_bytes_erro("senha_sem_usuario"); }
+    forge corpo: Array<stone> = [];
+    mqtt_str_push(corpo, "MQTT");
+    ofs_array_push(corpo, 4);
+    forge flags: stone = 0;
+    if (limpa) { flags = flags | 2; }
+    if (ofs_str_len(usuario) > 0) { flags = flags | 128; }
+    if (ofs_str_len(senha) > 0) { flags = flags | 64; }
+    ofs_array_push(corpo, flags);
+    mqtt_u16_push(corpo, keepalive);
+    if (!mqtt_str_push(corpo, clientid)) { return mqtt_bytes_erro("clientid_grande"); }
+    if (ofs_str_len(usuario) > 0) {
+        if (!mqtt_str_push(corpo, usuario)) { return mqtt_bytes_erro("usuario_grande"); }
+    }
+    if (ofs_str_len(senha) > 0) {
+        if (!mqtt_str_push(corpo, senha)) { return mqtt_bytes_erro("senha_grande"); }
+    }
+    return mqtt_quadro_enc(16, corpo);
+}
+
+// Nome de topico (4.7.1): nao vazio e sem curingas.
+vein mqtt_topico_ok(t: obsidian) -> bool {
+    if (ofs_str_len(t) == 0) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) {
+        forge c: stone = ofs_str_char_at(t, i);
+        if (c == 35 || c == 43) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Filtro de assinatura (4.7.1): '#' so como ultimo nivel e depois de '/' (ou sozinho);
+// '+' ocupa um nivel inteiro.
+vein mqtt_filtro_ok(f: obsidian) -> bool {
+    forge n: stone = ofs_str_len(f);
+    if (n == 0) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(f, i);
+        forge antes: stone = 47;
+        if (i > 0) { antes = ofs_str_char_at(f, i - 1); }
+        forge depois: stone = 47;
+        if (i + 1 < n) { depois = ofs_str_char_at(f, i + 1); }
+        if (c == 35) {
+            if (i != n - 1) { return false; }
+            if (i > 0 && antes != 47) { return false; }
+        }
+        if (c == 43) {
+            if (i > 0 && antes != 47) { return false; }
+            if (i + 1 < n && depois != 47) { return false; }
+        }
+        i = i + 1;
+    }
+    return true;
+}
+
+// PUBLISH de QoS 0 (3.3). Sem packet id. retain = bit RETAIN.
+vein mqtt_publish(topico: obsidian, payload: Array<stone>, retain: bool) -> MqttBytes {
+    if (!mqtt_topico_ok(topico)) { return mqtt_bytes_erro("topico_invalido"); }
+    forge corpo: Array<stone> = [];
+    if (!mqtt_str_push(corpo, topico)) { return mqtt_bytes_erro("topico_grande"); }
+    mqtt_anexa(corpo, payload);
+    forge cab: stone = 48;
+    if (retain) { cab = cab | 1; }
+    return mqtt_quadro_enc(cab, corpo);
+}
+
+// SUBSCRIBE com um filtro e QoS 0 pedido (3.8). id 1..65535 (2.3.1).
+vein mqtt_subscribe(id: stone, filtro: obsidian) -> MqttBytes {
+    if (id < 1 || id > 65535) { return mqtt_bytes_erro("packet_id_invalido"); }
+    if (!mqtt_filtro_ok(filtro)) { return mqtt_bytes_erro("filtro_invalido"); }
+    forge corpo: Array<stone> = [];
+    mqtt_u16_push(corpo, id);
+    mqtt_str_push(corpo, filtro);
+    ofs_array_push(corpo, 0);
+    return mqtt_quadro_enc(130, corpo);
+}
+
+vein mqtt_pingreq() -> MqttBytes {
+    return mqtt_quadro_enc(192, []);
+}
+
+vein mqtt_disconnect() -> MqttBytes {
+    return mqtt_quadro_enc(224, []);
+}
+
+// CONNACK (3.2): dois bytes. Bits reservados do primeiro byte devem ser zero.
+vein mqtt_parse_connack(corpo: Array<stone>) -> MqttConnack {
+    forge r: MqttConnack;
+    r.ok = false;
+    r.sessao = false;
+    r.codigo = 0;
+    if (ofs_array_len(corpo) != 2) {
+        r.erro = "connack_tamanho";
+        return r;
+    }
+    forge f: stone = ofs_array_get(corpo, 0);
+    if ((f & 254) != 0) {
+        r.erro = "connack_flags";
+        return r;
+    }
+    r.ok = true;
+    r.erro = "";
+    r.sessao = (f & 1) == 1;
+    r.codigo = ofs_array_get(corpo, 1);
+    return r;
+}
+
+// SUBACK (3.9): packet id e um codigo por filtro: 0, 1, 2 ou 128 (falha).
+vein mqtt_parse_suback(corpo: Array<stone>) -> MqttSuback {
+    forge r: MqttSuback;
+    r.ok = false;
+    r.id = 0;
+    r.codigos = [];
+    if (ofs_array_len(corpo) < 3) {
+        r.erro = "suback_tamanho";
+        return r;
+    }
+    r.id = (ofs_array_get(corpo, 0) << 8) | ofs_array_get(corpo, 1);
+    forge i: stone = 2;
+    while (i < ofs_array_len(corpo)) {
+        forge c: stone = ofs_array_get(corpo, i);
+        if (c != 0 && c != 1 && c != 2 && c != 128) {
+            r.erro = "suback_codigo_invalido";
+            return r;
+        }
+        ofs_array_push(r.codigos, c);
+        i = i + 1;
+    }
+    r.ok = true;
+    r.erro = "";
+    return r;
+}
+
+// PUBLISH recebido (3.3). So QoS 0: QoS 1 e 2 sao recusados com erro explicito.
+vein mqtt_parse_publish(cab: stone, corpo: Array<stone>) -> MqttPublicacao {
+    forge r: MqttPublicacao;
+    r.ok = false;
+    r.topic = "";
+    r.payload = [];
+    r.retain = (cab & 1) == 1;
+    if (((cab >> 1) & 3) != 0) {
+        r.erro = "qos_nao_suportado";
+        return r;
+    }
+    if (ofs_array_len(corpo) < 2) {
+        r.erro = "publish_truncado";
+        return r;
+    }
+    forge tam: stone = (ofs_array_get(corpo, 0) << 8) | ofs_array_get(corpo, 1);
+    if (tam == 0 || 2 + tam > ofs_array_len(corpo)) {
+        r.erro = "publish_topico_invalido";
+        return r;
+    }
+    forge b: StrBuf = strbuf.create(tam + 1);
+    forge i: stone = 0;
+    while (i < tam) {
+        forge c: stone = ofs_array_get(corpo, 2 + i);
+        if (c == 0) {
+            strbuf.release(b);
+            r.erro = "topico_com_nul";
+            return r;
+        }
+        strbuf.append_char(b, c);
+        i = i + 1;
+    }
+    r.topic = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    i = 2 + tam;
+    while (i < ofs_array_len(corpo)) {
+        ofs_array_push(r.payload, ofs_array_get(corpo, i));
+        i = i + 1;
+    }
+    r.ok = true;
+    r.erro = "";
+    return r;
+}

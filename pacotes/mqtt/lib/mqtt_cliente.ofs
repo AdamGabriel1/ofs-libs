@@ -1,0 +1,406 @@
+// mqtt_cliente: cliente MQTT 3.1.1 sobre TCP (sem TLS), QoS 0 apenas. Codec em mqtt_pacote.ofs.
+// Socket e prazo no mesmo molde do redis_cliente: net.tcp_connect_host, send com MSG_NOSIGNAL,
+// sock.recv_into e prazo absoluto por operacao (sock.mono_ms).
+//
+// Erro de I/O, prazo com bytes ja lidos, pacote invalido ou pacote grande fecham a conexao
+// (c.ok = false). Espera sem nenhum byte chegando (mqtt_proxima) so devolve "sem_mensagem" e
+// deixa a conexao aberta.
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {ofsweb}
+attach {F:mqtt_pacote.ofs}
+
+claim rift
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+const MQTT_MSG_NOSIGNAL: stone = 16384;
+// Pacote recebido acima disso e recusado antes de alocar o corpo (protecao de memoria).
+// shortcut: 1 MiB por pacote recebido (Array<stone> de bytes ocupa 8 bytes por byte), subir quando houver buffer binario compacto.
+const MQTT_RX_MAX: stone = 1048576;
+// shortcut: PUBLISH que chega antes de SUBACK/PINGRESP fica numa fila limitada, uma fila sem teto daria memoria sem limite a um servidor ruim.
+const MQTT_PENDENTES_MAX: stone = 1024;
+
+monolith MqttConexao {
+    ok: bool
+    erro: obsidian
+    fd: stone
+    codigo: stone          // codigo do CONNACK
+    prazo_ms: stone        // prazo por operacao (<= 0 -> 10000)
+    prox_id: stone         // proximo packet id do SUBSCRIBE (1..65535)
+    pendentes: Array<MqttPublicacao>
+}
+
+monolith MqttLido {
+    ok: bool
+    erro: obsidian
+    tipo: stone
+    flags: stone
+    corpo: Array<stone>
+}
+
+fracture vein mqtt_b_get8(base: *stone, i: stone) -> stone {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge v: u8 = 0 as u8;
+        fracture {
+            v = *p;
+        }
+        return (v as stone) & 255;
+    }
+}
+
+fracture vein mqtt_b_put8(base: *stone, i: stone, v: stone) -> void {
+    fracture {
+        forge p: *u8 = ((base as stone) + i) as *u8;
+        forge b: u8 = (v & 255) as u8;
+        fracture {
+            *p = b;
+        }
+    }
+}
+
+// Fecha o socket. Seguro chamar mais de uma vez.
+fracture vein mqtt_fecha_fio(c: MqttConexao) -> void {
+    c.ok = false;
+    if (c.fd >= 0) {
+        sock.tcp_close(c.fd);
+        c.fd = -1;
+    }
+}
+
+// Le n bytes para dst, com prazo absoluto. 1 = ok; 0 = prazo sem nenhum byte (nao fatal);
+// -1 = fatal (prazo com bytes parciais, conexao fechada ou erro), com c.erro preenchido.
+fracture vein mqtt_le_bytes(c: MqttConexao, n: stone, prazo: stone, dst: Array<stone>) -> stone {
+    if (n <= 0) { return 1; }
+    forge buf: *stone = ofs_alloc(n);
+    if ((buf as stone) == 0) {
+        c.erro = "memoria";
+        return -1;
+    }
+    forge got: stone = 0;
+    while (got < n) {
+        forge resta: stone = prazo - sock.mono_ms();
+        if (resta <= 0) { break; }
+        sock.set_recv_timeout(c.fd, (resta + 999) / 1000);
+        forge r: stone = sock.recv_into(c.fd, buf, got, n);
+        if (r <= 0) { break; }
+        got = got + r;
+    }
+    forge st: stone = 1;
+    if (got < n) {
+        // recv 0 = fim ou timeout; so e prazo se o relogio ja passou do limite
+        if (sock.mono_ms() >= prazo) {
+            st = 0;
+            if (got > 0) {
+                st = -1;
+                c.erro = "prazo";
+            }
+        } else {
+            st = -1;
+            c.erro = "conexao";
+        }
+    }
+    if (st == 1) {
+        forge k: stone = 0;
+        while (k < n) {
+            ofs_array_push(dst, mqtt_b_get8(buf, k));
+            k = k + 1;
+        }
+    }
+    ofs_free(buf);
+    return st;
+}
+
+// Le um pacote completo (fixed header, remaining length e corpo). Erro nao fatal ("sem_mensagem")
+// so quando nenhum byte chegou no prazo; qualquer outro erro fecha a conexao.
+fracture vein mqtt_le_pacote(c: MqttConexao, prazo: stone) -> MqttLido {
+    forge r: MqttLido;
+    r.ok = false;
+    r.tipo = 0;
+    r.flags = 0;
+    r.corpo = [];
+    forge cab: Array<stone> = [];
+    forge st: stone = mqtt_le_bytes(c, 1, prazo, cab);
+    if (st == 0) {
+        r.erro = "sem_mensagem";
+        return r;
+    }
+    if (st != 1) {
+        r.erro = c.erro;
+        mqtt_fecha_fio(c);
+        return r;
+    }
+    forge rem: Array<stone> = [];
+    forge i: stone = 0;
+    while (true) {
+        st = mqtt_le_bytes(c, 1, prazo, rem);
+        if (st != 1) {
+            r.erro = c.erro;
+            mqtt_fecha_fio(c);
+            return r;
+        }
+        if ((ofs_array_get(rem, i) & 128) == 0) { break; }
+        if (i == 3) {
+            c.erro = "remaining_length_invalido";
+            r.erro = c.erro;
+            mqtt_fecha_fio(c);
+            return r;
+        }
+        i = i + 1;
+    }
+    forge dec: MqttRemaining = mqtt_remaining_dec(rem, 0);
+    if (!dec.ok) {
+        c.erro = dec.erro;
+        r.erro = c.erro;
+        mqtt_fecha_fio(c);
+        return r;
+    }
+    if (dec.valor > MQTT_RX_MAX) {
+        c.erro = "pacote_grande";
+        r.erro = c.erro;
+        mqtt_fecha_fio(c);
+        return r;
+    }
+    st = mqtt_le_bytes(c, dec.valor, prazo, r.corpo);
+    if (st != 1) {
+        r.erro = c.erro;
+        mqtt_fecha_fio(c);
+        return r;
+    }
+    r.ok = true;
+    r.erro = "";
+    r.tipo = ofs_array_get(cab, 0) >> 4;
+    r.flags = ofs_array_get(cab, 0) & 15;
+    return r;
+}
+
+// Envia n bytes com prazo absoluto. true = ok. Falha fecha a conexao.
+fracture vein mqtt_envia(c: MqttConexao, dados: Array<stone>, prazo: stone) -> bool {
+    forge n: stone = ofs_array_len(dados);
+    forge buf: *stone = ofs_alloc(n);
+    if ((buf as stone) == 0) {
+        c.erro = "memoria";
+        return false;
+    }
+    forge k: stone = 0;
+    while (k < n) {
+        mqtt_b_put8(buf, k, ofs_array_get(dados, k));
+        k = k + 1;
+    }
+    forge off: stone = 0;
+    while (off < n) {
+        forge resta: stone = prazo - sock.mono_ms();
+        if (resta <= 0) {
+            c.erro = "prazo";
+            break;
+        }
+        sock.set_recv_timeout(c.fd, (resta + 999) / 1000);
+        forge sent: stone = 0;
+        fracture {
+            sent = send(c.fd as i32, (((buf as stone) + off) as obsidian), n - off, MQTT_MSG_NOSIGNAL as i32) as stone;
+        }
+        if (sent <= 0) {
+            c.erro = "conexao";
+            break;
+        }
+        off = off + sent;
+    }
+    ofs_free(buf);
+    if (off < n) {
+        mqtt_fecha_fio(c);
+        return false;
+    }
+    return true;
+}
+
+// Abre a conexao TCP e faz o CONNECT (clean session = 1). Veja c.ok e c.erro.
+// Erros: "conexao", "connack_recusado" (c.codigo tem o codigo), "clientid_vazio_sem_limpa", ...
+fracture vein mqtt_conectar(host: obsidian, porta: stone, clientid: obsidian, keepalive: stone, usuario: obsidian, senha: obsidian, prazo_ms: stone) -> MqttConexao {
+    forge c: MqttConexao;
+    c.ok = false;
+    c.erro = "";
+    c.fd = -1;
+    c.codigo = 0;
+    c.prazo_ms = prazo_ms;
+    if (prazo_ms <= 0) { c.prazo_ms = 10000; }
+    c.prox_id = 1;
+    c.pendentes = [];
+    forge pac: MqttBytes = mqtt_connect(clientid, keepalive, true, usuario, senha);
+    if (!pac.ok) {
+        c.erro = pac.erro;
+        return c;
+    }
+    forge fd: stone = net.tcp_connect_host(host, porta);
+    if (fd < 0) {
+        c.erro = "conexao";
+        return c;
+    }
+    c.fd = fd;
+    c.ok = true;
+    if (!mqtt_envia(c, pac.dados, sock.mono_ms() + c.prazo_ms)) { return c; }
+    forge lido: MqttLido = mqtt_le_pacote(c, sock.mono_ms() + c.prazo_ms);
+    if (!lido.ok) {
+        if (c.ok) {
+            c.erro = "prazo";
+            mqtt_fecha_fio(c);
+        }
+        return c;
+    }
+    if (lido.tipo != MQTT_CONNACK) {
+        c.erro = "connack_esperado";
+        mqtt_fecha_fio(c);
+        return c;
+    }
+    forge ca: MqttConnack = mqtt_parse_connack(lido.corpo);
+    if (!ca.ok) {
+        c.erro = ca.erro;
+        mqtt_fecha_fio(c);
+        return c;
+    }
+    c.codigo = ca.codigo;
+    if (ca.codigo != 0) {
+        c.erro = "connack_recusado";
+        mqtt_fecha_fio(c);
+        return c;
+    }
+    return c;
+}
+
+// Publica uma mensagem QoS 0. false = erro (c.erro); a conexao so cai em falha de I/O.
+fracture vein mqtt_publicar(c: MqttConexao, topico: obsidian, payload: Array<stone>, retain: bool) -> bool {
+    if (!c.ok) {
+        c.erro = "fechada";
+        return false;
+    }
+    forge pac: MqttBytes = mqtt_publish(topico, payload, retain);
+    if (!pac.ok) {
+        c.erro = pac.erro;
+        return false;
+    }
+    return mqtt_envia(c, pac.dados, sock.mono_ms() + c.prazo_ms);
+}
+
+// Assina um filtro com QoS 0. PUBLISH que chegar antes do SUBACK vai para a fila (mqtt_proxima).
+fracture vein mqtt_assinar(c: MqttConexao, filtro: obsidian) -> bool {
+    if (!c.ok) {
+        c.erro = "fechada";
+        return false;
+    }
+    forge id: stone = c.prox_id;
+    c.prox_id = c.prox_id + 1;
+    if (c.prox_id > 65535) { c.prox_id = 1; }
+    forge pac: MqttBytes = mqtt_subscribe(id, filtro);
+    if (!pac.ok) {
+        c.erro = pac.erro;
+        return false;
+    }
+    forge prazo: stone = sock.mono_ms() + c.prazo_ms;
+    if (!mqtt_envia(c, pac.dados, prazo)) { return false; }
+    while (true) {
+        forge lido: MqttLido = mqtt_le_pacote(c, prazo);
+        if (!lido.ok) {
+            if (c.ok) {
+                c.erro = "prazo";
+                mqtt_fecha_fio(c);
+            }
+            return false;
+        }
+        if (lido.tipo == MQTT_PUBLISH) {
+            if (!mqtt_enfileira(c, lido)) { return false; }
+        }
+        if (lido.tipo == MQTT_SUBACK) {
+            forge sa: MqttSuback = mqtt_parse_suback(lido.corpo);
+            if (!sa.ok || ofs_array_len(sa.codigos) != 1) {
+                c.erro = "suback_invalido";
+                mqtt_fecha_fio(c);
+                return false;
+            }
+            if (sa.id != id) { continue; }
+            if (ofs_array_get(sa.codigos, 0) == 128) {
+                c.erro = "assinatura_recusada";
+                return false;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+// Guarda um PUBLISH recebido fora de mqtt_proxima. Falha fecha a conexao.
+fracture vein mqtt_enfileira(c: MqttConexao, lido: MqttLido) -> bool {
+    forge p: MqttPublicacao = mqtt_parse_publish(lido.tipo * 16 + lido.flags, lido.corpo);
+    if (!p.ok) {
+        c.erro = p.erro;
+        mqtt_fecha_fio(c);
+        return false;
+    }
+    if (ofs_array_len(c.pendentes) >= MQTT_PENDENTES_MAX) {
+        c.erro = "pendentes_cheio";
+        mqtt_fecha_fio(c);
+        return false;
+    }
+    ofs_array_push(c.pendentes, p);
+    return true;
+}
+
+// Proxima mensagem recebida, esperando ate espera_ms. Sem mensagem no prazo: ok = false e
+// erro = "sem_mensagem" (conexao continua aberta). Ignora PINGRESP e o resto.
+fracture vein mqtt_proxima(c: MqttConexao, espera_ms: stone) -> MqttPublicacao {
+    forge r: MqttPublicacao;
+    r.ok = false;
+    r.topic = "";
+    r.payload = [];
+    r.retain = false;
+    if (ofs_array_len(c.pendentes) > 0) {
+        r = ofs_array_get(c.pendentes, 0);
+        forge k: stone = 0;
+        while (k + 1 < ofs_array_len(c.pendentes)) {
+            ofs_array_set(c.pendentes, k, ofs_array_get(c.pendentes, k + 1));
+            k = k + 1;
+        }
+        ofs_array_pop(c.pendentes);
+        return r;
+    }
+    if (!c.ok) {
+        r.erro = "fechada";
+        return r;
+    }
+    forge prazo: stone = sock.mono_ms() + espera_ms;
+    while (true) {
+        forge lido: MqttLido = mqtt_le_pacote(c, prazo);
+        if (!lido.ok) {
+            r.erro = lido.erro;
+            return r;
+        }
+        if (lido.tipo == MQTT_PUBLISH) {
+            forge p: MqttPublicacao = mqtt_parse_publish(lido.tipo * 16 + lido.flags, lido.corpo);
+            if (!p.ok) {
+                r.erro = p.erro;
+                mqtt_fecha_fio(c);
+                return r;
+            }
+            return p;
+        }
+    }
+    return r;
+}
+
+// PINGREQ. A resposta (PINGRESP) e descartada por mqtt_proxima.
+fracture vein mqtt_ping(c: MqttConexao) -> bool {
+    if (!c.ok) {
+        c.erro = "fechada";
+        return false;
+    }
+    forge pac: MqttBytes = mqtt_pingreq();
+    return mqtt_envia(c, pac.dados, sock.mono_ms() + c.prazo_ms);
+}
+
+// DISCONNECT (melhor esforco) e fecha o socket.
+fracture vein mqtt_desconectar(c: MqttConexao) -> void {
+    if (c.ok) {
+        forge pac: MqttBytes = mqtt_disconnect();
+        mqtt_envia(c, pac.dados, sock.mono_ms() + c.prazo_ms);
+    }
+    mqtt_fecha_fio(c);
+}

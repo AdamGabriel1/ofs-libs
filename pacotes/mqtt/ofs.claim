@@ -1,0 +1,12 @@
+name = mqtt
+version = 0.1.0
+description = Cliente MQTT 3.1.1 sobre TCP (QoS 0, sem TLS): CONNECT, PUBLISH, SUBSCRIBE, PINGREQ e DISCONNECT
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/mqtt_cliente.ofs
+channel = beta
+tags = mqtt, iot, network, tcp, pubsub
+include = lib, README.md, LICENSE
+
+[deps]
+ofsweb = ^0.1.0
