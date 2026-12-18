@@ -3,20 +3,21 @@
 Lista de bibliotecas que ainda não existem no repositório. Não é compromisso: cada ideia precisa de
 pedido, escopo e testes antes de virar pacote (ver `docs/PROCESSO-DE-RELEASE.md`).
 
-Data: 2026-12-10. Revisada em 2026-12-16 contra `pacotes/` (78 pacotes presentes).
+Data: 2026-12-10. Revisada em 2026-12-18 contra `pacotes/` e `catalogo/status.json` (99 pacotes publicados).
 
 ## Já existem (não repetir)
 
-Todos os pacotes de `pacotes/` (78, conferidos com `Glob` em `pacotes/*/README.md` em 2026-12-16):
+Todos os pacotes de `pacotes/` (99, conferidos contra `catalogo/status.json` em 2026-12-18):
 
-arvore-ordenada, bench, caminho, cli, codificacao (inclui base64 e sha1), colecoes, compressao,
-cookies-assinados, cor-terminal, cron, cors, csrf, csv, datas, diff, docsite, env, estatistica,
-eventos, frontmatter, glob, grafo, heap, hex, hmac, http-cliente, https-cliente, i18n, ini, json,
-json-resposta, jwt, kv-arquivo, levenshtein, link-codigo, log, lru, markdown, migra, msgpack,
-multipart, oes-odl, ofstest, ofsweb, oop, patch, pcombinator, processo, progresso, proptest, random,
-ratelimit, redis, regex, retry, schema, semver, senha, sha512, slug, sqlcli, sqlite, sse, static,
-tabela, tar, templates, texto-unicode, tokens, toml, totp, url, uuid, vetores, websocket, xml, yaml,
-zip.
+arvore-ordenada, arquivo-atomico, base32, bench, binario, cache-http, caminho, cli, codificacao (inclui base64 e sha1),
+colecoes, compressao, cookies-assinados, cor-terminal, cors, cron, csrf, csv, datas, diff, docsite, ed25519,
+entrada-terminal, env, estatistica, eventos, fixtures, form-urlencoded, frontmatter, fs-walk, glob, grafo, heap,
+hex, hkdf, hmac, http-cliente, https-cliente, i18n, ini, ip-rede, json, json-resposta, jsonl, jwt, kv-arquivo,
+levenshtein, link-codigo, log, lru, markdown, migra, mime-tipos, msgpack, multipart, negociacao-http,
+normalizacao-unicode, oes-odl, ofstest, ofsweb, oop, patch, pcombinator, pdf, processo, progresso, proptest,
+qrcode, random, ratelimit, redis, regex, retry, schema, semver, senha, sha512, slug, smtp-cliente, snapshot,
+sqlcli, sqlite, sse, static, tabela, tar, templates, temporario, texto-unicode, tokens, toml, totp, trie, url,
+uuid, vetores, websocket, xml, yaml, zip.
 
 ## Recomendadas
 

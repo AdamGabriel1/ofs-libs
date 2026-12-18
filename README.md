@@ -90,6 +90,29 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `totp` | publicado, 0.1.0 (beta) | Códigos de uso único baseados em tempo (RFC 6238) com HMAC-SHA256, e base32 (RFC 4648) | `pacotes/totp/` | `bash pacotes/totp/tests/run.sh` |
 | `xml` | publicado, 0.1.0 (beta) | Parser XML mínimo e escrita de árvore com escape | `pacotes/xml/` | `bash pacotes/xml/tests/run.sh` |
 | `zip` | publicado, 0.1.0 (beta) | Leitura de arquivo zip sobre bytes: lista as entradas e extrai uma, conferindo CRC-32 | `pacotes/zip/` | `bash pacotes/zip/tests/run.sh` |
+| `arquivo-atomico` | publicado, 0.1.0 (beta) | Gravação atômica de arquivo: temporário no mesmo diretório e renomeação, com validação do destino | `pacotes/arquivo-atomico/` | `bash pacotes/arquivo-atomico/tests/run.sh` |
+| `base32` | publicado, 0.1.0 (beta) | Base32 (RFC 4648) com e sem padding e a variante Extended Hex, com decodificação canônica estrita | `pacotes/base32/` | `bash pacotes/base32/tests/run.sh` |
+| `binario` | publicado, 0.1.0 (beta) | Leitura e escrita de inteiros e bytes em buffers crus, com endianness, offset e verificação de limites | `pacotes/binario/` | `bash pacotes/binario/tests/run.sh` |
+| `cache-http` | publicado, 0.1.0 (beta) | Interpreta Cache-Control, Expires, ETag e Last-Modified e calcula validade (RFC 9111) | `pacotes/cache-http/` | `bash pacotes/cache-http/tests/run.sh` |
+| `ed25519` | publicado, 0.1.0 (beta) | Assinaturas Ed25519 (RFC 8032) sobre OpenSSL do sistema: gerar chaves, assinar e verificar com vetores oficiais | `pacotes/ed25519/` | `bash pacotes/ed25519/tests/run.sh` |
+| `entrada-terminal` | publicado, 0.1.0 (beta) | Perguntas, confirmações, seleção de opções e leitura de senha (que recusa sem controle de eco) no terminal | `pacotes/entrada-terminal/` | `bash pacotes/entrada-terminal/tests/run.sh` |
+| `eventos` | publicado, 0.1.0 (beta) | Assinatura e emissão de eventos por tópico, síncrono | `pacotes/eventos/` | `bash pacotes/eventos/tests/run.sh` |
+| `fixtures` | publicado, 0.1.0 (beta) | Carrega dados de teste (texto e bytes) de uma pasta padrão, com conferência de existência | `pacotes/fixtures/` | `bash pacotes/fixtures/tests/run.sh` |
+| `form-urlencoded` | publicado, 0.1.0 (beta) | application/x-www-form-urlencoded (WHATWG): codifica e decodifica com chaves repetidas, espaço como + e %XX | `pacotes/form-urlencoded/` | `bash pacotes/form-urlencoded/tests/run.sh` |
+| `fs-walk` | publicado, 0.1.0 (beta) | Percorre diretórios recursivamente com filtros de inclusão e exclusão (glob), listando arquivos, pastas e tamanho | `pacotes/fs-walk/` | `bash pacotes/fs-walk/tests/run.sh` |
+| `hkdf` | publicado, 0.1.0 (beta) | Derivação de chaves HKDF (RFC 5869) com HMAC-SHA-256: extract e expand, saída em hex | `pacotes/hkdf/` | `bash pacotes/hkdf/tests/run.sh` |
+| `ip-rede` | publicado, 0.1.0 (beta) | Valida e normaliza IPv4/IPv6, parse de CIDR e pertencimento a rede (RFC 791/4291/4632) | `pacotes/ip-rede/` | `bash pacotes/ip-rede/tests/run.sh` |
+| `json-resposta` | publicado, 0.1.0 (beta) | Extrai o primeiro objeto ou array JSON válido de um texto livre (cerca ```json, prosa), com erro e posição quando não há JSON válido | `pacotes/json-resposta/` | `bash pacotes/json-resposta/tests/run.sh` |
+| `jsonl` | publicado, 0.1.0 (beta) | JSON Lines: leitura e escrita com o número da linha no erro de parse | `pacotes/jsonl/` | `bash pacotes/jsonl/tests/run.sh` |
+| `mime-tipos` | publicado, 0.1.0 (beta) | Tipos MIME por extensão, extensões por tipo, texto/binário e validação estrutural (RFC 6838) | `pacotes/mime-tipos/` | `bash pacotes/mime-tipos/tests/run.sh` |
+| `negociacao-http` | publicado, 0.1.0 (beta) | Interpreta Accept, Accept-Language e Accept-Encoding com pesos q (RFC 9110) | `pacotes/negociacao-http/` | `bash pacotes/negociacao-http/tests/run.sh` |
+| `normalizacao-unicode` | publicado, 0.1.0 (beta) | Normalização Unicode NFC, NFD, NFKC e NFKD (UAX #15) com tabelas embutidas (Unicode 15.0.0) | `pacotes/normalizacao-unicode/` | `bash pacotes/normalizacao-unicode/tests/run.sh` |
+| `pdf` | publicado, 0.1.0 (beta) | Geração de PDF 1.4 (subconjunto): páginas, texto, linhas, retângulos, fontes padrão e xref com offsets corretos | `pacotes/pdf/` | `bash pacotes/pdf/tests/run.sh` |
+| `qrcode` | publicado, 0.1.0 (beta) | Geração de QR Code (ISO/IEC 18004) em modo byte, níveis L/M/Q/H, versões 1 a 10, com matriz, ASCII e SVG | `pacotes/qrcode/` | `bash pacotes/qrcode/tests/run.sh` |
+| `smtp-cliente` | publicado, 0.1.0 (beta) | Cliente SMTP (RFC 5321) com STARTTLS (RFC 3207) sobre OpenSSL e AUTH LOGIN/PLAIN (RFC 4954); credenciais só dentro de TLS | `pacotes/smtp-cliente/` | `bash pacotes/smtp-cliente/tests/run.sh` |
+| `snapshot` | publicado, 0.1.0 (beta) | Testes de snapshot com arquivo de referência: comparação com diff na falha e atualização apenas explícita | `pacotes/snapshot/` | `bash pacotes/snapshot/tests/run.sh` |
+| `temporario` | publicado, 0.1.0 (beta) | Arquivos e diretórios temporários com nomes únicos (entropia) e remoção restrita ao próprio escopo | `pacotes/temporario/` | `bash pacotes/temporario/tests/run.sh` |
+| `trie` | publicado, 0.1.0 (beta) | Árvore de prefixos para busca exata e autocomplete por prefixo | `pacotes/trie/` | `bash pacotes/trie/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.
