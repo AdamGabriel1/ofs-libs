@@ -2571,6 +2571,33 @@
           "size": 6483
         }
       }
+    },
+    {
+      "name": "trie",
+      "description": "Arvore de prefixos para busca exata e autocomplete por prefixo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "trie",
+        "prefixo",
+        "autocomplete",
+        "busca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/trie.ofs",
+          "file": "trie-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-trie-0.1.0/trie-0.1.0.tar.gz",
+          "sha256": "13d0fca8ad65754b8ecb88b84145f04c2045313b40db44d036a15e52fc40dcc4",
+          "size": 6510
+        }
+      }
     }
   ]
 }
