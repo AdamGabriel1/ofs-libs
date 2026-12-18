@@ -2197,6 +2197,33 @@
           "size": 7164
         }
       }
+    },
+    {
+      "name": "jsonl",
+      "description": "JSON Lines: leitura e escrita com o numero da linha no erro de parse",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "jsonl",
+        "json",
+        "lines",
+        "parser"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-18",
+          "channel": "beta",
+          "main": "lib/jsonl.ofs",
+          "file": "jsonl-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jsonl-0.1.0/jsonl-0.1.0.tar.gz",
+          "sha256": "baf2fca95af9a00c2f151d74a7677e0a07fb74e34d59d91fd0fced19bcd6d8cc",
+          "size": 6972
+        }
+      }
     }
   ]
 }
