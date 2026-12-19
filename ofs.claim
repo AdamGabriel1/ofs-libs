@@ -7,3 +7,6 @@ main = lib/ofsweb.ofs
 channel = beta
 tags = http, web, server, microframework
 include = lib, README.md, LICENSE
+
+[deps]
+regex = ^0.1.0
