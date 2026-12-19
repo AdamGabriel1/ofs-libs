@@ -1,7 +1,7 @@
 # ofsweb
 
 > **Pacote depreciado nesta cópia.** O código canônico do ofsweb é o repositório `ofsweb/` (git próprio).
-> Esta pasta é um espelho de `lib/`, `tests/` e `examples/`: não edite nada aqui; faça a mudança no canônico e sincronize.
+> Esta pasta é um espelho de `lib/`, `tests/` e `examples/`: não edite nada aqui; faça a mudança no canônico e sincronize com `tools/sincroniza_ofsweb.sh` (a partir de `ofs-libs/`; `--check` só verifica se está em dia).
 
 
 HTTP microframework for [OFS](https://github.com/Samwns/Obsidian-Fault-Script) (MVP).

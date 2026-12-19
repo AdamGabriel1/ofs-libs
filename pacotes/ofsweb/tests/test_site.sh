@@ -27,11 +27,8 @@ done
 
 # Envia bytes de $1 e devolve a resposta sem CR, lendo ate o servidor fechar (5 s).
 request() {
-  # Pede fechamento: sem isso HTTP/1.1 mantem a conexao e o cat so para no timeout.
-  local raw="$1"
-  if [[ "$raw" == *'\r\n\r\n' && "$raw" != *Transfer-Encoding* ]]; then raw="${raw%'\r\n\r\n'}\r\nConnection: close\r\n\r\n"; fi
   exec 3<>/dev/tcp/127.0.0.1/$port
-  printf '%b' "$raw" >&3
+  printf '%b' "$1" >&3
   timeout 5 cat <&3 2>/dev/null | tr -d '\r'
   exec 3<&-
 }

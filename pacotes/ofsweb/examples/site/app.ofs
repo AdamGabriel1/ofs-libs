@@ -51,5 +51,6 @@ core main() {
     ofsweb.static_dir(app, "examples/site/public/");
     ofsweb.get(app, "/api/health", health);
     ofsweb.post(app, "/api/contato", contato);
-    ofsweb.serve(app, 8081);
+    forge r = ofsweb.serve(app, 8081);
+    if (r != 0) { exit(r); }
 }
