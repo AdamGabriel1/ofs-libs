@@ -89,7 +89,7 @@ bash tests/run.sh             # suite de pruebas
 - `tests/test_must.ofs` (json_str, dotfiles y reglas de archivos estáticos, comparados con `tests/expected_must.txt`);
 - `tests/test_idle.sh` (socket real: una conexión inactiva se cierra y la siguiente petición recibe 200);
 - `tests/test_http.sh` (socket real: bind solo en `127.0.0.1`; cuerpo por `Content-Length` enviado en dos paquetes; cuerpo de 65536 bytes aceptado; 413 por encima del límite; POST sin `Content-Length` recibe cuerpo vacío; 431 para cabeceras sin línea vacía);
-- `tests/test_body_bytes.sh` (socket real: cuerpo con bytes NUL leído completo por `body_byte`, incluido un NUL dividido en dos paquetes; `Transfer-Encoding` chunked se decodifica y llama al handler);
+- `tests/test_body_bytes.sh` (socket real: cuerpo con bytes NUL leído completo por `body_byte`, incluido un NUL dividido en dos paquetes, los 256 valores de byte y un archivo binario aleatorio de 8 KiB verificado con `od`; `Transfer-Encoding` chunked se decodifica y llama al handler);
 - `tests/test_security.sh` (socket real, comprobaciones `SEC-*`: un cliente que envía bytes poco a poco se cierra por el plazo total; `..` en la ruta estática recibe 400, `..%2f` codificado también recibe 400 (la ruta se decodifica antes), y la decodificación de porcentaje en rutas y estáticos (`%41`, `%2F` no separa segmento de ruta, `%2e%2e` recibe 400, `%252e` no se decodifica dos veces, `%00` y CR/LF se convierten en `?`); CR/LF en `Content-Type` no inyecta cabeceras; cabeceras de seguridad en 200 y 404; NUL en la línea de petición o en las cabeceras recibe 400 antes del timeout; un `throw` recibe 500 sin el detalle en la respuesta, con el detalle en stderr; archivo estático por encima de 16 MiB recibe 404; barras repetidas y barra final coinciden en rutas y estáticos).
 
 Los scripts de socket usan un puerto aleatorio en el rango 20000-39999 y necesitan `ss` y `timeout`.
@@ -106,7 +106,7 @@ El script termina con estado 1 si alguna verificación falla. Ejecute `PATH=$HOM
 - **Transfer-Encoding:** `chunked` se decodifica (tamaño hex, extensiones ignoradas, datos en varios paquetes). Otras codificaciones reciben 501 sin llamar al handler.
 - **`Content-Length` no válido:** un valor que no es número (o que no se puede leer) recibe 400.
 - **Sin `Content-Length`:** el cuerpo queda vacío.
-- **Hilos:** `serve` es secuencial. `serve_pool(app, puerto, workers)` usa `workers` plumes y requiere `ofs build` (nativo); con `ofs run` el bucle de accept nunca termina.
+- **Hilos:** `serve` es secuencial. `serve_pool(app, puerto, workers)` usa `workers` plumes y requiere `ofs build` (nativo); con `ofs run` el bucle de accept nunca termina: el puerto acepta conexiones, pero ningún pedido recibe respuesta (medido). Bajo `ofs run`, use `serve`, que es secuencial y responde normalmente.
 - **Dos tiempos de espera por conexión:** `idle_timeout` (por defecto 5 s) limita la espera entre dos lecturas. `total_timeout` (por defecto 30 s) limita la petición completa: un cliente que envía un byte a la vez se corta al pasar el plazo, así que no mantiene ocupado el único servidor indefinidamente. Ambos se desactivan con `0`.
 - **Cabeceras:** `header(req, "Nombre")` lee cualquier cabecera (sin distinguir mayúsculas). `Request.query` sigue siendo la cadena sin procesar.
 - **Errores de handler:** un `throw` recibe 500 con el texto genérico `Internal Server Error`, y el mensaje se escribe en stderr. Un fallo nativo (por ejemplo, un segmentation fault) no se captura y termina el proceso.
