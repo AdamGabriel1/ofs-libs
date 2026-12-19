@@ -7,6 +7,8 @@ attach {fs}
 attach {xenolith}
 attach {conduit}
 attach {random}
+// Rotas por expressao regular (get_re/on_re). Dependencia do repositorio ofs-libs (mesma forma do fs-walk).
+attach {F:../../ofs-libs/pacotes/regex/lib/regex.ofs}
 
 monolith Request {
     method: obsidian
@@ -38,6 +40,8 @@ monolith Route {
     method:  obsidian
     pattern: obsidian
     handler: vein(Request) -> Response
+    usa_rx:  bool       // true: pattern e uma expressao regular que casa o caminho inteiro
+    rx:      Re
 }
 
 // Hook antes do roteamento: se devolver status diferente de 0, vira a resposta.
@@ -78,6 +82,7 @@ monolith App {
     body_s:  stone
     sdir:    obsidian
     sttl:    stone
+    smax:    stone      // maior arquivo estatico servido, em bytes (static_max_bytes)
 }
 
 namespace ofsweb {
@@ -97,6 +102,7 @@ namespace ofsweb {
         a.body_s = 65536;
         a.sdir = "";
         a.sttl = 1800;
+        a.smax = 16777216;
         return a;
     }
 
@@ -160,6 +166,11 @@ namespace ofsweb {
 
     // Pasta de arquivos estaticos (ex.: "public/"); vazio desliga.
     // A barra final e acrescentada aqui, para que "public" e "public/" sirvam o mesmo arquivo.
+    // Maior arquivo estatico servido (padrao 16 MiB). Acima disso: 404 sem leitura.
+    vein static_max_bytes(a: App, n: stone) -> void {
+        a.smax = n;
+    }
+
     vein static_dir(a: App, dir: obsidian) -> void {
         if (ofs_str_len(dir) > 0 && !ends_with(dir, "/")) { a.pub = dir + "/"; return; }
         a.pub = dir;
@@ -328,7 +339,29 @@ namespace ofsweb {
         rt.method = method;
         rt.pattern = pattern;
         rt.handler = h;
+        rt.usa_rx = false;
         ofs_array_push(a.routes, rt);
+    }
+
+    // Rota por expressao regular: o padrao (leftmost-longest, ver pacote regex) casa o caminho inteiro.
+    // Padrao invalido: registro recusado com mensagem no stderr (a rota nao existe).
+    // Nao ha grupos de captura: a rota le req.path.
+    vein on_re(a: App, method: obsidian, padrao: obsidian, h: vein(Request) -> Response) -> void {
+        forge rt: Route;
+        rt.method = method;
+        rt.pattern = padrao;
+        rt.handler = h;
+        rt.usa_rx = true;
+        rt.rx = re_compilar(padrao);
+        if (!rt.rx.ok) {
+            sock.err_line("ofsweb: padrao de rota invalido (erro " + ofs_stone_to_obsidian(rt.rx.erro) + "): " + padrao + "\n");
+            return;
+        }
+        ofs_array_push(a.routes, rt);
+    }
+
+    vein get_re(a: App, padrao: obsidian, h: vein(Request) -> Response) -> void {
+        on_re(a, "GET", padrao, h);
     }
 
     vein get(a: App, pattern: obsidian, h: vein(Request) -> Response) -> void {
@@ -458,7 +491,10 @@ namespace ofsweb {
             forge probe: Request = req;
             probe.pnames = [];
             probe.pvals = [];
-            if (match_path(rt.pattern, req.path, probe)) {
+            forge casa = false;
+            if (rt.usa_rx) { casa = re_casa(rt.rx, req.path); }
+            else { casa = match_path(rt.pattern, req.path, probe); }
+            if (casa) {
                 path_matched = true;
                 if (ofs_str_eq(rt.method, req.method)) {
                     return call_handler(rt, probe);
@@ -525,7 +561,7 @@ namespace ofsweb {
         // link simbolico que sai de a.pub responde 404 (mesma regra do pacote static)
         if (!dentro_da_pasta(a.pub, full)) { return text(404, "Not Found"); }
         // acima do teto (I-2) nao e lido: 404 sem carregar o arquivo na memoria
-        if (fs__size(full) > static_max) { return text(404, "Not Found"); }
+        if (fs__size(full) > a.smax) { return text(404, "Not Found"); }
         return respond(200, mime, fs__read(full));
     }
 
@@ -1212,14 +1248,16 @@ namespace ofsweb {
     // (431 acima de hdr_s bytes) e corpo por Content-Length (413 acima de body_s).
     // Sessoes guardadas ao mesmo tempo (a mais antiga sai ao passar do teto).
     forge sess_max: stone = 1000;
-    // Teto de tamanho de arquivo estatico servido (16 MiB, I-2).
-    forge static_max: stone = 16777216;
 
     // Atende requisicoes em um loop; cada conexao fecha apos a resposta.
     vein serve(a: App, port: stone) -> stone {
         forge server = sock.tcp_listen(a.host, port, 16);
         if (server < 0) {
-            sock.err_line("ofsweb: nao foi possivel escutar em " + a.host + ":" + ofs_stone_to_obsidian(port) + "\n");
+            forge err = sock.errno_ultimo();
+            forge motivo = " (errno " + ofs_stone_to_obsidian(err) + ")";
+            if (err == 98) { motivo = " (porta ja esta em uso)"; }
+            if (err == 13) { motivo = " (permissao negada)"; }
+            sock.err_line("ofsweb: nao foi possivel escutar em " + a.host + ":" + ofs_stone_to_obsidian(port) + motivo + "\n");
             return 2;
         }
         echo("ofsweb: escutando em http://" + a.host + ":" + ofs_stone_to_obsidian(port));

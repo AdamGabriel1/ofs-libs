@@ -188,7 +188,8 @@ expect_status "L-1 ..%2f decodificado e barrado -> 400" 'HTTP/1.1 400' 'GET /..%
 # requisicoes, e arquivo comum continua 200. Nao mede o vazamento; so guarda o caminho.
 dir_bad=0
 for _ in $(seq 1 200); do
-  r=$(request 'GET /pasta.css HTTP/1.1\r\nHost: t\r\n\r\n')
+  # Connection: close: sem isso o keep-alive segura a conexao e cada pedido espera o timeout de 5 s
+  r=$(request 'GET /pasta.css HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n')
   [[ "$r" == 'HTTP/1.1 404'* ]] || dir_bad=$((dir_bad + 1))
 done
 if [[ $dir_bad -eq 0 ]]; then pass "is_dir 200 requisicoes a diretorio -> 404 (sem vazamento visivel)"; else fail "is_dir: $dir_bad de 200 requisicoes a diretorio nao deram 404"; fi

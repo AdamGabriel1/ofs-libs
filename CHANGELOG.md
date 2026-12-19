@@ -4,6 +4,12 @@ Formato: versão, data e o que mudou. Versões publicadas no registro do Quarry 
 
 ## Não publicado
 
+- Rotas por expressao regular: `get_re` e `on_re` (usa o pacote `regex` de `ofs-libs`). Teste em `tests/test_rotas_re.sh`.
+- Limite de estatico por aplicacao: `static_max_bytes(app, n)` (padrao 16 MiB), no lugar da constante fixa.
+- Mensagem de bind com o motivo (ex.: "porta ja esta em uso" para errno 98, "permissao negada" para 13). Teste em `tests/test_bind_error.sh`.
+- Exemplos (`examples/app.ofs`, `examples/site/app.ofs`) saem com o codigo de `serve` quando a porta nao abre.
+- Correcao (teste): `tests/test_security.sh` fazia cada pedido do laco is_dir esperar 5 s (keep-alive); agora manda `Connection: close`.
+- Documentacao: README atualizado (sessoes em disco ja existem; pipelining, HTTPS e NUL no body sao decisoes registradas).
 - Sessões em disco (opcional): `session_store(app, pasta)` grava um arquivo por sessão (pasta 0700, arquivo 0600); `session_store(app, "")` volta para a memória (padrão). `session_ttl(app, segundos)` define a expiração (padrão 1800 s, contada da última gravação) nos dois armazenamentos. Testes em `tests/test_sessions.ofs` e `tests/test_sessions.sh`.
 - Mudança de formato: o id de sessão agora são 32 dígitos hexadecimais (antes, 16 bytes aleatórios crus). Todo cookie `ofs_sid` é validado antes de ser usado; id inválido vira sessão nova.
 - Consolidação: `ofs-libs/pacotes/ofsweb` era uma cópia divergente. As correções que só existiam lá (hooks que lançam viram 500, link simbólico fora de `public/`, sessão criada só na primeira gravação, `static_dir` com barra normalizada, liberação de `ofs_alloc` em `tcp_listen`/`respond_chunked`, `req.body` copiado) foram trazidas para cá; agora este repositório é o canônico e a cópia em `ofs-libs` é espelho.

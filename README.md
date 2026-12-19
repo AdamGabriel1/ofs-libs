@@ -5,7 +5,7 @@ HTTP microframework for [OFS](https://github.com/Samwns/Obsidian-Fault-Script) (
 - Routing by method and pattern, with `:name` parameters (`/api/users/:id`). The first matching route wins; a path that matches with another method returns 405 with an `Allow` header. Route matching ignores repeated slashes and a trailing slash (`//hello` and `/hello/` match `/hello`).
 - Responses: `text`, `json`, `html` and `respond` (free status and MIME type).
 - `json_str` escapes text for use inside JSON strings (it does not add the surrounding quotes).
-- Static files from a folder (`static_dir`), GET only, up to 16 MiB per file (larger files return 404).
+- Static files from a folder (`static_dir`), GET only, up to 16 MiB per file by default (`static_max_bytes(app, n)` changes it; larger files return 404).
 - Request parser (method, path, raw query, body).
 - Socket layer in `lib/ofsweb_sock.ofs`: calls the libc socket functions through `attach {xenolith:...}`. It does not use the OFS `net` module.
 - Sequential `serve` (one connection at a time) or `serve_pool` (N threads, native build), bound to `127.0.0.1` by default, HTTP/1.1 keep-alive, idle timeout per connection read.
@@ -99,7 +99,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 ## Known limitations (current state)
 
 - **Bind address:** `serve` listens on `127.0.0.1` by default. `listen_host` changes it (IPv4 literal); with `0.0.0.0` it is reachable from the network.
-- **Limits:** the header (8192 bytes by default) and body (65536 bytes by default) limits are set with `limits`. The static-file limit (16 MiB) is still fixed (`static_max`).
+- **Limits:** the header (8192 bytes by default) and body (65536 bytes by default) limits are set with `limits`. The static-file limit (16 MiB by default) is set with `static_max_bytes`.
 - **Headers up to 8192 bytes:** a request whose header block (through the blank line) does not finish within 8192 bytes gets 431. Bytes after the blank line count towards the body only.
 - **Body up to 64 KiB:** a `Content-Length` above 65536 gets 413 right after the headers are read, without reading the body. A client that is still sending may see the connection reset instead of the response.
 - **NUL bytes:** a NUL byte in the request line or in the headers gets 400. In the body, NUL is allowed and read by `body_byte`, but `req.body` (the string) still ends at the first NUL.
@@ -121,11 +121,13 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
   - `%2F` in a static path becomes `/` (a directory separator), unlike route segments (see ADR 0001, item 3);
   - a `..` segment returns 400;
   - directories return 404;
-  - files larger than 16 MiB (16777216 bytes) return 404 without being read; smaller files are read whole into memory for each request.
+  - files larger than the limit (16 MiB = 16777216 bytes by default, see `static_max_bytes`) return 404 without being read; smaller files are read whole into memory for each request.
 - **Paths:** route matching ignores empty segments and a trailing slash. Route segments are percent-decoded before matching (the pattern is not), and `%2F` does not split a segment: `/x%2Fy` does not match `/x/y`. Static paths keep repeated slashes, which the file system treats as equivalent.
 - **Compatibility change (ADR 0001):** paths are percent-decoded before matching, so a literal `%` in a route or file name no longer matches. `/a%20b` is no longer matched by a route `/a%20b`, and a file `a%20b.css` is no longer served under `/a%20b.css`. To reach a literal `%`, encode it as `%25`: request `/a%2520b` (or `/a%2520b.css`) matches the route `/a%20b` (or serves `a%20b.css`).
 - **Malformed request line:** responds 400.
-- **Not implemented:** HTTPS, pipelining (a second request in the same packet closes the connection), chunked trailers, regex routes, and sessions outside memory (they are lost on restart). Other `Transfer-Encoding` codings respond 501.
+- **Decided, not implemented:** HTTPS (use a reverse proxy, see `docs/https.md`); pipelining (a second request in the same packet closes the connection, on purpose: answering pipelined requests opens room for request smuggling); chunked trailers. Other `Transfer-Encoding` codings respond 501.
+- **Decided, not a fix:** `req.body` (the string) ends at the first NUL byte because OFS strings are C strings. Use `body_byte`/`body_len`; this cannot be changed inside the library.
+- **Routes by regex:** `get_re(app, padrao, h)` and `on_re(app, method, padrao, h)` use the `regex` package (`ofs-libs/pacotes/regex`, attached by relative path, like `fs-walk`). The pattern must match the whole path (`/post/[0-9]+`). There are no capture groups: read `req.path`. An invalid pattern is refused with a message on stderr.
 
 ## Phase 2 additions
 

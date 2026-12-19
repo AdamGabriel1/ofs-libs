@@ -21,5 +21,6 @@ core main() {
     ofsweb.get(app, "/", home);
     ofsweb.get(app, "/api/users/:id", get_user);
     ofsweb.post(app, "/api/echo", echo_body);
-    ofsweb.serve(app, 8080);
+    forge r = ofsweb.serve(app, 8080);
+    if (r != 0) { exit(r); }
 }
