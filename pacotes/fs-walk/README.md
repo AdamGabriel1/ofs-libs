@@ -76,3 +76,16 @@ como raiz e a cobertura do link (aparece, não é seguido, não conta no tamanho
 - `caminho` ^0.1.0 — juntar caminhos como texto.
 - stdlib `fs`/`fs_abi` (não são dependências de registro) para `size` e os
   offsets do `dirent`.
+
+## Dependências da stdlib (pendente: L1)
+
+Não compila com a stdlib instalada. Ausentes:
+
+- `fs.is_dir` (usada em `fsw_classe` para `DT_UNKNOWN`).
+- `fs_abi.type_off()` e `fs_abi.name_off()`: não existe módulo `fs_abi` na
+  stdlib. São os offsets de `d_type` e `d_name` do `dirent`. L1 precisa
+  expô-los, ou o pacote define os offsets por conta própria (rift `bind`).
+- `fsw_opendir` e `fsw_readdir` são `rift ... bind "opendir"/"readdir" abi c`
+  e não dependem de L1.
+
+Teste que liga quando L1 entrar: `bash pacotes/fs-walk/tests/run.sh`.

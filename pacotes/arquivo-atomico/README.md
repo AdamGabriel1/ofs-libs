@@ -70,3 +70,12 @@ origem inexistente/destino pasta, destino intacto após recusa, e **nenhum
 
 - `caminho` ^0.1.0 (ofs-libs) — `caminho_dir` e família, sem tocar no disco.
 - stdlib `fs` e `chrono` (não são dependências de registro).
+
+## Dependências da stdlib (pendente: L1)
+
+Não compila com a stdlib instalada. Funções `fs.*` ausentes em `stdlib/fs.ofs`:
+
+- `lib/arquivo_atomico.ofs`: `fs.is_dir`, `fs.remove`, `fs.rename`.
+- `tests/test_arquivo_atomico.ofs`: `fs.list`, `fs.mkdir`, `fs.remove_all`.
+
+Teste que liga quando L1 entrar: `bash pacotes/arquivo-atomico/tests/run.sh`.
