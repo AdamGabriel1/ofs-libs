@@ -45,11 +45,9 @@ fail() { echo "FAIL $1"; status=1; }
 # Envia os bytes de $1 (\000 e \r\n interpretados) e devolve a resposta, sem CR.
 # Le ate o servidor fechar ou ate $2 segundos (padrao 5).
 request() {
-  local secs="${2:-5}" raw="$1"
-  # Pede fechamento: HTTP/1.1 mantem a conexao aberta e o cat so parava no timeout (5 s por pedido).
-  if [[ "$raw" == *'\r\n\r\n' ]]; then raw="${raw%'\r\n\r\n'}\r\nConnection: close\r\n\r\n"; fi
+  local secs="${2:-5}"
   exec 3<>/dev/tcp/127.0.0.1/$port
-  printf '%b' "$raw" >&3
+  printf '%b' "$1" >&3
   timeout "$secs" cat <&3 >"$resp_file" 2>/dev/null
   exec 3<&-
   tr -d '\r' <"$resp_file"
@@ -190,7 +188,8 @@ expect_status "L-1 ..%2f decodificado e barrado -> 400" 'HTTP/1.1 400' 'GET /..%
 # requisicoes, e arquivo comum continua 200. Nao mede o vazamento; so guarda o caminho.
 dir_bad=0
 for _ in $(seq 1 200); do
-  r=$(request 'GET /pasta.css HTTP/1.1\r\nHost: t\r\n\r\n')
+  # Connection: close: sem isso o keep-alive segura a conexao e cada pedido espera o timeout de 5 s
+  r=$(request 'GET /pasta.css HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n')
   [[ "$r" == 'HTTP/1.1 404'* ]] || dir_bad=$((dir_bad + 1))
 done
 if [[ $dir_bad -eq 0 ]]; then pass "is_dir 200 requisicoes a diretorio -> 404 (sem vazamento visivel)"; else fail "is_dir: $dir_bad de 200 requisicoes a diretorio nao deram 404"; fi

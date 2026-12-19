@@ -32,4 +32,6 @@ if bash tests/test_site.sh; then :; else status=1; fi
 check tests/test_phase2.ofs tests/expected_phase2.txt
 if bash tests/test_phase2.sh; then :; else status=1; fi
 if bash tests/test_sessions.sh; then :; else status=1; fi
+if bash tests/test_bind_error.sh; then :; else status=1; fi
+if bash tests/test_rotas_re.sh; then :; else status=1; fi
 exit $status

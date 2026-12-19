@@ -31,11 +31,8 @@ fail() { echo "FAIL $1"; status=1; }
 
 # Envia o texto de $1 e deixa a resposta crua em RESP (sem $(...), que removeria o \r\n final).
 request() {
-  # Pede fechamento: sem isso HTTP/1.1 mantem a conexao e o cat so para no timeout.
-  local raw="$1"
-  if [[ "$raw" == *'\r\n\r\n' && "$raw" != *Transfer-Encoding* ]]; then raw="${raw%'\r\n\r\n'}\r\nConnection: close\r\n\r\n"; fi
   exec 3<>/dev/tcp/127.0.0.1/$port
-  printf '%b' "$raw" >&3
+  printf '%b' "$1" >&3
   RESP=$(timeout 5 cat <&3 2>/dev/null; printf '#')
   exec 3<&-
   RESP="${RESP%#}"

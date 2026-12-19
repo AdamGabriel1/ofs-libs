@@ -13,11 +13,18 @@ attach {xenolith:stdlib.h}
 claim rift
 rift vein _sock_mkdir(path: obsidian, mode: i32) -> i32 bind "mkdir" abi c
 rift vein _sock_chmod(path: obsidian, mode: i32) -> i32 bind "chmod" abi c
+rift vein _sock_errno_loc() -> *i32 bind "__errno_location" abi c
 attach {xenolith:fcntl.h}
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
 
 namespace sock {
+    // errno da ultima falha de chamada de sistema (ex.: 98 = EADDRINUSE). Ler logo apos a falha.
+    vein errno_ultimo() -> stone {
+        fracture {
+            return *_sock_errno_loc() as stone;
+        }
+    }
     // realpath(3): caminho com todos os links resolvidos (PATH_MAX). "" se nao existe.
     vein real_path(path: obsidian) -> obsidian {
         forge out: *stone = ofs_alloc(4096);
