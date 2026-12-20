@@ -1,8 +1,8 @@
 // ed25519: assinaturas Ed25519 (RFC 8032) sobre o OpenSSL do sistema, ligado
 // em runtime por OFS_FFI_LIBS="-lcrypto" (o desenho do https-cliente: sem
 // criptografia escrita aqui). Semente de 32 bytes gera o par; assinatura de 64
-// bytes; verificacao recusa ponto invalido e S fora da faixa (o OpenSSL aplica
-// as regras do RFC 8032 5.1.7). CAUTION: canal beta — ver README e o ADR 0001.
+// bytes; verificacao devolve false para entradas que nao verificam; a rejeicao de
+// ponto invalido e S >= L (RFC 8032 5.1.7) vem do OpenSSL e nao esta isolada por teste. CAUTION: canal beta — ver README e o ADR 0001.
 claim rift
 attach {random}
 
@@ -268,7 +268,8 @@ fracture vein ed25519_assinar(segredo: Array<stone>, mensagem: Array<stone>) -> 
 
 // Verifica: chave publica (32 bytes), assinatura (64 bytes) e mensagem.
 // false para qualquer coisa fora do formato ou reprovada pelo OpenSSL —
-// ponto invalido (y >= p), S fora da faixa, adulteracao, chave trocada.
+// entradas que nao verificam (ponto invalido, S >= L, adulteracao, chave trocada);
+// os testes dao false sem isolar o motivo.
 fracture vein ed25519_verificar(publico: Array<stone>, assinatura: Array<stone>, mensagem: Array<stone>) -> bool {
     if (!ed_bytes_ok(publico, ED25519_TAM_SEED)) { return false; }
     if (!ed_bytes_ok(assinatura, ED25519_TAM_SIG)) { return false; }

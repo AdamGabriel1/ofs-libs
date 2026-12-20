@@ -25,8 +25,9 @@ se garante só pelo código. Duas rotas eram possíveis:
   `EVP_DigestVerify` one-shot. Chaves em bytes crus do RFC 8032.
 - A semente vem do `random` da stdlib (`secure_bytes` → hex → 32 bytes); o
   clamp e a derivação da pública ficam no OpenSSL.
-- Rejeições do RFC 8032 §5.1.7 (ponto inválido, S ≥ L) aplicadas pelo
-  OpenSSL; a API devolve `false`/erro claro e nunca assina parcial.
+- Rejeições do RFC 8032 §5.1.7 (ponto inválido, S ≥ L) esperadas do
+  OpenSSL, mas não verificadas isoladamente por teste; a API devolve
+  `false`/erro claro e nunca assina parcial.
 - O `sha512` do registro ficou fora: o hash roda dentro do OpenSSL; a
   dependência declarada não traria código usado.
 - Vetores oficiais do §7.1 (TEST 1–3) transcritos para o teste — a derivação
