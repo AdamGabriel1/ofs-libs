@@ -89,7 +89,7 @@ bash tests/run.sh             # test suite
 - `tests/test_must.ofs` (json_str, dotfiles and static-file rules, compared with `tests/expected_must.txt`);
 - `tests/test_idle.sh` (real socket: an idle connection is closed, and the next request gets 200);
 - `tests/test_http.sh` (real socket: bind on `127.0.0.1` only; body by `Content-Length` sent in two packets; 65536-byte body accepted; 413 above the limit; POST without `Content-Length` gets an empty body; 431 for headers without a blank line);
-- `tests/test_body_bytes.sh` (real socket: a body with NUL bytes is read whole through `body_byte`, including a NUL split across two packets; `Transfer-Encoding` chunked is decoded and calls the handler);
+- `tests/test_body_bytes.sh` (real socket: a body with NUL bytes is read whole through `body_byte`, including a NUL split across two packets, all 256 byte values, and an 8 KiB random binary file checked against `od`; `Transfer-Encoding` chunked is decoded and calls the handler);
 - `tests/test_security.sh` (real socket, `SEC-*` checks: a client that drips bytes is closed by the total deadline; `..` in the static path gets 400, an encoded `..%2f` also gets 400 (the path is decoded first), and percent-decoding in routes and static paths (`%41` matches `/A`, `%2F` does not split a route segment, `%2e%2e` gets 400, `%252e` is not decoded twice, `%00` and CR/LF become `?`); CR/LF in `Content-Type` does not inject a header; security headers on 200 and 404; NUL in the request line or headers gets 400 before the timeout; a `throw` gets 500 without the detail in the response, with the detail in stderr; static file above 16 MiB gets 404; repeated slashes and trailing slash match routes and static files).
 
 The socket scripts use a random port in the 20000-39999 range and need `ss` and `timeout`.
@@ -106,7 +106,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 - **Transfer-Encoding:** `chunked` is decoded (hex size, extensions ignored, data across packets). Other codings get 501 without calling the handler.
 - **Invalid `Content-Length`:** a value that is not a number (or a request whose length cannot be read) gets 400.
 - **No `Content-Length`:** the body is empty.
-- **Threads:** `serve` is sequential. `serve_pool(app, port, workers)` uses `workers` plumes and needs `ofs build` (native); under `ofs run` the accept loop never returns.
+- **Threads:** `serve` is sequential. `serve_pool(app, port, workers)` uses `workers` plumes and needs `ofs build` (native); under `ofs run` the accept loop never returns: the port accepts connections but no request is answered (measured). Under `ofs run`, use `serve`, which is sequential and answers normally.
 - **Two timeouts per connection:** `idle_timeout` (default 5 s) limits the wait between two reads. `total_timeout` (default 30 s) limits the whole request: a client that drips one byte at a time is cut off when the deadline passes, so it cannot keep the single server busy indefinitely. Both can be disabled with `0`.
 - **Chunked bodies:** `Transfer-Encoding: chunked` is decoded (hex size, extensions ignored, bodies split across packets). The decoded body is limited by `limits`; raw bytes count against the header+body buffer.
 - **Headers:** `header(req, "Name")` reads any request header (case-insensitive). `Request.query` is still the raw string.
