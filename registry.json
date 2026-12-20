@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-18",
+  "updated": "2026-12-20",
   "packages": [
     {
       "name": "regex",
@@ -2901,6 +2901,34 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mqtt-0.1.0/mqtt-0.1.0.tar.gz",
           "sha256": "c538378c8e8f2076eb5bacd55a5062856bcf72596426ec508a21cd4a50eee28b",
           "size": 10877
+        }
+      }
+    },
+    {
+      "name": "lumina",
+      "description": "Lexer, parser, maquina virtual e ferramentas do Lumina escritos em OFS",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "lumina",
+        "lexer",
+        "parser",
+        "vm",
+        "compilador"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-20",
+          "channel": "beta",
+          "main": "lib/lumina_parse.ofs",
+          "file": "lumina-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-lumina-0.1.0/lumina-0.1.0.tar.gz",
+          "sha256": "ef4a696bb928c296ce93764adf4da0c12e18ba346ac30b4137b268685c61f3bf",
+          "size": 15646
         }
       }
     }
