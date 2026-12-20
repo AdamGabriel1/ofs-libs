@@ -4,6 +4,7 @@ Logger com niveis, texto ou JSON, campos e redacao de sensiveis
 
 - Código: `lib/`. Entrada: `lib/log.ofs`.
 - Testes: `bash pacotes/log/tests/run.sh`.
+- Ferramenta: `ofs run pacotes/log/tools/logsum.ofs < app.log [nivel]` resume um arquivo de log no modo texto.
 - Limites: estado global (um logger por processo); a saida vai para stdout (`echo`), sem arquivos nem rotacao.
 
 ## Comportamento
