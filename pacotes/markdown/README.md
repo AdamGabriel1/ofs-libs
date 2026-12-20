@@ -14,6 +14,7 @@ Converte um subconjunto de Markdown para HTML, sem dependências. Escopo deliber
 - Bloco de código com cerca ` ``` `. O conteúdo é só escapado, nunca interpretado. A linha de abertura é ignorada (sem info string).
 - Código inline com crase `` `x` ``.
 - Ênfase `**negrito**` e `*itálico*`.
+- Imagens `![alt](src)`: viram `<img src alt>`; `src` segue a mesma regra de link (http, https ou caminho relativo; outro esquema sai como texto). O `alt` é escapado e não tem formatação.
 - Links `[texto](url)`, com `url` começando por `http://`, `https://` (sem diferenciar maiúsculas) ou caminho relativo. `//host` (protocolo relativo) não é aceito e sai como texto.
 - Cerca sem fechamento: o bloco de código vai até o fim do documento (tudo depois da abertura vira código, sem interpretação). Não há erro nem aviso; quem escreve a fonte deve fechar a cerca.
 
@@ -23,7 +24,6 @@ texto simples, com o trecho `[texto](url)` escapado e literal.
 
 ## Não suportado
 
-- Imagens `![alt](src)`: não geram `<img>`. O `!` sai como texto e `[alt](src)` segue as regras de link (vira `<a>` se `src` for seguro).
 - Links de referência `[x][ref]`, autolinks `<http://...>` e links com título `[a](url "título")`.
 - Cabeçalhos setext (sublinhados com `===` ou `---`).
 - Listas aninhadas, indentação de itens, itens com parágrafos múltiplos e listas "soltas".

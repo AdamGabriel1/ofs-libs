@@ -48,5 +48,9 @@ core main() {
     chk("paragrafos separados por linha vazia", markdown_html("a\n\nb") == "<p>a</p>\n<p>b</p>\n");
     chk("negrito e italico", markdown_html("**n** e *i*") == "<p><strong>n</strong> e <em>i</em></p>\n");
     chk("asterisco sem fechamento e texto", markdown_html("a * b") == "<p>a * b</p>\n");
+    // Imagens.
+    chk("imagem", markdown_html("![gato](g.png)") == "<p><img src=\"g.png\" alt=\"gato\"></p>\n");
+    chk("imagem com alt escapado", markdown_html("![a<b](x.png)") == "<p><img src=\"x.png\" alt=\"a&lt;b\"></p>\n");
+    chk("imagem com esquema perigoso vira texto", markdown_html("![x](javascript:alert(1))") == "<p>![x](javascript:alert(1))</p>\n");
     chk("vazio", markdown_html("") == "");
 }
