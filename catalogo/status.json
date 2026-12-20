@@ -625,6 +625,16 @@
     "motivo": ""
   },
   {
+    "name": "lumina",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "Pacote novo da unificação de lumina-lex-vm e lumina-parser. Entra no registro quando a primeira release for publicada e assinada com tools/publica.sh."
+  },
+  {
     "name": "maquina-estados",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
