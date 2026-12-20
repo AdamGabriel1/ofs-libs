@@ -126,6 +126,19 @@ vein md_inline(s: obsidian) -> obsidian {
                 i = i + 1;
             }
         }
+        else if (c == 33 && i + 1 < n && ofs_str_char_at(s, i + 1) == 91) {
+            // imagem ![alt](src): mesma regra de URL do link; alt vai escapado, sem enfase
+            forge k: stone = md_acha(s, i + 2, 93);
+            forge m: stone = -1;
+            if (k >= 0 && k + 1 < n && ofs_str_char_at(s, k + 1) == 40) { m = md_acha(s, k + 2, 41); }
+            if (m >= 0 && md_url_segura(ofs_str_substr(s, k + 2, m - k - 2))) {
+                out = out + "<img src=\"" + md_html_esc(ofs_str_substr(s, k + 2, m - k - 2)) + "\" alt=\"" + md_html_esc(ofs_str_substr(s, i + 2, k - i - 2)) + "\">";
+                i = m + 1;
+            } else {
+                out = out + "!";
+                i = i + 1;
+            }
+        }
         else if (c == 91) {
             forge k: stone = md_acha(s, i + 1, 93);
             forge m: stone = -1;
