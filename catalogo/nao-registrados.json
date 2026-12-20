@@ -1,1 +1,6 @@
-[]
+[
+  {
+    "name": "lumina",
+    "motivo": "Pacote novo da unificação de lumina-lex-vm e lumina-parser. Entra no registro quando a primeira release for publicada e assinada com tools/publica.sh."
+  }
+]
