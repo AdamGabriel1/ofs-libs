@@ -23,5 +23,5 @@ O OFS lê variáveis do processo com `extern vein getenv(name: obsidian) -> obsi
 
 ## Consequências
 
-- `env` só pode ser publicado depois que `ini` estiver no registro (hoje `ini` está "fora do registro"). Sem isso, `ofs quarry add env` não instala a dependência.
+- `env` só pode ser publicado depois que `ini` estiver no registro (hoje `ini` está no registro). Sem isso, `ofs quarry add env` não instala a dependência.
 - Os testes apontam `OFS_LIB_PATH` para `pacotes/ini/lib` (ver `tests/run.sh`).

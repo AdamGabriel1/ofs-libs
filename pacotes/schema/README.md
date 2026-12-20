@@ -4,7 +4,7 @@ Validação declarativa de estruturas achatadas: tipos, campos obrigatórios e o
 
 - Código: `lib/`. Entrada: `lib/schema.ofs`.
 - Testes: `bash pacotes/schema/tests/run.sh`.
-- Estado: **fora do registro**. Pacote em rascunho (0.1.0, beta). Não está em `registry.json`, não tem release nem tag; nada aqui foi publicado.
+- Estado: **publicado**, 0.1.0 (beta), release `quarry-schema-0.1.0`.
 - Licença: Apache 2.0 (`LICENSE`, a adicionar antes de publicar).
 
 ## Uso

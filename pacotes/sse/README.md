@@ -4,7 +4,7 @@ Leitura e escrita de frames Server-Sent Events (texto puro, zero dependencias)
 
 - Código: `lib/`. Entrada: `lib/sse.ofs`.
 - Testes: `bash pacotes/sse/tests/run.sh`.
-- Estado: **fora do registro** (não publicado no Quarry; sem release). Versão 0.1.0, canal beta.
+- Estado: **publicado**, versão 0.1.0, canal beta (release `quarry-sse-0.1.0`).
 - Licença: Apache-2.0 (declarada em `ofs.claim`; arquivo `LICENSE` ainda não copiado).
 
 ## Funções

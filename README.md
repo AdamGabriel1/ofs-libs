@@ -71,7 +71,7 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `cookies-assinados` | publicado, 0.1.0 (beta) | Cookie valor.assinatura com HMAC-SHA256 (hex) e comparacao em tempo constante; chave vem do chamador | `pacotes/cookies-assinados/` | `bash pacotes/cookies-assinados/tests/run.sh` |
 | `frontmatter` | publicado, 0.1.0 (beta) | Separa o bloco inicial "---" (metadados YAML) do corpo Markdown, devolvendo metadados e corpo | `pacotes/frontmatter/` | `bash pacotes/frontmatter/tests/run.sh` |
 | `https-cliente` | publicado, 0.1.0 (beta) | Cliente HTTPS/1.1 com OpenSSL do sistema (GET e POST), estende http-cliente | `pacotes/https-cliente/` | `bash pacotes/https-cliente/tests/run.sh` |
-| `json-resposta` | fora do registro, 0.1.0 (beta) | Extrai o primeiro objeto/array JSON valido de um texto livre (cerca ```json, prosa), com erro e posicao quando nao ha JSON valido | `pacotes/json-resposta/` | `bash pacotes/json-resposta/tests/run.sh` |
+| `json-resposta` | publicado, 0.1.0 (beta) | Extrai o primeiro objeto/array JSON valido de um texto livre (cerca ```json, prosa), com erro e posicao quando nao ha JSON valido | `pacotes/json-resposta/` | `bash pacotes/json-resposta/tests/run.sh` |
 | `link-codigo` | publicado, 0.1.0 (beta) | Codifica programa-fonte em fragmento de URL (zlib + base64url) e decodifica de volta | `pacotes/link-codigo/` | `bash pacotes/link-codigo/tests/run.sh` |
 | `patch` | publicado, 0.1.0 (beta) | Aplica um diff unificado a um texto (inverso de diff), sem fuzzy matching; recusa texto com byte nulo quando a entrada chega com comprimento (limite em README) | `pacotes/patch/` | `bash pacotes/patch/tests/run.sh` |
 | `progresso` | publicado, 0.1.0 (beta) | Barra de progresso, percentual e spinner para saida de terminal; animacao so com tty informado pelo chamador | `pacotes/progresso/` | `bash pacotes/progresso/tests/run.sh` |
@@ -123,7 +123,7 @@ Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem po
 se alguma estiver ocupada, o teste correspondente falha.
 
 `compressao` está publicado no registro (0.1.0) com licença Apache 2.0. O DEFLATE foi portado do MOON, e o autor do MOON autorizou a licença Apache 2.0 na PR #1 do repositório (fechada, com o texto do autor). Ver `NOTICE`.
-O único pacote "fora do registro" é `json-resposta`: tem `ofs.claim` e está em `catalogo/nao-registrados.json`. Os demais listados como publicados estão em `registry.json`.
+Hoje o único pacote de `pacotes/` fora do `registry.json` é `lumina`, listado em `catalogo/nao-registrados.json` até a primeira release assinada.
 `websocket` e `redis` declaram `ofsweb` em `[deps]`, então `ofs quarry add` instala as duas dependências juntas.
 
 ## Usar com o Quarry

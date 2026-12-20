@@ -2,7 +2,7 @@
 
 Extrai o primeiro objeto ou array JSON válido de um texto livre, como uma resposta de modelo com cerca ```` ```json ````, prosa antes e depois. Usa o parser do pacote `json` (`jsonx.parse`), não tem parser próprio.
 
-> **Fora do registro.** Este pacote não está em `registry.json` e não tem release publicado. Versão 0.1.0, estado beta.
+> **Publicado no registro** como 0.1.0 (beta), release `quarry-json-resposta-0.1.0`.
 
 - Código: `lib/json_resposta.ofs`. Função: `respjson.extrai(texto) -> JsonExtraido`.
 - Testes: `bash pacotes/json-resposta/tests/run.sh`.
