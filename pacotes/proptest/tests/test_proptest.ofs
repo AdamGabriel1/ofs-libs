@@ -36,4 +36,8 @@ core main() {
 
     chk("texto respeita tamanho maximo (5)", proptest_texto("ate_cinco", 300, 9, 5, ate_cinco));
     chk("semente nova e nao negativa", proptest_semente() >= 0);
+
+    proptest_json(true);
+    chk("falha em json passa", !proptest_inteiro("menor_que_100", 500, 7, 0, 1000, menor_que_100));
+    proptest_json(false);
 }

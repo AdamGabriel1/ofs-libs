@@ -1,0 +1,79 @@
+// logsum: le linhas do pacote log (modo texto: "ts nivel msg chave=valor") pela entrada padrao e mostra um resumo.
+//
+//   ofs run pacotes/log/tools/logsum.ofs < app.log            # conta por nivel
+//   ofs run pacotes/log/tools/logsum.ofs < app.log warn       # tambem imprime linhas >= warn
+//
+// Niveis: debug, info, warn, erro. Linhas sem nivel valido sao contadas como "invalidas".
+
+claim rift
+
+attach {io}
+attach {process}
+
+extern vein write(fd: i32, buf: *stone, n: stone) -> stone
+
+// 0 = desconhecido; 1 = debug, 2 = info, 3 = warn, 4 = erro
+vein _ordem(nome: obsidian) -> stone {
+    if (ofs_str_eq(nome, "debug") == 1) { return 1; }
+    if (ofs_str_eq(nome, "info") == 1) { return 2; }
+    if (ofs_str_eq(nome, "warn") == 1) { return 3; }
+    if (ofs_str_eq(nome, "erro") == 1) { return 4; }
+    return 0;
+}
+
+// nivel minimo para imprimir linhas; 0 (sem argumento ou nivel desconhecido) nao imprime nenhuma
+vein _min_from_args() -> stone {
+    // argv[0] e o ofscc; o argumento do usuario, se houver, e o ultimo
+    forge argv = process.args();
+    forge n = ofs_array_len(argv);
+    if (n <= 1) { return 0; }
+    forge last: obsidian = ofs_array_get(argv, n - 1);
+    forge ordem = _ordem(last);
+    if (ordem == 0) {
+        forge aviso = "logsum: nivel desconhecido '" + last + "' (use debug, info, warn ou erro)\n";
+        write(2, aviso, ofs_str_len(aviso));
+    }
+    return ordem;
+}
+
+// Nivel da linha: segundo campo, depois do horario. 0 se nao houver nivel valido.
+vein _ordem_da_linha(s: obsidian) -> stone {
+    forge n = ofs_str_len(s);
+    forge i = 0;
+    while (i < n && ofs_str_char_at(s, i) != 32) { i = i + 1; }
+    if (i >= n) { return 0; }
+    i = i + 1;
+    forge inicio = i;
+    while (i < n && ofs_str_char_at(s, i) != 32) { i = i + 1; }
+    return _ordem(ofs_str_substr(s, inicio, i - inicio));
+}
+
+core main() {
+    forge show_from = _min_from_args();
+    forge total = 0;
+    forge invalidas = 0;
+    forge debug_n = 0;
+    forge info_n = 0;
+    forge warn_n = 0;
+    forge erro_n = 0;
+
+    while (true) {
+        forge line = etch_raw();
+        if (etch_eof() && ofs_str_len(line) == 0) { break; }
+        total = total + 1;
+        forge ordem = _ordem_da_linha(line);
+        if (ordem == 0) { invalidas = invalidas + 1; }
+        if (ordem == 1) { debug_n = debug_n + 1; }
+        if (ordem == 2) { info_n = info_n + 1; }
+        if (ordem == 3) { warn_n = warn_n + 1; }
+        if (ordem == 4) { erro_n = erro_n + 1; }
+        if (show_from > 0 && ordem >= show_from) { echo(line); }
+    }
+
+    echo("linhas: " + total);
+    echo("debug: " + debug_n);
+    echo("info: " + info_n);
+    echo("warn: " + warn_n);
+    echo("erro: " + erro_n);
+    echo("invalidas: " + invalidas);
+}

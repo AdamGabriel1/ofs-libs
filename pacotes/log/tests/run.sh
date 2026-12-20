@@ -3,4 +3,7 @@
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/../../../tests/suite_lib.sh"
-suite_padrao_tests "$here"
+rc=0
+suite_padrao_tests "$here" || rc=1
+bash "$here/test_logsum.sh" || rc=1
+exit $rc
