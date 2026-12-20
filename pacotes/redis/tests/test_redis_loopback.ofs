@@ -68,9 +68,10 @@ core main() {
     // o processo segue util: nova conexao ao servidor e um comando seguinte responde
     // (o caminho EPIPE/ECONNRESET em si e probabilistico: depende do tempo de fechamento do servidor)
     // o servidor falso atende uma conexao por vez; sob carga pode ainda estar fechando a anterior.
-    // Tenta de novo ate o prazo absoluto de 2 s (sock.mono_ms) antes de dar FAIL.
+    // Tenta de novo ate o prazo absoluto de 10 s (sock.mono_ms) antes de dar FAIL.
+    // shortcut: prazo de 10 s; falhou a 2 s numa rodada da suite completa em paralelo (2 cores) e nao reproduziu isolada, subir se voltar a falhar.
     forge ok6: bool = false;
-    forge prazo6: stone = sock.mono_ms() + 2000;
+    forge prazo6: stone = sock.mono_ms() + 10000;
     while (ok6 == false && sock.mono_ms() < prazo6) {
         forge c3: RedisConn = redis_conectar("127.0.0.1", 19601, redis_limites_padrao());
         forge r6: RedisReply = cmd(c3, "PING", "cen_simples");

@@ -2,11 +2,11 @@
 
 Barra de progresso, percentual e spinner para saída de terminal (build, download, testes).
 
-> **Fora do registro.** Este pacote não está em `registry.json`, não tem commit nem release. Não é instalável pelo registro até ser incluído.
+> **Publicado no registro** como 0.1.0 (beta), release `quarry-progresso-0.1.0`.
 
 - Código: `lib/`. Entrada: `lib/progresso.ofs`.
 - Testes: `bash pacotes/progresso/tests/run.sh`.
-- Estado: beta, versão 0.1.0, fora do registro.
+- Estado: beta, versão 0.1.0, publicado.
 - Dependência: `cor-terminal` (`attach {F:../../cor-terminal/lib/cor_terminal.ofs}`). Sem outras.
 - Licença: Apache 2.0.
 

@@ -2,7 +2,7 @@
 
 Operações sobre listas de `crystal` (f64) em OFS: produto escalar, norma, similaridade cosseno e top-k por similaridade. Só matemática, sem embeddings.
 
-**Fora do registro.** Este pacote não está em `registry.json`, não tem release publicado e não foi commitado.
+**Publicado no registro** como 0.1.0 (beta), release `quarry-vetores-0.1.0`.
 
 **Não medido:** a precisão de f64 nas operações e o desempenho no interpretador não foram medidos. Não há números de tempo nem de erro numérico neste README.
 

@@ -1,6 +1,6 @@
 # tokens
 
-**Fora do registro.** Este pacote nao esta em `registry.json` e nao tem release publicado.
+**Publicado no registro** como 0.1.0 (beta), release `quarry-tokens-0.1.0`.
 
 Estimativa aproximada da quantidade de tokens de um texto e truncamento para caber num limite de contexto.
 

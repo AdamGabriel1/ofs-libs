@@ -2,8 +2,7 @@
 
 Separa o bloco inicial de metadados delimitado por `---` do corpo Markdown. Devolve (metadados, corpo).
 
-**Fora do registro.** Este pacote não está em `registry.json`, não tem release publicada e não tem versão
-publicada. Estado: rascunho em `pacotes/frontmatter/`, versão 0.1.0 só no `ofs.claim`.
+**Publicado no registro** como 0.1.0 (beta), release `quarry-frontmatter-0.1.0`.
 
 - Código: `lib/frontmatter.ofs`. Testes: `bash pacotes/frontmatter/tests/run.sh`.
 - Dependência: `yaml` ^0.1.0 (pacote do acervo, `pacotes/yaml`). Os metadados são lidos por `yaml_parse`.
