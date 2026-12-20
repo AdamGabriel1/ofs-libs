@@ -1,0 +1,9 @@
+name = lumina
+version = 0.1.0
+description = Lexer, parser, maquina virtual e ferramentas do Lumina escritos em OFS
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/lumina_parse.ofs
+channel = beta
+tags = lumina, lexer, parser, vm, compilador
+include = lib
