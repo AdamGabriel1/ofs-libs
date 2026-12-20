@@ -157,4 +157,46 @@ core main() {
     while (k < 63) { ofs_array_push(sig_curta, ofs_array_get(g1, k)); k = k + 1; }
     chk("ed assinatura curta rejeita", ed25519_verificar(p1, sig_curta, vazia) == false);
     chk("ed publico com byte 256 rejeita", ed25519_verificar([256], g1, vazia) == false);
+
+    // ---- casos-limite adicionais ----
+    // byte fora da faixa em cada entrada
+    forge sig256: Array<stone> = [];
+    k = 0;
+    while (k < 64) { ofs_array_push(sig256, ofs_array_get(g1, k)); k = k + 1; }
+    sig256[0] = 256;
+    chk("ed assinatura com byte 256 rejeita", ed25519_verificar(p1, sig256, vazia) == false);
+    chk("ed mensagem com byte -1 rejeita", ed25519_verificar(p1, g1, [-1]) == false);
+    forge seg256: Array<stone> = [];
+    k = 0;
+    while (k < 32) { ofs_array_push(seg256, ofs_array_get(s1, k)); k = k + 1; }
+    seg256[5] = 256;
+    chk("ed segredo com byte 256 recusa", ed25519_assinar(seg256, vazia).ok == false);
+    chk("ed publico_de com byte 256 recusa", ed25519_publico_de(seg256).ok == false);
+
+    // segredo com comprimento errado no publico_de (31 e 33 bytes)
+    forge seg31: Array<stone> = [];
+    k = 0;
+    while (k < 31) { ofs_array_push(seg31, ofs_array_get(s1, k)); k = k + 1; }
+    chk("ed publico_de com 31 bytes recusa", ed25519_publico_de(seg31).ok == false);
+    forge seg33: Array<stone> = [];
+    k = 0;
+    while (k < 32) { ofs_array_push(seg33, ofs_array_get(s1, k)); k = k + 1; }
+    ofs_array_push(seg33, 0);
+    chk("ed publico_de com 33 bytes recusa", ed25519_publico_de(seg33).ok == false);
+
+    // Ed25519 e deterministico: mesma mensagem, mesma assinatura
+    forge a1b: EdAssinatura = ed25519_assinar(s1, vazia);
+    chk("ed assinatura deterministica", a1b.ok && iguais(a1b.assinatura, g1));
+
+    // um bit trocado no primeiro e no ultimo byte da assinatura rejeita
+    forge sig_bit0: Array<stone> = [];
+    k = 0;
+    while (k < 64) { ofs_array_push(sig_bit0, ofs_array_get(g1, k)); k = k + 1; }
+    sig_bit0[0] = (sig_bit0[0] + 1) & 255;
+    chk("ed bit 0 da assinatura trocado rejeita", ed25519_verificar(p1, sig_bit0, vazia) == false);
+    forge sig_bit63: Array<stone> = [];
+    k = 0;
+    while (k < 64) { ofs_array_push(sig_bit63, ofs_array_get(g1, k)); k = k + 1; }
+    sig_bit63[63] = (sig_bit63[63] + 1) & 255;
+    chk("ed ultimo byte da assinatura trocado rejeita", ed25519_verificar(p1, sig_bit63, vazia) == false);
 }

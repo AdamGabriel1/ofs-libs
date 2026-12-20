@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado
+
+- Revisão técnica interna (não é a revisão independente exigida pelo README; o canal continua beta).
+- Buffers crus com semente e segredo são zerados antes de liberar (`ed_zera`). O array `EdChaves.segredo` não é zerado: o coletor do OFS o libera.
+- 13 checagens novas: bytes fora da faixa em segredo, mensagem, assinatura e publico_de; comprimentos 31 e 33 bytes no publico_de; assinatura determinística; bit trocado no início e no fim da assinatura. Total 37.
+
 ## 0.1.0
 
 - Primeira versão: `ed25519_gerar_chaves`, `ed25519_publico_de`,
