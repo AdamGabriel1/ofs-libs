@@ -36,9 +36,11 @@ if (ed25519_verificar(ch.publico, ass.assinatura, msg)) { /* valida */ }
 
 Entradas fora do formato (semente ≠ 32 bytes, chave ≠ 32, assinatura ≠ 64,
 bytes fora de 0..255) são recusadas com erro claro — a assinatura nunca é
-emitida parcial. `ed25519_verificar` devolve `false` para ponto inválido
-(y ≥ p), S fora da faixa, assinatura adulterada, mensagem ou chave trocada —
-as regras do RFC 8032 §5.1.7 aplicadas pelo OpenSSL.
+emitida parcial. `ed25519_verificar` devolve `false` para assinatura adulterada,
+mensagem ou chave trocada. Para ponto inválido (y ≥ p) e S ≥ L, a rejeição
+deve vir do OpenSSL (RFC 8032 §5.1.7), mas **não está verificada**: os testes
+dão `false`, sem conseguir isolar esse motivo (não há assinatura válida com
+esses casos para comparar).
 
 A semente de `ed25519_gerar_chaves` vem do `random` da stdlib
 (`random.secure_bytes`, getrandom(2)); a derivação e o clamp acontecem no
@@ -53,7 +55,7 @@ bash pacotes/ed25519/tests/run.sh
 27 checagens, sem internet: **os três primeiros vetores oficiais do
 RFC 8032 §7.1** (TEST 1 mensagem vazia, TEST 2 `0x72`, TEST 3 `af82`) —
 chave pública derivada, assinatura byte a byte e verificação —, rejeição de
-ponto inválido, S ≥ L, adulteração de assinatura, mensagem/chave trocada,
+adulteração de assinatura, mensagem/chave trocada (ponto inválido e S ≥ L só são checados como `false`),
 erros de entrada (semente curta, byte 256), geração de chaves (tamanho,
 faixa, duas gerações distintas), rodada assinar/verificar com chave gerada,
 consistência de derivação e tamanhos errados de chave/assinatura.

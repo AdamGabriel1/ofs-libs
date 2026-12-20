@@ -1,8 +1,8 @@
 // ed25519: assinaturas Ed25519 (RFC 8032) sobre o OpenSSL do sistema, ligado
 // em runtime por OFS_FFI_LIBS="-lcrypto" (o desenho do https-cliente: sem
 // criptografia escrita aqui). Semente de 32 bytes gera o par; assinatura de 64
-// bytes; verificacao recusa ponto invalido e S fora da faixa (o OpenSSL aplica
-// as regras do RFC 8032 5.1.7). CAUTION: canal beta — ver README e o ADR 0001.
+// bytes; verificacao devolve false para entradas que nao verificam; a rejeicao de
+// ponto invalido e S >= L (RFC 8032 5.1.7) vem do OpenSSL e nao esta isolada por teste. CAUTION: canal beta — ver README e o ADR 0001.
 claim rift
 attach {random}
 
@@ -67,6 +67,18 @@ fracture vein ed_buf_de(b: Array<stone>, n: stone) -> *stone {
         *z = zero;
     }
     return buf;
+}
+
+// zera o buffer antes de liberar: segredo nao fica no heap.
+// shortcut: o array Array<stone> do segredo (EdChaves.segredo) nao e zerado, o coletor do OFS o libera; so os buffers crus sao zerados.
+fracture vein ed_zera(buf: *stone, n: stone) -> void {
+    forge i: stone = 0;
+    while (i < n) {
+        forge p: *u8 = ((buf as stone) + i) as *u8;
+        forge zero: u8 = 0 as u8;
+        fracture { *p = zero; }
+        i = i + 1;
+    }
 }
 
 // buffer cru -> array de bytes
@@ -154,6 +166,7 @@ fracture vein ed25519_gerar_chaves() -> EdChaves {
     }
     forge segredo: *stone = ed_buf_de(seed, ED25519_TAM_SEED);
     forge d: EdChaves = ed_publica_de_buf(segredo);
+    ed_zera(segredo, ED25519_TAM_SEED);
     ofs_free(segredo);
     if (!d.ok) {
         r.erro = d.erro;
@@ -178,6 +191,7 @@ fracture vein ed25519_publico_de(segredo: Array<stone>) -> EdChaves {
     }
     forge buf: *stone = ed_buf_de(segredo, ED25519_TAM_SEED);
     forge d: EdChaves = ed_publica_de_buf(buf);
+    ed_zera(buf, ED25519_TAM_SEED);
     ofs_free(buf);
     if (!d.ok) {
         r.erro = d.erro;
@@ -213,6 +227,7 @@ fracture vein ed25519_assinar(segredo: Array<stone>, mensagem: Array<stone>) -> 
     }
     forge buf_segredo: *stone = ed_buf_de(segredo, ED25519_TAM_SEED);
     forge pk: *stone = EVP_PKEY_new_raw_private_key(ED25519_NID, 0, ((buf_segredo as stone) as obsidian), ED25519_TAM_SEED);
+    ed_zera(buf_segredo, ED25519_TAM_SEED);
     ofs_free(buf_segredo);
     if ((pk as stone) == 0) {
         r.erro = "chave";
@@ -253,7 +268,8 @@ fracture vein ed25519_assinar(segredo: Array<stone>, mensagem: Array<stone>) -> 
 
 // Verifica: chave publica (32 bytes), assinatura (64 bytes) e mensagem.
 // false para qualquer coisa fora do formato ou reprovada pelo OpenSSL —
-// ponto invalido (y >= p), S fora da faixa, adulteracao, chave trocada.
+// entradas que nao verificam (ponto invalido, S >= L, adulteracao, chave trocada);
+// os testes dao false sem isolar o motivo.
 fracture vein ed25519_verificar(publico: Array<stone>, assinatura: Array<stone>, mensagem: Array<stone>) -> bool {
     if (!ed_bytes_ok(publico, ED25519_TAM_SEED)) { return false; }
     if (!ed_bytes_ok(assinatura, ED25519_TAM_SIG)) { return false; }
