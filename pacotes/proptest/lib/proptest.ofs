@@ -1,7 +1,7 @@
 // proptest: testes baseados em propriedades. Gerador deterministico por semente (LCG de 31 bits);
 // a semente nova sai de random.secure_bytes (pacote random).
 // Uso: attach {F:pacotes/proptest/lib/proptest.ofs}; proptest_inteiro("nome", 200, proptest_semente(), 0, 99, prop).
-// shortcut: encolhimento assume falha monotona (se x falha, x+1 tambem; no texto, prefixo maior falha se o menor falha).
+// shortcut: encolhimento assume falha monotona (se x falha, x+1 tambem; no texto e na lista, prefixo maior falha se o menor falha).
 //   Sem essa propriedade o resultado e um contra-exemplo, nao necessariamente o menor. Subir para shrink por arvore se precisar.
 
 attach {F:../../random/lib/random.ofs}
@@ -95,6 +95,52 @@ vein pt_encolhe_texto(prop: vein(obsidian) -> bool, s: obsidian) -> obsidian {
         if (prop(ofs_str_substr(s, 0, m))) { a = m + 1; } else { b = m; }
     }
     return ofs_str_substr(s, 0, b);
+}
+
+// Menor prefixo de xs que ainda falha. Pressupoe que xs falha.
+vein pt_encolhe_lista(prop: vein(Array<stone>) -> bool, xs: Array<stone>) -> Array<stone> {
+    forge vazia: Array<stone> = [];
+    if (!prop(vazia)) { return vazia; }
+    forge a: stone = 0;
+    forge b: stone = ofs_array_len(xs);
+    while (a < b) {
+        forge m: stone = a + (b - a) / 2;
+        if (prop(_pt_prefixo(xs, m))) { a = m + 1; } else { b = m; }
+    }
+    return _pt_prefixo(xs, b);
+}
+
+vein _pt_prefixo(xs: Array<stone>, n: stone) -> Array<stone> {
+    forge out: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) {
+        ofs_array_push(out, ofs_array_get(xs, i));
+        i = i + 1;
+    }
+    return out;
+}
+
+// Roda prop em `vezes` listas de ate tam_max inteiros em [lo, hi]. Na primeira falha imprime a semente e a lista encolhida.
+vein proptest_lista(nome: obsidian, vezes: stone, semente: stone, tam_max: stone, lo: stone, hi: stone, prop: vein(Array<stone>) -> bool) -> bool {
+    forge g: Gerador = pt_gerador(semente);
+    forge i: stone = 0;
+    while (i < vezes) {
+        forge xs: Array<stone> = pt_lista(g, tam_max, lo, hi);
+        if (!prop(xs)) {
+            forge menor: Array<stone> = pt_encolhe_lista(prop, xs);
+            forge corpo: obsidian = "";
+            forge j: stone = 0;
+            while (j < ofs_array_len(menor)) {
+                if (j > 0) { corpo = corpo + ","; }
+                corpo = corpo + ofs_stone_to_obsidian(ofs_array_get(menor, j));
+                j = j + 1;
+            }
+            echo("  " + nome + ": semente " + ofs_stone_to_obsidian(semente) + ", caso " + ofs_stone_to_obsidian(i) + ", menor contra-exemplo [" + corpo + "]");
+            return false;
+        }
+        i = i + 1;
+    }
+    return true;
 }
 
 // Roda prop em `vezes` inteiros de [lo, hi]. Na primeira falha imprime a semente e o contra-exemplo encolhido.
