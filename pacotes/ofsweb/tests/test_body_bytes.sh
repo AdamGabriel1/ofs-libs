@@ -75,4 +75,30 @@ else
   fail "CA-B03 (esperado 200; resposta: $(printf '%s' "$resp" | head -n 1))"
 fi
 
+# CA-B04: os 256 valores de byte (0..255) no corpo: len=256, um NUL, soma 0..255 = 32640, ultimo 255
+esc=$(for i in $(seq 0 255); do printf '\\%03o' "$i"; done)
+resp=$(request "POST /bytes HTTP/1.1\\r\\nHost: t\\r\\nContent-Length: 256\\r\\n\\r\\n$esc")
+if [[ "$resp" == *'len=256 nul=1 sum=32640 last=255 oob=-1' ]]; then
+  pass "CA-B04 corpo com todos os 256 valores de byte"
+else
+  fail "CA-B04 (resposta: $(printf '%s' "$resp" | tail -n 1))"
+fi
+
+# CA-B05: arquivo binario aleatorio (8 KiB) enviado com --data-binary style: len, NULs, soma e ultimo
+# byte conferidos contra o mesmo arquivo lido por od.
+bin="$(dirname "$server")/.body_bytes_bin.$$"
+head -c 8192 /dev/urandom > "$bin"
+read -r exp_nul exp_sum exp_last < <(od -An -v -tu1 "$bin" | tr -s ' ' '\n' | awk 'NF { s += $1; if ($1 == 0) n++; l = $1 } END { print n + 0, s, l }')
+exec 3<>/dev/tcp/127.0.0.1/$port
+{ printf 'POST /bytes HTTP/1.1\r\nHost: t\r\nContent-Length: 8192\r\n\r\n'; cat "$bin"; } >&3
+timeout 5 cat <&3 >"$out" 2>/dev/null
+exec 3<&-
+rm -f "$bin"
+resp=$(tr -d '\r' <"$out")
+if [[ "$resp" == *"len=8192 nul=$exp_nul sum=$exp_sum last=$exp_last oob=-1" ]]; then
+  pass "CA-B05 arquivo binario de 8 KiB (NUL=$exp_nul) lido byte a byte"
+else
+  fail "CA-B05 (esperado nul=$exp_nul sum=$exp_sum last=$exp_last; resposta: $(printf '%s' "$resp" | tail -n 1))"
+fi
+
 exit $status

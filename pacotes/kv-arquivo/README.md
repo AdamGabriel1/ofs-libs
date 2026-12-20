@@ -42,4 +42,17 @@ Ao abrir, um registro com crc errado ou com estrutura inválida é descartado e 
 - A checagem de byte nulo (`kv_texto_ok`) não é testável pela linguagem atualmente: o runtime do OFS encerra a string no NUL e `"\0"` em literal não gera NUL real. A validação está na lib, sem teste.
 - CRC-32 bit a bit (sem tabela): simples e suficiente para detectar corrupção acidental, não para integridade contra adulteração.
 
+## Dependências da stdlib (pendente: L1)
+
+Não compila com a stdlib instalada: `stdlib/fs.ofs` só tem `exists`, `size`,
+`read`, `write` e `append`. Funções ausentes:
+
+- `lib/kv_arquivo.ofs`: `fs.is_file`, `fs.remove`, `fs.rename`.
+- `tests/test_kv_arquivo.ofs`: `fs.temp_dir`, `fs.join`, `fs.remove_all`.
+
+`ofs check pacotes/kv-arquivo/lib/kv_arquivo.ofs` acusa cada uma como
+"funcao ... nao existe". Teste que liga quando L1 entrar:
+`bash pacotes/kv-arquivo/tests/run.sh`. Hoje a suíte falha no `ofs check`
+(erro semântico), não por lógica do pacote.
+
 Licença: Apache 2.0 (`LICENSE`).
