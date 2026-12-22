@@ -1,0 +1,498 @@
+// ical: leitura e escrita de calendarios iCalendar (RFC 5545): eventos, fusos, dia inteiro, alarmes e expansao de RRULE.
+// Instantes em segundos desde 1970 UTC. Hora local sem UTC guarda o nome do fuso (TZID) e o valor "de parede".
+attach {chrono}
+attach {strbuf}
+attach {utf8}
+extern vein ofs_str_upper(s: obsidian) -> obsidian
+
+monolith IcalEvento { uid: obsidian  titulo: obsidian  descricao: obsidian  local: obsidian  url: obsidian  inicio: stone  fim: stone  dia_inteiro: bool  fuso: obsidian  rrule: obsidian  exceto: Array<stone>  alarme_min: stone  situacao: obsidian }
+monolith Ical { ok: bool  erro: obsidian  nome: obsidian  eventos: Array<IcalEvento> }
+monolith IcalData { ok: bool  t: stone  dia: bool  utc: bool }
+monolith IcalDatas { ok: bool  erro: obsidian  inicios: Array<stone> }
+
+// Calendario vazio.
+vein ical_novo(nome: obsidian) -> Ical {
+    forge c: Ical;
+    c.ok = true; c.erro = ""; c.nome = nome; c.eventos = [];
+    return c;
+}
+
+// Evento com inicio e fim em segundos UTC. Preencha os demais campos: `fuso` (TZID, vazio = UTC), `dia_inteiro`, `rrule`, `alarme_min` (minutos antes, -1 = sem alarme).
+vein ical_evento(uid: obsidian, titulo: obsidian, inicio: stone, fim: stone) -> IcalEvento {
+    forge e: IcalEvento;
+    e.uid = uid; e.titulo = titulo; e.descricao = ""; e.local = ""; e.url = ""; e.inicio = inicio; e.fim = fim;
+    e.dia_inteiro = false; e.fuso = ""; e.rrule = ""; e.exceto = []; e.alarme_min = -1; e.situacao = "";
+    return e;
+}
+
+vein _ical_num(s: obsidian, i: stone, n: stone) -> stone {
+    if (i + n > ofs_str_len(s)) { return -1; }
+    forge v: stone = 0;
+    while (n > 0) {
+        forge c: stone = ofs_str_char_at(s, i) - 48;
+        if (c < 0 || c > 9) { return -1; }
+        v = v * 10 + c; i = i + 1; n = n - 1;
+    }
+    return v;
+}
+
+vein _ical_dias_mes(a: stone, m: stone) -> stone {
+    if (m == 2) { if ((a % 4 == 0 && a % 100 != 0) || a % 400 == 0) { return 29; } return 28; }
+    if (m == 4 || m == 6 || m == 9 || m == 11) { return 30; }
+    return 31;
+}
+
+// Le "20260131" ou "20260131T120000" (com Z no fim se for UTC).
+vein ical_data(s: obsidian) -> IcalData {
+    forge r: IcalData;
+    r.ok = false; r.t = 0; r.dia = false; r.utc = false;
+    forge n: stone = ofs_str_len(s);
+    forge a: stone = _ical_num(s, 0, 4);
+    forge m: stone = _ical_num(s, 4, 2);
+    forge d: stone = _ical_num(s, 6, 2);
+    if (a < 1 || m < 1 || m > 12 || d < 1) { return r; }
+    if (d > _ical_dias_mes(a, m)) { return r; }
+    if (n == 8) { r.ok = true; r.dia = true; r.t = chrono.make_utc(a, m, d, 0, 0, 0); return r; }
+    if (n != 15 && !(n == 16 && ofs_str_char_at(s, 15) == 90)) { return r; }
+    forge h: stone = _ical_num(s, 9, 2);
+    forge mi: stone = _ical_num(s, 11, 2);
+    forge sg: stone = _ical_num(s, 13, 2);
+    if (ofs_str_char_at(s, 8) != 84 || h < 0 || h > 23 || mi < 0 || mi > 59 || sg < 0 || sg > 60) { return r; }
+    if (sg == 60) { sg = 59; }
+    r.ok = true; r.utc = n == 16;
+    r.t = chrono.make_utc(a, m, d, h, mi, sg);
+    return r;
+}
+
+vein _ical_pad(n: stone, t: stone) -> obsidian {
+    forge s: obsidian = "" + n;
+    while (ofs_str_len(s) < t) { s = "0" + s; }
+    return s;
+}
+
+vein _ical_escreve_data(t: stone, dia: bool, utc: bool) -> obsidian {
+    forge d: DateTime = chrono.utc(t);
+    forge s: obsidian = _ical_pad(d.year, 4) + _ical_pad(d.month, 2) + _ical_pad(d.day, 2);
+    if (dia) { return s; }
+    s = s + "T" + _ical_pad(d.hour, 2) + _ical_pad(d.min, 2) + _ical_pad(d.sec, 2);
+    if (utc) { return s + "Z"; }
+    return s;
+}
+
+// Duracao RFC 5545 ("PT1H30M", "-PT15M", "P2D", "P1W") em segundos; -999999999 se invalida.
+vein ical_duracao(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    forge neg: bool = false;
+    if (i < n && (ofs_str_char_at(s, i) == 45 || ofs_str_char_at(s, i) == 43)) { neg = ofs_str_char_at(s, i) == 45; i = i + 1; }
+    if (i >= n || ofs_str_char_at(s, i) != 80 || i + 1 == n) { return -999999999; }
+    i = i + 1;
+    forge t: stone = 0;
+    forge hora: bool = false;
+    while (i < n) {
+        if (ofs_str_char_at(s, i) == 84) { hora = true; i = i + 1; if (i == n) { return -999999999; } continue; }
+        forge v: stone = 0;
+        forge ini: stone = i;
+        while (i < n && i - ini < 9 && ofs_str_char_at(s, i) >= 48 && ofs_str_char_at(s, i) <= 57) { v = v * 10 + ofs_str_char_at(s, i) - 48; i = i + 1; }
+        if (i == ini || i == n) { return -999999999; }
+        forge u: stone = ofs_str_char_at(s, i);
+        i = i + 1;
+        if (u == 87 && !hora) { t = t + v * 604800; } else if (u == 68 && !hora) { t = t + v * 86400; }
+        else if (u == 72 && hora) { t = t + v * 3600; } else if (u == 77 && hora) { t = t + v * 60; } else if (u == 83 && hora) { t = t + v; }
+        else { return -999999999; }
+    }
+    if (neg) { return -t; }
+    return t;
+}
+
+vein _ical_escapa(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 92) { r = r + "\\\\"; } else if (c == 10) { r = r + "\\n"; } else if (c == 44) { r = r + "\\,"; } else if (c == 59) { r = r + "\\;"; }
+        else if (c >= 32 || c == 9) { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _ical_limpa(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == 92 && i + 1 < ofs_str_len(s)) {
+            i = i + 1;
+            if (ofs_str_char_at(s, i) == 110 || ofs_str_char_at(s, i) == 78) { r = r + "\n"; } else { r = r + ofs_str_substr(s, i, 1); }
+        } else { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _ical_cru(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { if (ofs_str_char_at(s, i) >= 32) { r = r + ofs_str_substr(s, i, 1); } i = i + 1; }
+    return r;
+}
+
+// Linha com dobra em 75 bytes, sem cortar caractere.
+vein _ical_linha(b: StrBuf, l: obsidian) -> void {
+    forge n: stone = ofs_str_len(l);
+    forge i: stone = 0;
+    forge na: stone = 0;
+    while (i < n) {
+        forge t: stone = utf8.seq_len_n(l, i, n);
+        if (na + t > 75) { strbuf.append(b, "\r\n "); na = 1; }
+        strbuf.append(b, ofs_str_substr(l, i, t));
+        na = na + t; i = i + t;
+    }
+    strbuf.append(b, "\r\n");
+}
+
+vein _ical_poe_data(b: StrBuf, nome: obsidian, t: stone, e: IcalEvento) -> void {
+    if (e.dia_inteiro) { _ical_linha(b, nome + ";VALUE=DATE:" + _ical_escreve_data(t, true, false)); }
+    else if (e.fuso != "") { _ical_linha(b, nome + ";TZID=" + _ical_cru(e.fuso) + ":" + _ical_escreve_data(t, false, false)); }
+    else { _ical_linha(b, nome + ":" + _ical_escreve_data(t, false, true)); }
+}
+
+// Texto .ics do calendario. `gerado` e o DTSTAMP, em segundos UTC (use chrono.unix()).
+vein ical_escreve(c: Ical, gerado: stone) -> obsidian {
+    forge b: StrBuf = strbuf.create(1024);
+    strbuf.append(b, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ofs-libs//ical//PT\r\nCALSCALE:GREGORIAN\r\n");
+    if (c.nome != "") { _ical_linha(b, "X-WR-CALNAME:" + _ical_escapa(c.nome)); }
+    forge i_e1: stone = 0; while (i_e1 < ofs_array_len(c.eventos)) { forge e = c.eventos[i_e1]; i_e1 = i_e1 + 1;
+        strbuf.append(b, "BEGIN:VEVENT\r\n");
+        _ical_linha(b, "UID:" + _ical_escapa(e.uid));
+        _ical_linha(b, "DTSTAMP:" + _ical_escreve_data(gerado, false, true));
+        _ical_poe_data(b, "DTSTART", e.inicio, e);
+        if (e.fim > e.inicio) { _ical_poe_data(b, "DTEND", e.fim, e); }
+        if (e.rrule != "") { _ical_linha(b, "RRULE:" + _ical_cru(e.rrule)); }
+        cycle (x in e.exceto) { _ical_poe_data(b, "EXDATE", x, e); }
+        _ical_linha(b, "SUMMARY:" + _ical_escapa(e.titulo));
+        if (e.descricao != "") { _ical_linha(b, "DESCRIPTION:" + _ical_escapa(e.descricao)); }
+        if (e.local != "") { _ical_linha(b, "LOCATION:" + _ical_escapa(e.local)); }
+        if (e.url != "") { _ical_linha(b, "URL:" + _ical_cru(e.url)); }
+        if (e.situacao != "") { _ical_linha(b, "STATUS:" + ofs_str_upper(_ical_cru(e.situacao))); }
+        if (e.alarme_min >= 0) {
+            _ical_linha(b, "BEGIN:VALARM"); _ical_linha(b, "ACTION:DISPLAY");
+            _ical_linha(b, "DESCRIPTION:" + _ical_escapa(e.titulo));
+            _ical_linha(b, "TRIGGER:-PT" + e.alarme_min + "M"); _ical_linha(b, "END:VALARM");
+        }
+        strbuf.append(b, "END:VEVENT\r\n");
+    }
+    strbuf.append(b, "END:VCALENDAR\r\n");
+    forge r: obsidian = "" + strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+vein _ical_ruim(erro: obsidian) -> Ical {
+    forge c: Ical = ical_novo("");
+    c.ok = false; c.erro = erro;
+    return c;
+}
+
+// Valor de um parametro em "DTSTART;TZID=America/Sao_Paulo".
+vein _ical_param(cab: obsidian, nome: obsidian) -> obsidian {
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(cab);
+    while (i < n) {
+        if (ofs_str_char_at(cab, i) == 59) {
+            forge f: stone = i + 1;
+            forge aspas: bool = false;
+            while (f < n && (aspas || ofs_str_char_at(cab, f) != 59)) { if (ofs_str_char_at(cab, f) == 34) { aspas = !aspas; } f = f + 1; }
+            forge p: obsidian = ofs_str_substr(cab, i + 1, f - i - 1);
+            forge t: stone = ofs_str_len(nome);
+            if (ofs_str_len(p) > t && ofs_str_upper(ofs_str_substr(p, 0, t)) == nome && ofs_str_char_at(p, t) == 61) {
+                p = ofs_str_substr(p, t + 1, ofs_str_len(p) - t - 1);
+                if (ofs_str_len(p) >= 2 && ofs_str_char_at(p, 0) == 34) { p = ofs_str_substr(p, 1, ofs_str_len(p) - 2); }
+                return p;
+            }
+            i = f;
+        } else { i = i + 1; }
+    }
+    return "";
+}
+
+// Le um .ics. Evento sem fim ganha fim pela DURATION, um dia (dia inteiro) ou o proprio inicio. Com TZID, `inicio` e `fim` sao a hora local contada como se fosse UTC. ok=false com linha malformada, data invalida ou bloco sem fim.
+vein ical_ler(texto: obsidian) -> Ical {
+    forge c: Ical = ical_novo("");
+    forge linhas: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    if (n >= 3 && ofs_str_substr(texto, 0, 3) == "\xef\xbb\xbf") { i = 3; }
+    while (i < n) {
+        forge ini: stone = i;
+        while (i < n && ofs_str_char_at(texto, i) != 10) { i = i + 1; }
+        forge fim: stone = i;
+        if (fim > ini && ofs_str_char_at(texto, fim - 1) == 13) { fim = fim - 1; }
+        i = i + 1;
+        forge u: stone = ofs_array_len(linhas) - 1;
+        if (fim > ini && u >= 0 && (ofs_str_char_at(texto, ini) == 32 || ofs_str_char_at(texto, ini) == 9)) { linhas[u] = linhas[u] + ofs_str_substr(texto, ini + 1, fim - ini - 1); }
+        else if (fim > ini) { ofs_array_push(linhas, ofs_str_substr(texto, ini, fim - ini)); }
+    }
+    if (ofs_array_len(linhas) == 0 || ofs_str_upper(linhas[0]) != "BEGIN:VCALENDAR") { return _ical_ruim("nao comeca com BEGIN:VCALENDAR"); }
+    forge pilha: Array<obsidian> = [];
+    forge e: IcalEvento = ical_evento("", "", 0, 0);
+    forge tem_ini: bool = false;
+    forge dur: stone = -1;
+    forge tem_fim: bool = false;
+    cycle (l in linhas) {
+        forge d: stone = 0;
+        forge aspas: bool = false;
+        while (d < ofs_str_len(l) && (aspas || ofs_str_char_at(l, d) != 58)) { if (ofs_str_char_at(l, d) == 34) { aspas = !aspas; } d = d + 1; }
+        if (d == 0 || d >= ofs_str_len(l)) { return _ical_ruim("linha sem ':': " + l); }
+        forge cab: obsidian = ofs_str_substr(l, 0, d);
+        forge v: obsidian = ofs_str_substr(l, d + 1, ofs_str_len(l) - d - 1);
+        forge p: stone = 0;
+        while (p < d && ofs_str_char_at(cab, p) != 59) { p = p + 1; }
+        forge nome: obsidian = ofs_str_upper(ofs_str_substr(cab, 0, p));
+        if (nome == "BEGIN") {
+            v = ofs_str_upper(v);
+            ofs_array_push(pilha, v);
+            if (v == "VEVENT") { e = ical_evento("", "", 0, 0); tem_ini = false; tem_fim = false; dur = -1; }
+            continue;
+        }
+        forge np: stone = ofs_array_len(pilha);
+        if (nome == "END") {
+            v = ofs_str_upper(v);
+            if (np == 0 || pilha[np - 1] != v) { return _ical_ruim("END:" + v + " sem BEGIN"); }
+            ofs_array_pop(pilha);
+            if (v == "VEVENT") {
+                if (!tem_ini) { return _ical_ruim("evento sem DTSTART: " + e.uid); }
+                if (!tem_fim) { e.fim = e.inicio; if (dur >= 0) { e.fim = e.inicio + dur; } else if (e.dia_inteiro) { e.fim = e.inicio + 86400; } }
+                forge pronto: IcalEvento = e;
+                ofs_array_push(c.eventos, pronto);
+            }
+            continue;
+        }
+        if (np == 0) { return _ical_ruim("linha fora de um bloco: " + l); }
+        forge onde: obsidian = pilha[np - 1];
+        if (onde == "VCALENDAR") { if (nome == "X-WR-CALNAME") { c.nome = _ical_limpa(v); } continue; }
+        if (onde == "VALARM" && nome == "TRIGGER" && np > 1 && pilha[np - 2] == "VEVENT") {
+            forge t: stone = ical_duracao(v);
+            // so alarme relativo ao inicio, antes dele
+            if (t != -999999999 && t <= 0 && ofs_str_upper(_ical_param(cab, "RELATED")) != "END") { e.alarme_min = -t / 60; }
+            continue;
+        }
+        if (onde != "VEVENT") { continue; }
+        if (nome == "UID") { e.uid = _ical_limpa(v); }
+        else if (nome == "SUMMARY") { e.titulo = _ical_limpa(v); }
+        else if (nome == "DESCRIPTION") { e.descricao = _ical_limpa(v); }
+        else if (nome == "LOCATION") { e.local = _ical_limpa(v); }
+        else if (nome == "URL") { e.url = v; }
+        else if (nome == "STATUS") { e.situacao = ofs_str_upper(v); }
+        else if (nome == "RRULE") { e.rrule = v; }
+        else if (nome == "DTSTART" || nome == "DTEND") {
+            forge x: IcalData = ical_data(v);
+            if (!x.ok) { return _ical_ruim("data invalida: " + v); }
+            if (nome == "DTSTART") { e.inicio = x.t; e.dia_inteiro = x.dia; tem_ini = true; if (!x.utc) { e.fuso = _ical_param(cab, "TZID"); } }
+            else { e.fim = x.t; tem_fim = true; }
+        }
+        else if (nome == "DURATION") { dur = ical_duracao(v); if (dur < 0) { return _ical_ruim("duracao invalida: " + v); } }
+        else if (nome == "EXDATE") {
+            forge a: stone = 0;
+            forge k: stone = 0;
+            while (k <= ofs_str_len(v)) {
+                if (k == ofs_str_len(v) || ofs_str_char_at(v, k) == 44) {
+                    forge x: IcalData = ical_data(ofs_str_substr(v, a, k - a));
+                    if (!x.ok) { return _ical_ruim("data invalida: " + v); }
+                    ofs_array_push(e.exceto, x.t);
+                    a = k + 1;
+                }
+                k = k + 1;
+            }
+        }
+    }
+    if (ofs_array_len(pilha) > 0) { return _ical_ruim("BEGIN:" + pilha[ofs_array_len(pilha) - 1] + " sem END"); }
+    return c;
+}
+
+vein _ical_parte(s: obsidian, sep: stone, k: stone) -> obsidian {
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= ofs_str_len(s)) {
+        if (i == ofs_str_len(s) || ofs_str_char_at(s, i) == sep) { if (k == 0) { return ofs_str_substr(s, ini, i - ini); } k = k - 1; ini = i + 1; }
+        i = i + 1;
+    }
+    return "";
+}
+
+vein _ical_inteiro(s: obsidian) -> stone {
+    forge neg: bool = ofs_str_len(s) > 1 && ofs_str_char_at(s, 0) == 45;
+    forge v: stone = 0;
+    if (neg) { v = _ical_num(s, 1, ofs_str_len(s) - 1); } else { v = _ical_num(s, 0, ofs_str_len(s)); }
+    if (s == "" || v < 0 || ofs_str_len(s) > 7) { return -999999999; }
+    if (neg) { return -v; }
+    return v;
+}
+
+vein _ical_tem(l: Array<stone>, v: stone) -> bool { cycle (x in l) { if (x == v) { return true; } } return false; }
+
+// Datas do periodo que contem o dia `dia0` (numero de dias desde 1970), em ordem, antes de BYSETPOS.
+vein _ical_periodo(freq: obsidian, a: stone, m: stone, dia0: stone, meses: Array<stone>, dias_mes: Array<stone>, sem: Array<stone>, ordem: Array<stone>, d_ini: stone, w_ini: stone, m_ini: stone, wkst: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    if (freq == "DAILY" || freq == "WEEKLY") {
+        forge q: stone = 1;
+        if (freq == "WEEKLY") { q = 7; }
+        forge k: stone = 0;
+        while (k < q) {
+            forge dt: DateTime = chrono.utc((dia0 + k) * 86400);
+            forge w: stone = ((dia0 + k + 4) % 7 + 7) % 7;
+            forge ok: bool = ofs_array_len(meses) == 0 || _ical_tem(meses, dt.month);
+            if (ofs_array_len(sem) > 0) { ok = ok && _ical_tem(sem, w); } else if (freq == "WEEKLY") { ok = ok && w == w_ini; }
+            if (freq == "DAILY" && ofs_array_len(dias_mes) > 0) { ok = ok && (_ical_tem(dias_mes, dt.day) || _ical_tem(dias_mes, dt.day - _ical_dias_mes(dt.year, dt.month) - 1)); }
+            if (ok) { ofs_array_push(r, dia0 + k); }
+            k = k + 1;
+        }
+        return r;
+    }
+    forge m1: stone = m;
+    forge m2: stone = m;
+    if (freq == "YEARLY") { m1 = 1; m2 = 12; }
+    // BYDAY com numero em YEARLY sem BYMONTH conta no ano inteiro (ex.: 20MO)
+    forge no_ano: bool = freq == "YEARLY" && ofs_array_len(meses) == 0;
+    forge ini_ano: stone = chrono.make_utc(a, 1, 1, 0, 0, 0) / 86400;
+    forge fim_ano: stone = chrono.make_utc(a, 12, 31, 0, 0, 0) / 86400;
+    while (m1 <= m2) {
+        forge usa: bool = ofs_array_len(meses) == 0 || _ical_tem(meses, m1);
+        if (freq == "YEARLY" && ofs_array_len(meses) == 0 && ofs_array_len(dias_mes) == 0 && ofs_array_len(sem) == 0) { usa = m1 == m_ini; }
+        if (usa) {
+            forge nd: stone = _ical_dias_mes(a, m1);
+            forge base: stone = chrono.make_utc(a, m1, 1, 0, 0, 0) / 86400;
+            forge d: stone = 1;
+            while (d <= nd) {
+                forge dia: stone = base + d - 1;
+                forge w: stone = ((dia + 4) % 7 + 7) % 7;
+                forge ok: bool = true;
+                if (ofs_array_len(dias_mes) > 0) { ok = _ical_tem(dias_mes, d) || _ical_tem(dias_mes, d - nd - 1); }
+                else if (ofs_array_len(sem) == 0) { ok = d == d_ini; }
+                if (ok && ofs_array_len(sem) > 0) {
+                    ok = false;
+                    forge k: stone = 0;
+                    while (k < ofs_array_len(sem)) {
+                        if (sem[k] == w) {
+                            forge o: stone = ordem[k];
+                            if (o == 0) { ok = true; }
+                            else if (no_ano) { if (o == (dia - ini_ano) / 7 + 1 || o == -((fim_ano - dia) / 7 + 1)) { ok = true; } }
+                            else if (o == (d - 1) / 7 + 1 || o == -((nd - d) / 7 + 1)) { ok = true; }
+                        }
+                        k = k + 1;
+                    }
+                }
+                if (ok) { ofs_array_push(r, dia); }
+                d = d + 1;
+            }
+        }
+        m1 = m1 + 1;
+    }
+    return r;
+}
+
+// Inicios do evento no intervalo [de, ate), com RRULE e EXDATE aplicados, no maximo `max`. Entende FREQ DAILY a YEARLY, INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH, BYSETPOS e WKST; o resto da ok=false em vez de datas erradas.
+vein ical_ocorrencias(e: IcalEvento, de: stone, ate: stone, max: stone = 1000) -> IcalDatas {
+    forge r: IcalDatas;
+    r.ok = false; r.erro = ""; r.inicios = [];
+    if (e.rrule == "") {
+        if (e.inicio >= de && e.inicio < ate && max > 0 && !_ical_tem(e.exceto, e.inicio)) { ofs_array_push(r.inicios, e.inicio); }
+        r.ok = true;
+        return r;
+    }
+    forge freq: obsidian = "";
+    forge inter: stone = 1;
+    forge count: stone = -1;
+    forge until: stone = 9000000000000;
+    forge wkst: stone = 1;
+    forge sem: Array<stone> = [];
+    forge ordem: Array<stone> = [];
+    forge dias_mes: Array<stone> = [];
+    forge meses: Array<stone> = [];
+    forge setpos: Array<stone> = [];
+    forge i: stone = 0;
+    while (true) {
+        forge p: obsidian = ofs_str_upper(_ical_parte(e.rrule, 59, i));
+        if (p == "") { break; }
+        i = i + 1;
+        forge k: obsidian = _ical_parte(p, 61, 0);
+        forge v: obsidian = _ical_parte(p, 61, 1);
+        r.erro = "rrule invalida: " + p;
+        if (v == "") { return r; }
+        if (k == "FREQ") { freq = v; }
+        else if (k == "INTERVAL") { inter = _ical_inteiro(v); if (inter < 1) { return r; } }
+        else if (k == "COUNT") { count = _ical_inteiro(v); if (count < 1) { return r; } }
+        else if (k == "UNTIL") { forge u: IcalData = ical_data(v); if (!u.ok) { return r; } until = u.t; if (u.dia) { until = until + 86399; } }
+        else if (k == "WKST" || k == "BYDAY") {
+            forge j: stone = 0;
+            while (true) {
+                forge x: obsidian = _ical_parte(v, 44, j);
+                if (x == "") { break; }
+                j = j + 1;
+                forge t: stone = ofs_str_len(x);
+                if (t < 2) { return r; }
+                forge w: stone = -1;
+                forge q: stone = 0;
+                while (q < 7) { if (ofs_str_substr("SUMOTUWETHFRSA", q * 2, 2) == ofs_str_substr(x, t - 2, 2)) { w = q; } q = q + 1; }
+                forge o: stone = 0;
+                if (t > 2) {
+                    forge num: obsidian = ofs_str_substr(x, 0, t - 2);
+                    if (ofs_str_char_at(num, 0) == 43) { num = ofs_str_substr(num, 1, ofs_str_len(num) - 1); }
+                    o = _ical_inteiro(num);
+                    if (o == 0 || o < -53 || o > 53) { return r; }
+                }
+                if (w < 0) { return r; }
+                if (k == "WKST") { wkst = w; } else { ofs_array_push(sem, w); ofs_array_push(ordem, o); }
+            }
+        }
+        else if (k == "BYMONTHDAY" || k == "BYMONTH" || k == "BYSETPOS") {
+            forge j: stone = 0;
+            while (true) {
+                forge x: obsidian = _ical_parte(v, 44, j);
+                if (x == "") { break; }
+                j = j + 1;
+                forge q: stone = _ical_inteiro(x);
+                if (q == 0 || q < -366 || q > 366) { return r; }
+                if (k == "BYMONTHDAY") { ofs_array_push(dias_mes, q); } else if (k == "BYMONTH") { ofs_array_push(meses, q); } else { ofs_array_push(setpos, q); }
+            }
+        }
+        else { r.erro = "rrule nao suportada: " + p; return r; }
+    }
+    if (!ofs_str_contains(" DAILY WEEKLY MONTHLY YEARLY ", " " + freq + " ") || freq == "") { r.erro = "rrule com FREQ nao suportada: " + freq; return r; }
+    if (freq == "DAILY" || freq == "WEEKLY") { cycle (o in ordem) { if (o != 0) { r.erro = "rrule invalida: BYDAY com numero em " + freq; return r; } } }
+    r.erro = "";
+    forge d0: DateTime = chrono.utc(e.inicio);
+    forge dia_ini: stone = chrono.make_utc(d0.year, d0.month, d0.day, 0, 0, 0) / 86400;
+    forge hora: stone = e.inicio - dia_ini * 86400;
+    forge w0: stone = ((dia_ini + 4) % 7 + 7) % 7;
+    forge a: stone = d0.year;
+    forge m: stone = d0.month;
+    forge dia: stone = dia_ini;
+    if (freq == "WEEKLY") { dia = dia_ini - ((w0 - wkst) % 7 + 7) % 7; }
+    forge gerados: stone = 0;
+    // a regra pode nunca casar (30 de fevereiro): para depois de muitos periodos vazios
+    forge vazios: stone = 0;
+    r.ok = true;
+    while (vazios < 3000 && a < 9999 && ofs_array_len(r.inicios) < max) {
+        forge ds: Array<stone> = _ical_periodo(freq, a, m, dia, meses, dias_mes, sem, ordem, d0.day, w0, d0.month, wkst);
+        forge n: stone = ofs_array_len(ds);
+        if (n == 0) { vazios = vazios + 1; } else { vazios = 0; }
+        forge k: stone = 0;
+        while (k < n) {
+            forge t: stone = ds[k] * 86400 + hora;
+            forge vale: bool = ofs_array_len(setpos) == 0 || _ical_tem(setpos, k + 1) || _ical_tem(setpos, k - n);
+            k = k + 1;
+            if (!vale || t < e.inicio) { continue; }
+            if (t > until || t >= ate) { return r; }
+            gerados = gerados + 1;
+            // EXDATE tira a data, mas ela ja contou no COUNT
+            if (t >= de && !_ical_tem(e.exceto, t) && ofs_array_len(r.inicios) < max) { ofs_array_push(r.inicios, t); }
+            if (count > 0 && gerados >= count) { return r; }
+        }
+        if (freq == "DAILY") { dia = dia + inter; a = chrono.utc(dia * 86400).year; }
+        else if (freq == "WEEKLY") { dia = dia + 7 * inter; a = chrono.utc(dia * 86400).year; }
+        else if (freq == "MONTHLY") { m = m + inter; a = a + (m - 1) / 12; m = (m - 1) % 12 + 1; }
+        else { a = a + inter; }
+    }
+    return r;
+}
