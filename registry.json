@@ -4190,6 +4190,33 @@
           "size": 7007
         }
       }
+    },
+    {
+      "name": "radical-pt",
+      "description": "Radical de palavras em portugues pelo algoritmo Snowball, para busca e agrupamento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "stemmer",
+        "radical",
+        "portugues",
+        "busca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/radical_pt.ofs",
+          "file": "radical-pt-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-radical-pt-0.1.0/radical-pt-0.1.0.tar.gz",
+          "sha256": "4689a0579b943226eaaeb193b2b2c21391ff09e1c2ff7c335fb560b3c659e5a2",
+          "size": 7072
+        }
+      }
     }
   ]
 }
