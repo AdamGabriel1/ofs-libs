@@ -3573,6 +3573,35 @@
           "size": 7221
         }
       }
+    },
+    {
+      "name": "genericos",
+      "description": "Tipos genericos de uso geral: opcao, resultado, par, fila de duas pontas, fila de prioridade e conjunto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "generico",
+        "opcao",
+        "resultado",
+        "fila",
+        "heap",
+        "conjunto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/genericos.ofs",
+          "file": "genericos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-genericos-0.1.0/genericos-0.1.0.tar.gz",
+          "sha256": "69ff0974e5b6ab24b098e9304d93d5c02d59c80d2e8f86676829eff80691d39a",
+          "size": 7453
+        }
+      }
     }
   ]
 }
