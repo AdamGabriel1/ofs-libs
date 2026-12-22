@@ -4620,6 +4620,33 @@
           "size": 7828
         }
       }
+    },
+    {
+      "name": "x25519",
+      "description": "Troca de chaves Diffie-Hellman X25519 (RFC 7748) sobre o OpenSSL do sistema",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "x25519",
+        "diffie-hellman",
+        "criptografia",
+        "rfc7748"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/x25519.ofs",
+          "file": "x25519-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-x25519-0.1.0/x25519-0.1.0.tar.gz",
+          "sha256": "e798b0895d7bc4a18ae483bb76178443dca598a8042c329d817ffa3575478d2a",
+          "size": 6523
+        }
+      }
     }
   ]
 }
