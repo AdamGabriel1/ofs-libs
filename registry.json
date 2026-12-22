@@ -3466,6 +3466,32 @@
           "size": 7135
         }
       }
+    },
+    {
+      "name": "flags",
+      "description": "Feature flags por nome, com porcentagem estavel de chaves, listas de excecao e leitura de arquivo texto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "feature-flag",
+        "flags",
+        "configuracao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/flags.ofs",
+          "file": "flags-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-flags-0.1.0/flags-0.1.0.tar.gz",
+          "sha256": "6bdd242c2451d3eb79d48a39de92bc08d899a2217359ea35ee16d2da48bdd3e0",
+          "size": 7029
+        }
+      }
     }
   ]
 }
