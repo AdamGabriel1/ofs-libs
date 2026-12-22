@@ -1,0 +1,111 @@
+// base58: codificacao Base58 (alfabeto do Bitcoin) e Base58Check (com 4 bytes de SHA-256 duplo no fim).
+// Bytes entram e saem como Array<stone> com valores 0..255. Custo O(n^2): serve para chaves e IDs, nao para arquivos.
+attach {sha256}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+monolith B58Bytes { ok: bool  erro: obsidian  bytes: Array<stone> }
+
+const B58_TAB: obsidian = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+vein _b58_ruim(erro: obsidian) -> B58Bytes {
+    forge r: B58Bytes;
+    r.ok = false; r.erro = erro; r.bytes = [];
+    return r;
+}
+
+// Codifica bytes em Base58. Cada byte zero inicial vira "1". Vazio se algum valor estiver fora de 0..255.
+vein b58_codificar(b: Array<stone>) -> obsidian {
+    forge n: stone = ofs_array_len(b);
+    forge zeros: stone = 0;
+    while (zeros < n && b[zeros] == 0) { zeros = zeros + 1; }
+    forge d: Array<stone> = [];
+    forge i: stone = zeros;
+    while (i < n) {
+        if (b[i] < 0 || b[i] > 255) { return ""; }
+        forge vai: stone = b[i];
+        forge j: stone = 0;
+        while (j < ofs_array_len(d) || vai > 0) {
+            if (j < ofs_array_len(d)) { vai = vai + d[j] * 256; d[j] = vai % 58; } else { ofs_array_push(d, vai % 58); }
+            vai = vai / 58;
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    forge s: obsidian = "";
+    while (zeros > 0) { s = s + "1"; zeros = zeros - 1; }
+    i = ofs_array_len(d) - 1;
+    while (i >= 0) { s = s + ofs_str_substr(B58_TAB, d[i], 1); i = i - 1; }
+    return s;
+}
+
+// Decodifica Base58. ok=false com caractere fora do alfabeto (0, O, I, l, espaco...).
+vein b58_decodificar(s: obsidian) -> B58Bytes {
+    forge n: stone = ofs_str_len(s);
+    forge zeros: stone = 0;
+    while (zeros < n && ofs_str_char_at(s, zeros) == 49) { zeros = zeros + 1; }
+    forge d: Array<stone> = [];
+    forge i: stone = zeros;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge v: stone = 0;
+        while (v < 58 && ofs_str_char_at(B58_TAB, v) != c) { v = v + 1; }
+        if (v == 58) { return _b58_ruim("caractere invalido na posicao " + i); }
+        forge j: stone = 0;
+        while (j < ofs_array_len(d) || v > 0) {
+            if (j < ofs_array_len(d)) { v = v + d[j] * 58; d[j] = v % 256; } else { ofs_array_push(d, v % 256); }
+            v = v / 256;
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    forge r: B58Bytes;
+    r.ok = true; r.erro = ""; r.bytes = [];
+    while (zeros > 0) { ofs_array_push(r.bytes, 0); zeros = zeros - 1; }
+    i = ofs_array_len(d) - 1;
+    while (i >= 0) { ofs_array_push(r.bytes, d[i]); i = i - 1; }
+    return r;
+}
+
+fracture vein _b58_sha(b: Array<stone>, n: stone) -> Array<stone> {
+    forge p: *stone = ofs_alloc(n + 1);
+    forge i: stone = 0;
+    while (i < n) { *(((p as stone) + i) as *u8) = b[i] as u8; i = i + 1; }
+    forge h: obsidian = sha256.bytes(p as stone, n);
+    ofs_free(p);
+    forge r: Array<stone> = [];
+    i = 0;
+    while (i < 64) {
+        forge a: stone = ofs_str_char_at(h, i) - 48; if (a > 9) { a = a - 39; }
+        forge c: stone = ofs_str_char_at(h, i + 1) - 48; if (c > 9) { c = c - 39; }
+        ofs_array_push(r, a * 16 + c);
+        i = i + 2;
+    }
+    return r;
+}
+
+// Base58Check: dados + 4 primeiros bytes de SHA-256(SHA-256(dados)). O byte de versao, se houver, e o primeiro de `b`.
+vein b58_check_codificar(b: Array<stone>) -> obsidian {
+    forge t: Array<stone> = [];
+    cycle (x in b) { if (x < 0 || x > 255) { return ""; } ofs_array_push(t, x); }
+    forge h: Array<stone> = _b58_sha(_b58_sha(b, ofs_array_len(b)), 32);
+    forge i: stone = 0;
+    while (i < 4) { ofs_array_push(t, h[i]); i = i + 1; }
+    return b58_codificar(t);
+}
+
+// Decodifica Base58Check e devolve os dados sem a soma. ok=false se a soma nao conferir.
+vein b58_check_decodificar(s: obsidian) -> B58Bytes {
+    forge r: B58Bytes = b58_decodificar(s);
+    if (!r.ok) { return r; }
+    forge n: stone = ofs_array_len(r.bytes) - 4;
+    if (n < 0) { return _b58_ruim("curto demais"); }
+    forge h: Array<stone> = _b58_sha(_b58_sha(r.bytes, n), 32);
+    forge i: stone = 3;
+    while (i >= 0) {
+        if (ofs_array_pop(r.bytes) != h[i]) { return _b58_ruim("soma de verificacao nao confere"); }
+        i = i - 1;
+    }
+    return r;
+}

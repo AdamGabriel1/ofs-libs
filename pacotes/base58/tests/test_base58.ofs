@@ -1,0 +1,42 @@
+// Testes do base58.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/base58.ofs}
+
+vein hx(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge a: stone = ofs_str_char_at(s, i) - 48; if (a > 9) { a = a - 39; }
+        forge b: stone = ofs_str_char_at(s, i + 1) - 48; if (b > 9) { b = b - 39; }
+        ofs_array_push(r, a * 16 + b);
+        i = i + 2;
+    }
+    return r;
+}
+vein xh(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); }
+    return r;
+}
+core main() {
+    ofstest_iniciar();
+    // vetores do draft-msporny-base58 e do Bitcoin Core (base58_encode_decode.json)
+    forge e: Array<obsidian> = ["", "61", "626262", "636363", "516b6fcd0f", "bf4f89001e670274dd", "572e4794", "ecac89cad93923c02321", "10c8511e", "00000000000000000000", "48656c6c6f20576f726c6421", "0000287fb4cd", "00eb15231dfceb60925886b67d065299925915aeb172c06647"];
+    forge s: Array<obsidian> = ["", "2g", "a3gV", "aPEr", "ABnLTmg", "3SEo3LWLoPntC", "3EFU7m", "EJDM8drfXA6uyA", "Rt5zm", "1111111111", "2NEpo7TZRRrLZSi2U", "11233QC4", "1NS17iag9jJgTHD1VXjvLCEnZuQ3rJDE9L"];
+    forge i: stone = 0;
+    while (i < ofs_array_len(e)) {
+        ofstest_igual("codifica " + e[i], b58_codificar(hx(e[i])), s[i]);
+        ofstest_igual("decodifica " + s[i], xh(b58_decodificar(s[i]).bytes), e[i]);
+        i = i + 1;
+    }
+    ofstest_igual("caractere invalido", b58_decodificar("a0b").erro, "caractere invalido na posicao 1");
+    ofstest_igual("byte fora da faixa", b58_codificar([1, 256]), "");
+    // endereco do bloco genesis
+    ofstest_igual("check codifica", b58_check_codificar(hx("0062e907b15cbf27d5425399ebf6f0fb50ebb88f18")), "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa");
+    forge d: B58Bytes = b58_check_decodificar("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa");
+    ofstest_igual("check decodifica", xh(d.bytes), "0062e907b15cbf27d5425399ebf6f0fb50ebb88f18");
+    ofstest_igual("check com erro", b58_check_decodificar("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb").erro, "soma de verificacao nao confere");
+    ofstest_igual("check curto", b58_check_decodificar("11").erro, "curto demais");
+    ofstest_igual("check vazio ida e volta", xh(b58_check_decodificar(b58_check_codificar(hx(""))).bytes), "");
+    ofstest_resumo();
+}
