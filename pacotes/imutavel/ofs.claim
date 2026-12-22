@@ -1,0 +1,9 @@
+name = imutavel
+version = 0.1.0
+description = Lista e mapa imutaveis genericos, com versoes que compartilham memoria (arvore AVL persistente)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/imutavel.ofs
+channel = beta
+tags = imutavel, persistente, lista, mapa, avl
+include = lib
