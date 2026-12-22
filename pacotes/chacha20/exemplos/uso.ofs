@@ -1,0 +1,11 @@
+attach {F:../lib/chacha20.ofs}
+
+core main() {
+    forge chave: Array<stone> = [];
+    while (ofs_array_len(chave) < 32) { ofs_array_push(chave, ofs_array_len(chave)); }
+    forge nonce: Array<stone> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];   // nunca repita com a mesma chave
+    forge c: ChachaRes = chacha20(chave, nonce, 1, [79, 108, 97]);
+    if (!c.ok) { echo(c.erro); return; }
+    forge d: ChachaRes = chacha20(chave, nonce, 1, c.bytes);
+    echo(d.bytes[0]);                                                    // 79
+}
