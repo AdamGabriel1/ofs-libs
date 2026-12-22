@@ -4488,6 +4488,33 @@
           "size": 9673
         }
       }
+    },
+    {
+      "name": "tokenizador",
+      "description": "Divide texto em portugues em palavras, numeros, URLs, e-mails e pontuacao, com posicao; frases, n-gramas e normalizacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "token",
+        "texto",
+        "nlp",
+        "portugues"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/tokenizador.ofs",
+          "file": "tokenizador-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tokenizador-0.1.0/tokenizador-0.1.0.tar.gz",
+          "sha256": "5698fcd3769df2ee42b8fceab19bc402d5263f9f442d28eccd585f6a1cd51c6f",
+          "size": 7990
+        }
+      }
     }
   ]
 }
