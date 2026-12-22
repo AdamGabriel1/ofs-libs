@@ -3790,6 +3790,33 @@
           "size": 10325
         }
       }
+    },
+    {
+      "name": "luhn",
+      "description": "Algoritmo de Luhn: validacao, digito verificador, IMEI e ocultacao de numero de cartao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "luhn",
+        "cartao",
+        "imei",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/luhn.ofs",
+          "file": "luhn-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-luhn-0.1.0/luhn-0.1.0.tar.gz",
+          "sha256": "2a303abb90da56a40abd68b40f03a23b1286fa46bc77cccca985bdd2f14bf516",
+          "size": 5596
+        }
+      }
     }
   ]
 }
