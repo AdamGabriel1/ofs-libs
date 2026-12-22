@@ -3492,6 +3492,32 @@
           "size": 7029
         }
       }
+    },
+    {
+      "name": "fracoes",
+      "description": "Numeros racionais exatos sobre inteiros de 64 bits, sempre reduzidos, com deteccao de estouro",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "fracao",
+        "racional",
+        "matematica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/fracoes.ofs",
+          "file": "fracoes-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fracoes-0.1.0/fracoes-0.1.0.tar.gz",
+          "sha256": "179892ba7829ba023369d98ec5ca3ded5aa2b8cbb0cd6e223905528cde47e952",
+          "size": 6755
+        }
+      }
     }
   ]
 }
