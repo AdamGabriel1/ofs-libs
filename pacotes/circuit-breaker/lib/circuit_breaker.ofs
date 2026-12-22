@@ -1,0 +1,74 @@
+// circuit-breaker: para de chamar um servico que esta falhando e testa de novo depois de um tempo.
+// Estados: "fechado" (chama normal), "aberto" (recusa sem chamar) e "meio-aberto" (deixa passar chamadas de teste).
+// Combina com o pacote retry, que repete a operacao: disjuntor por fora, retry por dentro.
+attach {chrono}
+attach {F:../../retry/lib/retry.ofs}
+
+monolith Disjuntor { limite: stone  espera_ms: stone  testes: stone  estado: obsidian  falhas: stone  acertos: stone  em_teste: stone  aberto_em: stone }
+monolith DisjRes { ok: bool  recusado: bool }
+
+// Abre depois de `limite` falhas seguidas; espera `espera_ms` e entao fecha com `testes` sucessos seguidos. Valores menores que 1 viram 1 (espera negativa vira 0).
+vein disj_novo(limite: stone, espera_ms: stone, testes: stone = 1) -> Disjuntor {
+    forge d: Disjuntor;
+    d.limite = limite; d.espera_ms = espera_ms; d.testes = testes;
+    if (limite < 1) { d.limite = 1; }
+    if (espera_ms < 0) { d.espera_ms = 0; }
+    if (testes < 1) { d.testes = 1; }
+    d.estado = "fechado"; d.falhas = 0; d.acertos = 0; d.em_teste = 0; d.aberto_em = 0;
+    return d;
+}
+
+// Pode chamar agora? Em `aberto`, passa a `meio-aberto` quando a espera acaba. Cada true precisa ser seguido de disj_sucesso ou disj_falha.
+vein disj_permite(d: Disjuntor) -> bool { return disj_permite_em(d, chrono.mono_ms()); }
+
+// Igual a `disj_permite`, com o relogio dado em milissegundos (para testes).
+vein disj_permite_em(d: Disjuntor, agora: stone) -> bool {
+    if (d.estado == "aberto") {
+        if (agora - d.aberto_em < d.espera_ms) { return false; }
+        d.estado = "meio-aberto"; d.acertos = 0; d.em_teste = 0;
+    }
+    if (d.estado == "meio-aberto") {
+        // so o numero de testes necessario passa ao mesmo tempo
+        if (d.em_teste + d.acertos >= d.testes) { return false; }
+        d.em_teste = d.em_teste + 1;
+    }
+    return true;
+}
+
+// Registra que a chamada deu certo.
+vein disj_sucesso(d: Disjuntor) -> void {
+    d.falhas = 0;
+    if (d.estado == "meio-aberto") {
+        d.em_teste = d.em_teste - 1;
+        d.acertos = d.acertos + 1;
+        if (d.acertos >= d.testes) { d.estado = "fechado"; }
+    }
+}
+
+// Registra que a chamada falhou.
+vein disj_falha(d: Disjuntor) -> void { disj_falha_em(d, chrono.mono_ms()); }
+
+// Igual a `disj_falha`, com o relogio dado em milissegundos.
+vein disj_falha_em(d: Disjuntor, agora: stone) -> void {
+    // resposta atrasada de uma chamada feita antes de abrir: nao reinicia a espera
+    if (d.estado == "aberto") { return; }
+    d.falhas = d.falhas + 1;
+    if (d.estado == "meio-aberto" || d.falhas >= d.limite) {
+        d.estado = "aberto"; d.aberto_em = agora; d.falhas = 0;
+    }
+}
+
+// Executa a operacao (true = sucesso) se o disjuntor deixar. `recusado` diz que ela nem foi chamada. Erro lancado com quake conta como falha e segue adiante.
+vein disj_executa(d: Disjuntor, operacao: vein() -> bool) -> DisjRes {
+    forge r: DisjRes;
+    r.ok = false; r.recusado = false;
+    if (!disj_permite(d)) { r.recusado = true; return r; }
+    tremor { r.ok = operacao(); } catch (e) { disj_falha(d); quake e; }
+    if (r.ok) { disj_sucesso(d); } else { disj_falha(d); }
+    return r;
+}
+
+// Executa com novas tentativas do pacote retry; o disjuntor conta uma falha so depois de todas falharem.
+vein disj_executa_retry(d: Disjuntor, tentativas: stone, base_ms: stone, prazo_ms: stone, operacao: vein() -> bool) -> DisjRes {
+    return disj_executa(d, geode () -> bool { return retry_executa(tentativas, base_ms, prazo_ms, operacao).ok; });
+}
