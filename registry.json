@@ -4002,6 +4002,33 @@
           "size": 5370
         }
       }
+    },
+    {
+      "name": "observa-arquivos",
+      "description": "Data de modificacao, tamanho e tipo de arquivos, e aviso de criados, mudados e apagados numa pasta",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "arquivo",
+        "mtime",
+        "stat",
+        "watch"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/observa_arquivos.ofs",
+          "file": "observa-arquivos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-observa-arquivos-0.1.0/observa-arquivos-0.1.0.tar.gz",
+          "sha256": "02cac3d8f237548cc78305a5c048d4def1205316e504f36746d1df2e27b72ea0",
+          "size": 7144
+        }
+      }
     }
   ]
 }
