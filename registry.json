@@ -4434,6 +4434,33 @@
           "size": 9288
         }
       }
+    },
+    {
+      "name": "tempo-relativo",
+      "description": "Instantes e duracoes em portugues: ha 3 minutos, em 2 dias, ontem, 1 h 30 min",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "tempo",
+        "data",
+        "portugues",
+        "duracao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/tempo_relativo.ofs",
+          "file": "tempo-relativo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tempo-relativo-0.1.0/tempo-relativo-0.1.0.tar.gz",
+          "sha256": "c9d2fb470333e6584361122030852be8b2a12b34c110501fb342a64abe2fecc5",
+          "size": 5796
+        }
+      }
     }
   ]
 }
