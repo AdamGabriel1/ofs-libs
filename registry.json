@@ -3709,6 +3709,32 @@
           "size": 6255
         }
       }
+    },
+    {
+      "name": "imagem-png",
+      "description": "Leitura e escrita de PNG: todos os tipos de cor, 1 a 16 bits, transparencia e Adam7",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "png",
+        "imagem",
+        "zlib"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/imagem_png.ofs",
+          "file": "imagem-png-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imagem-png-0.1.0/imagem-png-0.1.0.tar.gz",
+          "sha256": "65d03e4714ece72cd52ec60cb39ef6e94a7dccd1a134ca82c39d2a04469e4fdf",
+          "size": 9602
+        }
+      }
     }
   ]
 }
