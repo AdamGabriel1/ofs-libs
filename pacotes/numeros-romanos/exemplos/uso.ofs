@@ -1,0 +1,7 @@
+attach {F:../lib/numeros_romanos.ofs}
+
+core main() {
+    echo(romano_de(2026));            // MMXXVI
+    echo(romano_para("MCMXCIV"));     // 1994
+    echo(romano_valido("IIII"));      // false
+}
