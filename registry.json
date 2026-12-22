@@ -3248,6 +3248,33 @@
           "size": 6563
         }
       }
+    },
+    {
+      "name": "crc",
+      "description": "CRC-8, CRC-16 e CRC-32 em doze configuracoes do catalogo, em partes e com parametros proprios",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "crc",
+        "checksum",
+        "crc32",
+        "crc16"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/crc.ofs",
+          "file": "crc-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-crc-0.1.0/crc-0.1.0.tar.gz",
+          "sha256": "42b4026cc1148b3ed00985ba37a161f223cb5822eeed013c23d1e45010b6201c",
+          "size": 6576
+        }
+      }
     }
   ]
 }
