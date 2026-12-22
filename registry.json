@@ -3923,6 +3923,33 @@
           "size": 6668
         }
       }
+    },
+    {
+      "name": "moeda",
+      "description": "Valores em reais sobre decimal: formatar, ler, arredondar, calcular percentual e ratear sem perder centavos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "moeda",
+        "real",
+        "dinheiro",
+        "decimal"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/moeda.ofs",
+          "file": "moeda-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-moeda-0.1.0/moeda-0.1.0.tar.gz",
+          "sha256": "4541117f4038abf34798f544b09ce61811bcd1322df223739493d66a7e4b2e62",
+          "size": 6451
+        }
+      }
     }
   ]
 }
