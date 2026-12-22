@@ -3385,6 +3385,33 @@
           "size": 7443
         }
       }
+    },
+    {
+      "name": "docs-br",
+      "description": "Validacao, digitos verificadores e mascaras de CPF, CNPJ (numerico e alfanumerico) e CEP",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cpf",
+        "cnpj",
+        "cep",
+        "brasil"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/docs_br.ofs",
+          "file": "docs-br-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docs-br-0.1.0/docs-br-0.1.0.tar.gz",
+          "sha256": "058fd4ed7e83c9011a9aa656747127d6ab64725b6f6acc7a5f982a27aaf22a39",
+          "size": 6191
+        }
+      }
     }
   ]
 }
