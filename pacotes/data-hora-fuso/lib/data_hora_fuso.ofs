@@ -1,0 +1,347 @@
+// data-hora-fuso: converte entre UTC e a hora local de qualquer fuso IANA ("America/Sao_Paulo"), com horario de verao e historico.
+// Le os arquivos TZif (RFC 8536) que o sistema instala em /usr/share/zoneinfo. Instantes sao segundos Unix.
+claim rift
+attach {chrono}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+extern vein fopen(path: obsidian, mode: obsidian) -> *stone
+extern vein fclose(f: *stone) -> i32
+extern vein fread(buf: *stone, sz: stone, n: stone, f: *stone) -> stone
+
+// Regra que vale depois da ultima mudanca gravada: desloca, sigla e, se houver horario de verao, quando comeca e termina.
+monolith _FusoRegra { tem: bool  verao: bool  std: stone  dst: stone  nstd: obsidian  ndst: obsidian  ini: Array<stone>  fim: Array<stone> }
+monolith Fuso { ok: bool  erro: obsidian  nome: obsidian  quando: Array<stone>  qual: Array<stone>  desloc: Array<stone>  dst: Array<bool>  sigla: Array<obsidian>  regra: _FusoRegra }
+monolith FusoTipo { desloc: stone  verao: bool  sigla: obsidian }
+monolith FusoHora { ano: stone  mes: stone  dia: stone  hora: stone  minuto: stone  segundo: stone  semana: stone  desloc: stone  verao: bool  sigla: obsidian }
+// casos: 1 = hora normal; 2 = hora repetida (fim do verao); 0 = hora que nao existiu (comeco do verao)
+monolith FusoUtc { casos: stone  antes: stone  depois: stone }
+
+// Divisao para baixo, com b positivo.
+vein _fuso_div(a: stone, b: stone) -> stone { if (a >= 0) { return a / b; } return -((b - 1 - a) / b); }
+
+// Dias desde 1970-01-01 no calendario gregoriano.
+vein fuso_dias(ano: stone, mes: stone, dia: stone) -> stone {
+    if (mes <= 2) { ano = ano - 1; mes = mes + 12; }
+    forge era: stone = _fuso_div(ano, 400);
+    forge a: stone = ano - era * 400;
+    return era * 146097 + a * 365 + a / 4 - a / 100 + (153 * (mes - 3) + 2) / 5 + dia - 1 - 719468;
+}
+
+vein _fuso_ano(dias: stone) -> stone {
+    forge z: stone = dias + 719468;
+    forge era: stone = _fuso_div(z, 146097);
+    forge d: stone = z - era * 146097;
+    forge a: stone = (d - d / 1460 + d / 36524 - d / 146096) / 365;
+    forge m: stone = (5 * (d - (365 * a + a / 4 - a / 100)) + 2) / 153;
+    if (m >= 10) { return a + era * 400 + 1; }
+    return a + era * 400;
+}
+
+fracture vein _fuso_arquivo(caminho: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge f: *stone = fopen(caminho, "rb");
+    if (f == null) { return r; }
+    // o maior arquivo do tzdata tem poucos KiB
+    forge b: *stone = ofs_alloc(262152);
+    forge n: stone = fread(b, 1, 262144, f);
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(r, (*(((b as stone) + i) as *u8)) as stone); i = i + 1; }
+    ofs_free(b);
+    fclose(f);
+    return r;
+}
+
+vein _fuso_be(b: Array<stone>, p: stone, n: stone) -> stone {
+    forge v: stone = 0;
+    if (b[p] >= 128) { v = -1; }
+    forge i: stone = 0;
+    while (i < n) { v = (v << 8) | b[p + i]; i = i + 1; }
+    return v;
+}
+
+vein _fuso_ruim(nome: obsidian, erro: obsidian) -> Fuso {
+    forge f: Fuso;
+    f.ok = false; f.erro = erro; f.nome = nome; f.quando = []; f.qual = []; f.desloc = []; f.dst = []; f.sigla = [];
+    f.regra = _fuso_sem_regra();
+    return f;
+}
+
+vein _fuso_sem_regra() -> _FusoRegra {
+    forge r: _FusoRegra;
+    r.tem = false; r.verao = false; r.std = 0; r.dst = 0; r.nstd = ""; r.ndst = ""; r.ini = []; r.fim = [];
+    return r;
+}
+
+// ---- regra POSIX do rodape, como "EST5EDT,M3.2.0,M11.1.0" ----
+monolith _FusoTxt { s: obsidian  p: stone  ok: bool }
+
+vein _fuso_c(t: _FusoTxt) -> stone { if (t.p >= ofs_str_len(t.s)) { return 0; } return ofs_str_char_at(t.s, t.p); }
+
+vein _fuso_num(t: _FusoTxt) -> stone {
+    forge v: stone = 0;
+    forge i: stone = t.p;
+    while (_fuso_c(t) >= 48 && _fuso_c(t) <= 57 && t.p - i < 6) { v = v * 10 + _fuso_c(t) - 48; t.p = t.p + 1; }
+    if (t.p == i) { t.ok = false; }
+    return v;
+}
+
+vein _fuso_nome(t: _FusoTxt) -> obsidian {
+    forge i: stone = t.p;
+    if (_fuso_c(t) == 60) {
+        while (_fuso_c(t) != 62 && _fuso_c(t) != 0) { t.p = t.p + 1; }
+        if (_fuso_c(t) == 0) { t.ok = false; return ""; }
+        t.p = t.p + 1;
+        return ofs_str_substr(t.s, i + 1, t.p - i - 2);
+    }
+    while ((_fuso_c(t) >= 65 && _fuso_c(t) <= 90) || (_fuso_c(t) >= 97 && _fuso_c(t) <= 122)) { t.p = t.p + 1; }
+    if (t.p - i < 3) { t.ok = false; }
+    return ofs_str_substr(t.s, i, t.p - i);
+}
+
+vein _fuso_hms(t: _FusoTxt) -> stone {
+    forge sinal: stone = 1;
+    if (_fuso_c(t) == 45) { sinal = -1; t.p = t.p + 1; } else if (_fuso_c(t) == 43) { t.p = t.p + 1; }
+    forge v: stone = _fuso_num(t) * 3600;
+    if (_fuso_c(t) == 58) { t.p = t.p + 1; v = v + _fuso_num(t) * 60; if (_fuso_c(t) == 58) { t.p = t.p + 1; v = v + _fuso_num(t); } }
+    return sinal * v;
+}
+
+// [tipo, a, b, c, segundos]: 0 = Mm.s.d; 1 = Jn (sem 29/02); 2 = n
+vein _fuso_quando(t: _FusoTxt) -> Array<stone> {
+    forge r: Array<stone> = [2, 0, 0, 0, 7200];
+    if (_fuso_c(t) != 44) { t.ok = false; return r; }
+    t.p = t.p + 1;
+    if (_fuso_c(t) == 77) {
+        t.p = t.p + 1; r[0] = 0;
+        r[1] = _fuso_num(t); if (_fuso_c(t) != 46) { t.ok = false; } t.p = t.p + 1;
+        r[2] = _fuso_num(t); if (_fuso_c(t) != 46) { t.ok = false; } t.p = t.p + 1;
+        r[3] = _fuso_num(t);
+        if (r[1] < 1 || r[1] > 12 || r[2] < 1 || r[2] > 5 || r[3] > 6) { t.ok = false; }
+    } else {
+        if (_fuso_c(t) == 74) { t.p = t.p + 1; r[0] = 1; }
+        r[1] = _fuso_num(t);
+        if (r[1] > 365 || (r[0] == 1 && r[1] < 1)) { t.ok = false; }
+    }
+    if (_fuso_c(t) == 47) { t.p = t.p + 1; r[4] = _fuso_hms(t); }
+    return r;
+}
+
+vein _fuso_le_regra(s: obsidian) -> _FusoRegra {
+    forge r: _FusoRegra = _fuso_sem_regra();
+    if (s == "") { return r; }
+    forge t: _FusoTxt;
+    t.s = s; t.p = 0; t.ok = true;
+    r.nstd = _fuso_nome(t);
+    r.std = -_fuso_hms(t);
+    if (t.ok && t.p < ofs_str_len(s)) {
+        r.verao = true;
+        r.ndst = _fuso_nome(t);
+        r.dst = r.std + 3600;
+        if (_fuso_c(t) != 44 && _fuso_c(t) != 0) { r.dst = -_fuso_hms(t); }
+        r.ini = _fuso_quando(t);
+        r.fim = _fuso_quando(t);
+    }
+    r.tem = t.ok && t.p == ofs_str_len(s);
+    return r;
+}
+
+// Segundos locais (como se fossem UTC) da virada naquele ano.
+vein _fuso_virada(q: Array<stone>, ano: stone) -> stone {
+    forge d: stone = 0;
+    if (q[0] == 0) {
+        forge p: stone = fuso_dias(ano, q[1], 1);
+        d = p + ((q[3] - p - 4) % 7 + 7) % 7 + (q[2] - 1) * 7;
+        forge prox: stone = fuso_dias(ano, q[1] + 1, 1);
+        if (q[1] == 12) { prox = fuso_dias(ano + 1, 1, 1); }
+        while (d >= prox) { d = d - 7; }
+    } else {
+        d = fuso_dias(ano, 1, 1) + q[1];
+        if (q[0] == 1) { forge bis: bool = ano % 4 == 0 && (ano % 100 != 0 || ano % 400 == 0); if (!bis || q[1] < 60) { d = d - 1; } }
+    }
+    return d * 86400 + q[4];
+}
+
+vein _fuso_tipo(d: stone, v: bool, s: obsidian) -> FusoTipo { forge t: FusoTipo; t.desloc = d; t.verao = v; t.sigla = s; return t; }
+
+vein _fuso_por_regra(r: _FusoRegra, utc: stone) -> FusoTipo {
+    if (!r.verao) { return _fuso_tipo(r.std, false, r.nstd); }
+    forge ano: stone = _fuso_ano(_fuso_div(utc + r.std, 86400));
+    forge a: stone = _fuso_virada(r.ini, ano) - r.std;
+    forge b: stone = _fuso_virada(r.fim, ano) - r.dst;
+    forge v: bool = utc >= a && utc < b;
+    // hemisferio sul: o verao atravessa a virada do ano
+    if (b < a) { v = utc >= a || utc < b; }
+    if (v) { return _fuso_tipo(r.dst, true, r.ndst); }
+    return _fuso_tipo(r.std, false, r.nstd);
+}
+
+// Le um arquivo TZif ja em bytes.
+vein fuso_de_bytes(nome: obsidian, b: Array<stone>) -> Fuso {
+    forge n: stone = ofs_array_len(b);
+    if (n < 44) { return _fuso_ruim(nome, "arquivo de fuso invalido: " + nome); }
+    if (b[0] != 84 || b[1] != 90 || b[2] != 105 || b[3] != 102) { return _fuso_ruim(nome, "arquivo de fuso invalido: " + nome); }
+    forge f: Fuso = _fuso_ruim(nome, "arquivo de fuso truncado: " + nome);
+    forge p: stone = 0;
+    forge tam: stone = 4;
+    // versao 2 em diante repete tudo com instantes de 64 bits depois do bloco antigo
+    if (b[4] >= 50) {
+        p = 44 + _fuso_be(b, 32, 4) * 5 + _fuso_be(b, 36, 4) * 6 + _fuso_be(b, 40, 4) + _fuso_be(b, 28, 4) * 8 + _fuso_be(b, 24, 4) + _fuso_be(b, 20, 4);
+        tam = 8;
+        if (p < 44 || p + 44 > n) { return f; }
+    }
+    forge nut: stone = _fuso_be(b, p + 20, 4);
+    forge npad: stone = _fuso_be(b, p + 24, 4);
+    forge nseg: stone = _fuso_be(b, p + 28, 4);
+    forge nq: stone = _fuso_be(b, p + 32, 4);
+    forge nt: stone = _fuso_be(b, p + 36, 4);
+    forge nc: stone = _fuso_be(b, p + 40, 4);
+    if (nut < 0 || npad < 0 || nseg < 0 || nq < 0 || nt < 1 || nc < 1 || nq > n || nt > 256 || nc > n || nseg > n) { return f; }
+    p = p + 44;
+    forge fim: stone = p + nq * (tam + 1) + nt * 6 + nc + nseg * (tam + 4) + npad + nut;
+    if (fim > n) { return f; }
+    forge i: stone = 0;
+    while (i < nq) {
+        ofs_array_push(f.quando, _fuso_be(b, p + i * tam, tam));
+        forge q: stone = b[p + nq * tam + i];
+        if (q >= nt) { return _fuso_ruim(nome, "arquivo de fuso invalido: " + nome); }
+        ofs_array_push(f.qual, q);
+        i = i + 1;
+    }
+    p = p + nq * (tam + 1);
+    i = 0;
+    while (i < nt) {
+        ofs_array_push(f.desloc, _fuso_be(b, p + i * 6, 4));
+        ofs_array_push(f.dst, b[p + i * 6 + 4] != 0);
+        forge c: stone = b[p + i * 6 + 5];
+        forge s: obsidian = "";
+        while (c < nc && b[p + nt * 6 + c] != 0) { s = s + _fuso_ascii(b[p + nt * 6 + c]); c = c + 1; }
+        ofs_array_push(f.sigla, s);
+        i = i + 1;
+    }
+    if (tam == 8 && fim < n) {
+        forge s: obsidian = "";
+        i = fim + 1;
+        while (i < n && b[i] != 10) { s = s + _fuso_ascii(b[i]); i = i + 1; }
+        f.regra = _fuso_le_regra(s);
+        if (s != "" && !f.regra.tem) { return _fuso_ruim(nome, "regra de fuso invalida: " + s); }
+    }
+    f.ok = true; f.erro = "";
+    return f;
+}
+
+vein _fuso_ascii(c: stone) -> obsidian {
+    forge t: obsidian = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+    if (c < 32 || c > 126) { return "?"; }
+    return ofs_str_substr(t, c - 32, 1);
+}
+
+// Abre um fuso pelo nome IANA. Procura na pasta da variavel TZDIR ou em /usr/share/zoneinfo. ok=false explica o motivo.
+vein fuso_abre(nome: obsidian) -> Fuso {
+    forge i: stone = 0;
+    forge ok: bool = nome != "" && ofs_str_len(nome) < 100 && !ofs_str_contains(nome, "..");
+    while (i < ofs_str_len(nome)) {
+        forge c: stone = ofs_str_char_at(nome, i);
+        if (!((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95 || c == 45 || c == 43 || (c == 47 && i > 0))) { ok = false; }
+        i = i + 1;
+    }
+    // o nome pode vir do usuario: nada de sair da pasta
+    if (!ok) { return _fuso_ruim(nome, "nome de fuso invalido: " + nome); }
+    forge pasta: obsidian = ofs_getenv("TZDIR");
+    if (pasta == "") { pasta = "/usr/share/zoneinfo"; }
+    forge b: Array<stone> = _fuso_arquivo(pasta + "/" + nome);
+    if (ofs_array_len(b) == 0) { return _fuso_ruim(nome, "fuso desconhecido: " + nome); }
+    return fuso_de_bytes(nome, b);
+}
+
+// Diferenca para UTC, verao e sigla que valem naquele instante.
+vein fuso_tipo(f: Fuso, utc: stone) -> FusoTipo {
+    if (!f.ok) { quake "fuso: " + f.erro; }
+    forge n: stone = ofs_array_len(f.quando);
+    if (n > 0) {
+        // antes da primeira mudanca vale o tipo 0 (RFC 8536)
+        if (utc < f.quando[0]) { return _fuso_do(f, 0); }
+        if (utc < f.quando[n - 1] || !f.regra.tem) {
+            forge a: stone = 0;
+            forge b: stone = n;
+            while (b - a > 1) { forge m: stone = (a + b) / 2; if (f.quando[m] <= utc) { a = m; } else { b = m; } }
+            return _fuso_do(f, f.qual[a]);
+        }
+    }
+    if (f.regra.tem) { return _fuso_por_regra(f.regra, utc); }
+    return _fuso_do(f, 0);
+}
+
+vein _fuso_do(f: Fuso, i: stone) -> FusoTipo { return _fuso_tipo(f.desloc[i], f.dst[i], f.sigla[i]); }
+
+// Hora local de um instante UTC. semana: 0 = domingo.
+vein fuso_local(f: Fuso, utc: stone) -> FusoHora {
+    forge t: FusoTipo = fuso_tipo(f, utc);
+    forge s: stone = utc + t.desloc;
+    forge dias: stone = _fuso_div(s, 86400);
+    forge seg: stone = s - dias * 86400;
+    forge h: FusoHora;
+    h.ano = _fuso_ano(dias);
+    h.mes = 12;
+    while (h.mes > 1 && fuso_dias(h.ano, h.mes, 1) > dias) { h.mes = h.mes - 1; }
+    h.dia = dias - fuso_dias(h.ano, h.mes, 1) + 1;
+    h.hora = seg / 3600; h.minuto = seg / 60 % 60; h.segundo = seg % 60;
+    h.semana = ((dias + 4) % 7 + 7) % 7;
+    h.desloc = t.desloc; h.verao = t.verao; h.sigla = t.sigla;
+    return h;
+}
+
+// Instantes UTC de uma hora local. Com casos = 2 ha dois (`antes` e `depois`). Com casos = 0 a hora foi pulada: `antes` usa a diferenca anterior a virada e `depois` a posterior.
+vein fuso_utc(f: Fuso, ano: stone, mes: stone, dia: stone, hora: stone = 0, minuto: stone = 0, segundo: stone = 0) -> FusoUtc {
+    forge s: stone = fuso_dias(ano, mes, dia) * 86400 + hora * 3600 + minuto * 60 + segundo;
+    // as diferencas em torno do instante: nenhum fuso muda duas vezes em dois dias
+    forge a: stone = fuso_tipo(f, s - 86400).desloc;
+    forge b: stone = fuso_tipo(f, s + 86400).desloc;
+    forge r: FusoUtc;
+    forge va: bool = fuso_tipo(f, s - a).desloc == a;
+    forge vb: bool = fuso_tipo(f, s - b).desloc == b;
+    r.antes = s - a; r.depois = s - b; r.casos = 1;
+    if (a == b) { if (!va) { r.casos = 0; } return r; }
+    if (va && vb) { r.casos = 2; }
+    else if (va) { r.depois = r.antes; }
+    else if (vb) { r.antes = r.depois; }
+    else { r.casos = 0; }
+    return r;
+}
+
+// Instante UTC de uma hora local, sem surpresa: hora repetida vira a primeira; hora pulada avanca o tamanho do salto (02:30 vira 03:30).
+vein fuso_instante(f: Fuso, ano: stone, mes: stone, dia: stone, hora: stone = 0, minuto: stone = 0, segundo: stone = 0) -> stone {
+    return fuso_utc(f, ano, mes, dia, hora, minuto, segundo).antes;
+}
+
+vein _fuso_2(n: stone) -> obsidian { if (n < 10) { return "0" + n; } return "" + n; }
+
+// Diferenca para UTC em texto: "-03:00", ou com segundos nos fusos antigos ("-03:06:28").
+vein fuso_desloc_texto(d: stone) -> obsidian {
+    forge s: obsidian = "+";
+    if (d < 0) { s = "-"; d = -d; }
+    s = s + _fuso_2(d / 3600) + ":" + _fuso_2(d / 60 % 60);
+    if (d % 60 != 0) { s = s + ":" + _fuso_2(d % 60); }
+    return s;
+}
+
+// Instante em ISO 8601 com a diferenca do fuso: "2024-07-01T09:00:00-03:00".
+vein fuso_iso(f: Fuso, utc: stone) -> obsidian {
+    forge h: FusoHora = fuso_local(f, utc);
+    forge a: obsidian = "" + h.ano;
+    while (h.ano >= 0 && ofs_str_len(a) < 4) { a = "0" + a; }
+    return a + "-" + _fuso_2(h.mes) + "-" + _fuso_2(h.dia) + "T" + _fuso_2(h.hora) + ":" + _fuso_2(h.minuto) + ":" + _fuso_2(h.segundo) + fuso_desloc_texto(h.desloc);
+}
+
+// Proxima mudanca de diferenca depois do instante, ou -1 se nao houver nos proximos dois anos.
+vein fuso_proxima_mudanca(f: Fuso, utc: stone) -> stone {
+    forge d: stone = fuso_tipo(f, utc).desloc;
+    forge a: stone = utc;
+    forge i: stone = 0;
+    while (i < 731 && fuso_tipo(f, a + 86400).desloc == d) { a = a + 86400; i = i + 1; }
+    if (i == 731) { return -1; }
+    forge b: stone = a + 86400;
+    while (b - a > 1) { forge m: stone = a + (b - a) / 2; if (fuso_tipo(f, m).desloc == d) { a = m; } else { b = m; } }
+    return b;
+}

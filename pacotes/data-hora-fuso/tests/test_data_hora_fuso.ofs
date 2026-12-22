@@ -1,0 +1,54 @@
+// Testes do data-hora-fuso.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/data_hora_fuso.ofs}
+
+// referencia gerada com o zoneinfo do Python: soma de verificacao de (diferenca) em instantes de um gerador comum
+vein soma(nome: obsidian, de: stone, passo: stone, n: stone) -> stone {
+    forge f: Fuso = fuso_abre(nome);
+    if (!f.ok) { echo(f.erro); return -1; }
+    forge h: stone = 7;
+    forge i: stone = 0;
+    while (i < n) { forge x: FusoHora = fuso_local(f, de + i * passo); h = (h * 31 + x.desloc + 100000 + x.ano * 7 + x.mes * 5 + x.dia * 3 + x.hora + x.minuto + x.segundo + x.semana) % 1000000007; i = i + 1; }
+    return h;
+}
+vein casos(f: Fuso, a: stone, m: stone, d: stone, h: stone, mi: stone) -> obsidian { forge r: FusoUtc = fuso_utc(f, a, m, d, h, mi); return "" + r.casos + " " + r.antes + " " + r.depois; }
+core main() {
+    ofstest_iniciar();
+    ofstest_igual_num("America/Sao_Paulo 1920-2100", soma("America/Sao_Paulo", -1577923200, 7100003, 800), 883138005);
+    ofstest_igual_num("America/New_York 1920-2100", soma("America/New_York", -1577923200, 7100003, 800), 458573538);
+    ofstest_igual_num("Europe/Lisbon 1920-2100", soma("Europe/Lisbon", -1577923200, 7100003, 800), 847260109);
+    ofstest_igual_num("Australia/Lord_Howe 1920-2100", soma("Australia/Lord_Howe", -1577923200, 7100003, 800), 760964950);
+    ofstest_igual_num("Asia/Kolkata 1920-2100", soma("Asia/Kolkata", -1577923200, 7100003, 800), 753342675);
+    ofstest_igual_num("Africa/Casablanca 1920-2100", soma("Africa/Casablanca", -1577923200, 7100003, 800), 938345375);
+    ofstest_igual_num("Pacific/Apia 1920-2100", soma("Pacific/Apia", -1577923200, 7100003, 800), 565539839);
+    ofstest_igual_num("Europe/Dublin 1920-2100", soma("Europe/Dublin", -1577923200, 7100003, 800), 849225043);
+    ofstest_igual_num("America/Nuuk 1920-2100", soma("America/Nuuk", -1577923200, 7100003, 800), 136430841);
+    ofstest_igual_num("UTC 1920-2100", soma("UTC", -1577923200, 7100003, 800), 187525121);
+    ofstest_igual_num("Asia/Tehran 1920-2100", soma("Asia/Tehran", -1577923200, 7100003, 800), 574799915);
+    ofstest_igual_num("Antarctica/Troll 1920-2100", soma("Antarctica/Troll", -1577923200, 7100003, 800), 152005254);
+    forge sp: Fuso = fuso_abre("America/Sao_Paulo");
+    forge ny: Fuso = fuso_abre("America/New_York");
+    forge ap: Fuso = fuso_abre("Pacific/Apia");
+    ofstest_igual("normal", casos(sp, 2024, 7, 1, 14, 0), "1 1719853200 1719853200");
+    ofstest_igual("repetida em Sao Paulo", casos(sp, 2018, 2, 17, 23, 30), "2 1518917400 1518921000");
+    ofstest_igual("pulada em Sao Paulo", casos(sp, 2018, 11, 4, 0, 30), "0 1541302200 1541298600");
+    ofstest_igual("repetida em Nova York", casos(ny, 2024, 11, 3, 1, 30), "2 1730611800 1730615400");
+    ofstest_igual("pulada em Nova York", casos(ny, 2024, 3, 10, 2, 30), "0 1710055800 1710052200");
+    ofstest_igual("repetida no futuro, pela regra", casos(ny, 2050, 11, 6, 1, 30), "2 2551325400 2551329000");
+    ofstest_igual("dia que nao existiu em Apia", casos(ap, 2011, 12, 30, 12, 0), "0 1325282400 1325196000");
+    ofstest_igual("iso", fuso_iso(ny, 1719853200), "2024-07-01T13:00:00-04:00");
+    ofstest_igual("fuso com segundos", fuso_desloc_texto(-11188) + fuso_desloc_texto(20700), "-03:06:28+05:45");
+    ofstest_check("sigla e verao", fuso_local(ny, 1719853200).sigla == "EDT" && fuso_local(ny, 1719853200).verao && !fuso_local(ny, 1704067200).verao);
+    ofstest_igual_num("proxima mudanca", fuso_proxima_mudanca(ny, 1719853200), 1730613600);
+    ofstest_igual_num("sem mudanca", fuso_proxima_mudanca(sp, 1719853200), -1);
+    ofstest_igual("desconhecido", fuso_abre("Marte/Base").erro, "fuso desconhecido: Marte/Base");
+    forge ruins: Array<obsidian> = ["", "../../etc/passwd", "/etc/passwd", "America/../UTC", "a b"];
+    cycle (x in ruins) { ofstest_check("nome recusado '" + x + "'", ofs_str_contains(fuso_abre(x).erro, "nome de fuso invalido")); }
+    forge b: Array<stone> = _fuso_arquivo("/usr/share/zoneinfo/America/New_York");
+    forge ok: bool = true;
+    forge c: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(b) - 24) { if (i % 37 == 0) { if (fuso_de_bytes("x", c).ok) { ok = false; } } ofs_array_push(c, b[i]); i = i + 1; }
+    ofstest_check("truncado da erro", ok);
+    ofstest_resumo();
+}
