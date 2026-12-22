@@ -27,5 +27,7 @@ Decisões de desenho de cada pacote. Cada ADR fica na pasta `docs/adr/` do próp
 | `http-cliente` | [0001-escopo](../../pacotes/http-cliente/docs/adr/0001-escopo.md) | Escopo do cliente HTTP |
 | `cor-terminal` | [0001-escopo](../../pacotes/cor-terminal/docs/adr/0001-escopo.md) | Escopo da biblioteca cor-terminal |
 | `json` | [0001-escopo](../../pacotes/json/docs/adr/0001-escopo.md) | Escopo do pacote json |
+| `reativo` | [0003-paradigma-reativo](0003-paradigma-reativo.md) | Prova, com `ofs build`, de que a linguagem suporta reativo |
+| `reativo` | [0001-desenho](../../pacotes/reativo/docs/adr/0001-desenho.md) | Desenho do pacote reativo |
 
 Para uma decisão nova, crie `pacotes/<nome>/docs/adr/NNNN-titulo.md` e acrescente a linha aqui.
