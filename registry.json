@@ -4461,6 +4461,33 @@
           "size": 5796
         }
       }
+    },
+    {
+      "name": "testes-bdd",
+      "description": "Cenarios de teste em portugues (Dado, Quando, Entao) ligados a funcoes por frases-modelo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "bdd",
+        "gherkin",
+        "cenario"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/testes_bdd.ofs",
+          "file": "testes-bdd-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-testes-bdd-0.1.0/testes-bdd-0.1.0.tar.gz",
+          "sha256": "3d9e0a904fb1c6e4b49f5aace28e0af2ef3e9bb1ddf38cdc3d5f4fd1f77e0cce",
+          "size": 9673
+        }
+      }
     }
   ]
 }
