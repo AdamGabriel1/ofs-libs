@@ -3817,6 +3817,32 @@
           "size": 5596
         }
       }
+    },
+    {
+      "name": "matriz",
+      "description": "Algebra linear densa: produto, transposta, determinante, inversa e sistemas lineares",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "matriz",
+        "algebra linear",
+        "matematica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/matriz.ofs",
+          "file": "matriz-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-matriz-0.1.0/matriz-0.1.0.tar.gz",
+          "sha256": "af1209a3968580aa49330cf90915782aa4e5131d7a2996391f9ac1e0fcc3472f",
+          "size": 6931
+        }
+      }
     }
   ]
 }
