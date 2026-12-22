@@ -1,0 +1,8 @@
+attach {F:../lib/numero_extenso.ofs}
+
+core main() {
+    echo(extenso(1234));                  // mil duzentos e trinta e quatro
+    echo(extenso(2002, true) + " casas"); // duas mil e duas casas
+    echo(extenso_reais(150075));          // mil e quinhentos reais e setenta e cinco centavos
+    echo(extenso_ordinal(42) + " lugar"); // quadragésimo segundo lugar
+}
