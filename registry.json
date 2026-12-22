@@ -4379,6 +4379,33 @@
           "size": 7975
         }
       }
+    },
+    {
+      "name": "orm-leve",
+      "description": "Modelos, gravacao, busca, referencias e transacoes sobre SQLite, sem escrever SQL",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "orm",
+        "sqlite",
+        "modelo",
+        "banco"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/orm_leve.ofs",
+          "file": "orm-leve-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-orm-leve-0.1.0/orm-leve-0.1.0.tar.gz",
+          "sha256": "12943a48199377fc44cf8d32682b7aab07e75cb8d67a25ae7e5f499143eb5a6d",
+          "size": 8042
+        }
+      }
     }
   ]
 }
