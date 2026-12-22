@@ -1,0 +1,52 @@
+// Testes do ascii85.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ascii85.ofs}
+
+vein by(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { ofs_array_push(r, ofs_str_char_at(s, i)); i = i + 1; }
+    return r;
+}
+vein igual(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { if (a[i] != b[i]) { return false; } i = i + 1; }
+    return true;
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("vetor Python", a85_codificar(by("hello world")), "BOu!rD]j7BEbo7");
+    ofstest_igual("moldura", a85_codificar(by("Man "), true), "<~9jqo^~>");
+    ofstest_igual("vazio", a85_codificar(by("")), "");
+    ofstest_igual("quatro zeros", a85_codificar([0, 0, 0, 0]), "z");
+    ofstest_igual("tres zeros nao viram z", a85_codificar([0, 0, 0]), "!!!!");
+    ofstest_igual("ff", a85_codificar([255, 255, 255, 255]), "s8W-!");
+    ofstest_check("decodifica com espaco e moldura", igual(a85_decodificar("<~BOu!r\n D]j7BEbo7~>").bytes, by("hello world")));
+    ofstest_check("decodifica so o fim ~>", igual(a85_decodificar("9jqo^~>").bytes, by("Man ")));
+    ofstest_check("decodifica z", igual(a85_decodificar("z9jqo^").bytes, [0, 0, 0, 0, 77, 97, 110, 32]));
+    ofstest_igual("z no meio", a85_decodificar("9jz").erro, "'z' no meio de um grupo");
+    ofstest_igual("grupo final de 1", a85_decodificar("9jqo^B").erro, "grupo final com um caractere");
+    ofstest_igual("acima de 2^32", a85_decodificar("s8W-\"").erro, "grupo acima de 2^32");
+    ofstest_igual("caractere", a85_decodificar("9jv").erro, "caractere invalido na posicao 2");
+    ofstest_igual("moldura aberta", a85_decodificar("<~9jqo^").erro, "moldura sem fim");
+    ofstest_igual("byte fora", a85_codificar([300]), "");
+    ofstest_igual("z85 vetor oficial", z85_codificar([134, 79, 210, 111, 181, 89, 247, 91]), "HelloWorld");
+    ofstest_check("z85 decodifica", igual(z85_decodificar("HelloWorld").bytes, [134, 79, 210, 111, 181, 89, 247, 91]));
+    ofstest_igual("z85 tamanho", z85_codificar([1, 2, 3]), "");
+    ofstest_igual("z85 tamanho na volta", z85_decodificar("Hell").erro, "tamanho nao e multiplo de 5");
+    ofstest_igual("z85 caractere", z85_decodificar("Hel~o").erro, "caractere invalido na posicao 3");
+    ofstest_igual("z85 estouro", z85_decodificar("#####").erro, "grupo acima de 2^32");
+    forge ok: bool = true;
+    forge n: stone = 0;
+    while (n < 40) {
+        forge b: Array<stone> = [];
+        forge i: stone = 0;
+        while (i < n) { ofs_array_push(b, (i * 97 + n * 31) % 256); i = i + 1; }
+        if (!igual(a85_decodificar(a85_codificar(b)).bytes, b)) { ok = false; }
+        if (n % 4 == 0 && !igual(z85_decodificar(z85_codificar(b)).bytes, b)) { ok = false; }
+        n = n + 1;
+    }
+    ofstest_check("ida e volta 0 a 39 bytes", ok);
+    ofstest_resumo();
+}
