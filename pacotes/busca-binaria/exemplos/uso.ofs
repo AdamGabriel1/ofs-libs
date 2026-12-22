@@ -1,0 +1,15 @@
+attach {F:../lib/busca_binaria.ofs}
+
+vein cmp(a: stone, b: stone) -> stone { return a - b; }
+
+core main() {
+    forge notas: Array<stone> = [2, 5, 5, 7, 10];
+    forge r: BuscaRes = busca_exata<stone>(notas, 7, cmp);
+    echo(r.achou, " ", r.pos);                         // true 3
+    forge f: BuscaFaixa = busca_faixa<stone>(notas, 5, cmp);
+    echo("quantos 5: ", f.fim - f.inicio);             // 2
+    busca_insere<stone>(notas, 6, cmp);
+    echo(notas[3]);                                    // 6
+    // menor lado cujo quadrado passa de 1000
+    echo(busca_primeiro(0, 1000, geode (x: stone) -> bool { return x * x > 1000; }));   // 32
+}
