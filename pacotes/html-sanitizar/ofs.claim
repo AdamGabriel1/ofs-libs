@@ -1,0 +1,9 @@
+name = html-sanitizar
+version = 0.1.0
+description = Limpa HTML de terceiros por lista de permissao, com saida remontada e escapada
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/html_sanitizar.ofs
+channel = beta
+tags = html, seguranca, xss, sanitizar
+include = lib

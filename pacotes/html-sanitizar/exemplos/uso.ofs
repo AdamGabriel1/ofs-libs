@@ -1,0 +1,8 @@
+attach {F:../lib/html_sanitizar.ofs}
+
+core main() {
+    forge comentario: obsidian = "<p onclick=\"x()\">Oi <b>gente</b><script>roubar()</script> <a href=\"javascript:x\">clique</a>";
+    echo(html_sanitiza(comentario, html_politica()));
+    echo(html_so_texto(comentario));            // Oi gente clique
+    echo(html_escapa("1 < 2"));                 // 1 &lt; 2
+}

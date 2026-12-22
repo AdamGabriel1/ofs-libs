@@ -1,0 +1,284 @@
+// html-sanitizar: limpa HTML de terceiros por lista de permissao. O que nao esta na lista sai; a saida e remontada do zero, sempre com escape.
+// Nunca passam, mesmo que a politica peca: script, style, svg, math, iframe, object, embed, form e afins, atributos on*, style, id, name e class.
+extern vein ofs_str_lower(s: obsidian) -> obsidian
+attach {strbuf}
+attach {utf8}
+
+monolith HtmlPolitica { tags: Array<obsidian>  atributos: Array<obsidian>  esquemas: Array<obsidian>  nofollow: bool }
+
+// Politica para texto formatado: paragrafos, titulos, listas, tabelas, enfase, codigo, links e imagens; URLs http, https e mailto; links com rel="nofollow noopener noreferrer".
+vein html_politica() -> HtmlPolitica {
+    forge p: HtmlPolitica;
+    p.tags = ["p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "b", "strong", "i", "em", "u", "s", "del", "ins", "sub", "sup", "small", "mark", "code", "pre", "kbd", "blockquote", "q", "cite", "abbr", "ul", "ol", "li", "dl", "dt", "dd", "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "a", "img", "figure", "figcaption", "div", "span"];
+    p.atributos = ["a.href", "a.title", "img.src", "img.alt", "img.title", "img.width", "img.height", "td.colspan", "td.rowspan", "th.colspan", "th.rowspan", "ol.start", "abbr.title", "*.lang", "*.dir"];
+    p.esquemas = ["http", "https", "mailto"];
+    p.nofollow = true;
+    return p;
+}
+
+vein _hsan_tem(l: Array<obsidian>, v: obsidian) -> bool {
+    cycle (x in l) { if (x == v) { return true; } }
+    return false;
+}
+
+// Elementos cujo conteudo tambem some.
+vein _hsan_engole(t: obsidian) -> bool { return ofs_str_contains(" script style iframe noscript noembed noframes template textarea title xmp plaintext svg math object select ", " " + t + " "); }
+
+vein _hsan_proibida(t: obsidian) -> bool { return _hsan_engole(t) || ofs_str_contains(" embed applet base link meta form input button option frame frameset html head body foreignobject ", " " + t + " "); }
+
+vein _hsan_vazia(t: obsidian) -> bool { return t == "br" || t == "hr" || t == "img"; }
+
+vein _hsan_url(a: obsidian) -> bool { return ofs_str_contains(" href src cite action formaction poster background longdesc data srcset ", " " + a + " "); }
+
+vein _hsan_letra(c: stone) -> bool { return (c >= 65 && c <= 90) || (c >= 97 && c <= 122); }
+
+// Tamanho da entidade bem formada (&nome; &#123; &#x1f;) em i, ou 0.
+vein _hsan_ent(s: obsidian, i: stone, n: stone) -> stone {
+    forge j: stone = i + 1;
+    if (j < n && ofs_str_char_at(s, j) == 35) {
+        j = j + 1;
+        forge hexa: bool = j < n && (ofs_str_char_at(s, j) == 120 || ofs_str_char_at(s, j) == 88);
+        if (hexa) { j = j + 1; }
+        forge ini: stone = j;
+        while (j < n && j - ini < 8) {
+            forge c: stone = ofs_str_char_at(s, j);
+            if ((c >= 48 && c <= 57) || (hexa && ((c >= 65 && c <= 70) || (c >= 97 && c <= 102)))) { j = j + 1; } else { break; }
+        }
+        if (j > ini && j < n && ofs_str_char_at(s, j) == 59) { return j + 1 - i; }
+        return 0;
+    }
+    forge ini: stone = j;
+    while (j < n && j - ini < 32 && (_hsan_letra(ofs_str_char_at(s, j)) || (j > ini && ofs_str_char_at(s, j) >= 48 && ofs_str_char_at(s, j) <= 57))) { j = j + 1; }
+    if (j > ini && j < n && ofs_str_char_at(s, j) == 59) { return j + 1 - i; }
+    return 0;
+}
+
+// Escreve s[a..b) com escape; mantem entidades bem formadas. Byte que nao forma UTF-8 vira U+FFFD.
+vein _hsan_escreve(o: StrBuf, s: obsidian, a: stone, b: stone) -> void {
+    while (a < b) {
+        forge c: stone = ofs_str_char_at(s, a);
+        if (c == 60) { strbuf.append(o, "&lt;"); }
+        else if (c == 62) { strbuf.append(o, "&gt;"); }
+        else if (c == 34) { strbuf.append(o, "&quot;"); }
+        else if (c == 39) { strbuf.append(o, "&#39;"); }
+        else if (c == 96) { strbuf.append(o, "&#96;"); }
+        else if (c == 38) {
+            forge t: stone = _hsan_ent(s, a, b);
+            if (t > 0) { strbuf.append(o, ofs_str_substr(s, a, t)); a = a + t; continue; }
+            strbuf.append(o, "&amp;");
+        }
+        else if (c >= 128) {
+            forge t: stone = utf8.seq_len_n(s, a, b);
+            if (t == 1) { strbuf.append(o, "\xef\xbf\xbd"); } else { strbuf.append(o, ofs_str_substr(s, a, t)); }
+            a = a + t;
+            continue;
+        }
+        else { strbuf.append_char(o, c); }
+        a = a + 1;
+    }
+}
+
+// Texto puro para dentro de HTML: escapa < > & " ' e crase. Entidade ja escrita no texto tambem e escapada.
+vein html_escapa(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 38) { r = r + "&amp;"; } else if (c == 60) { r = r + "&lt;"; } else if (c == 62) { r = r + "&gt;"; }
+        else if (c == 34) { r = r + "&quot;"; } else if (c == 39) { r = r + "&#39;"; } else if (c == 96) { r = r + "&#96;"; }
+        else { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Decodifica entidades numericas (com ou sem ';', como os navegadores) e as nomeadas basicas.
+vein _hsan_decodifica(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(s, i) != 38) { r = r + ofs_str_substr(s, i, 1); i = i + 1; continue; }
+        if (i + 1 < n && ofs_str_char_at(s, i + 1) == 35) {
+            forge j: stone = i + 2;
+            forge base: stone = 10;
+            if (j < n && (ofs_str_char_at(s, j) == 120 || ofs_str_char_at(s, j) == 88)) { base = 16; j = j + 1; }
+            forge ini: stone = j;
+            forge v: stone = 0;
+            while (j < n) {
+                forge c: stone = ofs_str_char_at(s, j);
+                forge d: stone = -1;
+                if (c >= 48 && c <= 57) { d = c - 48; }
+                else if (base == 16 && c >= 97 && c <= 102) { d = c - 87; }
+                else if (base == 16 && c >= 65 && c <= 70) { d = c - 55; }
+                if (d < 0) { break; }
+                if (v < 1114112) { v = v * base + d; }
+                j = j + 1;
+            }
+            if (j > ini) {
+                if (v < 1 || v > 1114111 || (v >= 55296 && v <= 57343)) { v = 65533; }
+                r = r + utf8.encode(v);
+                if (j < n && ofs_str_char_at(s, j) == 59) { j = j + 1; }
+                i = j;
+                continue;
+            }
+        } else {
+            forge t: stone = _hsan_ent(s, i, n);
+            if (t > 0) {
+                forge e: obsidian = ofs_str_lower(ofs_str_substr(s, i + 1, t - 2));
+                forge v: obsidian = "";
+                if (e == "amp") { v = "&"; } else if (e == "lt") { v = "<"; } else if (e == "gt") { v = ">"; } else if (e == "quot") { v = "\""; }
+                else if (e == "apos") { v = "'"; } else if (e == "colon") { v = ":"; } else if (e == "tab") { v = "\t"; } else if (e == "newline") { v = "\n"; }
+                if (v != "") { r = r + v; i = i + t; continue; }
+            }
+        }
+        r = r + "&";
+        i = i + 1;
+    }
+    return r;
+}
+
+// Url (ja decodificada) aceita pela politica? Relativa passa; com esquema, so os listados.
+vein _hsan_url_ok(p: HtmlPolitica, u: obsidian) -> bool {
+    forge esq: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(u)) {
+        forge c: stone = ofs_str_char_at(u, i);
+        i = i + 1;
+        // navegadores ignoram espacos e controles dentro do esquema ("java\nscript:")
+        if (c <= 32 || c == 127) { continue; }
+        if (c == 58) { return _hsan_tem(p.esquemas, ofs_str_lower(esq)) && !ofs_str_contains(" javascript vbscript data ", " " + ofs_str_lower(esq) + " "); }
+        if (c == 47 || c == 63 || c == 35) { return true; }
+        esq = esq + ofs_str_substr(u, i - 1, 1);
+    }
+    return true;
+}
+
+vein _hsan_igual_ci(s: obsidian, i: stone, t: obsidian) -> bool {
+    return i + ofs_str_len(t) <= ofs_str_len(s) && ofs_str_lower(ofs_str_substr(s, i, ofs_str_len(t))) == t;
+}
+
+// HTML seguro segundo a politica: tags fora da lista saem (o texto fica), conteudo de script/style e afins some, tags abertas sao fechadas.
+vein html_sanitiza(s: obsidian, p: HtmlPolitica) -> obsidian {
+    forge o: StrBuf = strbuf.create(ofs_str_len(s) + 64);
+    forge n: stone = ofs_str_len(s);
+    forge abertas: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < n) {
+        forge ini: stone = i;
+        while (i < n && ofs_str_char_at(s, i) != 60) { i = i + 1; }
+        _hsan_escreve(o, s, ini, i);
+        if (i >= n) { break; }
+        forge c: stone = 0;
+        if (i + 1 < n) { c = ofs_str_char_at(s, i + 1); }
+        if (c == 33 || c == 63) {
+            // comentario, doctype, CDATA ou instrucao: descarta. Sem fim, descarta o resto
+            if (i + 4 <= n && ofs_str_substr(s, i, 4) == "<!--") {
+                i = i + 4;
+                // "<!-->" e "<!--->" ja fecham o comentario
+                if (i < n && ofs_str_char_at(s, i) == 62) { i = i + 1; continue; }
+                if (i + 1 < n && ofs_str_substr(s, i, 2) == "->") { i = i + 2; continue; }
+                while (i < n && !(i + 3 <= n && ofs_str_substr(s, i, 3) == "-->") && !(i + 4 <= n && ofs_str_substr(s, i, 4) == "--!>")) { i = i + 1; }
+                while (i < n && ofs_str_char_at(s, i) != 62) { i = i + 1; }
+            } else { while (i < n && ofs_str_char_at(s, i) != 62) { i = i + 1; } }
+            i = i + 1;
+            continue;
+        }
+        forge fecha: bool = c == 47;
+        forge j: stone = i + 1;
+        if (fecha) { j = j + 1; }
+        if (j >= n || !_hsan_letra(ofs_str_char_at(s, j))) {
+            if (fecha) { while (i < n && ofs_str_char_at(s, i) != 62) { i = i + 1; } i = i + 1; }
+            else { strbuf.append(o, "&lt;"); i = i + 1; }
+            continue;
+        }
+        ini = j;
+        while (j < n) { c = ofs_str_char_at(s, j); if (c <= 32 || c == 47 || c == 62) { break; } j = j + 1; }
+        forge tag: obsidian = ofs_str_lower(ofs_str_substr(s, ini, j - ini));
+        forge ok: bool = _hsan_tem(p.tags, tag) && !_hsan_proibida(tag);
+        forge atr: obsidian = "";
+        forge vistos: obsidian = " ";
+        forge completa: bool = false;
+        while (j < n) {
+            c = ofs_str_char_at(s, j);
+            if (c == 62) { completa = true; j = j + 1; break; }
+            if (c <= 32 || c == 47) { j = j + 1; continue; }
+            ini = j;
+            j = j + 1;
+            while (j < n) { c = ofs_str_char_at(s, j); if (c <= 32 || c == 47 || c == 62 || c == 61) { break; } j = j + 1; }
+            forge nome: obsidian = ofs_str_lower(ofs_str_substr(s, ini, j - ini));
+            while (j < n && ofs_str_char_at(s, j) <= 32) { j = j + 1; }
+            forge valor: obsidian = "";
+            if (j < n && ofs_str_char_at(s, j) == 61) {
+                j = j + 1;
+                while (j < n && ofs_str_char_at(s, j) <= 32) { j = j + 1; }
+                if (j < n) {
+                    c = ofs_str_char_at(s, j);
+                    if (c == 34 || c == 39) {
+                        ini = j + 1;
+                        j = ini;
+                        while (j < n && ofs_str_char_at(s, j) != c) { j = j + 1; }
+                        valor = ofs_str_substr(s, ini, j - ini);
+                        j = j + 1;
+                    } else {
+                        ini = j;
+                        while (j < n && ofs_str_char_at(s, j) > 32 && ofs_str_char_at(s, j) != 62) { j = j + 1; }
+                        valor = ofs_str_substr(s, ini, j - ini);
+                    }
+                }
+            }
+            if (!ok || fecha || ofs_str_contains(vistos, " " + nome + " ")) { continue; }
+            vistos = vistos + nome + " ";
+            if (!_hsan_tem(p.atributos, tag + "." + nome) && !_hsan_tem(p.atributos, "*." + nome)) { continue; }
+            if (ofs_str_contains(" style id name class srcdoc srcset ping ", " " + nome + " ") || (ofs_str_len(nome) >= 2 && ofs_str_substr(nome, 0, 2) == "on")) { continue; }
+            forge nome_ok: bool = true;
+            forge k: stone = 0;
+            while (k < ofs_str_len(nome)) { c = ofs_str_char_at(nome, k); if (!_hsan_letra(c) && c != 45 && !(c >= 48 && c <= 57)) { nome_ok = false; } k = k + 1; }
+            if (!nome_ok) { continue; }
+            forge tmp: StrBuf = strbuf.create(ofs_str_len(valor) + 16);
+            if (_hsan_url(nome)) {
+                valor = _hsan_decodifica(valor);
+                if (!_hsan_url_ok(p, valor)) { strbuf.release(tmp); continue; }
+                // & solto precisa virar &amp; mesmo quando parece entidade: a URL ja foi decodificada
+                valor = html_escapa(valor);
+            }
+            _hsan_escreve(tmp, valor, 0, ofs_str_len(valor));
+            atr = atr + " " + nome + "=\"" + strbuf.to_obsidian(tmp) + "\"";
+            strbuf.release(tmp);
+        }
+        // tag cortada no fim do texto: descarta
+        if (!completa) { break; }
+        i = j;
+        if (fecha) {
+            if (!ok || _hsan_vazia(tag) || !_hsan_tem(abertas, tag)) { continue; }
+            while (true) {
+                forge t: obsidian = ofs_array_pop(abertas);
+                strbuf.append(o, "</" + t + ">");
+                if (t == tag) { break; }
+            }
+            continue;
+        }
+        if (_hsan_engole(tag)) {
+            // pula ate </tag; sem fechamento, o resto inteiro some
+            while (i < n && !(ofs_str_char_at(s, i) == 60 && _hsan_igual_ci(s, i, "</" + tag))) { i = i + 1; }
+            while (i < n && ofs_str_char_at(s, i) != 62) { i = i + 1; }
+            i = i + 1;
+            continue;
+        }
+        if (!ok) { continue; }
+        if (tag == "a" && p.nofollow) { atr = atr + " rel=\"nofollow noopener noreferrer\""; }
+        strbuf.append(o, "<" + tag + atr + ">");
+        if (!_hsan_vazia(tag)) { ofs_array_push(abertas, tag); }
+    }
+    while (ofs_array_len(abertas) > 0) { strbuf.append(o, "</" + ofs_array_pop(abertas) + ">"); }
+    forge r: obsidian = "" + strbuf.to_obsidian(o);
+    strbuf.release(o);
+    return r;
+}
+
+// So o texto, sem nenhuma tag, pronto para por dentro de HTML (continua escapado).
+vein html_so_texto(s: obsidian) -> obsidian {
+    forge p: HtmlPolitica = html_politica();
+    p.tags = [];
+    return html_sanitiza(s, p);
+}
