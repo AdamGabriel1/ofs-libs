@@ -51,3 +51,18 @@ suite_padrao_tests() {
     done
     return $fail
 }
+
+# suite_exemplo ARQUIVO
+# Roda um exemplo da documentacao: exige exit 0 e alguma saida. Retorna 1 se falhar.
+suite_exemplo() {
+    local arquivo="$1" out code
+    out="$(cd "$(dirname "$arquivo")" && timeout 600 ofs run "$arquivo" 2>&1)"
+    code=$?
+    if [ $code -eq 0 ] && [ -n "$out" ]; then
+        echo "PASS exemplo $(basename "$arquivo" .ofs)"
+        return 0
+    fi
+    echo "$out"
+    echo "FAIL exemplo $(basename "$arquivo" .ofs) (exit $code)"
+    return 1
+}
