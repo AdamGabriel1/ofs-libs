@@ -3976,6 +3976,32 @@
           "size": 6374
         }
       }
+    },
+    {
+      "name": "numeros-romanos",
+      "description": "Conversao entre inteiros de 1 a 3999 e algarismos romanos canonicos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "romano",
+        "numero",
+        "conversao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/numeros_romanos.ofs",
+          "file": "numeros-romanos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-numeros-romanos-0.1.0/numeros-romanos-0.1.0.tar.gz",
+          "sha256": "f5f82ea2875bed8bbf126ef5d64bdbc1e395388c5d4669044a7f82fb9dad6e44",
+          "size": 5370
+        }
+      }
     }
   ]
 }
