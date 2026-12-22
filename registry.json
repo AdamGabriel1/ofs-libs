@@ -3629,6 +3629,32 @@
           "size": 8855
         }
       }
+    },
+    {
+      "name": "iban",
+      "description": "Validacao, montagem e formatacao de IBAN com tamanho por pais e mod 97",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "iban",
+        "banco",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/iban.ofs",
+          "file": "iban-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-iban-0.1.0/iban-0.1.0.tar.gz",
+          "sha256": "2024eff539f132f338fc0f090aff3eaa42aaa20d692f31d15c021a2fa5a5a5db",
+          "size": 6353
+        }
+      }
     }
   ]
 }
