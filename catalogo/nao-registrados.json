@@ -1,5 +1,9 @@
 [
   {
+    "name": "logica",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "atores",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   }
