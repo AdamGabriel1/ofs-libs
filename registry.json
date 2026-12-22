@@ -3169,6 +3169,33 @@
           "size": 6906
         }
       }
+    },
+    {
+      "name": "chacha20",
+      "description": "Cifra de fluxo ChaCha20 e autenticador Poly1305 (RFC 8439) isolados, sobre o OpenSSL do sistema",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "chacha20",
+        "poly1305",
+        "criptografia",
+        "rfc8439"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/chacha20.ofs",
+          "file": "chacha20-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-chacha20-0.1.0/chacha20-0.1.0.tar.gz",
+          "sha256": "41d8f5173445dd9b1e01b1aa404ff35c89bf32a71980b1ebd31bdbc36bbabc4b",
+          "size": 6885
+        }
+      }
     }
   ]
 }

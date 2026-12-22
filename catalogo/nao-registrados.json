@@ -28,10 +28,6 @@
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
-    "name": "chacha20",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "circuit-breaker",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
