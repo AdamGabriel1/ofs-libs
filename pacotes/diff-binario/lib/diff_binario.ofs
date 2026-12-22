@@ -1,0 +1,180 @@
+// diff-binario: diferenca entre duas sequencias de bytes, em um remendo compacto que reconstroi a nova a partir da antiga.
+// Procura blocos da antiga na nova com hash rolante e grava copias e insercoes. O remendo leva tamanho e CRC-32 das duas pontas.
+// Bytes entram e saem como Array<stone> com valores 0..255.
+// Formato: "OFSD" 1, varint tam_antiga, crc_antiga (4), varint tam_nova, crc_nova (4), operacoes. 1 = copia (varint pos, varint tam); 2 = insere (varint tam, bytes).
+attach {map}
+attach {F:../../crc/lib/crc.ofs}
+
+monolith DiffRes { ok: bool  erro: obsidian  bytes: Array<stone> }
+monolith DiffResumo { ok: bool  erro: obsidian  copias: stone  copiados: stone  insercoes: stone  inseridos: stone  tam_antiga: stone  tam_nova: stone }
+monolith _DiffLe { b: Array<stone>  pos: stone  ok: bool }
+
+const _DIFF_P: stone = 2147483647;
+const _DIFF_B: stone = 911382323;
+
+vein _diff_ruim(erro: obsidian) -> DiffRes {
+    forge r: DiffRes;
+    r.ok = false; r.erro = erro; r.bytes = [];
+    return r;
+}
+
+vein _diff_bytes(b: Array<stone>) -> bool {
+    cycle (x in b) { if (x < 0 || x > 255) { return false; } }
+    return true;
+}
+
+vein _diff_varint(o: Array<stone>, v: stone) -> void {
+    while (v > 127) { ofs_array_push(o, (v & 127) | 128); v = v >> 7; }
+    ofs_array_push(o, v);
+}
+
+vein _diff_u32(o: Array<stone>, v: stone) -> void {
+    ofs_array_push(o, v & 255); ofs_array_push(o, (v >> 8) & 255); ofs_array_push(o, (v >> 16) & 255); ofs_array_push(o, (v >> 24) & 255);
+}
+
+vein _diff_insere(o: Array<stone>, nova: Array<stone>, de: stone, ate: stone) -> void {
+    if (ate <= de) { return; }
+    ofs_array_push(o, 2);
+    _diff_varint(o, ate - de);
+    while (de < ate) { ofs_array_push(o, nova[de]); de = de + 1; }
+}
+
+// Gera o remendo de `antiga` para `nova`. `bloco` e o menor trecho procurado, de 4 a 4096 bytes: menor acha mais coincidencias e gasta mais.
+vein diffbin_gera(antiga: Array<stone>, nova: Array<stone>, bloco: stone = 16) -> DiffRes {
+    if (bloco < 4 || bloco > 4096) { return _diff_ruim("bloco fora de 4..4096"); }
+    if (!_diff_bytes(antiga) || !_diff_bytes(nova)) { return _diff_ruim("byte fora de 0..255"); }
+    forge na: stone = ofs_array_len(antiga);
+    forge nn: stone = ofs_array_len(nova);
+    forge o: Array<stone> = [79, 70, 83, 68, 1];
+    _diff_varint(o, na); _diff_u32(o, crc_de("CRC-32", antiga));
+    _diff_varint(o, nn); _diff_u32(o, crc_de("CRC-32", nova));
+    // primeira posicao de cada bloco alinhado da antiga
+    forge ind: Map<stone, stone> = map.new<stone, stone>();
+    forge p: stone = 0;
+    while (p + bloco <= na) {
+        forge h: stone = 0;
+        forge k: stone = 0;
+        while (k < bloco) { h = (h * _DIFF_B + antiga[p + k] + 1) % _DIFF_P; k = k + 1; }
+        if (!ind.has(h)) { ind.set(h, p); }
+        p = p + bloco;
+    }
+    forge pot: stone = 1;
+    forge e: stone = 1;
+    while (e < bloco) { pot = pot * _DIFF_B % _DIFF_P; e = e + 1; }
+    forge i: stone = 0;       // janela atual na nova
+    forge solto: stone = 0;   // inicio do que ainda nao foi gravado
+    forge hn: stone = -1;     // -1 = recalcular
+    while (i + bloco <= nn) {
+        if (hn < 0) {
+            hn = 0;
+            forge k: stone = 0;
+            while (k < bloco) { hn = (hn * _DIFF_B + nova[i + k] + 1) % _DIFF_P; k = k + 1; }
+        }
+        forge c: stone = ind.get(hn, -1);
+        forge t: stone = 0;
+        if (c >= 0) { while (c + t < na && i + t < nn && antiga[c + t] == nova[i + t]) { t = t + 1; } }
+        if (t >= bloco) {
+            // estende para tras sobre o que ainda esta solto
+            forge r: stone = 0;
+            while (c - r > 0 && i - r > solto && antiga[c - r - 1] == nova[i - r - 1]) { r = r + 1; }
+            _diff_insere(o, nova, solto, i - r);
+            ofs_array_push(o, 1);
+            _diff_varint(o, c - r);
+            _diff_varint(o, t + r);
+            i = i + t;
+            solto = i;
+            hn = -1;
+        } else {
+            if (i + bloco < nn) {
+                hn = (hn - (nova[i] + 1) * pot % _DIFF_P + _DIFF_P) % _DIFF_P;
+                hn = (hn * _DIFF_B + nova[i + bloco] + 1) % _DIFF_P;
+            }
+            i = i + 1;
+        }
+    }
+    _diff_insere(o, nova, solto, nn);
+    forge s: DiffRes = _diff_ruim("");
+    s.ok = true; s.bytes = o;
+    return s;
+}
+
+vein _diff_byte(l: _DiffLe) -> stone {
+    if (l.pos >= ofs_array_len(l.b)) { l.ok = false; return 0; }
+    l.pos = l.pos + 1;
+    return l.b[l.pos - 1];
+}
+
+vein _diff_le_varint(l: _DiffLe) -> stone {
+    forge r: stone = 0;
+    forge d: stone = 0;
+    while (d < 56) {
+        forge x: stone = _diff_byte(l);
+        r = r | ((x & 127) << d);
+        if (x < 128) { return r; }
+        d = d + 7;
+    }
+    l.ok = false;
+    return 0;
+}
+
+vein _diff_le_u32(l: _DiffLe) -> stone {
+    forge a: stone = _diff_byte(l);
+    forge b: stone = _diff_byte(l);
+    forge c: stone = _diff_byte(l);
+    return a | (b << 8) | (c << 16) | (_diff_byte(l) << 24);
+}
+
+// Percorre o remendo. Com `aplica`, monta a nova em `saida`; sem, so confere a forma e conta.
+vein _diff_percorre(antiga: Array<stone>, remendo: Array<stone>, aplica: bool, saida: Array<stone>) -> DiffResumo {
+    forge s: DiffResumo;
+    s.ok = false; s.erro = ""; s.copias = 0; s.copiados = 0; s.insercoes = 0; s.inseridos = 0; s.tam_antiga = 0; s.tam_nova = 0;
+    if (!_diff_bytes(remendo)) { s.erro = "byte fora de 0..255"; return s; }
+    forge l: _DiffLe;
+    l.b = remendo; l.pos = 0; l.ok = true;
+    if (_diff_byte(l) != 79 || _diff_byte(l) != 70 || _diff_byte(l) != 83 || _diff_byte(l) != 68 || _diff_byte(l) != 1) { s.erro = "nao e um remendo OFSD versao 1"; return s; }
+    s.tam_antiga = _diff_le_varint(l);
+    forge ca: stone = _diff_le_u32(l);
+    s.tam_nova = _diff_le_varint(l);
+    forge cn: stone = _diff_le_u32(l);
+    if (!l.ok) { s.erro = "remendo truncado"; return s; }
+    if (aplica && (ofs_array_len(antiga) != s.tam_antiga || crc_de("CRC-32", antiga) != ca)) { s.erro = "a sequencia antiga nao e a que gerou o remendo"; return s; }
+    forge total: stone = 0;
+    while (l.pos < ofs_array_len(remendo)) {
+        forge op: stone = _diff_byte(l);
+        if (op == 1) {
+            forge p: stone = _diff_le_varint(l);
+            forge t: stone = _diff_le_varint(l);
+            // limites antes de copiar: o remendo pode vir de fora
+            if (!l.ok || p > s.tam_antiga || t > s.tam_antiga - p || t > s.tam_nova - total) { s.erro = "copia fora dos limites"; return s; }
+            total = total + t;
+            s.copias = s.copias + 1; s.copiados = s.copiados + t;
+            while (aplica && t > 0) { ofs_array_push(saida, antiga[p]); p = p + 1; t = t - 1; }
+        } else if (op == 2) {
+            forge t: stone = _diff_le_varint(l);
+            if (!l.ok || t > ofs_array_len(remendo) - l.pos || t > s.tam_nova - total) { s.erro = "insercao fora dos limites"; return s; }
+            total = total + t;
+            s.insercoes = s.insercoes + 1; s.inseridos = s.inseridos + t;
+            if (aplica) { while (t > 0) { ofs_array_push(saida, _diff_byte(l)); t = t - 1; } } else { l.pos = l.pos + t; }
+        } else { s.erro = "operacao desconhecida: " + op; return s; }
+    }
+    if (total != s.tam_nova) { s.erro = "remendo truncado"; return s; }
+    if (aplica && crc_de("CRC-32", saida) != cn) { s.erro = "CRC do resultado nao confere"; return s; }
+    s.ok = true;
+    return s;
+}
+
+// Reconstroi a nova a partir da antiga e do remendo. ok=false, sem bytes, se a antiga nao for a original ou o remendo estiver corrompido.
+vein diffbin_aplica(antiga: Array<stone>, remendo: Array<stone>) -> DiffRes {
+    forge saida: Array<stone> = [];
+    forge s: DiffResumo = _diff_percorre(antiga, remendo, true, saida);
+    if (!s.ok) { return _diff_ruim(s.erro); }
+    forge r: DiffRes = _diff_ruim("");
+    r.ok = true; r.bytes = saida;
+    return r;
+}
+
+// Quantas copias e insercoes o remendo tem, e os tamanhos envolvidos, sem aplicar.
+vein diffbin_resumo(remendo: Array<stone>) -> DiffResumo {
+    forge nada: Array<stone> = [];
+    return _diff_percorre(nada, remendo, false, nada);
+}
