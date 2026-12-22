@@ -1,0 +1,69 @@
+// tempo-relativo: descreve instantes e duracoes em portugues ("há 3 minutos", "em 2 dias", "1 h 30 min").
+// Tempos em segundos desde 1970 (chrono.unix). Meses contam 30 dias e anos 365: e linguagem aproximada, nao calendario.
+attach {chrono}
+
+vein _trel_un(n: stone, sing: obsidian, plur: obsidian) -> obsidian {
+    if (n == 1) { return "1 " + sing; }
+    return "" + n + " " + plur;
+}
+
+vein _trel_quanto(d: stone) -> obsidian {
+    if (d < 60) { return _trel_un(d, "segundo", "segundos"); }
+    if (d < 3600) { return _trel_un(d / 60, "minuto", "minutos"); }
+    if (d < 86400) { return _trel_un(d / 3600, "hora", "horas"); }
+    if (d < 604800) { return _trel_un(d / 86400, "dia", "dias"); }
+    if (d < 2592000) { return _trel_un(d / 604800, "semana", "semanas"); }
+    if (d < 31536000) { return _trel_un(d / 2592000, "mês", "meses"); }
+    return _trel_un(d / 31536000, "ano", "anos");
+}
+
+// Quando `t` foi ou sera, visto de `agora`: "agora mesmo" (menos de 10 s), "há 5 minutos", "em 2 dias". Arredonda para baixo.
+vein trel_entre(t: stone, agora: stone) -> obsidian {
+    forge d: stone = agora - t;
+    if (d > -10 && d < 10) { return "agora mesmo"; }
+    if (d < 0) { return "em " + _trel_quanto(-d); }
+    return "há " + _trel_quanto(d);
+}
+
+// Igual a `trel_entre`, com o relogio do sistema.
+vein trel(t: stone) -> obsidian { return trel_entre(t, chrono.unix()); }
+
+// Igual a `trel_entre`, mas usa "ontem", "hoje" e "amanhã" pelo dia do calendario. `fuso` e o deslocamento em segundos (Brasilia: -10800).
+vein trel_dia(t: stone, agora: stone, fuso: stone) -> obsidian {
+    forge a: stone = _trel_dia_de(t + fuso);
+    forge b: stone = _trel_dia_de(agora + fuso);
+    if (a == b) { return "hoje"; }
+    if (a == b - 1) { return "ontem"; }
+    if (a == b + 1) { return "amanhã"; }
+    if (a < b) { return "há " + _trel_quanto((b - a) * 86400); }
+    return "em " + _trel_quanto((a - b) * 86400);
+}
+
+vein _trel_dia_de(t: stone) -> stone {
+    if (t < 0 && t % 86400 != 0) { return t / 86400 - 1; }
+    return t / 86400;
+}
+
+// Duracao curta com ate `partes` unidades: 5400 -> "1 h 30 min". Negativa ganha "-". Zero e "0 s".
+vein trel_duracao(segundos: stone, partes: stone = 2) -> obsidian {
+    if (segundos == 0) { return "0 s"; }
+    forge s: obsidian = "";
+    if (segundos < 0) { s = "-"; segundos = -segundos; }
+    forge v: Array<stone> = [86400, 3600, 60, 1];
+    forge u: Array<obsidian> = [" d", " h", " min", " s"];
+    forge i: stone = 0;
+    forge primeira: bool = true;
+    while (i < 4 && partes > 0) {
+        forge q: stone = segundos / v[i];
+        if (q > 0) {
+            if (!primeira) { s = s + " "; }
+            s = s + q + u[i];
+            primeira = false;
+        }
+        // conta a unidade mesmo zerada depois da primeira: 1 d 0 h 5 min com 2 partes e "1 d"
+        if (!primeira) { partes = partes - 1; }
+        segundos = segundos % v[i];
+        i = i + 1;
+    }
+    return s;
+}
