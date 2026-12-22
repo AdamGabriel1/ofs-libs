@@ -167,6 +167,10 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
             latest = p.get("channels", {}).get("latest")
             if latest and campos.get("version") and campos["version"] != latest:
                 erros.append(f"{nome}: ofs.claim está em {campos['version']}, canal latest em {latest}")
+        # sem deps na entrada, o Quarry instala o pacote sem as dependencias
+        atual = versoes.get(campos.get("version"))
+        if atual is not None and (atual.get("deps") or {}) != deps_claim:
+            erros.append(f"{nome} {campos['version']}: deps do registro diferem do [deps] do ofs.claim")
         for dep in deps_claim:
             if dep not in todos:
                 erros.append(f"{nome}: [deps] '{dep}' não existe no registro")

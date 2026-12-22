@@ -77,7 +77,10 @@
           "file": "ofsweb-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-0.1.0/ofsweb-0.1.0.tar.gz",
           "sha256": "92cf93a41678bdc2b875befdf4a06cb082b953a6de8d22941a57a4d371909146",
-          "size": 24101
+          "size": 24101,
+          "deps": {
+            "regex": "^0.1.0"
+          }
         }
       }
     },
@@ -1208,7 +1211,10 @@
           "file": "env-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-env-0.1.0/env-0.1.0.tar.gz",
           "sha256": "55ff9a8b29510d6794238d75872fd342aa270cb1ff773455d44d6d9831abf442",
-          "size": 6069
+          "size": 6069,
+          "deps": {
+            "ini": "^0.1.0"
+          }
         }
       }
     },
@@ -1536,7 +1542,10 @@
           "file": "frontmatter-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-frontmatter-0.1.0/frontmatter-0.1.0.tar.gz",
           "sha256": "68e58a179b11425896d1fbceb7d4038cb546368537659bf7cb3bb394d49cc37d",
-          "size": 6482
+          "size": 6482,
+          "deps": {
+            "yaml": "^0.1.0"
+          }
         }
       }
     },
@@ -1564,7 +1573,10 @@
           "file": "https-cliente-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-https-cliente-0.1.0/https-cliente-0.1.0.tar.gz",
           "sha256": "acdd231d20c6455a7db6c0186b53f0b88a97c430d58bb14b1b7b998f3b407715",
-          "size": 7972
+          "size": 7972,
+          "deps": {
+            "http-cliente": "^0.1.0"
+          }
         }
       }
     },
@@ -1591,7 +1603,12 @@
           "file": "link-codigo-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-link-codigo-0.1.0/link-codigo-0.1.0.tar.gz",
           "sha256": "fac40bc9344c192f3d9ffd327f54ef07133d50ae7442e7d2e966dd8d6d442d06",
-          "size": 7792
+          "size": 7792,
+          "deps": {
+            "codificacao": "^0.1.0",
+            "url": "^0.1.1",
+            "compressao": "^0.1.0"
+          }
         }
       }
     },
@@ -1618,7 +1635,10 @@
           "file": "patch-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-patch-0.1.0/patch-0.1.0.tar.gz",
           "sha256": "a69797ca7c98f95369631aaeccc7eba11c9b27fc242683d99eb08b6a40019370",
-          "size": 8580
+          "size": 8580,
+          "deps": {
+            "diff": "^0.1.0"
+          }
         }
       }
     },
@@ -1646,7 +1666,10 @@
           "file": "progresso-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-progresso-0.1.0/progresso-0.1.0.tar.gz",
           "sha256": "a8acacf42a5d239a855ec264ee6986e11ec02ef66ff9daeaa2d60363aa1362bc",
-          "size": 6638
+          "size": 6638,
+          "deps": {
+            "cor-terminal": "^0.1.0"
+          }
         }
       }
     },
@@ -1728,7 +1751,10 @@
           "file": "tokens-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tokens-0.1.0/tokens-0.1.0.tar.gz",
           "sha256": "96a7d55ee8563c4d472842501e99e1f21b79618c83de383c8b3f73b81c62c88f",
-          "size": 5819
+          "size": 5819,
+          "deps": {
+            "texto-unicode": "^0.1.0"
+          }
         }
       }
     },
@@ -1839,7 +1865,10 @@
           "file": "cookies-assinados-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cookies-assinados-0.1.0/cookies-assinados-0.1.0.tar.gz",
           "sha256": "0166013c5ee343719c4ba0c5fafab2c8b04ddf54bcff84d5fe2f870363190ef1",
-          "size": 5602
+          "size": 5602,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
         }
       }
     },
@@ -1867,7 +1896,12 @@
           "file": "senha-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-senha-0.1.0/senha-0.1.0.tar.gz",
           "sha256": "780ce3d46bca28eac188313c07556adbeb03a007698c76754bb88c34c333e5ed",
-          "size": 6385
+          "size": 6385,
+          "deps": {
+            "hmac": "^0.1.0",
+            "hex": "^0.1.0",
+            "codificacao": "^0.1.0"
+          }
         }
       }
     },
@@ -2031,7 +2065,10 @@
           "file": "zip-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-zip-0.1.0/zip-0.1.0.tar.gz",
           "sha256": "6e585bda6c8d6251d5ebd552cc7840f428ccca2856442646610a2551c99cc900",
-          "size": 8012
+          "size": 8012,
+          "deps": {
+            "compressao": "^0.1.0"
+          }
         }
       }
     },
@@ -2086,7 +2123,11 @@
           "file": "totp-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-totp-0.1.0/totp-0.1.0.tar.gz",
           "sha256": "4054553ac24f615abceb18923de1948ad47f80420344a516d4d4f4ddcd68dbfe",
-          "size": 6533
+          "size": 6533,
+          "deps": {
+            "hmac": "^0.1.0",
+            "codificacao": "^0.1.0"
+          }
         }
       }
     },
@@ -2113,7 +2154,10 @@
           "file": "csrf-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-csrf-0.1.0/csrf-0.1.0.tar.gz",
           "sha256": "b609febf94ee405ffc439b42d954a9c6b766c8474dea704888adc78878fb5021",
-          "size": 5371
+          "size": 5371,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
         }
       }
     },
@@ -2221,7 +2265,10 @@
           "file": "jsonl-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jsonl-0.1.0/jsonl-0.1.0.tar.gz",
           "sha256": "baf2fca95af9a00c2f151d74a7677e0a07fb74e34d59d91fd0fced19bcd6d8cc",
-          "size": 6972
+          "size": 6972,
+          "deps": {
+            "json": "^0.1.0"
+          }
         }
       }
     },
@@ -2301,7 +2348,10 @@
           "file": "hkdf-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hkdf-0.1.0/hkdf-0.1.0.tar.gz",
           "sha256": "ca31c9bcff4f4a5fbea559e232f769caec46a1394082c53f2e53e476a5c31525",
-          "size": 7287
+          "size": 7287,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
         }
       }
     },
@@ -2354,7 +2404,10 @@
           "file": "form-urlencoded-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-form-urlencoded-0.1.0/form-urlencoded-0.1.0.tar.gz",
           "sha256": "86f731b8ce679c1939096e3508333f6a07d51da1c8ea9c338986a8b3ab109706",
-          "size": 7831
+          "size": 7831,
+          "deps": {
+            "url": "^0.1.0"
+          }
         }
       }
     },
@@ -2381,7 +2434,10 @@
           "file": "arquivo-atomico-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-arquivo-atomico-0.1.0/arquivo-atomico-0.1.0.tar.gz",
           "sha256": "1fb55cd037feaf6fa0e2e5a5985802ebc924bd3e98622892c1f2c8bddeff931f",
-          "size": 7187
+          "size": 7187,
+          "deps": {
+            "caminho": "^0.1.0"
+          }
         }
       }
     },
@@ -2408,7 +2464,11 @@
           "file": "temporario-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-temporario-0.1.0/temporario-0.1.0.tar.gz",
           "sha256": "78282d5d65ecc62f533e25d23240ff8a92b7906acc1219b13ba6ceb1e12d4514",
-          "size": 7453
+          "size": 7453,
+          "deps": {
+            "caminho": "^0.1.0",
+            "random": "^0.1.0"
+          }
         }
       }
     },
@@ -2489,7 +2549,10 @@
           "file": "cache-http-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cache-http-0.1.0/cache-http-0.1.0.tar.gz",
           "sha256": "a0e8bbb973cc6f7e950e8f02b0274960d9dcf069ab08e4172953897e2ae49080",
-          "size": 9463
+          "size": 9463,
+          "deps": {
+            "datas": "^0.1.0"
+          }
         }
       }
     },
@@ -2516,7 +2579,11 @@
           "file": "fs-walk-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fs-walk-0.1.0/fs-walk-0.1.0.tar.gz",
           "sha256": "a81c019bc985c2da8f25ad21eb01121a3a75eac5a918e9f33961d16fb227d645",
-          "size": 7896
+          "size": 7896,
+          "deps": {
+            "glob": "^0.1.0",
+            "caminho": "^0.1.0"
+          }
         }
       }
     },
@@ -2542,7 +2609,12 @@
           "file": "snapshot-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-snapshot-0.1.0/snapshot-0.1.0.tar.gz",
           "sha256": "cf3b626c05dc96c11bffa27f7bb67148a449f70b2c8fd6dc9671d800a834d5f9",
-          "size": 6616
+          "size": 6616,
+          "deps": {
+            "ofstest": "^0.1.0",
+            "diff": "^0.1.0",
+            "caminho": "^0.1.0"
+          }
         }
       }
     },
@@ -2568,7 +2640,11 @@
           "file": "fixtures-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fixtures-0.1.0/fixtures-0.1.0.tar.gz",
           "sha256": "e5814ba5fa0d96ad4dd42e6c35c740933ae556adb176e6c4625b5371df694fe8",
-          "size": 6483
+          "size": 6483,
+          "deps": {
+            "ofstest": "^0.1.0",
+            "caminho": "^0.1.0"
+          }
         }
       }
     },
@@ -2623,7 +2699,10 @@
           "file": "normalizacao-unicode-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-normalizacao-unicode-0.1.0/normalizacao-unicode-0.1.0.tar.gz",
           "sha256": "f3616d1531ac8a412d3e05eb66d028d6853b1682f62dbfe55604c0b9f685d882",
-          "size": 51036
+          "size": 51036,
+          "deps": {
+            "texto-unicode": "^0.1.0"
+          }
         }
       }
     },
@@ -2650,7 +2729,10 @@
           "file": "entrada-terminal-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-entrada-terminal-0.1.0/entrada-terminal-0.1.0.tar.gz",
           "sha256": "091a1c3f14882f1aeb48feadc1939020ce9a381f18a28c7098a0b92d1f77bd03",
-          "size": 7023
+          "size": 7023,
+          "deps": {
+            "cor-terminal": "^0.1.0"
+          }
         }
       }
     },
@@ -2705,7 +2787,10 @@
           "file": "smtp-cliente-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-smtp-cliente-0.1.0/smtp-cliente-0.1.0.tar.gz",
           "sha256": "58e7bc44c9527b1afa5982d4e4ac852ea47bb7caf2a12aaa70188f46b40ba255",
-          "size": 11226
+          "size": 11226,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
         }
       }
     },
@@ -2759,7 +2844,10 @@
           "file": "json-resposta-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-resposta-0.1.0/json-resposta-0.1.0.tar.gz",
           "sha256": "a031ad641834f0a65a7556b445459dcbaa6a0544b79c581c81c4e27f65eb6308",
-          "size": 6636
+          "size": 6636,
+          "deps": {
+            "json": "^0.1.0"
+          }
         }
       }
     },
@@ -2787,7 +2875,12 @@
           "file": "etl-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-etl-0.1.0/etl-0.1.0.tar.gz",
           "sha256": "768e254d73f677d23d95179d90cdb2d7c749efe95824bb0c3790060e8971fce7",
-          "size": 8012
+          "size": 8012,
+          "deps": {
+            "csv": "^0.1.0",
+            "json": "^0.1.0",
+            "sqlcli": "^0.1.0"
+          }
         }
       }
     },
@@ -2900,7 +2993,10 @@
           "file": "mqtt-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mqtt-0.1.0/mqtt-0.1.0.tar.gz",
           "sha256": "c538378c8e8f2076eb5bacd55a5062856bcf72596426ec508a21cd4a50eee28b",
-          "size": 10877
+          "size": 10877,
+          "deps": {
+            "ofsweb": "^0.1.0"
+          }
         }
       }
     },
@@ -3166,7 +3262,10 @@
           "file": "caminho-minimo-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-minimo-0.1.0/caminho-minimo-0.1.0.tar.gz",
           "sha256": "5e81dfe7a6373765a0ce2759c221845d3f8e2a16ac87f4dbfff9ae133df1b6b9",
-          "size": 6906
+          "size": 6906,
+          "deps": {
+            "grafo": "^0.1.0"
+          }
         }
       }
     },
@@ -3220,7 +3319,10 @@
           "file": "circuit-breaker-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-circuit-breaker-0.1.0/circuit-breaker-0.1.0.tar.gz",
           "sha256": "f69b26800d0833c4a1666ee6c62c30a1a33a7fe0676af137dd0fb93518d4aded",
-          "size": 6158
+          "size": 6158,
+          "deps": {
+            "retry": "^0.1.1"
+          }
         }
       }
     },
@@ -3355,7 +3457,10 @@
           "file": "declarativo-regras-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-declarativo-regras-0.1.0/declarativo-regras-0.1.0.tar.gz",
           "sha256": "6d5a0d1b126f749c9a10a0746ee4fb430654c3f50d3d58ef9b2852b3652665e2",
-          "size": 10222
+          "size": 10222,
+          "deps": {
+            "schema": "^0.1.0"
+          }
         }
       }
     },
@@ -3382,7 +3487,10 @@
           "file": "diff-binario-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-binario-0.1.0/diff-binario-0.1.0.tar.gz",
           "sha256": "e6dbe2e85b895536f8f0c84079913641766f9b44dbef5e1310c8a66ef1f9edd2",
-          "size": 7443
+          "size": 7443,
+          "deps": {
+            "crc": "^0.1.0"
+          }
         }
       }
     },
@@ -3436,7 +3544,10 @@
           "file": "feed-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feed-0.1.0/feed-0.1.0.tar.gz",
           "sha256": "a78741829b5cb4a433245ed111f888fd347bec2e54b50df5cdcb594365716e09",
-          "size": 8799
+          "size": 8799,
+          "deps": {
+            "xml": "^0.1.0"
+          }
         }
       }
     },
@@ -3463,7 +3574,10 @@
           "file": "feriados-br-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feriados-br-0.1.0/feriados-br-0.1.0.tar.gz",
           "sha256": "26f2aadd3a7fb7e53196e08942201ce94480f016a89319db0018e2492688d977",
-          "size": 7135
+          "size": 7135,
+          "deps": {
+            "datas": "^0.1.0"
+          }
         }
       }
     },
@@ -3570,7 +3684,10 @@
           "file": "fuzz-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fuzz-0.1.0/fuzz-0.1.0.tar.gz",
           "sha256": "6c4ccdfe89adb0f8bb48aff2cd14db22cb5d4b1b5e701e6906fa69d3d0afc4dd",
-          "size": 7221
+          "size": 7221,
+          "deps": {
+            "proptest": "^0.1.0"
+          }
         }
       }
     },
@@ -3732,7 +3849,11 @@
           "file": "imagem-png-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imagem-png-0.1.0/imagem-png-0.1.0.tar.gz",
           "sha256": "65d03e4714ece72cd52ec60cb39ef6e94a7dccd1a134ca82c39d2a04469e4fdf",
-          "size": 9602
+          "size": 9602,
+          "deps": {
+            "compressao": "^0.1.0",
+            "crc": "^0.1.0"
+          }
         }
       }
     },
@@ -3893,7 +4014,11 @@
           "file": "migra-cli-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-migra-cli-0.1.0/migra-cli-0.1.0.tar.gz",
           "sha256": "1b4e5d4ec8844d07c018b0be117ce80b012e33ada3336be8608a982af069da97",
-          "size": 7640
+          "size": 7640,
+          "deps": {
+            "migra": "^0.1.1",
+            "slug": "^0.1.0"
+          }
         }
       }
     },
@@ -3947,7 +4072,10 @@
           "file": "moeda-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-moeda-0.1.0/moeda-0.1.0.tar.gz",
           "sha256": "4541117f4038abf34798f544b09ce61811bcd1322df223739493d66a7e4b2e62",
-          "size": 6451
+          "size": 6451,
+          "deps": {
+            "decimal": "^0.1.0"
+          }
         }
       }
     },
@@ -4053,7 +4181,12 @@
           "file": "automacao-cli-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-automacao-cli-0.1.0/automacao-cli-0.1.0.tar.gz",
           "sha256": "9c987bfd47f8a9da8bdf99502bbae6b61c005dcd2cbd34a7a4ca7743f1f53d92",
-          "size": 7892
+          "size": 7892,
+          "deps": {
+            "observa-arquivos": "^0.1.0",
+            "processo": "^0.1.0",
+            "toml": "^0.1.0"
+          }
         }
       }
     },
@@ -4081,7 +4214,13 @@
           "file": "ofsweb-app-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-app-0.1.0/ofsweb-app-0.1.0.tar.gz",
           "sha256": "cab05729fc3bf9446df61120ff586ec9db382db1f47b68536420e219af698ef8",
-          "size": 9822
+          "size": 9822,
+          "deps": {
+            "csrf": "^0.1.0",
+            "form-urlencoded": "^0.1.0",
+            "ofsweb": "^0.1.0",
+            "templates": "^0.1.0"
+          }
         }
       }
     },
@@ -4268,7 +4407,10 @@
           "file": "reativo-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-reativo-0.1.0/reativo-0.1.0.tar.gz",
           "sha256": "2491cec8af1238026268ae3895921081bed45ee07617c13cc0b7bb207b7584fb",
-          "size": 7423
+          "size": 7423,
+          "deps": {
+            "eventos": "^0.1.0"
+          }
         }
       }
     },
@@ -4349,7 +4491,11 @@
           "file": "sitemap-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sitemap-0.1.0/sitemap-0.1.0.tar.gz",
           "sha256": "db1c0925fd20a2541bdba63ecf4face0e6e76915c4a5bcbbc2fec67ea7041818",
-          "size": 6265
+          "size": 6265,
+          "deps": {
+            "datas": "^0.1.0",
+            "xml": "^0.1.0"
+          }
         }
       }
     },
@@ -4403,7 +4549,11 @@
           "file": "orm-leve-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-orm-leve-0.1.0/orm-leve-0.1.0.tar.gz",
           "sha256": "12943a48199377fc44cf8d32682b7aab07e75cb8d67a25ae7e5f499143eb5a6d",
-          "size": 8042
+          "size": 8042,
+          "deps": {
+            "sql-construtor": "^0.1.0",
+            "sqlite": "^0.1.0"
+          }
         }
       }
     },
@@ -4431,7 +4581,15 @@
           "file": "ssg-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ssg-0.1.0/ssg-0.1.0.tar.gz",
           "sha256": "e657e77f2328f9f7d2cecf47c3d396f4898bd15f2f97075afe5490399e024e3d",
-          "size": 9288
+          "size": 9288,
+          "deps": {
+            "feed": "^0.1.0",
+            "frontmatter": "^0.1.0",
+            "markdown": "^0.1.0",
+            "sitemap": "^0.1.0",
+            "slug": "^0.1.0",
+            "templates": "^0.1.0"
+          }
         }
       }
     },
@@ -4539,7 +4697,11 @@
           "file": "busca-texto-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-busca-texto-0.1.0/busca-texto-0.1.0.tar.gz",
           "sha256": "a8082750ee9f35d08a770fd7e24fcf49d68a519033c95f6ae118b8fd17d1d8f0",
-          "size": 7115
+          "size": 7115,
+          "deps": {
+            "radical-pt": "^0.1.0",
+            "tokenizador": "^0.1.0"
+          }
         }
       }
     },

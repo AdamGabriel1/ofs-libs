@@ -105,10 +105,16 @@ echo "-- atualizar registry.json"
 python3 - "$RAIZ" "$pacote" "$versao" "$sha" "$tamanho" "$REPO" <<'PY'
 import json, os, sys, datetime, pathlib
 raiz, nome, ver, sha, size, repo = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]), sys.argv[6]
-claim = {}
+claim, deps, secao = {}, {}, ""
 for linha in (raiz / "pacotes" / nome / "ofs.claim").read_text(encoding="utf-8").splitlines():
-    if "=" in linha:
-        k, v = linha.split("=", 1); claim[k.strip()] = v.strip()
+    if linha.strip().startswith("["):
+        secao = linha.strip()
+    elif "=" in linha and not linha.lstrip().startswith("#"):
+        k, v = linha.split("=", 1)
+        if secao == "":
+            claim[k.strip()] = v.strip()
+        elif secao == "[deps]":
+            deps[k.strip()] = v.strip()
 reg = json.loads((raiz / "registry.json").read_text(encoding="utf-8"))
 if any(p["name"] == nome for p in reg["packages"]):
     sys.exit(f"ERRO: {nome} já está no registro; adicione só a nova versão manualmente")
@@ -123,6 +129,8 @@ entrada = {
         "url": f"https://github.com/{repo}/releases/download/quarry-{nome}-{ver}/{arq}",
         "sha256": sha, "size": size}},
 }
+if deps:
+    entrada["versions"][ver]["deps"] = deps
 reg["packages"].append(entrada)
 reg["updated"] = datetime.date.today().isoformat()
 tmp = raiz / "registry.json.tmp"  # escrita atomica: o registro nunca fica meio escrito
