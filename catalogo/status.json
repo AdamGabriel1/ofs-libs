@@ -44,16 +44,6 @@
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
-    "name": "atores",
-    "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "automacao-cli",
     "versao_claim": "0.1.0",
     "situacao": "fora do registro",
@@ -355,16 +345,6 @@
     "motivo": ""
   },
   {
-    "name": "dados-orientado",
-    "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "data-hora-fuso",
     "versao_claim": "0.1.0",
     "situacao": "fora do registro",
@@ -397,16 +377,6 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
-  },
-  {
-    "name": "declarativo-regras",
-    "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "diff",
@@ -636,16 +606,6 @@
   },
   {
     "name": "fuzz",
-    "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
-    "name": "genericos",
     "versao_claim": "0.1.0",
     "situacao": "fora do registro",
     "canal_latest": "",
@@ -941,16 +901,6 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
-  },
-  {
-    "name": "logica",
-    "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "lru",
@@ -1421,16 +1371,6 @@
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
-  },
-  {
-    "name": "reativo",
-    "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
     "name": "redis",

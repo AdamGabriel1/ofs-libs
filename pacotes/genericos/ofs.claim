@@ -1,9 +1,0 @@
-name = genericos
-version = 0.1.0
-description = Tipos genericos de uso geral: opcao, resultado, par, fila de duas pontas, fila de prioridade e conjunto
-author = AdamGabriel1
-license = Apache-2.0
-main = lib/genericos.ofs
-channel = beta
-tags = generico, opcao, resultado, fila, heap, conjunto
-include = lib

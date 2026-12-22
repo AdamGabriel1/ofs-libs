@@ -8,10 +8,6 @@
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
-    "name": "atores",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "automacao-cli",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
@@ -60,15 +56,7 @@
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
-    "name": "dados-orientado",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "data-hora-fuso",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
-    "name": "declarativo-regras",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
@@ -104,10 +92,6 @@
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
-    "name": "genericos",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "html-sanitizar",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
@@ -129,10 +113,6 @@
   },
   {
     "name": "imutavel",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
-    "name": "logica",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
@@ -205,10 +185,6 @@
   },
   {
     "name": "rastreio",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
-    "name": "reativo",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
