@@ -4111,6 +4111,32 @@
           "size": 7814
         }
       }
+    },
+    {
+      "name": "ordenacao",
+      "description": "Ordenacao generica no lugar com comparador: insercao, mesclagem, rapida e heap",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ordenacao",
+        "sort",
+        "algoritmo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ordenacao.ofs",
+          "file": "ordenacao-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ordenacao-0.1.0/ordenacao-0.1.0.tar.gz",
+          "sha256": "bd1403491c9e3e9bc64a5730e52dbdb5ecd93a70d5750ac051f11c772319b687",
+          "size": 6857
+        }
+      }
     }
   ]
 }
