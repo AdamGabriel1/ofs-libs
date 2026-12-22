@@ -3763,6 +3763,33 @@
           "size": 7172
         }
       }
+    },
+    {
+      "name": "logica",
+      "description": "Programacao em logica: fatos, regras, consultas, listas, contas, negacao e corte",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "logica",
+        "prolog",
+        "regras",
+        "unificacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/logica.ofs",
+          "file": "logica-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-logica-0.1.0/logica-0.1.0.tar.gz",
+          "sha256": "8907527f27d2d3f88fa4efc7acbe80425f66037b3f874980e1eea342229b9ac9",
+          "size": 10325
+        }
+      }
     }
   ]
 }
