@@ -3063,6 +3063,33 @@
           "size": 7967
         }
       }
+    },
+    {
+      "name": "blake2",
+      "description": "Hash BLAKE2b e BLAKE2s (RFC 7693) com tamanho de saida variavel e chave opcional",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "blake2",
+        "hash",
+        "mac",
+        "rfc7693"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/blake2.ofs",
+          "file": "blake2-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-blake2-0.1.0/blake2-0.1.0.tar.gz",
+          "sha256": "a7cde21a8783a40386ad3f032e1d883976a3bb45817e60ce76035bf0862fae21",
+          "size": 7096
+        }
+      }
     }
   ]
 }
