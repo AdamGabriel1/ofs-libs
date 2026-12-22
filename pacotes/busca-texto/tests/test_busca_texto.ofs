@@ -1,0 +1,39 @@
+// Testes do busca-texto.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/busca_texto.ofs}
+
+vein ids(r: Array<BuscaAchado>) -> obsidian {
+    forge s: obsidian = "";
+    forge i_a1: stone = 0; while (i_a1 < ofs_array_len(r)) { forge a = r[i_a1]; i_a1 = i_a1 + 1; s = s + a.id + " "; }
+    return s;
+}
+core main() {
+    ofstest_iniciar();
+    forge i: BuscaIndice = busca_novo();
+    busca_inclui(i, "a", "Receita de pão caseiro com fermento natural");
+    busca_inclui(i, "b", "Pão, pão e mais pão: guia das padarias da cidade");
+    busca_inclui(i, "c", "História das cidades brasileiras");
+    busca_inclui(i, "d", "Como trocar o pneu do carro");
+    ofstest_igual("mais frequente primeiro", ids(busca(i, "pão")), "b a ");
+    ofstest_igual("sem acento e maiuscula", ids(busca(i, "PAO")), "b a ");
+    ofstest_igual("radical", ids(busca(i, "cidade")), "c b ");
+    ofstest_igual("qualquer termo", ids(busca(i, "pão carro")), "d b a ");
+    ofstest_igual("todos os termos", ids(busca(i, "pão cidade", 10, true)), "b ");
+    ofstest_igual("todos com termo inexistente", ids(busca(i, "pão xyz", 10, true)), "");
+    ofstest_igual("limite", ids(busca(i, "pão carro", 1)), "d ");
+    ofstest_igual("so palavras vazias", ids(busca(i, "de o que")), "");
+    ofstest_igual("nada", ids(busca(i, "avião")), "");
+    ofstest_check("remove", busca_remove(i, "b") && !busca_remove(i, "b"));
+    ofstest_igual("depois de remover", ids(busca(i, "pão")), "a ");
+    busca_inclui(i, "a", "agora fala de bicicleta");
+    ofstest_igual("substitui o texto", ids(busca(i, "pão")) + "|" + ids(busca(i, "bicicletas")), "|a ");
+    ofstest_igual_num("tamanho", busca_tamanho(i), 3);
+    forge e: BuscaIndice = busca_novo(false);
+    ofstest_igual("indice vazio", ids(busca(e, "x")), "");
+    busca_inclui(e, "1", "cidades"); busca_inclui(e, "2", "cidade");
+    ofstest_igual("sem radical", ids(busca(e, "cidade")), "2 ");
+    // BM25 a mao: N=2, df=1, f=1, tamanho=media=1 -> idf = ln(1 + 1.5/1.5) = ln 2
+    forge n: crystal = busca(e, "cidade")[0].nota;
+    ofstest_check("valor do BM25", n > 0.693147 && n < 0.693148);
+    ofstest_resumo();
+}

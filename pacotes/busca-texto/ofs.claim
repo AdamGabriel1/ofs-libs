@@ -1,0 +1,13 @@
+name = busca-texto
+version = 0.1.0
+description = Indice de busca em memoria com relevancia BM25 para textos em portugues, com radical e sem acento
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/busca_texto.ofs
+channel = beta
+tags = busca, bm25, indice, portugues
+include = lib
+
+[deps]
+radical-pt = ^0.1.0
+tokenizador = ^0.1.0
