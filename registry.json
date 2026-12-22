@@ -4056,6 +4056,34 @@
           "size": 7892
         }
       }
+    },
+    {
+      "name": "ofsweb-app",
+      "description": "Base para aplicacoes web sobre ofsweb: moldura, formularios com CSRF e validacao, login e avisos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "web",
+        "app",
+        "formulario",
+        "csrf",
+        "sessao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ofsweb_app.ofs",
+          "file": "ofsweb-app-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-app-0.1.0/ofsweb-app-0.1.0.tar.gz",
+          "sha256": "cab05729fc3bf9446df61120ff586ec9db382db1f47b68536420e219af698ef8",
+          "size": 9822
+        }
+      }
     }
   ]
 }
