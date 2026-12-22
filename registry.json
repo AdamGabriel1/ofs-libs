@@ -4298,6 +4298,33 @@
           "size": 7234
         }
       }
+    },
+    {
+      "name": "sequencia-hash",
+      "description": "Hash rolante (Rabin-Karp) para buscar varios padroes, achar trechos repetidos e o maior trecho comum",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rabin-karp",
+        "hash",
+        "busca",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/sequencia_hash.ofs",
+          "file": "sequencia-hash-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sequencia-hash-0.1.0/sequencia-hash-0.1.0.tar.gz",
+          "sha256": "9a2444ebfcc33d4c1dedd936c3209d4d4d7d1fa9c039add1845657e3cc1a1717",
+          "size": 6887
+        }
+      }
     }
   ]
 }
