@@ -3223,6 +3223,31 @@
           "size": 6158
         }
       }
+    },
+    {
+      "name": "complexos",
+      "description": "Numeros complexos: aritmetica, modulo, argumento, exponencial, raiz, potencia e equacao do segundo grau",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "complexo",
+        "matematica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/complexos.ofs",
+          "file": "complexos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-complexos-0.1.0/complexos-0.1.0.tar.gz",
+          "sha256": "eab36b7d151b1303fb1562ba35890395a180d9d99487ee0ce0e7b953fa4f0e65",
+          "size": 6563
+        }
+      }
     }
   ]
 }
