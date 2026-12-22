@@ -1,0 +1,7 @@
+attach {F:../lib/radical_pt.ofs}
+
+core main() {
+    echo(radical_pt("cidades"));                         // cidad
+    echo(radical_pt("rapidamente"));                     // rapid
+    echo(radical_mesmo("organizado", "organização"));    // true
+}
