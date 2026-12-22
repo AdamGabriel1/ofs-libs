@@ -1,0 +1,15 @@
+attach {F:../lib/caminho_minimo.ofs}
+
+core main() {
+    forge g: Grafo = grafo_nova();
+    grafo_adiciona_vertice(g, "casa"); grafo_adiciona_vertice(g, "praca"); grafo_adiciona_vertice(g, "trabalho");
+    grafo_adiciona_aresta(g, "casa", "trabalho", 10);
+    grafo_adiciona_aresta(g, "casa", "praca", 3);
+    grafo_adiciona_aresta(g, "praca", "trabalho", 4);
+    forge rede: CamRede = cam_compila(g);
+    forge c: CamRes = cam_dijkstra(rede, "casa", "trabalho");
+    echo(c.custo);                                   // 7
+    cycle (v in c.vertices) { echo(v); }             // casa, praca, trabalho
+    // A*: a estimativa vem de quem conhece o problema (distancia em linha reta, por exemplo)
+    echo(cam_a_estrela(rede, "casa", "trabalho", geode (v: obsidian) -> stone { return 0; }).custo);
+}
