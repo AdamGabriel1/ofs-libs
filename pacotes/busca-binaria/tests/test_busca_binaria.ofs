@@ -1,0 +1,54 @@
+// Testes do busca-binaria.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/busca_binaria.ofs}
+
+vein cmp(a: stone, b: stone) -> stone { return a - b; }
+vein cmpt(a: obsidian, b: obsidian) -> stone { return ofs_str_len(a) - ofs_str_len(b); }
+
+core main() {
+    ofstest_iniciar();
+    forge a: Array<stone> = [1, 3, 3, 3, 7, 9];
+    ofstest_igual_num("inferior", busca_inferior<stone>(a, 3, cmp), 1);
+    ofstest_igual_num("superior", busca_superior<stone>(a, 3, cmp), 4);
+    ofstest_igual_num("inferior antes de tudo", busca_inferior<stone>(a, 0, cmp), 0);
+    ofstest_igual_num("inferior depois de tudo", busca_inferior<stone>(a, 10, cmp), 6);
+    ofstest_igual_num("superior depois de tudo", busca_superior<stone>(a, 9, cmp), 6);
+    forge r: BuscaRes = busca_exata<stone>(a, 3, cmp);
+    ofstest_check("exata devolve a primeira", r.achou && r.pos == 1);
+    r = busca_exata<stone>(a, 8, cmp);
+    ofstest_check("exata ausente da o ponto de insercao", !r.achou && r.pos == 5);
+    forge vazia: Array<stone> = [];
+    r = busca_exata<stone>(vazia, 1, cmp);
+    ofstest_check("lista vazia", !r.achou && r.pos == 0);
+    forge f: BuscaFaixa = busca_faixa<stone>(a, 3, cmp);
+    ofstest_check("faixa", f.inicio == 1 && f.fim == 4);
+    f = busca_faixa<stone>(a, 4, cmp);
+    ofstest_check("faixa vazia", f.inicio == f.fim && f.inicio == 4);
+    // compara com busca linear em todas as chaves
+    forge ok: bool = true;
+    forge n: stone = 0;
+    while (n < 20) {
+        forge v: Array<stone> = [];
+        forge i: stone = 0;
+        while (i < n) { ofs_array_push(v, i / 3 * 2); i = i + 1; }
+        forge k: stone = -1;
+        while (k < 16) {
+            forge e: stone = 0;
+            while (e < n && v[e] < k) { e = e + 1; }
+            if (busca_inferior<stone>(v, k, cmp) != e) { ok = false; }
+            while (e < n && v[e] <= k) { e = e + 1; }
+            if (busca_superior<stone>(v, k, cmp) != e) { ok = false; }
+            k = k + 1;
+        }
+        n = n + 1;
+    }
+    ofstest_check("bate com busca linear", ok);
+    ofstest_igual_num("insere depois dos iguais", busca_insere<stone>(a, 3, cmp), 4);
+    ofstest_check("insere mantem ordem", a[4] == 3 && a[5] == 7 && ofs_array_len(a) == 7);
+    ofstest_igual_num("insere em lista vazia", busca_insere<stone>(vazia, 5, cmp), 0);
+    ofstest_igual_num("texto", busca_inferior<obsidian>(["a", "bb", "cccc"], "xxx", cmpt), 2);
+    forge alvo: stone = 2000000;
+    ofstest_igual_num("primeiro (raiz inteira)", busca_primeiro(0, 3000000, geode (x: stone) -> bool { return x * x >= alvo; }), 1415);
+    ofstest_igual_num("primeiro sem solucao", busca_primeiro(0, 10, geode (x: stone) -> bool { return false; }), 10);
+    ofstest_resumo();
+}

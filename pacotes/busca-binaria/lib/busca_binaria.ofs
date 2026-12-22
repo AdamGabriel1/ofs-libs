@@ -1,0 +1,62 @@
+// busca-binaria: busca em listas ja ordenadas, generica, com comparador do chamador (mesmo contrato do pacote ordenacao).
+// A lista precisa estar em ordem crescente segundo o comparador; isso nao e conferido.
+
+monolith BuscaRes { achou: bool  pos: stone }
+monolith BuscaFaixa { inicio: stone  fim: stone }
+
+// Primeira posicao cujo elemento e >= chave (tamanho da lista se nao houver).
+vein busca_inferior<T>(a: Array<T>, chave: T, cmp: vein(T, T) -> stone) -> stone {
+    forge lo: stone = 0;
+    forge hi: stone = ofs_array_len(a);
+    while (lo < hi) {
+        forge m: stone = lo + (hi - lo) / 2;
+        if (cmp(a[m], chave) < 0) { lo = m + 1; } else { hi = m; }
+    }
+    return lo;
+}
+
+// Primeira posicao cujo elemento e > chave (tamanho da lista se nao houver).
+vein busca_superior<T>(a: Array<T>, chave: T, cmp: vein(T, T) -> stone) -> stone {
+    forge lo: stone = 0;
+    forge hi: stone = ofs_array_len(a);
+    while (lo < hi) {
+        forge m: stone = lo + (hi - lo) / 2;
+        if (cmp(a[m], chave) <= 0) { lo = m + 1; } else { hi = m; }
+    }
+    return lo;
+}
+
+// Primeira ocorrencia da chave. Se nao achar, `pos` e onde ela deveria ser inserida.
+vein busca_exata<T>(a: Array<T>, chave: T, cmp: vein(T, T) -> stone) -> BuscaRes {
+    forge r: BuscaRes;
+    r.pos = busca_inferior<T>(a, chave, cmp);
+    r.achou = r.pos < ofs_array_len(a) && cmp(a[r.pos], chave) == 0;
+    return r;
+}
+
+// Faixa [inicio, fim) dos elementos iguais a chave. Vazia (inicio == fim) se nao houver.
+vein busca_faixa<T>(a: Array<T>, chave: T, cmp: vein(T, T) -> stone) -> BuscaFaixa {
+    forge r: BuscaFaixa;
+    r.inicio = busca_inferior<T>(a, chave, cmp);
+    r.fim = busca_superior<T>(a, chave, cmp);
+    return r;
+}
+
+// Insere mantendo a ordem, depois dos iguais. Devolve a posicao usada. O(n) pelo deslocamento.
+vein busca_insere<T>(a: Array<T>, x: T, cmp: vein(T, T) -> stone) -> stone {
+    forge p: stone = busca_superior<T>(a, x, cmp);
+    ofs_array_push(a, x);
+    forge i: stone = ofs_array_len(a) - 1;
+    while (i > p) { a[i] = a[i - 1]; i = i - 1; }
+    a[p] = x;
+    return p;
+}
+
+// Menor inteiro em [lo, hi) para o qual o predicado e verdadeiro (hi se nenhum). O predicado tem de ser monotono: falso ate certo ponto e verdadeiro dali em diante.
+vein busca_primeiro(lo: stone, hi: stone, pred: vein(stone) -> bool) -> stone {
+    while (lo < hi) {
+        forge m: stone = lo + (hi - lo) / 2;
+        if (pred(m)) { hi = m; } else { lo = m + 1; }
+    }
+    return lo;
+}

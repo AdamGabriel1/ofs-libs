@@ -1,0 +1,42 @@
+// Testes do numero-extenso.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/numero_extenso.ofs}
+
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("0", extenso(0), "zero");
+    ofstest_igual("14", extenso(14), "quatorze");
+    ofstest_igual("21", extenso(21), "vinte e um");
+    ofstest_igual("100", extenso(100), "cem");
+    ofstest_igual("101", extenso(101), "cento e um");
+    ofstest_igual("342", extenso(342), "trezentos e quarenta e dois");
+    ofstest_igual("1000", extenso(1000), "mil");
+    ofstest_igual("1001", extenso(1001), "mil e um");
+    ofstest_igual("1200", extenso(1200), "mil e duzentos");
+    ofstest_igual("1234", extenso(1234), "mil duzentos e trinta e quatro");
+    ofstest_igual("2024", extenso(2024), "dois mil e vinte e quatro");
+    ofstest_igual("21000", extenso(21000), "vinte e um mil");
+    ofstest_igual("1000000", extenso(1000000), "um milhão");
+    ofstest_igual("2500000", extenso(2500000), "dois milhões e quinhentos mil");
+    ofstest_igual("1000100", extenso(1000100), "um milhão e cem");
+    ofstest_igual("1001000", extenso(1001000), "um milhão e mil");
+    ofstest_igual("1234567", extenso(1234567), "um milhão duzentos e trinta e quatro mil quinhentos e sessenta e sete");
+    ofstest_igual("feminino", extenso(2202, true), "duas mil duzentas e duas");
+    ofstest_igual("feminino nao afeta milhao", extenso(2000001, true), "dois milhões e uma");
+    ofstest_igual("negativo", extenso(-15), "menos quinze");
+    ofstest_igual("menor i64", extenso(-9223372036854775807 - 1), "menos nove quintilhões duzentos e vinte e três quatrilhões trezentos e setenta e dois trilhões trinta e seis bilhões oitocentos e cinquenta e quatro milhões setecentos e setenta e cinco mil oitocentos e oito");
+    ofstest_igual("reais", extenso_reais(123456), "mil duzentos e trinta e quatro reais e cinquenta e seis centavos");
+    ofstest_igual("um real", extenso_reais(100), "um real");
+    ofstest_igual("um centavo", extenso_reais(1), "um centavo de real");
+    ofstest_igual("milhao de reais", extenso_reais(100000000), "um milhão de reais");
+    ofstest_igual("milhao e um reais", extenso_reais(100000100), "um milhão e um reais");
+    ofstest_igual("reais negativo", extenso_reais(-250), "menos dois reais e cinquenta centavos");
+    ofstest_igual("centavos negativos", extenso_reais(-50), "menos cinquenta centavos de real");
+    ofstest_igual("zero real", extenso_reais(0), "zero real");
+    ofstest_igual("ordinal 1", extenso_ordinal(1), "primeiro");
+    ofstest_igual("ordinal 21 fem", extenso_ordinal(21, true), "vigésima primeira");
+    ofstest_igual("ordinal 345", extenso_ordinal(345), "trecentésimo quadragésimo quinto");
+    ofstest_igual("ordinal 1010", extenso_ordinal(1010), "milésimo décimo");
+    ofstest_igual("ordinal fora", extenso_ordinal(2000), "");
+    ofstest_resumo();
+}

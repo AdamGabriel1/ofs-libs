@@ -1,0 +1,215 @@
+// tokenizador: divide texto em UTF-8 em palavras, numeros, URLs, e-mails e pontuacao, com posicao; tambem frases, n-gramas e normalizacao.
+// Tipos: "palavra", "numero", "url", "email", "pontuacao". Pensado para portugues.
+attach {utf8}
+
+monolith Token { tipo: obsidian  texto: obsidian  pos: stone  tam: stone }
+
+vein _tkz_ch(s: obsidian, i: stone, n: stone) -> stone {
+    if (i < 0 || i >= n) { return 0; }
+    return ofs_str_char_at(s, i);
+}
+
+vein _tkz_digito(c: stone) -> bool { return c >= 48 && c <= 57; }
+
+// Letra: ASCII, latino com acento, e qualquer escrita acima de U+0370 que nao seja pontuacao ou simbolo geral.
+vein _tkz_letra(cp: stone) -> bool {
+    if (cp < 128) { return (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122); }
+    if (cp == 170 || cp == 186 || cp == 181) { return true; }
+    if (cp < 192 || cp == 215 || cp == 247) { return false; }
+    if (cp >= 8192 && cp <= 11263) { return false; }
+    if (cp >= 12288 && cp <= 12351) { return false; }
+    if (cp >= 65024 && cp <= 65295) { return false; }
+    if (cp == 65533 || cp >= 126976) { return false; }
+    return true;
+}
+
+vein _tkz_poe(r: Array<Token>, tipo: obsidian, s: obsidian, pos: stone, tam: stone) -> void {
+    forge t: Token;
+    t.tipo = tipo; t.pos = pos; t.tam = tam;
+    t.texto = ofs_str_substr(s, pos, tam);
+    ofs_array_push(r, t);
+}
+
+// Fim da URL que comeca em i, ou i se nao houver uma.
+vein _tkz_url(s: obsidian, i: stone, n: stone) -> stone {
+    forge j: stone = i;
+    if (i + 7 <= n && ofs_str_substr(s, i, 7) == "http://") { j = i + 7; }
+    else if (i + 8 <= n && ofs_str_substr(s, i, 8) == "https://") { j = i + 8; }
+    else if (i + 4 <= n && ofs_str_substr(s, i, 4) == "www.") { j = i + 4; }
+    else { return i; }
+    forge ini: stone = j;
+    while (j < n) {
+        forge c: stone = ofs_str_char_at(s, j);
+        if (c <= 32 || c == 60 || c == 62 || c == 34) { break; }
+        j = j + 1;
+    }
+    // pontuacao no fim pertence a frase
+    while (j > ini) {
+        forge c: stone = ofs_str_char_at(s, j - 1);
+        if (c == 46 || c == 44 || c == 59 || c == 58 || c == 33 || c == 63 || c == 41 || c == 93 || c == 39) { j = j - 1; } else { break; }
+    }
+    if (j == ini) { return i; }
+    return j;
+}
+
+vein _tkz_local(c: stone) -> bool {
+    return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || _tkz_digito(c) || c == 45 || c == 46 || c == 95;
+}
+
+// Fim do e-mail que comeca em i, ou i se nao houver um.
+vein _tkz_email(s: obsidian, i: stone, n: stone) -> stone {
+    forge j: stone = i;
+    while (j < n && (_tkz_local(ofs_str_char_at(s, j)) || ofs_str_char_at(s, j) == 43)) { j = j + 1; }
+    if (j == i || _tkz_ch(s, j, n) != 64) { return i; }
+    forge d: stone = j + 1;
+    j = d;
+    while (j < n && _tkz_local(ofs_str_char_at(s, j))) { j = j + 1; }
+    while (j > d && (ofs_str_char_at(s, j - 1) == 46 || ofs_str_char_at(s, j - 1) == 45)) { j = j - 1; }
+    forge k: stone = d;
+    while (k < j) { if (k > d && ofs_str_char_at(s, k) == 46) { return j; } k = k + 1; }
+    return i;
+}
+
+// Tokens do texto, na ordem, com posicao e tamanho em bytes. Hifen e apostrofo entre letras ficam na palavra ("guarda-chuva"); ponto e virgula entre digitos ficam no numero ("1.234,56").
+vein tkz_tokens(s: obsidian) -> Array<Token> {
+    forge r: Array<Token> = [];
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c <= 32) { i = i + 1; continue; }
+        forge cp: stone = utf8.cp_at_n(s, i, n);
+        // U+00A0 e os espacos de U+2000 a U+200B
+        if (cp == 160 || (cp >= 8192 && cp <= 8203)) { i = i + utf8.seq_len_n(s, i, n); continue; }
+        forge f: stone = _tkz_url(s, i, n);
+        if (f > i) { _tkz_poe(r, "url", s, i, f - i); i = f; continue; }
+        f = _tkz_email(s, i, n);
+        if (f > i) { _tkz_poe(r, "email", s, i, f - i); i = f; continue; }
+        if (_tkz_letra(cp)) {
+            f = i;
+            while (f < n) {
+                forge x: stone = utf8.cp_at_n(s, f, n);
+                if (_tkz_letra(x) || _tkz_digito(x) || (x >= 768 && x <= 879)) { f = f + utf8.seq_len_n(s, f, n); continue; }
+                forge t: stone = utf8.seq_len_n(s, f, n);
+                // hifen, apostrofo reto ou curvo entre letras
+                if ((x == 45 || x == 39 || x == 8217) && f + t < n && _tkz_letra(utf8.cp_at_n(s, f + t, n))) { f = f + t; continue; }
+                break;
+            }
+            _tkz_poe(r, "palavra", s, i, f - i);
+            i = f;
+            continue;
+        }
+        if (_tkz_digito(c)) {
+            f = i;
+            while (f < n) {
+                forge x: stone = ofs_str_char_at(s, f);
+                if (_tkz_digito(x) || ((x == 46 || x == 44) && _tkz_digito(_tkz_ch(s, f + 1, n)))) { f = f + 1; } else { break; }
+            }
+            _tkz_poe(r, "numero", s, i, f - i);
+            i = f;
+            continue;
+        }
+        f = utf8.seq_len_n(s, i, n);
+        _tkz_poe(r, "pontuacao", s, i, f);
+        i = i + f;
+    }
+    return r;
+}
+
+// Forma para comparar: minusculas e sem acento nas letras latinas ("Ação" -> "acao").
+vein tkz_normaliza(s: obsidian) -> obsidian {
+    forge m: obsidian = utf8.lower(s);
+    forge n: stone = ofs_str_len(m);
+    forge de: obsidian = "áàâãäåéèêëíìîïóòôõöúùûüçñýÿ";
+    forge para: obsidian = "aaaaaaeeeeiiiiooooouuuucnyy";
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        forge t: stone = utf8.seq_len_n(m, i, n);
+        forge c: obsidian = ofs_str_substr(m, i, t);
+        if (t == 2) {
+            forge cp: stone = utf8.cp_at_n(m, i, n);
+            // acento combinante solto (texto em NFD)
+            if (cp >= 768 && cp <= 879) { i = i + t; continue; }
+            forge k: stone = 0;
+            while (k < 27) { if (ofs_str_substr(de, k * 2, 2) == c) { c = ofs_str_substr(para, k, 1); break; } k = k + 1; }
+        }
+        r = r + c;
+        i = i + t;
+    }
+    return r;
+}
+
+// So as palavras e numeros, normalizados: o que interessa para busca e contagem.
+vein tkz_termos(s: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge l_t1 = tkz_tokens(s); forge i_t1: stone = 0; while (i_t1 < ofs_array_len(l_t1)) { forge t = l_t1[i_t1]; i_t1 = i_t1 + 1; if (t.tipo == "palavra" || t.tipo == "numero") { ofs_array_push(r, tkz_normaliza(t.texto)); } }
+    return r;
+}
+
+// A palavra (ja normalizada) e vazia de conteudo em portugues: artigo, preposicao, pronome, auxiliar comum?
+vein tkz_vazia(p: obsidian) -> bool {
+    forge n: stone = ofs_str_len(p);
+    if (n == 0 || n > 7) { return false; }
+    forge l: obsidian = " a ao aos aquela aquelas aquele aqueles aquilo as ate com como da das de dela delas dele deles depois do dos e ela elas ele eles em entre era eram essa essas esse esses esta estao estas este estes eu foi foram ha isso isto ja lhe lhes mais mas me mesmo meu meus minha minhas muito na nao nas nem no nos nossa nossas nosso nossos num numa o os ou para pela pelas pelo pelos por qual quando que quem se sem ser seu seus so sua suas sao tambem te tem ter teu teus tu tua tuas um uma umas uns voce voces ";
+    return ofs_str_contains(l, " " + p + " ");
+}
+
+// Frases do texto, sem os espacos das pontas. Quebra em . ! ? … seguidos de espaco, e em linha em branco; nao quebra depois de abreviaturas comuns (Sr., Dra., etc.) nem de inicial isolada.
+vein tkz_frases(s: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(s);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge fim: stone = 0;
+        if (c == 10 && _tkz_ch(s, i + 1, n) == 10) { fim = i; }
+        else if (c == 46 || c == 33 || c == 63 || (c == 226 && utf8.cp_at_n(s, i, n) == 8230)) {
+            forge j: stone = i;
+            // junta "?!", "...", aspas e parenteses que fecham
+            while (j < n) {
+                forge x: stone = utf8.cp_at_n(s, j, n);
+                if (x == 46 || x == 33 || x == 63 || x == 8230 || x == 34 || x == 41 || x == 8221 || x == 187) { j = j + utf8.seq_len_n(s, j, n); } else { break; }
+            }
+            forge seguinte: stone = _tkz_ch(s, j, n);
+            if (seguinte <= 32 && !(c == 46 && j == i + 1 && seguinte != 0 && _tkz_abrev(s, i))) { fim = j; }
+            if (fim == 0) { i = j; continue; }
+        }
+        if (fim > 0) { _tkz_frase(r, s, ini, fim); ini = fim; i = fim; if (c == 10) { i = i + 1; } continue; }
+        i = i + utf8.seq_len_n(s, i, n);
+    }
+    _tkz_frase(r, s, ini, n);
+    return r;
+}
+
+vein _tkz_frase(r: Array<obsidian>, s: obsidian, a: stone, b: stone) -> void {
+    while (a < b && ofs_str_char_at(s, a) <= 32) { a = a + 1; }
+    while (b > a && ofs_str_char_at(s, b - 1) <= 32) { b = b - 1; }
+    if (b > a) { ofs_array_push(r, ofs_str_substr(s, a, b - a)); }
+}
+
+// O ponto em i fecha uma abreviatura?
+vein _tkz_abrev(s: obsidian, i: stone) -> bool {
+    forge a: stone = i;
+    while (a > 0 && _tkz_local(ofs_str_char_at(s, a - 1)) && ofs_str_char_at(s, a - 1) != 46) { a = a - 1; }
+    forge p: obsidian = ofs_str_substr(s, a, i - a);
+    if (i - a == 1) { return ofs_str_char_at(s, a) >= 65 && ofs_str_char_at(s, a) <= 90; }
+    if (i - a < 2 || i - a > 5) { return false; }
+    return ofs_str_contains(" sr sra srs srta dr dra drs prof profa av art cap ed ex exa fig gen inc ltda num pag pe obs vol ", " " + utf8.lower(p) + " ");
+}
+
+// Sequencias de `n` termos seguidos, separados por espaco. Vazio se n < 1 ou faltarem termos.
+vein tkz_ngramas(termos: Array<obsidian>, n: stone) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    if (n < 1) { return r; }
+    forge i: stone = 0;
+    while (i + n <= ofs_array_len(termos)) {
+        forge s: obsidian = termos[i];
+        forge k: stone = 1;
+        while (k < n) { s = s + " " + termos[i + k]; k = k + 1; }
+        ofs_array_push(r, s);
+        i = i + 1;
+    }
+    return r;
+}

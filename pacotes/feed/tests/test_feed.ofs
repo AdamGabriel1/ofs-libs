@@ -1,0 +1,37 @@
+// Testes do feed.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/feed.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge f: Feed = feed_novo("Notícias & cia", "https://x.com/", "Tudo");
+    forge i: FeedItem = feed_item("Um <b>título</b>", "https://x.com/1?a=1&b=2", 1700000000);
+    i.resumo = "<p>Olá</p>"; i.autor = "Ana"; i.id = "abc-1";
+    ofs_array_push(f.itens, i);
+    ofs_array_push(f.itens, feed_item("Dois", "https://x.com/2", 0));
+    f.atualizado = 1700000000;
+    forge r: Feed = feed_ler(feed_rss(f));
+    ofstest_igual("rss volta", r.erro + r.formato + "|" + r.titulo + "|" + r.link + "|" + r.descricao, "rss|Notícias & cia|https://x.com/|Tudo");
+    ofstest_igual("rss item", r.itens[0].titulo + "|" + r.itens[0].link + "|" + r.itens[0].resumo + "|" + r.itens[0].autor + "|" + r.itens[0].id, "Um <b>título</b>|https://x.com/1?a=1&b=2|<p>Olá</p>|Ana|abc-1");
+    ofstest_igual_num("rss data", r.itens[0].data, 1700000000);
+    ofstest_igual_num("rss sem data", r.itens[1].data, 0);
+    ofstest_igual("rss id e o link", r.itens[1].id, "https://x.com/2");
+    ofstest_check("data RFC 822", ofs_str_contains(feed_rss(f), "Tue, 14 Nov 2023 22:13:20 GMT"));
+    r = feed_ler(feed_atom(f));
+    ofstest_igual("atom volta", r.erro + r.formato + "|" + r.titulo + "|" + r.link + "|" + r.descricao + "|" + r.itens[0].titulo + "|" + r.itens[0].resumo + "|" + r.itens[0].autor + "|" + r.itens[0].id, "atom|Notícias & cia|https://x.com/|Tudo|Um <b>título</b>|<p>Olá</p>|Ana|abc-1");
+    ofstest_check("atom datas", r.atualizado == 1700000000 && r.itens[0].data == 1700000000);
+    r = feed_ler("<?xml version=\"1.0\"?>\n<rss version=\"2.0\"><channel><title><![CDATA[A & <B>]]></title><link>l</link><item><title>x</title><description><![CDATA[<p>oi</p>]]></description><guid>g</guid><pubDate>Mon, 2 Jan 06 15:04 EST</pubDate></item></channel></rss>");
+    ofstest_igual("CDATA", r.titulo + r.itens[0].resumo + r.itens[0].id, "A & <B><p>oi</p>g");
+    ofstest_igual_num("ano curto, sem segundos, EST", r.itens[0].data, 1136232240);
+    r = feed_ler("<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>T</title><author><name>Bia</name></author><link rel=\"self\" href=\"s\"/><link href=\"h\"/><entry><title>e</title><updated>2023-11-14T19:13:20-03:00</updated><content>c</content></entry></feed>");
+    ofstest_igual("atom: link certo, autor herdado, content", r.link + r.itens[0].autor + r.itens[0].resumo, "hBiac");
+    ofstest_igual_num("atom: fuso", r.itens[0].data, 1700000000);
+    ofstest_igual_num("fuso numerico", feed_le_rfc822("Tue, 14 Nov 2023 19:13:20 -0300"), 1700000000);
+    ofstest_igual_num("31 de fevereiro", feed_le_rfc822("Tue, 31 Feb 2023 19:13:20 GMT"), 0);
+    ofstest_igual_num("lixo", feed_le_rfc822("ontem"), 0);
+    ofstest_igual("outra raiz", feed_ler("<html></html>").erro, "raiz <html> nao e rss nem atom");
+    ofstest_check("xml ruim", !feed_ler("<rss><channel>").ok);
+    ofstest_check("vazio", !feed_ler("").ok);
+    ofstest_igual("rss sem channel", feed_ler("<rss></rss>").erro, "rss sem channel");
+    ofstest_resumo();
+}

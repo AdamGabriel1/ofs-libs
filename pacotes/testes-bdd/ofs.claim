@@ -1,0 +1,9 @@
+name = testes-bdd
+version = 0.1.0
+description = Cenarios de teste em portugues (Dado, Quando, Entao) ligados a funcoes por frases-modelo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/testes_bdd.ofs
+channel = beta
+tags = teste, bdd, gherkin, cenario
+include = lib

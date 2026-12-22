@@ -1,0 +1,8 @@
+attach {F:../lib/ulid.ofs}
+
+core main() {
+    echo(ulid_valido(ulid_novo()));                       // true
+    echo(ulid_ms("01ARYZ6S41TSV4RRFFQ69G5FAV"));          // 1469918176385
+    forge g: UlidGer = ulid_gerador();
+    echo(ulid_proximo(g) != ulid_proximo(g));             // true, e em ordem crescente
+}

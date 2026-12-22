@@ -1,0 +1,20 @@
+attach {F:../lib/ofsweb_app.ofs}
+
+core main() {
+    // em producao, leia a chave do ambiente; nunca a deixe no codigo
+    forge w: AppWeb = appweb_nova("Recados", "chave-de-exemplo-com-mais-de-32-bytes!");
+    forge recados: Array<obsidian> = [];
+    appweb_get(w, "/", geode (c: AppCtx) -> Response {
+        forge v: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+        forge lista: obsidian = "";
+        cycle (r in recados) { lista = lista + "<li>" + appweb_esc(r) + "</li>"; }
+        return appweb_html(c, "Recados", "<ul>" + lista + "</ul>" + appweb_form(c, "/", [appweb_campo("texto", "Recado")], v, v));
+    });
+    appweb_post(w, "/", geode (c: AppCtx) -> Response {
+        if (appweb_valida(c, [appweb_campo("texto", "Recado")]).len() > 0) { return appweb_vai(c, "/", "Escreva algo."); }
+        ofs_array_push(recados, c.campos.get("texto", ""));
+        return appweb_vai(c, "/", "Recado gravado.");
+    });
+    // para atender de verdade: appweb_serve(w, 8080);
+    echo(ofsweb.dispatch(w.app, ofsweb.parse("GET / HTTP/1.1\r\n\r\n")).status);     // 200
+}

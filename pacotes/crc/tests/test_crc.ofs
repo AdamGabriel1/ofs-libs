@@ -1,0 +1,33 @@
+// Testes do crc.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/crc.ofs}
+
+core main() {
+    ofstest_iniciar();
+    // "check" do catalogo: CRC do texto 123456789
+    forge e: Array<obsidian> = ["F4", "A1", "BB3D", "4B37", "29B1", "31C3", "906E", "2189", "CBF43926", "E3069283", "FC891918", "0376E6E7"];
+    forge nomes: Array<obsidian> = crc_nomes();
+    forge i: stone = 0;
+    while (i < ofs_array_len(nomes)) {
+        forge c: Crc = crc_novo(nomes[i]);
+        crc_soma_texto(c, "1234");
+        crc_soma_texto(c, "");
+        crc_soma_texto(c, "56789");
+        ofstest_igual(nomes[i] + " em partes", crc_hex(c), e[i]);
+        i = i + 1;
+    }
+    ofstest_igual_num("vazio CRC-32", crc_texto("CRC-32", ""), 0);
+    ofstest_igual_num("vazio MODBUS", crc_texto("CRC-16/MODBUS", ""), 65535);
+    ofstest_igual_num("bytes e texto iguais", crc_de("CRC-32", [97, 98, 99]), crc_texto("CRC-32", "abc"));
+    ofstest_igual_num("abc", crc_texto("CRC-32", "abc"), 891568578);
+    // RFC 3720: 32 bytes zero em CRC-32C
+    forge z: Array<stone> = [];
+    while (ofs_array_len(z) < 32) { ofs_array_push(z, 0); }
+    ofstest_igual_num("CRC-32C de 32 zeros", crc_de("CRC-32C", z), 0x8A9136AA);
+    ofstest_igual_num("nome desconhecido", crc_texto("CRC-99", "x"), -1);
+    ofstest_check("largura invalida", !crc_param(7, 1, 0, false, 0).ok);
+    forge p: Crc = crc_param(24, 0x864CFB, 0xB704CE, false, 0);
+    crc_soma_texto(p, "123456789");
+    ofstest_igual("parametros proprios (CRC-24/OPENPGP)", crc_hex(p), "21CF02");
+    ofstest_resumo();
+}

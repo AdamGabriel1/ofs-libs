@@ -1,0 +1,38 @@
+// Testes do luhn.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/luhn.ofs}
+
+core main() {
+    ofstest_iniciar();
+    ofstest_check("vetor classico", luhn_valido("79927398713"));
+    ofstest_check("cartao de teste", luhn_valido("4111 1111 1111 1111"));
+    ofstest_check("com hifens", luhn_valido("5555-5555-5555-4444"));
+    ofstest_check("amex de teste (15)", luhn_valido("378282246310005"));
+    ofstest_check("digito trocado", !luhn_valido("4111 1111 1111 1112"));
+    ofstest_check("vazio", !luhn_valido(""));
+    ofstest_check("um digito", !luhn_valido("0"));
+    ofstest_check("letra", !luhn_valido("4111x"));
+    ofstest_igual_num("digito", luhn_digito("7992739871"), 3);
+    ofstest_igual_num("digito de vazio", luhn_digito(""), -1);
+    ofstest_igual("completa", luhn_completa("7992739871"), "79927398713");
+    ofstest_igual("completa invalido", luhn_completa("79x"), "");
+    ofstest_check("imei", luhn_imei("49-015420-323751-8"));
+    ofstest_check("imei curto", !luhn_imei("79927398713"));
+    ofstest_igual("oculta", luhn_oculta("4111 1111 1111 1111"), "************1111");
+    ofstest_igual("oculta curto", luhn_oculta("1234"), "");
+    // todo erro de um digito e detectado
+    forge ok: bool = true;
+    forge base: obsidian = "79927398713";
+    forge i: stone = 0;
+    while (i < 11) {
+        forge d: stone = 0;
+        while (d < 10) {
+            forge t: obsidian = ofs_str_substr(base, 0, i) + d + ofs_str_substr(base, i + 1, 10 - i);
+            if (luhn_valido(t) != (t == base)) { ok = false; }
+            d = d + 1;
+        }
+        i = i + 1;
+    }
+    ofstest_check("detecta troca de um digito", ok);
+    ofstest_resumo();
+}

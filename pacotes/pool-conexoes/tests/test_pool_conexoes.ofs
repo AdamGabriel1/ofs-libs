@@ -1,0 +1,64 @@
+// Testes do pool-conexoes.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/pool_conexoes.ofs}
+
+monolith Con { id: stone  viva: bool }
+forge abertas: stone = 0;
+forge fechadas: stone = 0;
+forge nasce_viva: bool = true;
+vein abre() -> Con { abertas = abertas + 1; forge c: Con; c.id = abertas; c.viva = nasce_viva; return c; }
+vein boa(c: Con) -> bool { return c.viva; }
+vein fecha(c: Con) -> void { fechadas = fechadas + 1; }
+vein explode() -> Con { quake "sem rede"; return abre(); }
+core main() {
+    ofstest_iniciar();
+    forge p: Pool<Con> = pool_novo<Con>(2, 0, abre, boa, fecha);
+    forge a: PoolRes<Con> = pool_pega<Con>(p);
+    forge b: PoolRes<Con> = pool_pega<Con>(p);
+    ofstest_check("duas diferentes", a.ok && b.ok && a.valor.id != b.valor.id);
+    ofstest_igual("limite", pool_pega<Con>(p).erro, "limite de 2 conexoes em uso");
+    forge t: stone = chrono.mono_ms();
+    pool_pega<Con>(p, 30);
+    ofstest_check("espera antes de desistir", chrono.mono_ms() - t >= 30);
+    pool_devolve<Con>(p, a.valor);
+    forge c: PoolRes<Con> = pool_pega<Con>(p);
+    ofstest_check("reaproveita", c.valor.id == a.valor.id && abertas == 2);
+    c.valor.viva = false;
+    pool_devolve<Con>(p, c.valor);
+    forge d: PoolRes<Con> = pool_pega<Con>(p);
+    ofstest_check("morta e trocada", d.ok && d.valor.id == 3 && fechadas == 1);
+    pool_devolve<Con>(p, d.valor, false);
+    ofstest_check("devolvida com erro e fechada", fechadas == 2 && pool_info<Con>(p).livres == 0 && pool_info<Con>(p).em_uso == 1);
+    ofstest_igual("usa", pool_usa<Con>(p, 0, geode (x: Con) -> bool { return x.viva; }), "");
+    ofstest_igual_num("usa devolve", pool_info<Con>(p).livres, 1);
+    forge pegou: obsidian = "";
+    tremor { pool_usa<Con>(p, 0, geode (x: Con) -> bool { quake "erro no uso"; return true; }); } catch (e) { pegou = "" + e; }
+    ofstest_check("erro no uso segue e nao vaza", ofs_str_contains(pegou, "erro no uso") && pool_info<Con>(p).em_uso == 1 && fechadas == 3);
+    nasce_viva = false;
+    ofstest_igual("nova ruim", pool_pega<Con>(p).erro, "conexao nova nao passou no teste");
+    ofstest_igual_num("nova ruim nao ocupa vaga", pool_info<Con>(p).em_uso, 1);
+    nasce_viva = true;
+    forge q: Pool<Con> = pool_novo<Con>(1, 0, explode, boa, fecha);
+    ofstest_check("criar lanca", ofs_str_contains(pool_pega<Con>(q).erro, "sem rede") && pool_info<Con>(q).em_uso == 0);
+    fechadas = 0;
+    pool_devolve<Con>(p, pool_pega<Con>(p).valor);
+    pool_fecha<Con>(p);
+    ofstest_check("fechar encerra as livres", fechadas == 1 && pool_pega<Con>(p).erro == "pool fechado");
+    pool_devolve<Con>(p, b.valor);
+    ofstest_check("em uso fecha ao voltar", fechadas == 2 && pool_info<Con>(p).em_uso == 0);
+    pegou = "";
+    tremor { pool_devolve<Con>(p, b.valor); } catch (e) { pegou = "" + e; }
+    ofstest_check("devolver duas vezes", ofs_str_contains(pegou, "sem pool_pega"));
+    forge o: Pool<Con> = pool_novo<Con>(3, 20, abre, boa, fecha);
+    forge o1: PoolRes<Con> = pool_pega<Con>(o);
+    forge o2: PoolRes<Con> = pool_pega<Con>(o);
+    pool_devolve<Con>(o, o1.valor);
+    chrono.sleep_ms(40);
+    pool_devolve<Con>(o, o2.valor);
+    ofstest_check("limpa so a ociosa", pool_limpa<Con>(o) == 1 && pool_info<Con>(o).livres == 1);
+    chrono.sleep_ms(40);
+    ofstest_check("ociosa nao e entregue", pool_pega<Con>(o).valor.id != o2.valor.id);
+    forge s: Pool<obsidian> = pool_novo<obsidian>(1, 0, geode () -> obsidian { return "texto"; }, geode (x: obsidian) -> bool { return true; }, geode (x: obsidian) -> void { });
+    ofstest_igual("outro tipo", pool_pega<obsidian>(s).valor, "texto");
+    ofstest_resumo();
+}

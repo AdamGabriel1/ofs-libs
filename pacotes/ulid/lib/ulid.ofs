@@ -1,0 +1,93 @@
+// ulid: identificadores ULID (26 caracteres, ordenaveis por data): 48 bits de milissegundos e 80 bits aleatorios.
+// Texto em Base32 de Crockford. A ordem alfabetica dos textos e a ordem de criacao.
+attach {chrono}
+attach {random}
+
+monolith UlidGer { ultimo: stone  alto: stone  baixo: stone }
+
+const ULID_TAB: obsidian = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+vein _ulid_monta(ms: stone, alto: stone, baixo: stone) -> obsidian {
+    forge s: obsidian = "";
+    forge d: stone = 45;
+    while (d >= 0) { s = s + ofs_str_substr(ULID_TAB, (ms >> d) & 31, 1); d = d - 5; }
+    d = 35;
+    while (d >= 0) { s = s + ofs_str_substr(ULID_TAB, (alto >> d) & 31, 1); d = d - 5; }
+    d = 35;
+    while (d >= 0) { s = s + ofs_str_substr(ULID_TAB, (baixo >> d) & 31, 1); d = d - 5; }
+    return s;
+}
+
+vein _ulid_40bits() -> stone { return (random.secure_u64() as stone) & 1099511627775; }
+
+// ULID novo com o relogio do sistema. Dois criados no mesmo milissegundo nao tem ordem garantida entre si: para isso use `ulid_proximo`.
+vein ulid_novo() -> obsidian { return _ulid_monta(chrono.now_ms(), _ulid_40bits(), _ulid_40bits()); }
+
+// ULID para um instante dado em milissegundos desde 1970. Vazio fora de 0..2^48-1.
+vein ulid_de_ms(ms: stone) -> obsidian {
+    if (ms < 0 || ms > 281474976710655) { return ""; }
+    return _ulid_monta(ms, _ulid_40bits(), _ulid_40bits());
+}
+
+// Gerador monotonico para `ulid_proximo`. Nao compartilhe entre threads.
+vein ulid_gerador() -> UlidGer {
+    forge g: UlidGer;
+    g.ultimo = -1; g.alto = 0; g.baixo = 0;
+    return g;
+}
+
+// Proximo ULID, sempre maior que o anterior do mesmo gerador, mesmo no mesmo milissegundo ou se o relogio voltar.
+vein ulid_proximo(g: UlidGer) -> obsidian { return ulid_proximo_ms(g, chrono.now_ms()); }
+
+// Igual a `ulid_proximo`, com o instante dado (para testes e importacao).
+vein ulid_proximo_ms(g: UlidGer, ms: stone) -> obsidian {
+    if (ms > g.ultimo) { g.ultimo = ms; g.alto = _ulid_40bits(); g.baixo = _ulid_40bits(); }
+    else {
+        g.baixo = g.baixo + 1;
+        if (g.baixo > 1099511627775) {
+            g.baixo = 0; g.alto = g.alto + 1;
+            // 80 bits esgotados: avanca um milissegundo em vez de repetir
+            if (g.alto > 1099511627775) { g.alto = 0; g.ultimo = g.ultimo + 1; }
+        }
+    }
+    return _ulid_monta(g.ultimo, g.alto, g.baixo);
+}
+
+vein _ulid_valor(c: stone) -> stone {
+    if (c >= 97 && c <= 122) { c = c - 32; }
+    // Crockford: I e L valem 1, O vale 0
+    if (c == 73 || c == 76) { return 1; }
+    if (c == 79) { return 0; }
+    forge i: stone = 0;
+    while (i < 32) { if (ofs_str_char_at(ULID_TAB, i) == c) { return i; } i = i + 1; }
+    return -1;
+}
+
+// Texto na forma canonica (maiusculas, I e L viram 1, O vira 0). Vazio se nao for um ULID.
+vein ulid_normaliza(s: obsidian) -> obsidian {
+    if (ofs_str_len(s) != 26) { return ""; }
+    // o primeiro caractere so tem 3 bits uteis
+    if (_ulid_valor(ofs_str_char_at(s, 0)) > 7) { return ""; }
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < 26) {
+        forge v: stone = _ulid_valor(ofs_str_char_at(s, i));
+        if (v < 0) { return ""; }
+        r = r + ofs_str_substr(ULID_TAB, v, 1);
+        i = i + 1;
+    }
+    return r;
+}
+
+// E um ULID (em qualquer caixa)?
+vein ulid_valido(s: obsidian) -> bool { return ulid_normaliza(s) != ""; }
+
+// Milissegundos desde 1970 gravados no ULID, ou -1 se invalido.
+vein ulid_ms(s: obsidian) -> stone {
+    forge n: obsidian = ulid_normaliza(s);
+    if (n == "") { return -1; }
+    forge r: stone = 0;
+    forge i: stone = 0;
+    while (i < 10) { r = r * 32 + _ulid_valor(ofs_str_char_at(n, i)); i = i + 1; }
+    return r;
+}

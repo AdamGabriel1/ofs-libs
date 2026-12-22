@@ -1,0 +1,12 @@
+name = fuzz
+version = 0.1.0
+description = Busca de entradas que quebram uma funcao, por mutacao de exemplos, com encolhimento da falha
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/fuzz.ofs
+channel = beta
+tags = teste, fuzz, aleatorio, propriedade
+include = lib
+
+[deps]
+proptest = ^0.1.0

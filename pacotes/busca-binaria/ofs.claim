@@ -1,0 +1,9 @@
+name = busca-binaria
+version = 0.1.0
+description = Busca binaria generica: limite inferior e superior, faixa de iguais, insercao ordenada e busca por predicado
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/busca_binaria.ofs
+channel = beta
+tags = busca, binaria, algoritmo
+include = lib

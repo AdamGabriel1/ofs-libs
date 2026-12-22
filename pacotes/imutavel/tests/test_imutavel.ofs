@@ -1,0 +1,75 @@
+// Testes do imutavel.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/imutavel.ofs}
+
+attach {map}
+vein txt(l: ImLista<stone>) -> obsidian { forge s: obsidian = ""; forge a: Array<stone> = im_array<stone>(l); cycle (x in a) { s = s + x + " "; } return s; }
+// altura maxima de uma AVL com n nos: 1,44 * log2(n + 2)
+vein certa(n: ImNo<stone>) -> bool {
+    if (n == null) { return true; }
+    forge d: stone = _im_alt<stone>(n.esq) - _im_alt<stone>(n.dir);
+    return d >= -1 && d <= 1 && n.tam == _im_tam<stone>(n.esq) + _im_tam<stone>(n.dir) + 1 && certa(n.esq) && certa(n.dir);
+}
+vein fora(i: stone) -> bool { tremor { im_pega<stone>(im_de<stone>([1, 2]), i); } catch (e) { return true; } return false; }
+core main() {
+    ofstest_iniciar();
+    forge a: ImLista<stone> = im_de<stone>([1, 2, 3]);
+    forge b: ImLista<stone> = im_poe<stone>(a, 4);
+    forge c: ImLista<stone> = im_troca<stone>(b, 0, 9);
+    forge d: ImLista<stone> = im_tira<stone>(c, 1);
+    forge e: ImLista<stone> = im_insere<stone>(d, 1, 7);
+    ofstest_igual("original", txt(a), "1 2 3 ");
+    ofstest_igual("poe", txt(b), "1 2 3 4 ");
+    ofstest_igual("troca", txt(c), "9 2 3 4 ");
+    ofstest_igual("tira", txt(d), "9 3 4 ");
+    ofstest_igual("insere", txt(e), "9 7 3 4 ");
+    ofstest_check("vazia", im_tamanho<stone>(im_lista<stone>()) == 0 && im_tamanho<stone>(im_tira<stone>(im_de<stone>([5]), 0)) == 0);
+    ofstest_check("fora da faixa", fora(-1) && fora(2) && !fora(1));
+    // operacoes ao acaso comparadas com um Array comum
+    forge l: ImLista<stone> = im_lista<stone>();
+    forge ref: Array<stone> = [];
+    forge x: stone = 12345;
+    forge ok: bool = true;
+    forge i: stone = 0;
+    while (i < 1500) {
+        x = (x * 1103515245 + 12345) % 2147483648;
+        forge n: stone = ofs_array_len(ref);
+        forge op: stone = (x >> 8) % 5;
+        forge p: stone = 0;
+        if (n > 0) { p = (x >> 12) % n; }
+        if (op < 3 || n == 0) {
+            l = im_insere<stone>(l, p, i);
+            ofs_array_push(ref, 0);
+            forge k: stone = n;
+            while (k > p) { ref[k] = ref[k - 1]; k = k - 1; }
+            ref[p] = i;
+        } else if (op == 3) { l = im_troca<stone>(l, p, -i); ref[p] = -i; }
+        else { l = im_tira<stone>(l, p); while (p + 1 < n) { ref[p] = ref[p + 1]; p = p + 1; } ofs_array_pop(ref); }
+        if (im_tamanho<stone>(l) != ofs_array_len(ref)) { ok = false; }
+        i = i + 1;
+    }
+    forge arr: Array<stone> = im_array<stone>(l);
+    i = 0;
+    while (i < ofs_array_len(ref)) { if (arr[i] != ref[i] || im_pega<stone>(l, i) != ref[i]) { ok = false; } i = i + 1; }
+    ofstest_check("igual ao Array depois de 1500 operacoes (" + ofs_array_len(ref) + " itens)", ok);
+    ofstest_check("arvore equilibrada", certa(l.raiz));
+    forge m: ImMapa<stone> = im_mapa<stone>();
+    i = 0;
+    while (i < 300) { m = im_mapa_poe<stone>(m, "k" + ((i * 37) % 300), i); i = i + 1; }
+    forge antes: ImMapa<stone> = m;
+    i = 0;
+    while (i < 300) { if (i % 3 != 0) { m = im_mapa_tira<stone>(m, "k" + i); } i = i + 1; }
+    ok = im_mapa_tamanho<stone>(m) == 100 && im_mapa_tamanho<stone>(antes) == 300 && certa(m.raiz);
+    i = 0;
+    while (i < 300) {
+        if (im_mapa_tem<stone>(m, "k" + i) != (i % 3 == 0) || !im_mapa_tem<stone>(antes, "k" + i)) { ok = false; }
+        if ((im_mapa_pega<stone>(antes, "k" + i, -1) * 37) % 300 != i) { ok = false; }
+        i = i + 1;
+    }
+    ofstest_check("mapa e versao antiga", ok);
+    ofstest_check("mapa padrao", im_mapa_pega<stone>(m, "nada", -7) == -7 && im_mapa_tamanho<stone>(im_mapa_tira<stone>(m, "nada")) == 100);
+    forge t: ImMapa<obsidian> = im_mapa_poe<obsidian>(im_mapa_poe<obsidian>(im_mapa_poe<obsidian>(im_mapa<obsidian>(), "b", "2"), "a", "1"), "b", "3");
+    forge ch: Array<obsidian> = im_mapa_chaves<obsidian>(t);
+    ofstest_check("chaves em ordem", ofs_array_len(ch) == 2 && ch[0] == "a" && im_mapa_pega<obsidian>(t, "b", "") == "3");
+    ofstest_resumo();
+}

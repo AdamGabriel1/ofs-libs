@@ -1,0 +1,22 @@
+attach {F:../lib/ordenacao.ofs}
+
+monolith Pessoa { nome: obsidian  idade: stone }
+
+vein pessoa(nome: obsidian, idade: stone) -> Pessoa {
+    forge p: Pessoa;
+    p.nome = nome; p.idade = idade;
+    return p;
+}
+
+core main() {
+    forge v: Array<Pessoa> = [];
+    ofs_array_push(v, pessoa("Ana", 31));
+    ofs_array_push(v, pessoa("Bia", 25));
+    ofs_array_push(v, pessoa("Caio", 31));
+    // estavel: Ana continua antes de Caio
+    ord_mesclagem<Pessoa>(v, geode (a: Pessoa, b: Pessoa) -> stone { return a.idade - b.idade; });
+    forge i_p1: stone = 0; while (i_p1 < ofs_array_len(v)) { forge p = v[i_p1]; i_p1 = i_p1 + 1; echo(p.nome); }
+    forge n: Array<stone> = [5, 2, 9];
+    ord_rapida<stone>(n, ord_cmp_stone);
+    echo(n[0]);
+}

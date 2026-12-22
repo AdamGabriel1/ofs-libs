@@ -1,0 +1,52 @@
+// Testes do testes-bdd.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/testes_bdd.ofs}
+
+vein passos() -> Bdd {
+    forge b: Bdd = bdd_novo();
+    bdd_passo(b, "que o saldo é {v}", geode (c: BddCtx) -> void { c.vars.set("saldo", "" + bdd_num(c, "v")); });
+    bdd_passo(b, "saco {v} reais", geode (c: BddCtx) -> void {
+        forge s: stone = ofs_obsidian_to_stone(c.vars.get("saldo", "0"));
+        if (bdd_num(c, "v") > s) { c.vars.set("aviso", "saldo insuficiente"); } else { c.vars.set("saldo", "" + (s - bdd_num(c, "v"))); }
+    });
+    bdd_passo(b, "o saldo fica {v}", geode (c: BddCtx) -> void { bdd_igual(c.vars.get("saldo", ""), bdd_arg(c, "v")); });
+    bdd_passo(b, "vejo o aviso {t}", geode (c: BddCtx) -> void { bdd_igual(c.vars.get("aviso", ""), bdd_arg(c, "t")); });
+    bdd_passo(b, "a lista", geode (c: BddCtx) -> void { c.vars.set("lista", c.tabela[1][0] + "/" + c.tabela[2][1]); });
+    bdd_passo(b, "o texto", geode (c: BddCtx) -> void { c.vars.set("lista", c.texto); });
+    bdd_passo(b, "guardei {t}", geode (c: BddCtx) -> void { bdd_igual(c.vars.get("lista", ""), bdd_arg(c, "t")); });
+    bdd_passo(b, "{a} mais {b}", geode (c: BddCtx) -> void { bdd_igual(bdd_arg(c, "a") + "|" + bdd_arg(c, "b"), "x y|z"); });
+    return b;
+}
+vein erro(t: obsidian) -> obsidian { return bdd_le(t).erro; }
+core main() {
+    ofstest_iniciar();
+    forge b: Bdd = passos();
+    forge t: obsidian = "# comentario\nFuncionalidade: Saque\n  Como cliente quero sacar\n\n  Contexto:\n    Dado que o saldo é 100\n\n  @rapido @caixa\n  Cenário: saque normal\n    Quando saco 30 reais\n    Então o saldo fica 70\n\n  Cenario: sem saldo\n    Quando saco 500 reais\n    Entao vejo o aviso \"saldo insuficiente\"\n    E o saldo fica 100\n\n  @lento\n  Esquema do Cenário: varios\n    Dado que o saldo é <antes>\n    Quando saco <v> reais\n    Então o saldo fica <depois>\n    Exemplos:\n      | antes | v | depois |\n      | 10 | 3 | 7 |\n      | 10 | 10 | 0 |\n";
+    forge r: BddRes = bdd_roda(b, t);
+    ofstest_igual("sem erro de leitura", r.erro, "");
+    ofstest_check("todos passam", r.ok && r.passaram == 4 && r.falharam == 0);
+    ofstest_igual("nome do exemplo", r.relatorio[3], "PASS varios (exemplo 2)");
+    ofstest_check("etiqueta", bdd_roda(b, t, "@rapido").passaram == 1 && bdd_roda(b, t, "@rapido").pulados == 3);
+    ofstest_check("sem a etiqueta", bdd_roda(b, t, "~@lento").passaram == 2);
+    forge f: BddRes = bdd_roda(b, "Funcionalidade: x\nCenario: erra\nDado que o saldo é 5\nEntao o saldo fica 6\nCenario: certo\nDado que o saldo é 5\nEntao o saldo fica 5\n");
+    ofstest_check("falha nao para os outros", !f.ok && f.falharam == 1 && f.passaram == 1);
+    ofstest_igual("mensagem da falha", f.relatorio[0], "FAIL erra (linha 4, Entao o saldo fica 6: esperava '6', veio '5')");
+    ofstest_check("tabela, com barra", bdd_roda(b, "Funcionalidade: x\nCenario: t\nDado a lista\n| nome | n |\n| a\\|b | 1 |\n| c | 2 |\nEntao guardei \"a|b/2\"").ok);
+    ofstest_check("texto longo sem recuo", bdd_roda(b, "Funcionalidade: x\nCenario: t\n  Dado o texto\n    \"\"\"\n    um\n      dois\n    \"\"\"\n  Entao guardei \"um\n").falharam == 1);
+    forge bt: BddTexto = bdd_le("Funcionalidade: x\nCenario: t\n  Dado o texto\n    \"\"\"\n    um\n      dois\n    \"\"\"\n");
+    ofstest_igual("conteudo do texto longo", bt.cenarios[0].frases[0].texto, "um\n  dois");
+    ofstest_check("captura com espaco", bdd_roda(b, "Funcionalidade: x\nCenario: t\nDado x y mais z").ok);
+    ofstest_check("passo sem funcao", ofs_str_contains(bdd_roda(b, "Funcionalidade: x\nCenario: t\nDado nada disso").relatorio[0], "passo sem funcao: nada disso"));
+    ofstest_check("inteiro invalido", ofs_str_contains(bdd_roda(b, "Funcionalidade: x\nCenario: t\nDado que o saldo é dez").relatorio[0], "devia ser um inteiro, veio 'dez'"));
+    bdd_passo(b, "saco {n} {moeda}", geode (c: BddCtx) -> void { });
+    ofstest_check("frase ambigua", ofs_str_contains(bdd_roda(b, "Funcionalidade: x\nCenario: t\nDado saco 1 reais").relatorio[0], "frase ambigua"));
+    ofstest_check("cenario vazio falha", bdd_roda(b, "Funcionalidade: x\nCenario: t\n").falharam == 1);
+    ofstest_igual("sem funcionalidade", erro("Cenario: x"), "linha 1: falta a linha Funcionalidade:");
+    ofstest_igual("vazio", erro(""), "falta a linha Funcionalidade:");
+    ofstest_igual("esquema sem exemplos", erro("Funcionalidade: x\nEsquema do Cenario: e\nDado a"), "o esquema 'e' nao tem Exemplos");
+    ofstest_igual("colunas", erro("Funcionalidade: x\nEsquema do Cenario: e\nDado a\nExemplos:\n| a |\n| 1 | 2 |"), "linha 6: exemplo com 2 colunas, esperava 1");
+    ofstest_igual("linha estranha", erro("Funcionalidade: x\nCenario: e\nDado a\nxyz"), "linha 4: nao entendi: xyz");
+    ofstest_check("outros erros", erro("Funcionalidade: x\n| a |") != "" && erro("Funcionalidade: x\nCenario: a\nDado b\n\"\"\"\nsem fim") != "" && erro("Funcionalidade: x\nExemplos:") != "" && erro("Funcionalidade: x\nCenario: a\nDado b\nContexto:") != "");
+    ofstest_check("executa", bdd_executa(passos(), t) && !bdd_executa(passos(), t, "@nenhuma"));
+    ofstest_resumo();
+}

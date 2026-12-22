@@ -1,0 +1,121 @@
+// rastreio: cabecalhos traceparent e tracestate do W3C Trace Context, para ligar os registros de um pedido que passa por varios servicos.
+attach {random}
+
+monolith Rastreio { ok: bool  trace: obsidian  span: obsidian  amostrado: bool }
+
+vein _ras_hex(s: obsidian, de: stone, tam: stone) -> bool {
+    forge zero: bool = true;
+    forge i: stone = de;
+    while (i < de + tam) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102))) { return false; }
+        if (c != 48) { zero = false; }
+        i = i + 1;
+    }
+    // ids todos zero sao invalidos; versao e flags de 2 digitos podem ser zero
+    return !zero || tam == 2;
+}
+
+vein _ras_id(n: stone) -> obsidian {
+    while (true) {
+        forge h: obsidian = random.secure_bytes(n);
+        if (_ras_hex(h, 0, 2 * n)) { return h; }
+    }
+    return "";
+}
+
+// Comeca um rastreio novo, com trace e span aleatorios.
+vein rastreio_novo(amostrado: bool = true) -> Rastreio {
+    forge r: Rastreio;
+    r.ok = true; r.trace = _ras_id(16); r.span = _ras_id(8); r.amostrado = amostrado;
+    return r;
+}
+
+// Le um cabecalho traceparent. ok=false se for invalido (nesse caso comece um rastreio novo). Versoes futuras sao aceitas pelo prefixo conhecido.
+vein rastreio_ler(cab: obsidian) -> Rastreio {
+    forge r: Rastreio;
+    r.ok = false; r.trace = ""; r.span = ""; r.amostrado = false;
+    forge n: stone = ofs_str_len(cab);
+    if (n < 55 || !_ras_hex(cab, 0, 2) || !_ras_hex(cab, 3, 32) || !_ras_hex(cab, 36, 16) || !_ras_hex(cab, 53, 2)) { return r; }
+    if (ofs_str_char_at(cab, 2) != 45 || ofs_str_char_at(cab, 35) != 45 || ofs_str_char_at(cab, 52) != 45) { return r; }
+    forge v: obsidian = ofs_str_substr(cab, 0, 2);
+    if (v == "ff" || (v == "00" && n != 55) || (n > 55 && ofs_str_char_at(cab, 55) != 45)) { return r; }
+    r.trace = ofs_str_substr(cab, 3, 32);
+    r.span = ofs_str_substr(cab, 36, 16);
+    forge c: stone = ofs_str_char_at(cab, 54);
+    if (c > 57) { c = c - 87; }
+    r.amostrado = (c & 1) == 1;
+    r.ok = true;
+    return r;
+}
+
+// Passo filho: mesmo trace, span novo. Use ao chamar outro servico. A partir de um rastreio invalido, comeca um novo.
+vein rastreio_filho(pai: Rastreio) -> Rastreio {
+    if (!pai.ok) { return rastreio_novo(); }
+    forge r: Rastreio;
+    r.ok = true; r.trace = pai.trace; r.span = _ras_id(8); r.amostrado = pai.amostrado;
+    return r;
+}
+
+// Valor do cabecalho traceparent. Vazio se o rastreio for invalido.
+vein rastreio_cabecalho(r: Rastreio) -> obsidian {
+    if (!r.ok) { return ""; }
+    if (r.amostrado) { return "00-" + r.trace + "-" + r.span + "-01"; }
+    return "00-" + r.trace + "-" + r.span + "-00";
+}
+
+vein _ras_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && (ofs_str_char_at(s, a) == 32 || ofs_str_char_at(s, a) == 9)) { a = a + 1; }
+    while (b > a && (ofs_str_char_at(s, b - 1) == 32 || ofs_str_char_at(s, b - 1) == 9)) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+vein _ras_itens(estado: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i <= ofs_str_len(estado)) {
+        forge ini: stone = i;
+        while (i < ofs_str_len(estado) && ofs_str_char_at(estado, i) != 44) { i = i + 1; }
+        forge x: obsidian = _ras_apara(ofs_str_substr(estado, ini, i - ini));
+        if (x != "") { ofs_array_push(r, x); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _ras_chave(item: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_str_len(item) && ofs_str_char_at(item, i) != 61) { i = i + 1; }
+    return ofs_str_substr(item, 0, i);
+}
+
+// Valor de uma chave no cabecalho tracestate ("a=1,b=2"), ou "".
+vein rastreio_estado(estado: obsidian, chave: obsidian) -> obsidian {
+    cycle (x in _ras_itens(estado)) {
+        forge k: stone = ofs_str_len(_ras_chave(x));
+        if (_ras_chave(x) == chave && k < ofs_str_len(x)) { return ofs_str_substr(x, k + 1, ofs_str_len(x) - k - 1); }
+    }
+    return "";
+}
+
+// tracestate com a chave no comeco e as antigas depois, no maximo 32 itens. Com chave ou valor invalido devolve o estado como veio.
+vein rastreio_estado_poe(estado: obsidian, chave: obsidian, valor: obsidian) -> obsidian {
+    forge nk: stone = ofs_str_len(chave);
+    forge nv: stone = ofs_str_len(valor);
+    if (nk < 1 || nk > 256 || nv < 1 || nv > 256 || ofs_str_char_at(valor, nv - 1) == 32) { return estado; }
+    forge i: stone = 0;
+    while (i < nk) {
+        forge c: stone = ofs_str_char_at(chave, i);
+        forge ok: bool = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || (i > 0 && (c == 95 || c == 45 || c == 42 || c == 47 || c == 64));
+        if (!ok) { return estado; }
+        i = i + 1;
+    }
+    i = 0;
+    while (i < nv) { forge c: stone = ofs_str_char_at(valor, i); if (c < 32 || c > 126 || c == 44 || c == 61) { return estado; } i = i + 1; }
+    forge r: obsidian = chave + "=" + valor;
+    forge n: stone = 1;
+    cycle (x in _ras_itens(estado)) { if (n < 32 && _ras_chave(x) != chave) { r = r + "," + x; n = n + 1; } }
+    return r;
+}

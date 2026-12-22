@@ -1,0 +1,11 @@
+attach {F:../lib/data_hora_fuso.ofs}
+
+core main() {
+    forge sp: Fuso = fuso_abre("America/Sao_Paulo");
+    forge ny: Fuso = fuso_abre("America/New_York");
+    if (!sp.ok || !ny.ok) { echo(sp.erro + ny.erro); return; }
+    // reuniao as 14:00 em Sao Paulo no dia 1 de julho de 2024
+    forge t: stone = fuso_instante(sp, 2024, 7, 1, 14);
+    echo(fuso_iso(sp, t));      // 2024-07-01T14:00:00-03:00
+    echo(fuso_iso(ny, t));      // 2024-07-01T13:00:00-04:00
+}

@@ -1,0 +1,147 @@
+// caminho-minimo: Dijkstra com fila de prioridade e A* sobre o Grafo do pacote grafo.
+// O grafo e compilado uma vez para listas de adjacencia; depois cada busca custa O((V + A) log V).
+// Pesos inteiros nao negativos. Codigos de erro iguais aos do pacote grafo: 1 = vertice desconhecido, 2 = peso negativo, 4 = sem caminho.
+attach {F:../../grafo/lib/grafo.ofs}
+
+monolith CamRede { ok: bool  erro: stone  nomes: Array<obsidian>  inicio: Array<stone>  destino: Array<stone>  peso: Array<stone> }
+monolith CamRes { ok: bool  erro: stone  custo: stone  vertices: Array<obsidian>  visitados: stone }
+monolith CamDist { ok: bool  erro: stone  nomes: Array<obsidian>  custos: Array<stone> }
+monolith _CamHeap { chave: Array<stone>  no: Array<stone> }
+
+// Prepara o grafo para buscas. ok=false com erro 2 se houver peso negativo. Mudancas feitas no grafo depois disso nao aparecem.
+vein cam_compila(g: Grafo) -> CamRede {
+    forge r: CamRede;
+    r.ok = false; r.erro = 0; r.nomes = []; r.inicio = []; r.destino = []; r.peso = [];
+    cycle (nome in g.nomes) { ofs_array_push(r.nomes, nome); ofs_array_push(r.inicio, 0); }
+    ofs_array_push(r.inicio, 0);
+    forge m: stone = ofs_array_len(g.origens);
+    forge i: stone = 0;
+    // contagem por origem, depois soma acumulada (formato CSR)
+    while (i < m) {
+        if (g.pesos[i] < 0) { r.erro = 2; return r; }
+        r.inicio[g.origens[i] + 1] = r.inicio[g.origens[i] + 1] + 1;
+        ofs_array_push(r.destino, 0); ofs_array_push(r.peso, 0);
+        i = i + 1;
+    }
+    i = 1;
+    forge prox: Array<stone> = [0];
+    while (i < ofs_array_len(r.inicio)) { r.inicio[i] = r.inicio[i] + r.inicio[i - 1]; ofs_array_push(prox, r.inicio[i]); i = i + 1; }
+    i = 0;
+    while (i < m) {
+        forge o: stone = g.origens[i];
+        r.destino[prox[o]] = g.destinos[i];
+        r.peso[prox[o]] = g.pesos[i];
+        prox[o] = prox[o] + 1;
+        i = i + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+vein _cam_poe(h: _CamHeap, chave: stone, no: stone) -> void {
+    ofs_array_push(h.chave, chave);
+    ofs_array_push(h.no, no);
+    forge i: stone = ofs_array_len(h.no) - 1;
+    while (i > 0 && h.chave[(i - 1) / 2] > chave) {
+        h.chave[i] = h.chave[(i - 1) / 2]; h.no[i] = h.no[(i - 1) / 2];
+        i = (i - 1) / 2;
+    }
+    h.chave[i] = chave; h.no[i] = no;
+}
+
+// Remove o de menor chave; quem chama ja leu h.chave[0] e h.no[0].
+vein _cam_tira(h: _CamHeap) -> void {
+    forge chave: stone = ofs_array_pop(h.chave);
+    forge no: stone = ofs_array_pop(h.no);
+    forge n: stone = ofs_array_len(h.no);
+    if (n == 0) { return; }
+    forge i: stone = 0;
+    while (2 * i + 1 < n) {
+        forge f: stone = 2 * i + 1;
+        if (f + 1 < n && h.chave[f + 1] < h.chave[f]) { f = f + 1; }
+        if (h.chave[f] >= chave) { break; }
+        h.chave[i] = h.chave[f]; h.no[i] = h.no[f];
+        i = f;
+    }
+    h.chave[i] = chave; h.no[i] = no;
+}
+
+vein _cam_indice(r: CamRede, nome: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.nomes)) { if (r.nomes[i] == nome) { return i; } i = i + 1; }
+    return -1;
+}
+
+vein _cam_busca(r: CamRede, o: stone, d: stone, dist: Array<stone>, ant: Array<stone>, h: vein(obsidian) -> stone) -> stone {
+    forge n: stone = ofs_array_len(r.nomes);
+    forge est: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(dist, -1); ofs_array_push(ant, -1); ofs_array_push(est, -1); i = i + 1; }
+    forge q: _CamHeap;
+    q.chave = []; q.no = [];
+    dist[o] = 0;
+    est[o] = h(r.nomes[o]);
+    _cam_poe(q, est[o], o);
+    forge vis: stone = 0;
+    while (ofs_array_len(q.no) > 0) {
+        forge u: stone = q.no[0];
+        forge ku: stone = q.chave[0];
+        _cam_tira(q);
+        // entrada velha: o vertice ja melhorou depois que ela entrou
+        if (ku > dist[u] + est[u]) { continue; }
+        vis = vis + 1;
+        if (u == d) { return vis; }
+        forge a: stone = r.inicio[u];
+        while (a < r.inicio[u + 1]) {
+            forge v: stone = r.destino[a];
+            forge c: stone = dist[u] + r.peso[a];
+            if (dist[v] < 0 || c < dist[v]) {
+                dist[v] = c; ant[v] = u;
+                if (est[v] < 0) { est[v] = h(r.nomes[v]); if (est[v] < 0) { est[v] = 0; } }
+                _cam_poe(q, c + est[v], v);
+            }
+            a = a + 1;
+        }
+    }
+    return vis;
+}
+
+// A*: igual ao Dijkstra, guiado por `h(vertice)`, uma estimativa do custo ate o destino. O caminho so e garantidamente minimo se `h` nunca passar do custo real; estimativa negativa vale 0.
+vein cam_a_estrela(r: CamRede, origem: obsidian, destino: obsidian, h: vein(obsidian) -> stone) -> CamRes {
+    forge s: CamRes;
+    s.ok = false; s.erro = 0; s.custo = 0; s.vertices = []; s.visitados = 0;
+    if (!r.ok) { s.erro = r.erro; return s; }
+    forge o: stone = _cam_indice(r, origem);
+    forge d: stone = _cam_indice(r, destino);
+    if (o < 0 || d < 0) { s.erro = 1; return s; }
+    forge dist: Array<stone> = [];
+    forge ant: Array<stone> = [];
+    s.visitados = _cam_busca(r, o, d, dist, ant, h);
+    if (dist[d] < 0) { s.erro = 4; return s; }
+    s.ok = true;
+    s.custo = dist[d];
+    forge inv: Array<stone> = [];
+    forge v: stone = d;
+    while (v >= 0) { ofs_array_push(inv, v); v = ant[v]; }
+    while (ofs_array_len(inv) > 0) { ofs_array_push(s.vertices, r.nomes[ofs_array_pop(inv)]); }
+    return s;
+}
+
+// Caminho de menor custo entre dois vertices (Dijkstra). `visitados` conta os vertices fechados na busca.
+vein cam_dijkstra(r: CamRede, origem: obsidian, destino: obsidian) -> CamRes {
+    return cam_a_estrela(r, origem, destino, geode (v: obsidian) -> stone { return 0; });
+}
+
+// Menor custo da origem ate cada vertice; -1 nos inalcancaveis. `nomes` e `custos` andam juntos.
+vein cam_distancias(r: CamRede, origem: obsidian) -> CamDist {
+    forge s: CamDist;
+    s.ok = false; s.erro = 0; s.nomes = []; s.custos = [];
+    if (!r.ok) { s.erro = r.erro; return s; }
+    forge o: stone = _cam_indice(r, origem);
+    if (o < 0) { s.erro = 1; return s; }
+    forge ant: Array<stone> = [];
+    _cam_busca(r, o, -1, s.custos, ant, geode (v: obsidian) -> stone { return 0; });
+    s.nomes = r.nomes;
+    s.ok = true;
+    return s;
+}

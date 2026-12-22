@@ -1,0 +1,201 @@
+// sql-construtor: monta SELECT, INSERT, UPDATE e DELETE com valores sempre em parametros, nunca no texto.
+// O resultado (sql_texto + q.params) serve direto em sqlite_consulta e sqlite_executa do pacote sqlite, ou no pacote postgres com sql_texto(q, "$").
+// Nomes de tabela e coluna sao conferidos (letras, numeros, "_" e um ponto) e saem entre aspas; nome invalido e erro de programa (quake).
+
+monolith Sql { tipo: obsidian  tabela: obsidian  colunas: Array<obsidian>  juncoes: obsidian  sets: obsidian  filtro: obsidian  grupo: obsidian  ordem: obsidian  limite: stone  pula: stone  tudo: bool  retorna: obsidian  params: Array<obsidian>  pfiltro: Array<obsidian> }
+
+vein _sql_novo(tipo: obsidian, tabela: obsidian) -> Sql {
+    forge q: Sql;
+    q.tipo = tipo; q.tabela = sql_nome(tabela);
+    q.colunas = []; q.params = []; q.pfiltro = [];
+    q.juncoes = ""; q.sets = ""; q.filtro = ""; q.grupo = ""; q.ordem = ""; q.retorna = "";
+    q.limite = -1; q.pula = 0; q.tudo = false;
+    return q;
+}
+
+// Nome conferido e entre aspas: tabela.coluna vira "tabela"."coluna".
+vein sql_nome(nome: obsidian) -> obsidian {
+    forge r: obsidian = "\"";
+    forge i: stone = 0;
+    forge parte: stone = 0;
+    forge pontos: stone = 0;
+    while (i < ofs_str_len(nome)) {
+        forge c: stone = ofs_str_char_at(nome, i);
+        if (c == 46 && parte > 0 && pontos == 0) { r = r + "\".\""; parte = 0; pontos = 1; i = i + 1; continue; }
+        if (!((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || (c >= 48 && c <= 57 && parte > 0))) { quake "sql: nome invalido: " + nome; }
+        r = r + ofs_str_substr(nome, i, 1);
+        parte = parte + 1;
+        i = i + 1;
+    }
+    if (parte == 0) { quake "sql: nome invalido: " + nome; }
+    return r + "\"";
+}
+
+// Coluna de SELECT: "*", nome, ou funcao simples como count(*) e max(preco).
+vein _sql_coluna(c: obsidian) -> obsidian {
+    if (c == "*") { return c; }
+    forge fs_: Array<obsidian> = ["count", "sum", "avg", "min", "max"];
+    cycle (f in fs_) {
+        forge n: stone = ofs_str_len(f);
+        if (ofs_str_len(c) > n + 2 && ofs_str_substr(c, 0, n + 1) == f + "(" && ofs_str_char_at(c, ofs_str_len(c) - 1) == 41) {
+            forge d: obsidian = ofs_str_substr(c, n + 1, ofs_str_len(c) - n - 2);
+            if (d == "*" && f == "count") { return "count(*)"; }
+            return f + "(" + sql_nome(d) + ")";
+        }
+    }
+    return sql_nome(c);
+}
+
+// SELECT das colunas. Aceita "*", nomes e count, sum, avg, min e max de uma coluna. Lista vazia = "*".
+vein sql_seleciona(tabela: obsidian, colunas: Array<obsidian>) -> Sql {
+    forge q: Sql = _sql_novo("SELECT", tabela);
+    cycle (c in colunas) { ofs_array_push(q.colunas, _sql_coluna(c)); }
+    if (ofs_array_len(q.colunas) == 0) { ofs_array_push(q.colunas, "*"); }
+    return q;
+}
+
+// INSERT de uma linha: colunas e valores na mesma ordem.
+vein sql_insere(tabela: obsidian, colunas: Array<obsidian>, valores: Array<obsidian>) -> Sql {
+    if (ofs_array_len(colunas) == 0 || ofs_array_len(colunas) != ofs_array_len(valores)) { quake "sql: colunas e valores nao batem"; }
+    forge q: Sql = _sql_novo("INSERT", tabela);
+    cycle (c in colunas) { ofs_array_push(q.colunas, sql_nome(c)); }
+    cycle (v in valores) { ofs_array_push(q.params, v); }
+    return q;
+}
+
+// UPDATE. Acrescente os valores com sql_troca e o filtro com sql_onde.
+vein sql_atualiza(tabela: obsidian) -> Sql { return _sql_novo("UPDATE", tabela); }
+
+// DELETE. Precisa de filtro ou de sql_tudo.
+vein sql_apaga(tabela: obsidian) -> Sql { return _sql_novo("DELETE", tabela); }
+
+// Novo valor de uma coluna, no UPDATE.
+vein sql_troca(q: Sql, coluna: obsidian, valor: obsidian) -> void {
+    if (q.tipo != "UPDATE") { quake "sql: sql_troca so vale em UPDATE"; }
+    if (q.sets != "") { q.sets = q.sets + ", "; }
+    q.sets = q.sets + sql_nome(coluna) + " = ?";
+    ofs_array_push(q.params, valor);
+}
+
+// Grava NULL na coluna, no UPDATE.
+vein sql_troca_nulo(q: Sql, coluna: obsidian) -> void {
+    if (q.tipo != "UPDATE") { quake "sql: sql_troca_nulo so vale em UPDATE"; }
+    if (q.sets != "") { q.sets = q.sets + ", "; }
+    q.sets = q.sets + sql_nome(coluna) + " = NULL";
+}
+
+vein _sql_junta(q: Sql, liga: obsidian, cond: obsidian) -> void {
+    if (q.tipo == "INSERT") { quake "sql: INSERT nao tem filtro"; }
+    // cada condicao nova envolve a anterior: a ordem de escrita e a ordem de avaliacao
+    if (q.filtro == "") { q.filtro = cond; } else { q.filtro = "(" + q.filtro + ") " + liga + " " + cond; }
+}
+
+vein _sql_cond(q: Sql, liga: obsidian, coluna: obsidian, op: obsidian, valor: obsidian) -> void {
+    forge ops: Array<obsidian> = ["=", "<>", "<", "<=", ">", ">=", "LIKE", "NOT LIKE"];
+    forge ok: bool = false;
+    cycle (o in ops) { if (o == op) { ok = true; } }
+    if (!ok) { quake "sql: operador invalido: " + op; }
+    _sql_junta(q, liga, sql_nome(coluna) + " " + op + " ?");
+    ofs_array_push(q.pfiltro, valor);
+}
+
+// Condicao ligada por AND ao que ja existe. `op`: = <> < <= > >= LIKE ou NOT LIKE.
+vein sql_onde(q: Sql, coluna: obsidian, op: obsidian, valor: obsidian) -> void { _sql_cond(q, "AND", coluna, op, valor); }
+
+// Condicao ligada por OR a tudo que ja existe: "a AND b", depois OR c, da "(a AND b) OR c".
+vein sql_ou(q: Sql, coluna: obsidian, op: obsidian, valor: obsidian) -> void { _sql_cond(q, "OR", coluna, op, valor); }
+
+// A coluna e (ou, com `nulo` = false, nao e) NULL.
+vein sql_nulo(q: Sql, coluna: obsidian, nulo: bool = true) -> void {
+    if (nulo) { _sql_junta(q, "AND", sql_nome(coluna) + " IS NULL"); } else { _sql_junta(q, "AND", sql_nome(coluna) + " IS NOT NULL"); }
+}
+
+// A coluna esta na lista. Lista vazia nao encontra nada.
+vein sql_em(q: Sql, coluna: obsidian, valores: Array<obsidian>) -> void {
+    forge s: obsidian = "";
+    cycle (v in valores) { if (s != "") { s = s + ", "; } s = s + "?"; ofs_array_push(q.pfiltro, v); }
+    if (s == "") { _sql_junta(q, "AND", "1 = 0"); return; }
+    _sql_junta(q, "AND", sql_nome(coluna) + " IN (" + s + ")");
+}
+
+// JOIN com outra tabela por igualdade de colunas. `externa` = true vira LEFT JOIN.
+vein sql_junta(q: Sql, tabela: obsidian, a: obsidian, b: obsidian, externa: bool = false) -> void {
+    if (q.tipo != "SELECT") { quake "sql: sql_junta so vale em SELECT"; }
+    if (externa) { q.juncoes = q.juncoes + " LEFT"; }
+    q.juncoes = q.juncoes + " JOIN " + sql_nome(tabela) + " ON " + sql_nome(a) + " = " + sql_nome(b);
+}
+
+// GROUP BY.
+vein sql_agrupa(q: Sql, coluna: obsidian) -> void {
+    if (q.grupo != "") { q.grupo = q.grupo + ", "; }
+    q.grupo = q.grupo + sql_nome(coluna);
+}
+
+// ORDER BY. Pode repetir para desempatar.
+vein sql_ordena(q: Sql, coluna: obsidian, decrescente: bool = false) -> void {
+    if (q.ordem != "") { q.ordem = q.ordem + ", "; }
+    q.ordem = q.ordem + _sql_coluna(coluna);
+    if (decrescente) { q.ordem = q.ordem + " DESC"; }
+}
+
+// No maximo `n` linhas, depois de pular `pula`.
+vein sql_limita(q: Sql, n: stone, pula: stone = 0) -> void {
+    if (n < 0 || pula < 0) { quake "sql: limite negativo"; }
+    q.limite = n; q.pula = pula;
+}
+
+// Autoriza UPDATE ou DELETE sem filtro, que alcanca a tabela inteira.
+vein sql_tudo(q: Sql) -> void { q.tudo = true; }
+
+// RETURNING: devolve colunas das linhas gravadas (SQLite 3.35+ e PostgreSQL).
+vein sql_retorna(q: Sql, coluna: obsidian) -> void {
+    if (q.tipo == "SELECT") { quake "sql: sql_retorna nao vale em SELECT"; }
+    if (q.retorna != "") { q.retorna = q.retorna + ", "; }
+    q.retorna = q.retorna + _sql_coluna(coluna);
+}
+
+// Texto do comando. `estilo` "?" (SQLite) ou "$" ($1, $2..., PostgreSQL). UPDATE ou DELETE sem filtro nem sql_tudo e erro (quake).
+vein sql_texto(q: Sql, estilo: obsidian = "?") -> obsidian {
+    forge s: obsidian = "";
+    forge cols: obsidian = "";
+    cycle (c in q.colunas) { if (cols != "") { cols = cols + ", "; } cols = cols + c; }
+    if (q.tipo == "SELECT") { s = "SELECT " + cols + " FROM " + q.tabela + q.juncoes; }
+    else if (q.tipo == "INSERT") {
+        s = "INSERT INTO " + q.tabela + " (" + cols + ") VALUES (?";
+        forge i: stone = 1;
+        while (i < ofs_array_len(q.colunas)) { s = s + ", ?"; i = i + 1; }
+        s = s + ")";
+    } else {
+        if (q.filtro == "" && !q.tudo) { quake "sql: " + q.tipo + " sem filtro alcanca a tabela inteira; use sql_tudo se for isso mesmo"; }
+        if (q.tipo == "UPDATE") {
+            if (q.sets == "") { quake "sql: UPDATE sem sql_troca"; }
+            s = "UPDATE " + q.tabela + " SET " + q.sets;
+        } else { s = "DELETE FROM " + q.tabela; }
+    }
+    if (q.filtro != "") { s = s + " WHERE " + q.filtro; }
+    if (q.tipo == "SELECT") {
+        if (q.grupo != "") { s = s + " GROUP BY " + q.grupo; }
+        if (q.ordem != "") { s = s + " ORDER BY " + q.ordem; }
+        if (q.limite >= 0) { s = s + " LIMIT " + q.limite; if (q.pula > 0) { s = s + " OFFSET " + q.pula; } }
+    }
+    if (q.retorna != "") { s = s + " RETURNING " + q.retorna; }
+    if (estilo != "$") { return s; }
+    // os nomes so tem letras, numeros e "_": todo "?" do texto e parametro
+    forge r: obsidian = "";
+    forge n: stone = 0;
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == 63) { n = n + 1; r = r + ofs_str_substr(s, ini, i - ini) + "$" + n; ini = i + 1; }
+        i = i + 1;
+    }
+    return r + ofs_str_substr(s, ini, i - ini);
+}
+
+// Valores na ordem dos "?" do texto.
+vein sql_valores(q: Sql) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    cycle (v in q.params) { ofs_array_push(r, v); }
+    cycle (v in q.pfiltro) { ofs_array_push(r, v); }
+    return r;
+}

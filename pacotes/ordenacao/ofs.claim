@@ -1,0 +1,9 @@
+name = ordenacao
+version = 0.1.0
+description = Ordenacao generica no lugar com comparador: insercao, mesclagem, rapida e heap
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ordenacao.ofs
+channel = beta
+tags = ordenacao, sort, algoritmo
+include = lib

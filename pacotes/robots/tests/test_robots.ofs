@@ -1,0 +1,31 @@
+// Testes do robots.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/robots.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge r: Robots = robots_ler("# exemplo\nUser-agent: *\nDisallow: /privado/\nAllow: /privado/aberto\nDisallow: /*.pdf$\nCrawl-delay: 2\n\nUser-Agent: MeuBot\nUser-agent: OutroBot/2.0\nDisallow: /so-bots # comentario\n\nUser-agent: vazio\nDisallow:\n\nSitemap: https://x.com/sitemap.xml\n");
+    ofstest_check("livre", robots_permite(r, "Qualquer", "/a"));
+    ofstest_check("proibido", !robots_permite(r, "Qualquer", "/privado/x"));
+    ofstest_check("allow mais longo", robots_permite(r, "Qualquer", "/privado/aberto/x"));
+    ofstest_check("sem barra final nao casa", robots_permite(r, "Qualquer", "/privado"));
+    ofstest_check("curinga com fim", !robots_permite(r, "Qualquer", "/docs/a.pdf"));
+    ofstest_check("fim exige o fim", robots_permite(r, "Qualquer", "/docs/a.pdf?x=1"));
+    ofstest_check("grupo proprio ignora o geral", robots_permite(r, "MeuBot/1.0", "/privado/x"));
+    ofstest_check("grupo proprio", !robots_permite(r, "meubot", "/so-bots/1"));
+    ofstest_check("dois agentes no grupo", !robots_permite(r, "OUTROBOT", "/so-bots"));
+    ofstest_check("disallow vazio", robots_permite(r, "vazio", "/privado/x"));
+    ofstest_check("robots.txt sempre", robots_permite(robots_ler("User-agent: *\nDisallow: /"), "x", "/robots.txt"));
+    ofstest_check("tudo proibido", !robots_permite(robots_ler("User-agent: *\nDisallow: /"), "x", ""));
+    ofstest_igual("sitemap", r.sitemaps[0], "https://x.com/sitemap.xml");
+    ofstest_igual_num("atraso", robots_atraso(r, "Qualquer"), 2);
+    ofstest_igual_num("sem atraso", robots_atraso(r, "MeuBot"), -1);
+    ofstest_check("vazio permite", robots_permite(robots_ler(""), "x", "/a"));
+    ofstest_check("empate fica com allow", robots_permite(robots_ler("User-agent: *\nDisallow: /a\nAllow: /a"), "x", "/a"));
+    ofstest_check("codificacao equivalente", !robots_permite(robots_ler("User-agent: *\nDisallow: /caf\xc3\xa9"), "x", "/caf%c3%a9/1") && !robots_permite(robots_ler("User-agent: *\nDisallow: /%61bc"), "x", "/abc"));
+    ofstest_check("grupos repetidos se somam", !robots_permite(robots_ler("User-agent: b\nDisallow: /1\nUser-agent: c\nDisallow: /9\nUser-agent: b\nDisallow: /2"), "b", "/2"));
+    ofstest_check("regra antes de agente e ignorada", robots_permite(robots_ler("Disallow: /\nUser-agent: *\nDisallow: /z"), "x", "/a"));
+    ofstest_check("CR e BOM", !robots_permite(robots_ler("\xef\xbb\xbfUser-agent: *\r\nDisallow: /a\r\n"), "x", "/a"));
+    ofstest_check("muitos curingas nao travam", robots_permite(robots_ler("User-agent: *\nDisallow: /*a*a*a*a*a*a*a*a*a*a*b"), "x", "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+    ofstest_resumo();
+}

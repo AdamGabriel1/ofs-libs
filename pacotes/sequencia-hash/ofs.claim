@@ -1,0 +1,9 @@
+name = sequencia-hash
+version = 0.1.0
+description = Hash rolante (Rabin-Karp) para buscar varios padroes, achar trechos repetidos e o maior trecho comum
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/sequencia_hash.ofs
+channel = beta
+tags = rabin-karp, hash, busca, texto
+include = lib

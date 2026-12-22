@@ -1,0 +1,45 @@
+// Testes do ulid.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ulid.ofs}
+
+vein menor(a: obsidian, b: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < 26) {
+        if (ofs_str_char_at(a, i) != ofs_str_char_at(b, i)) { return ofs_str_char_at(a, i) < ofs_str_char_at(b, i); }
+        i = i + 1;
+    }
+    return false;
+}
+core main() {
+    ofstest_iniciar();
+    forge u: obsidian = ulid_novo();
+    ofstest_igual_num("26 caracteres", ofs_str_len(u), 26);
+    ofstest_check("valido", ulid_valido(u));
+    ofstest_check("hora perto de agora", chrono.now_ms() - ulid_ms(u) < 5000 && ulid_ms(u) <= chrono.now_ms());
+    // exemplo da especificacao: 1469918176385 = 01ARYZ6S41
+    ofstest_igual("prefixo da especificacao", ofs_str_substr(ulid_de_ms(1469918176385), 0, 10), "01ARYZ6S41");
+    ofstest_igual_num("le a especificacao", ulid_ms("01ARYZ6S41TSV4RRFFQ69G5FAV"), 1469918176385);
+    ofstest_igual_num("maior data", ulid_ms("7ZZZZZZZZZZZZZZZZZZZZZZZZZ"), 281474976710655);
+    ofstest_igual("minusculas e letras ambiguas", ulid_normaliza("o1aryz6s4itsv4rrffq69g5fav"), "01ARYZ6S41TSV4RRFFQ69G5FAV");
+    ofstest_check("estoura 128 bits", !ulid_valido("8ZZZZZZZZZZZZZZZZZZZZZZZZZ"));
+    ofstest_check("letra U", !ulid_valido("01ARYZ6S41TSV4RRFFQ69G5FAU"));
+    ofstest_check("curto", !ulid_valido("01ARYZ6S41"));
+    ofstest_igual_num("ms de invalido", ulid_ms("x"), -1);
+    ofstest_igual("ms fora", ulid_de_ms(-1), "");
+    forge g: UlidGer = ulid_gerador();
+    forge ant: obsidian = ulid_proximo_ms(g, 1000);
+    forge ok: bool = true;
+    forge i: stone = 0;
+    while (i < 500) {
+        // inclui relogio voltando
+        forge p: obsidian = ulid_proximo_ms(g, 1000 + i / 100 - (i % 3));
+        if (!menor(ant, p)) { ok = false; }
+        ant = p;
+        i = i + 1;
+    }
+    ofstest_check("monotonico", ok);
+    g.ultimo = 50; g.alto = 1099511627775; g.baixo = 1099511627775;
+    ofstest_igual("esgota os 80 bits sem repetir", ulid_proximo_ms(g, 50), "000000001K0000000000000000");
+    ofstest_check("dois novos sao diferentes", ulid_novo() != ulid_novo());
+    ofstest_resumo();
+}

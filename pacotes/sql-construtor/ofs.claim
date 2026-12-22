@@ -1,0 +1,9 @@
+name = sql-construtor
+version = 0.1.0
+description = Montagem de SELECT, INSERT, UPDATE e DELETE com parametros vinculados, para SQLite e PostgreSQL
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/sql_construtor.ofs
+channel = beta
+tags = sql, consulta, sqlite, postgres
+include = lib

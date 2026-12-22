@@ -1,0 +1,45 @@
+// Testes do feriados-br.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/feriados_br.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge nada: Array<obsidian> = [];
+    ofstest_igual("pascoa 2000", fer_pascoa(2000), "2000-04-23");
+    ofstest_igual("pascoa 2024", fer_pascoa(2024), "2024-03-31");
+    ofstest_igual("pascoa 2025", fer_pascoa(2025), "2025-04-20");
+    ofstest_igual("pascoa 2026", fer_pascoa(2026), "2026-04-05");
+    ofstest_igual("pascoa mais cedo 1818", fer_pascoa(1818), "1818-03-22");
+    ofstest_igual("pascoa mais tarde 1943", fer_pascoa(1943), "1943-04-25");
+    ofstest_igual("pascoa fora", fer_pascoa(1500), "");
+    ofstest_igual("sexta santa 2026", fer_nome("2026-04-03"), "Sexta-feira Santa");
+    ofstest_igual("carnaval facultativo", fer_nome("2026-02-17"), "");
+    ofstest_igual("carnaval com facultativos", fer_nome("2026-02-17", true), "Carnaval (terça)");
+    ofstest_igual("corpus christi 2026", fer_nome("2026-06-04", true), "Corpus Christi");
+    ofstest_igual("consciencia negra 2024", fer_nome("2024-11-20"), "Dia da Consciência Negra");
+    ofstest_igual("consciencia negra 2023", fer_nome("2023-11-20"), "");
+    ofstest_igual("data invalida", fer_nome("2026-02-30"), "");
+    forge ordem: bool = true;
+    cycle (ano in [1983, 2011, 2024, 2025, 2026, 2038]) {
+        forge v: Array<Feriado> = fer_lista(ano);
+        forge i: stone = 1;
+        while (i < ofs_array_len(v)) { if (fer_conta_uteis(v[i - 1].data, v[i].data, nada) == 0 && v[i - 1].data == v[i].data) { ordem = false; } if (_fer_ler(v[i - 1].data) > _fer_ler(v[i].data)) { ordem = false; } i = i + 1; }
+    }
+    ofstest_check("lista em ordem", ordem);
+    ofstest_igual_num("domingo", fer_dia_semana("2026-04-05"), 0);
+    ofstest_igual_num("segunda 2026-12-21", fer_dia_semana("2026-12-21"), 1);
+    ofstest_igual_num("antes de 1970", fer_dia_semana("1900-01-01"), 1);
+    ofstest_check("natal nao e util", !fer_dia_util("2026-12-25", nada));
+    ofstest_check("sabado nao e util", !fer_dia_util("2026-12-19", nada));
+    ofstest_check("segunda e util", fer_dia_util("2026-12-21", nada));
+    ofstest_check("extra municipal", !fer_dia_util("2027-01-25", ["2027-01-25"]));
+    ofstest_igual("soma atravessa natal", fer_soma_uteis("2026-12-24", 1, nada), "2026-12-28");
+    ofstest_igual("soma para tras", fer_soma_uteis("2026-12-28", -1, nada), "2026-12-24");
+    ofstest_igual("soma zero em feriado", fer_soma_uteis("2026-12-25", 0, nada), "2026-12-28");
+    ofstest_igual("soma vira o ano", fer_soma_uteis("2026-12-31", 1, nada), "2027-01-04");
+    ofstest_igual("soma invalida", fer_soma_uteis("x", 1, nada), "");
+    ofstest_igual_num("uteis de abril 2026", fer_conta_uteis("2026-04-01", "2026-04-30", nada), 20);
+    ofstest_igual_num("intervalo invertido", fer_conta_uteis("2026-04-30", "2026-04-01", nada), 0);
+    ofstest_igual_num("uteis invalida", fer_conta_uteis("2026-13-01", "2026-04-01", nada), -1);
+    ofstest_resumo();
+}

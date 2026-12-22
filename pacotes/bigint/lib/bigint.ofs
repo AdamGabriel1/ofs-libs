@@ -1,0 +1,352 @@
+// bigint: inteiros de precisao arbitraria com sinal. Magnitude em base 10^9, do menos para o mais significativo.
+// Zero e sempre d = [] e neg = false, entao dois valores iguais tem a mesma representacao.
+// As funcoes nunca alteram os argumentos.
+
+monolith BigInt { neg: bool  d: Array<stone> }
+monolith BigLido { ok: bool  valor: BigInt }
+monolith BigDiv { ok: bool  quociente: BigInt  resto: BigInt }
+
+const BIG_BASE: stone = 1000000000;
+
+vein _big_novo(neg: bool, d: Array<stone>) -> BigInt {
+    while (ofs_array_len(d) > 0 && d[ofs_array_len(d) - 1] == 0) { ofs_array_pop(d); }
+    forge r: BigInt;
+    r.d = d;
+    r.neg = neg && ofs_array_len(d) > 0;
+    return r;
+}
+
+// Converte um stone, inclusive o menor i64.
+vein big_de(n: stone) -> BigInt {
+    forge d: Array<stone> = [];
+    forge v: stone = n;
+    while (v != 0) {
+        forge g: stone = v % BIG_BASE;
+        if (g < 0) { g = -g; }
+        ofs_array_push(d, g);
+        v = v / BIG_BASE;
+    }
+    return _big_novo(n < 0, d);
+}
+
+// Le decimal com sinal opcional ("-123"). ok=false se vazio ou com outro caractere.
+vein big_ler(s: obsidian) -> BigLido {
+    forge r: BigLido;
+    r.ok = false;
+    r.valor = big_de(0);
+    forge n: stone = ofs_str_len(s);
+    forge ini: stone = 0;
+    forge neg: bool = false;
+    if (n > 0 && (ofs_str_char_at(s, 0) == 45 || ofs_str_char_at(s, 0) == 43)) {
+        neg = ofs_str_char_at(s, 0) == 45;
+        ini = 1;
+    }
+    if (ini >= n) { return r; }
+    forge i: stone = ini;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return r; }
+        i = i + 1;
+    }
+    forge d: Array<stone> = [];
+    forge fim: stone = n;
+    while (fim > ini) {
+        forge de: stone = fim - 9;
+        if (de < ini) { de = ini; }
+        forge v: stone = 0;
+        i = de;
+        while (i < fim) { v = v * 10 + (ofs_str_char_at(s, i) - 48); i = i + 1; }
+        ofs_array_push(d, v);
+        fim = de;
+    }
+    r.valor = _big_novo(neg, d);
+    r.ok = true;
+    return r;
+}
+
+// Texto decimal, sem zeros a esquerda.
+vein big_texto(a: BigInt) -> obsidian {
+    forge n: stone = ofs_array_len(a.d);
+    if (n == 0) { return "0"; }
+    forge s: obsidian = "" + a.d[n - 1];
+    forge i: stone = n - 2;
+    while (i >= 0) {
+        forge g: obsidian = "" + a.d[i];
+        s = s + ofs_str_substr("000000000", 0, 9 - ofs_str_len(g)) + g;
+        i = i - 1;
+    }
+    if (a.neg) { return "-" + s; }
+    return s;
+}
+
+vein _big_cmp_mag(a: Array<stone>, b: Array<stone>) -> stone {
+    if (ofs_array_len(a) != ofs_array_len(b)) {
+        if (ofs_array_len(a) < ofs_array_len(b)) { return -1; }
+        return 1;
+    }
+    forge i: stone = ofs_array_len(a) - 1;
+    while (i >= 0) {
+        if (a[i] < b[i]) { return -1; }
+        if (a[i] > b[i]) { return 1; }
+        i = i - 1;
+    }
+    return 0;
+}
+
+vein _big_soma_mag(a: Array<stone>, b: Array<stone>) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge vai: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(a) || i < ofs_array_len(b) || vai > 0) {
+        forge v: stone = vai;
+        if (i < ofs_array_len(a)) { v = v + a[i]; }
+        if (i < ofs_array_len(b)) { v = v + b[i]; }
+        ofs_array_push(r, v % BIG_BASE);
+        vai = v / BIG_BASE;
+        i = i + 1;
+    }
+    return r;
+}
+
+// a - b com |a| >= |b|
+vein _big_sub_mag(a: Array<stone>, b: Array<stone>) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge deve: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        forge v: stone = a[i] - deve;
+        if (i < ofs_array_len(b)) { v = v - b[i]; }
+        deve = 0;
+        if (v < 0) { v = v + BIG_BASE; deve = 1; }
+        ofs_array_push(r, v);
+        i = i + 1;
+    }
+    return r;
+}
+
+// Compara: -1, 0 ou 1.
+vein big_cmp(a: BigInt, b: BigInt) -> stone {
+    if (a.neg != b.neg) {
+        if (a.neg) { return -1; }
+        return 1;
+    }
+    forge c: stone = _big_cmp_mag(a.d, b.d);
+    if (a.neg) { return -c; }
+    return c;
+}
+
+// a tem o mesmo valor que b?
+vein big_igual(a: BigInt, b: BigInt) -> bool { return big_cmp(a, b) == 0; }
+
+// a e zero?
+vein big_zero(a: BigInt) -> bool { return ofs_array_len(a.d) == 0; }
+
+vein _big_copia(a: Array<stone>) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { ofs_array_push(r, a[i]); i = i + 1; }
+    return r;
+}
+
+// -a
+vein big_neg(a: BigInt) -> BigInt { return _big_novo(!a.neg, _big_copia(a.d)); }
+
+// |a|
+vein big_abs(a: BigInt) -> BigInt { return _big_novo(false, _big_copia(a.d)); }
+
+// a + b
+vein big_soma(a: BigInt, b: BigInt) -> BigInt {
+    if (a.neg == b.neg) { return _big_novo(a.neg, _big_soma_mag(a.d, b.d)); }
+    if (_big_cmp_mag(a.d, b.d) >= 0) { return _big_novo(a.neg, _big_sub_mag(a.d, b.d)); }
+    return _big_novo(b.neg, _big_sub_mag(b.d, a.d));
+}
+
+// a - b
+vein big_sub(a: BigInt, b: BigInt) -> BigInt { return big_soma(a, big_neg(b)); }
+
+// a * b (multiplicacao escolar, O(n*m)).
+vein big_mul(a: BigInt, b: BigInt) -> BigInt {
+    forge na: stone = ofs_array_len(a.d);
+    forge nb: stone = ofs_array_len(b.d);
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < na + nb) { ofs_array_push(r, 0); i = i + 1; }
+    i = 0;
+    while (i < na) {
+        forge vai: stone = 0;
+        forge x: stone = a.d[i];
+        forge j: stone = 0;
+        while (j < nb) {
+            // no maximo (B-1)^2 + 2(B-1) < 2^63
+            forge v: stone = x * b.d[j] + r[i + j] + vai;
+            r[i + j] = v % BIG_BASE;
+            vai = v / BIG_BASE;
+            j = j + 1;
+        }
+        r[i + nb] = vai;
+        i = i + 1;
+    }
+    return _big_novo(a.neg != b.neg, r);
+}
+
+vein _big_vezes(a: Array<stone>, k: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge vai: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) {
+        forge v: stone = a[i] * k + vai;
+        ofs_array_push(r, v % BIG_BASE);
+        vai = v / BIG_BASE;
+        i = i + 1;
+    }
+    ofs_array_push(r, vai);
+    return r;
+}
+
+// Divide a magnitude por um limbo; devolve o resto e escreve o quociente em q (do mesmo tamanho de a).
+vein _big_div1(a: Array<stone>, k: stone, q: Array<stone>) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { ofs_array_push(q, 0); i = i + 1; }
+    forge resto: stone = 0;
+    i = ofs_array_len(a) - 1;
+    while (i >= 0) {
+        forge v: stone = resto * BIG_BASE + a[i];
+        q[i] = v / k;
+        resto = v % k;
+        i = i - 1;
+    }
+    return resto;
+}
+
+// Divisao truncada para zero (como em stone): a = quociente*b + resto, resto com o sinal de a. ok=false se b = 0.
+vein big_divmod(a: BigInt, b: BigInt) -> BigDiv {
+    forge r: BigDiv;
+    r.ok = false;
+    r.quociente = big_de(0);
+    r.resto = big_de(0);
+    if (big_zero(b)) { return r; }
+    r.ok = true;
+    if (_big_cmp_mag(a.d, b.d) < 0) { r.resto = _big_novo(a.neg, _big_copia(a.d)); return r; }
+    forge q: Array<stone> = [];
+    forge n: stone = ofs_array_len(b.d);
+    if (n == 1) {
+        forge s: stone = _big_div1(a.d, b.d[0], q);
+        r.quociente = _big_novo(a.neg != b.neg, q);
+        r.resto = _big_novo(a.neg, [s]);
+        return r;
+    }
+    // Knuth, algoritmo D: normaliza para que o limbo alto do divisor seja >= B/2
+    forge f: stone = BIG_BASE / (b.d[n - 1] + 1);
+    forge u: Array<stone> = _big_vezes(a.d, f);
+    forge v: Array<stone> = _big_vezes(b.d, f);
+    forge m: stone = ofs_array_len(a.d) - n;
+    forge j: stone = 0;
+    while (j <= m) { ofs_array_push(q, 0); j = j + 1; }
+    j = m;
+    while (j >= 0) {
+        forge topo: stone = u[j + n] * BIG_BASE + u[j + n - 1];
+        forge qh: stone = topo / v[n - 1];
+        forge rh: stone = topo % v[n - 1];
+        while (qh >= BIG_BASE || (rh < BIG_BASE && qh * v[n - 2] > rh * BIG_BASE + u[j + n - 2])) {
+            qh = qh - 1;
+            rh = rh + v[n - 1];
+            if (rh >= BIG_BASE) { break; }
+        }
+        forge deve: stone = 0;
+        forge i: stone = 0;
+        while (i <= n) {
+            forge t: stone = u[i + j] - deve - qh * v[i];
+            deve = 0;
+            if (t < 0) {
+                deve = (-t + BIG_BASE - 1) / BIG_BASE;
+                t = t + deve * BIG_BASE;
+            }
+            u[i + j] = t;
+            i = i + 1;
+        }
+        if (deve > 0) {
+            // qh ficou um acima: devolve o divisor
+            qh = qh - 1;
+            forge vai: stone = 0;
+            i = 0;
+            while (i <= n) {
+                forge w: stone = u[i + j] + v[i] + vai;
+                u[i + j] = w % BIG_BASE;
+                vai = w / BIG_BASE;
+                i = i + 1;
+            }
+        }
+        q[j] = qh;
+        j = j - 1;
+    }
+    while (ofs_array_len(u) > n) { ofs_array_pop(u); }
+    forge rn: Array<stone> = [];
+    _big_div1(u, f, rn);
+    r.quociente = _big_novo(a.neg != b.neg, q);
+    r.resto = _big_novo(a.neg, rn);
+    return r;
+}
+
+// base^e com e >= 0. Expoente negativo encerra com quake (o resultado nao seria inteiro).
+vein big_pot(base: BigInt, e: stone) -> BigInt {
+    if (e < 0) { quake "bigint: expoente negativo"; }
+    forge r: BigInt = big_de(1);
+    forge b: BigInt = base;
+    forge k: stone = e;
+    while (k > 0) {
+        if (k % 2 == 1) { r = big_mul(r, b); }
+        k = k / 2;
+        if (k > 0) { b = big_mul(b, b); }
+    }
+    return r;
+}
+
+// base^e mod m, em 0..m-1. ok=false se m <= 0 ou e < 0. Nao e tempo constante: nao use com segredo.
+vein big_potmod(base: BigInt, e: BigInt, m: BigInt) -> BigLido {
+    forge r: BigLido;
+    r.ok = false;
+    r.valor = big_de(0);
+    if (big_zero(m) || m.neg || e.neg) { return r; }
+    forge b: BigInt = big_divmod(base, m).resto;
+    if (b.neg) { b = big_soma(b, m); }
+    forge x: BigInt = big_divmod(big_de(1), m).resto;
+    forge k: Array<stone> = _big_copia(e.d);
+    while (ofs_array_len(k) > 0) {
+        forge q: Array<stone> = [];
+        if (_big_div1(k, 2, q) == 1) { x = big_divmod(big_mul(x, b), m).resto; }
+        while (ofs_array_len(q) > 0 && q[ofs_array_len(q) - 1] == 0) { ofs_array_pop(q); }
+        k = q;
+        if (ofs_array_len(k) > 0) { b = big_divmod(big_mul(b, b), m).resto; }
+    }
+    r.valor = x;
+    r.ok = true;
+    return r;
+}
+
+// Maximo divisor comum, sempre >= 0.
+vein big_mdc(a: BigInt, b: BigInt) -> BigInt {
+    forge x: BigInt = big_abs(a);
+    forge y: BigInt = big_abs(b);
+    while (!big_zero(y)) {
+        forge t: BigInt = big_divmod(x, y).resto;
+        x = y;
+        y = t;
+    }
+    return x;
+}
+
+// O valor cabe em stone (i64)?
+vein big_cabe(a: BigInt) -> bool {
+    return big_cmp(a, big_de(9223372036854775807)) <= 0 && big_cmp(a, big_de(-9223372036854775807 - 1)) >= 0;
+}
+
+// Converte para stone. Encerra com quake se nao couber: confira antes com big_cabe.
+vein big_stone(a: BigInt) -> stone {
+    if (!big_cabe(a)) { quake "bigint: valor nao cabe em stone"; }
+    forge v: stone = 0;
+    forge i: stone = ofs_array_len(a.d) - 1;
+    // acumula negativo para aceitar o menor i64
+    while (i >= 0) { v = v * BIG_BASE - a.d[i]; i = i - 1; }
+    if (a.neg) { return v; }
+    return -v;
+}

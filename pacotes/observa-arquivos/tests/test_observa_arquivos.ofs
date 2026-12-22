@@ -1,0 +1,63 @@
+// Testes do observa-arquivos.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/observa_arquivos.ofs}
+
+attach {fs}
+attach {process}
+vein txt(l: Array<ObsMudanca>) -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { s = s + l[i].tipo + " " + l[i].caminho + ";"; i = i + 1; }
+    return s;
+}
+vein toca(quando: obsidian, c: obsidian) -> void { process.run("touch", ["-d", quando, c], ""); }
+core main() {
+    ofstest_iniciar();
+    forge d: obsidian = fs.temp_dir("obs");
+    forge a: obsidian = fs.join(d, "a.txt");
+    fs.write(a, "12345");
+    toca("2024-02-29T12:00:00.123456789Z", a);
+    forge i: ObsInfo = obs_info(a);
+    ofstest_check("info", i.ok && i.tipo == "arquivo" && i.tamanho == 5 && i.inode > 0);
+    ofstest_igual_num("mtime com nanossegundos", i.mtime_ns, 1709208000123456789);
+    forge st: ProcResult = process.run("stat", ["-c", "%a %i", a], "");
+    forge oct: obsidian = "" + (i.modo / 64) + (i.modo / 8 % 8) + (i.modo % 8) + " " + i.inode + "\n";
+    ofstest_igual("modo e inode iguais aos do stat", oct, st.stdout);
+    toca("1969-12-31T23:59:58Z", a);
+    ofstest_igual_num("antes de 1970", obs_info(a).mtime_ns, -2000000000);
+    ofstest_check("pasta e ausente", obs_info(d).tipo == "pasta" && !obs_info(fs.join(d, "nada")).ok);
+    process.run("ln", ["-s", "a.txt", fs.join(d, "l")], "");
+    ofstest_igual("link nao e seguido", obs_info(fs.join(d, "l")).tipo, "link");
+    forge o: Observador = obs_novo(d, geode (c: obsidian) -> bool { return c != "ignora"; });
+    ofstest_igual("nada mudou", txt(obs_mudancas(o)), "");
+    fs.write(fs.join(d, "b.txt"), "x");
+    ofstest_igual("criado", txt(obs_mudancas(o)), "criado b.txt;");
+    fs.write(a, "54321");
+    toca("1969-12-31T23:59:58Z", a);
+    ofstest_igual("mudado, mesmo com tamanho e data iguais", txt(obs_mudancas(o)), "mudado a.txt;");
+    fs.mkdir_all(fs.join(d, "sub/funda"));
+    obs_mudancas(o);
+    fs.write(fs.join(d, "sub/funda/c"), "x");
+    ofstest_igual("subpasta", txt(obs_mudancas(o)), "criado sub/funda/c;");
+    fs.mkdir_all(fs.join(d, "ignora"));
+    fs.write(fs.join(d, "ignora/z"), "x");
+    ofstest_igual("filtro", txt(obs_mudancas(o)), "");
+    fs.remove(a);
+    ofstest_igual("apagado", txt(obs_mudancas(o)), "apagado a.txt;");
+    forge t: stone = chrono.mono_ms();
+    ofstest_check("espera termina no limite", ofs_array_len(obs_espera(o, 60, 10)) == 0 && chrono.mono_ms() - t >= 60);
+    fs.write(fs.join(d, "novo"), "x");
+    ofstest_igual("espera ve a mudanca", txt(obs_espera(o, 5000, 10)), "criado novo;");
+    forge e: obsidian = fs.join(d, "e"); forge s: obsidian = fs.join(d, "s");
+    fs.write(e, "1"); fs.write(s, "1");
+    toca("2024-01-01T00:00:00Z", e); toca("2024-01-02T00:00:00Z", s);
+    ofstest_check("em dia", !obs_desatualizado([e], [s]));
+    toca("2024-01-03T00:00:00Z", e);
+    ofstest_check("desatualizado", obs_desatualizado([e], [s]) && obs_desatualizado([e], [fs.join(d, "falta")]));
+    forge u: Observador = obs_novo(e, geode (c: obsidian) -> bool { return true; });
+    fs.write(e, "maior");
+    ofstest_igual("observa um arquivo so", txt(obs_mudancas(u)), "mudado ;");
+    fs.remove_all(d);
+    ofstest_check("raiz apagada", ofs_array_len(obs_mudancas(o)) > 0 && ofs_array_len(obs_mudancas(o)) == 0);
+    ofstest_resumo();
+}

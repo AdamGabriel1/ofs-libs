@@ -1,0 +1,112 @@
+// mock: dubles de teste. Um duble responde o que o teste mandou e anota cada chamada, para conferir depois.
+// A linguagem nao troca funcoes em tempo de execucao: o codigo testado recebe a dependencia como parametro (vein), e o teste passa um geode que chama mock_chama.
+attach {map}
+
+monolith MockRegra { args: Array<obsidian>  valores: Array<obsidian>  erro: obsidian  usos: stone }
+monolith Mock { nome: obsidian  chamadas: Array<Array<obsidian>>  regras: Array<MockRegra>  padrao: Array<MockRegra> }
+// As regras sao alteradas por parametro (_mock_da, _mock_zera): 'forge r = regra' cria copia.
+
+vein _mock_regra(args: Array<obsidian>, valores: Array<obsidian>, erro: obsidian) -> MockRegra {
+    forge r: MockRegra;
+    r.args = args; r.valores = valores; r.erro = erro; r.usos = 0;
+    return r;
+}
+
+vein _mock_padrao(m: Mock, valores: Array<obsidian>) -> void {
+    while (ofs_array_len(m.padrao) > 0) { ofs_array_pop(m.padrao); }
+    ofs_array_push(m.padrao, _mock_regra([], valores, ""));
+}
+
+// Duble que responde "" ate receber instrucoes. Com `estrito`, chamada sem regra e erro (quake).
+vein mock_novo(nome: obsidian, estrito: bool = false) -> Mock {
+    forge m: Mock;
+    m.nome = nome; m.chamadas = []; m.regras = []; m.padrao = [];
+    if (!estrito) { _mock_padrao(m, [""]); }
+    return m;
+}
+
+// Resposta para qualquer chamada sem regra propria.
+vein mock_responde(m: Mock, valor: obsidian) -> void { _mock_padrao(m, [valor]); }
+
+// Respostas em sequencia, uma por chamada. A ultima se repete.
+vein mock_sequencia(m: Mock, valores: Array<obsidian>) -> void {
+    if (ofs_array_len(valores) == 0) { quake "mock " + m.nome + ": sequencia vazia"; }
+    _mock_padrao(m, valores);
+}
+
+// Resposta para argumentos exatos. "*" num argumento aceita qualquer valor. A regra mais nova vence.
+vein mock_quando(m: Mock, args: Array<obsidian>, valor: obsidian) -> void { ofs_array_push(m.regras, _mock_regra(args, [valor], "")); }
+
+// Lanca `erro` para esses argumentos.
+vein mock_quando_lanca(m: Mock, args: Array<obsidian>, erro: obsidian) -> void {
+    if (erro == "") { quake "mock " + m.nome + ": erro vazio"; }
+    ofs_array_push(m.regras, _mock_regra(args, [""], erro));
+}
+
+vein _mock_casa(regra: Array<obsidian>, args: Array<obsidian>) -> bool {
+    if (ofs_array_len(regra) != ofs_array_len(args)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(args)) { if (regra[i] != "*" && regra[i] != args[i]) { return false; } i = i + 1; }
+    return true;
+}
+
+vein _mock_args(args: Array<obsidian>) -> obsidian {
+    forge s: obsidian = "";
+    cycle (a in args) { if (s != "") { s = s + ", "; } s = s + "'" + a + "'"; }
+    return "(" + s + ")";
+}
+
+// Ponto de entrada do duble: anota a chamada e devolve a resposta combinada (ou lanca o erro combinado). Chame dentro do geode passado ao codigo testado.
+vein mock_chama(m: Mock, args: Array<obsidian>) -> obsidian {
+    ofs_array_push(m.chamadas, args);
+    forge i: stone = ofs_array_len(m.regras) - 1;
+    while (i >= 0) { if (_mock_casa(m.regras[i].args, args)) { return _mock_da(m.regras[i]); } i = i - 1; }
+    if (ofs_array_len(m.padrao) == 0) { quake "mock " + m.nome + ": chamada sem regra " + _mock_args(args); }
+    return _mock_da(m.padrao[0]);
+}
+
+vein _mock_da(r: MockRegra) -> obsidian {
+    if (r.erro != "") { quake r.erro; }
+    forge k: stone = r.usos;
+    if (k >= ofs_array_len(r.valores)) { k = ofs_array_len(r.valores) - 1; }
+    r.usos = r.usos + 1;
+    return r.valores[k];
+}
+
+// Quantas vezes foi chamado.
+vein mock_total(m: Mock) -> stone { return ofs_array_len(m.chamadas); }
+
+// Quantas vezes foi chamado com esses argumentos ("*" aceita qualquer valor).
+vein mock_vezes(m: Mock, args: Array<obsidian>) -> stone {
+    forge n: stone = 0;
+    forge i_c2: stone = 0; while (i_c2 < ofs_array_len(m.chamadas)) { forge c = m.chamadas[i_c2]; i_c2 = i_c2 + 1; if (_mock_casa(args, c)) { n = n + 1; } }
+    return n;
+}
+
+// Argumentos da chamada `i` (0 = primeira, -1 = ultima). Fora da faixa devolve lista vazia.
+vein mock_args(m: Mock, i: stone) -> Array<obsidian> {
+    if (i < 0) { i = ofs_array_len(m.chamadas) + i; }
+    forge nada: Array<obsidian> = [];
+    if (i < 0 || i >= ofs_array_len(m.chamadas)) { return nada; }
+    return m.chamadas[i];
+}
+
+// Confere o numero de chamadas com esses argumentos. Devolve "" ou uma mensagem com o que foi chamado, pronta para ofstest_igual(nome, mock_confere(...), "").
+vein mock_confere(m: Mock, args: Array<obsidian>, vezes: stone = 1) -> obsidian {
+    forge n: stone = mock_vezes(m, args);
+    if (n == vezes) { return ""; }
+    forge s: obsidian = "";
+    forge i_c3: stone = 0; while (i_c3 < ofs_array_len(m.chamadas)) { forge c = m.chamadas[i_c3]; i_c3 = i_c3 + 1; s = s + " " + m.nome + _mock_args(c); }
+    if (s == "") { s = " nenhuma"; }
+    return "esperava " + vezes + " de " + m.nome + _mock_args(args) + ", houve " + n + "; chamadas:" + s;
+}
+
+vein _mock_zera(r: MockRegra) -> void { r.usos = 0; }
+
+// Esquece as chamadas e recomeca a sequencia. As respostas combinadas ficam.
+vein mock_limpa(m: Mock) -> void {
+    while (ofs_array_len(m.chamadas) > 0) { ofs_array_pop(m.chamadas); }
+    forge i: stone = 0;
+    while (i < ofs_array_len(m.regras)) { _mock_zera(m.regras[i]); i = i + 1; }
+    if (ofs_array_len(m.padrao) > 0) { _mock_zera(m.padrao[0]); }
+}

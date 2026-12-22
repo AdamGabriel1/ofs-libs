@@ -1,0 +1,66 @@
+// Testes do caminho-minimo.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/caminho_minimo.ofs}
+
+vein junta(v: Array<obsidian>) -> obsidian {
+    forge s: obsidian = "";
+    cycle (x in v) { if (s != "") { s = s + ">"; } s = s + x; }
+    return s;
+}
+vein nada(v: obsidian) -> stone { return 0; }
+// grade LxL: vertice "x,y"; heuristica de Manhattan ate (L-1, L-1)
+vein manhattan(v: obsidian) -> stone {
+    forge i: stone = 0;
+    while (ofs_str_char_at(v, i) != 44) { i = i + 1; }
+    return 14 - ofs_obsidian_to_stone(ofs_str_substr(v, 0, i)) + 14 - ofs_obsidian_to_stone(ofs_str_substr(v, i + 1, ofs_str_len(v) - i - 1));
+}
+core main() {
+    ofstest_iniciar();
+    forge g: Grafo = grafo_nova();
+    forge vs: Array<obsidian> = ["A", "B", "C", "D", "E", "Z"];
+    cycle (v in vs) { grafo_adiciona_vertice(g, v); }
+    grafo_adiciona_aresta(g, "A", "B", 7);
+    grafo_adiciona_aresta(g, "A", "C", 3);
+    grafo_adiciona_aresta(g, "C", "B", 1);
+    grafo_adiciona_aresta(g, "B", "D", 2);
+    grafo_adiciona_aresta(g, "C", "D", 8);
+    grafo_adiciona_aresta(g, "D", "E", 0);
+    forge r: CamRede = cam_compila(g);
+    forge c: CamRes = cam_dijkstra(r, "A", "E");
+    ofstest_igual("caminho", junta(c.vertices), "A>C>B>D>E");
+    ofstest_igual_num("custo", c.custo, 6);
+    ofstest_igual("origem igual ao destino", junta(cam_dijkstra(r, "A", "A").vertices), "A");
+    ofstest_igual_num("sem caminho", cam_dijkstra(r, "A", "Z").erro, 4);
+    ofstest_igual_num("direcao importa", cam_dijkstra(r, "E", "A").erro, 4);
+    ofstest_igual_num("desconhecido", cam_dijkstra(r, "A", "X").erro, 1);
+    forge d: CamDist = cam_distancias(r, "A");
+    ofstest_check("distancias", d.ok && d.custos[0] == 0 && d.custos[1] == 4 && d.custos[2] == 3 && d.custos[3] == 6 && d.custos[4] == 6 && d.custos[5] == -1);
+    ofstest_igual_num("distancias de desconhecido", cam_distancias(r, "X").erro, 1);
+    // grade 15x15 com pesos pseudoaleatorios: compara com o Dijkstra O(V^2) do pacote grafo
+    forge q: Grafo = grafo_nova();
+    forge x: stone = 0;
+    forge y: stone = 0;
+    while (x < 15) { y = 0; while (y < 15) { grafo_adiciona_vertice(q, "" + x + "," + y); y = y + 1; } x = x + 1; }
+    x = 0;
+    while (x < 15) {
+        y = 0;
+        while (y < 15) {
+            if (x < 14) { grafo_adiciona_aresta(q, "" + x + "," + y, "" + (x + 1) + "," + y, 1 + (x * 7 + y * 13) % 5); grafo_adiciona_aresta(q, "" + (x + 1) + "," + y, "" + x + "," + y, 1 + (x * 3 + y) % 4); }
+            if (y < 14) { grafo_adiciona_aresta(q, "" + x + "," + y, "" + x + "," + (y + 1), 1 + (x * 11 + y * 5) % 6); }
+            y = y + 1;
+        }
+        x = x + 1;
+    }
+    forge rq: CamRede = cam_compila(q);
+    forge ref: ResultadoCaminho = grafo_caminho_mais_curto(q, "9,9", "14,14");
+    forge dj: CamRes = cam_dijkstra(rq, "9,9", "14,14");
+    forge ae: CamRes = cam_a_estrela(rq, "9,9", "14,14", manhattan);
+    ofstest_igual_num("grade: Dijkstra bate com o grafo", dj.custo, ref.custo);
+    ofstest_igual_num("grade: A* bate", ae.custo, ref.custo);
+    ofstest_check("A* fecha menos vertices (" + ae.visitados + " < " + dj.visitados + ")", ae.visitados < dj.visitados);
+    grafo_adiciona_aresta(g, "E", "A", -1);
+    ofstest_igual_num("peso negativo", cam_compila(g).erro, 2);
+    ofstest_igual_num("rede invalida na busca", cam_dijkstra(cam_compila(g), "A", "B").erro, 2);
+    ofstest_igual_num("grafo vazio", cam_dijkstra(cam_compila(grafo_nova()), "A", "B").erro, 1);
+    ofstest_resumo();
+}

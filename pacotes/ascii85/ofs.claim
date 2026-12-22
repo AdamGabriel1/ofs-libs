@@ -1,0 +1,9 @@
+name = ascii85
+version = 0.1.0
+description = Codificacao Ascii85 da Adobe (PDF e PostScript) e Z85 (ZeroMQ)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ascii85.ofs
+channel = beta
+tags = ascii85, base85, z85, encoding
+include = lib

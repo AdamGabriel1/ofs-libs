@@ -1,0 +1,10 @@
+attach {F:../lib/rastreio.ofs}
+
+core main() {
+    // ao receber um pedido
+    forge veio: Rastreio = rastreio_ler("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+    // ao chamar outro servico: mesmo trace, span novo
+    forge vai: Rastreio = rastreio_filho(veio);
+    echo(vai.trace == veio.trace);                       // true
+    echo(ofs_str_len(rastreio_cabecalho(vai)));          // 55
+}

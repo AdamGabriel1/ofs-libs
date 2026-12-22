@@ -1,0 +1,71 @@
+// Testes do ical.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ical.ofs}
+
+vein datas(ini: obsidian, regra: obsidian, max: stone) -> obsidian {
+    forge e: IcalEvento = ical_evento("x", "x", ical_data(ini).t, 0);
+    e.rrule = regra;
+    forge r: IcalDatas = ical_ocorrencias(e, 0, 9000000000000, max);
+    if (!r.ok) { return r.erro; }
+    forge s: obsidian = "";
+    cycle (t in r.inicios) { s = s + _ical_escreve_data(t, true, false) + " "; }
+    return s;
+}
+core main() {
+    ofstest_iniciar();
+    forge c: Ical = ical_novo("Agenda; geral");
+    forge e: IcalEvento = ical_evento("1@x", "Reunião, às 10", 1700000000, 1700003600);
+    e.descricao = "Linha 1\nLinha 2; fim \\ é uma descrição comprida o bastante para passar dos setenta e cinco bytes por linha";
+    e.local = "Sala 1"; e.url = "https://x.com/?a=1,2"; e.rrule = "FREQ=DAILY;COUNT=3"; e.exceto = [1700086400]; e.alarme_min = 15; e.situacao = "confirmed";
+    ofs_array_push(c.eventos, e);
+    forge d: IcalEvento = ical_evento("2@x", "Feriado", ical_data("20260101").t, ical_data("20260102").t);
+    d.dia_inteiro = true;
+    ofs_array_push(c.eventos, d);
+    forge f: IcalEvento = ical_evento("3@x", "Local", ical_data("20260105T100000").t, ical_data("20260105T110000").t);
+    f.fuso = "America/Sao_Paulo";
+    ofs_array_push(c.eventos, f);
+    forge t: obsidian = ical_escreve(c, 1700000000);
+    forge r: Ical = ical_ler(t);
+    ofstest_igual("volta", r.erro + r.nome, "Agenda; geral");
+    ofstest_check("estavel", ical_escreve(r, 1700000000) == t);
+    forge x: IcalEvento = r.eventos[0];
+    ofstest_igual("textos", x.titulo + x.local + x.url + x.situacao, "Reunião, às 10Sala 1https://x.com/?a=1,2CONFIRMED");
+    ofstest_igual("descricao", x.descricao, e.descricao);
+    ofstest_check("campos", x.inicio == 1700000000 && x.fim == 1700003600 && x.alarme_min == 15 && x.exceto[0] == 1700086400 && !x.dia_inteiro && x.fuso == "");
+    ofstest_check("dia inteiro", r.eventos[1].dia_inteiro && ofs_str_contains(t, "DTSTART;VALUE=DATE:20260101\r\n"));
+    ofstest_check("fuso", r.eventos[2].fuso == "America/Sao_Paulo" && ofs_str_contains(t, "DTSTART;TZID=America/Sao_Paulo:20260105T100000\r\n"));
+    forge o: IcalDatas = ical_ocorrencias(x, 0, 2000000000);
+    ofstest_check("COUNT com EXDATE", o.ok && ofs_array_len(o.inicios) == 2 && o.inicios[1] == 1700172800);
+    ofstest_igual_num("janela", ofs_array_len(ical_ocorrencias(x, 1700100000, 1700172800).inicios), 0);
+    r = ical_ler("BEGIN:VCALENDAR\nBEGIN:VTIMEZONE\nTZID:X\nBEGIN:STANDARD\nDTSTART:19700101T000000\nEND:STANDARD\nEND:VTIMEZONE\nBEGIN:VEVENT\nUID:a\nDTSTART:20260131T120000Z\nDURATION:PT1H30M\nSUMMARY:a\n  b\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART;VALUE=DATE:20260201\nEND:VEVENT\nEND:VCALENDAR");
+    ofstest_check("duracao, dobra e blocos ignorados", r.ok && ofs_array_len(r.eventos) == 2 && r.eventos[0].fim - r.eventos[0].inicio == 5400 && r.eventos[0].titulo == "a b");
+    ofstest_igual_num("dia inteiro sem fim", r.eventos[1].fim - r.eventos[1].inicio, 86400);
+    ofstest_igual("sem VCALENDAR", ical_ler("x").erro, "nao comeca com BEGIN:VCALENDAR");
+    ofstest_igual("sem END", ical_ler("BEGIN:VCALENDAR\n").erro, "BEGIN:VCALENDAR sem END");
+    ofstest_igual("END trocado", ical_ler("BEGIN:VCALENDAR\nEND:VEVENT").erro, "END:VEVENT sem BEGIN");
+    ofstest_igual("sem DTSTART", ical_ler("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:q\nEND:VEVENT\nEND:VCALENDAR").erro, "evento sem DTSTART: q");
+    ofstest_igual("data invalida", ical_ler("BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20260230\nEND:VEVENT\nEND:VCALENDAR").erro, "data invalida: 20260230");
+    ofstest_check("duracoes", ical_duracao("-PT15M") == -900 && ical_duracao("P1W") == 604800 && ical_duracao("P2DT3H") == 183600 && ical_duracao("P") == -999999999 && ical_duracao("PT") == -999999999 && ical_duracao("P1H") == -999999999);
+    ofstest_igual("HOURLY nao suportada", datas("20260101", "FREQ=HOURLY", 3), "rrule com FREQ nao suportada: HOURLY");
+    ofstest_igual("parte nao suportada", datas("20260101", "FREQ=YEARLY;BYWEEKNO=20", 3), "rrule nao suportada: BYWEEKNO=20");
+    ofstest_igual("nunca acontece", datas("20260101", "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30", 3), "");
+    // esperados calculados com python-dateutil
+    ofstest_igual("20260105 FREQ=DAILY;INTERVAL=10;COUNT=4", datas("20260105", "FREQ=DAILY;INTERVAL=10;COUNT=4", 8), "20260105 20260115 20260125 20260204 ");
+    ofstest_igual("20260105 FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=7", datas("20260105", "FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=7", 8), "20260105 20260107 20260109 20260112 20260114 20260116 20260119 ");
+    ofstest_igual("19970805 FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=MO", datas("19970805", "FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=MO", 8), "19970805 19970810 19970819 19970824 ");
+    ofstest_igual("19970805 FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=SU", datas("19970805", "FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=SU", 8), "19970805 19970817 19970819 19970831 ");
+    ofstest_igual("20260131 FREQ=MONTHLY;COUNT=5", datas("20260131", "FREQ=MONTHLY;COUNT=5", 8), "20260131 20260331 20260531 20260731 20260831 ");
+    ofstest_igual("20260130 FREQ=MONTHLY;BYDAY=-1FR;COUNT=4", datas("20260130", "FREQ=MONTHLY;BYDAY=-1FR;COUNT=4", 8), "20260130 20260227 20260327 20260424 ");
+    ofstest_igual("20260101 FREQ=MONTHLY;BYDAY=2TU;COUNT=4", datas("20260101", "FREQ=MONTHLY;BYDAY=2TU;COUNT=4", 8), "20260113 20260210 20260310 20260414 ");
+    ofstest_igual("20260101 FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=5", datas("20260101", "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=5", 8), "20260130 20260227 20260331 20260430 20260529 ");
+    ofstest_igual("20260101 FREQ=MONTHLY;BYMONTHDAY=1,-1;COUNT=6", datas("20260101", "FREQ=MONTHLY;BYMONTHDAY=1,-1;COUNT=6", 8), "20260101 20260131 20260201 20260228 20260301 20260331 ");
+    ofstest_igual("20240229 FREQ=YEARLY;COUNT=3", datas("20240229", "FREQ=YEARLY;COUNT=3", 8), "20240229 20280229 20320229 ");
+    ofstest_igual("20260101 FREQ=YEARLY;BYMONTH=11;BYDAY=4TH;COUNT=3", datas("20260101", "FREQ=YEARLY;BYMONTH=11;BYDAY=4TH;COUNT=3", 8), "20261126 20271125 20281123 ");
+    ofstest_igual("19970519 FREQ=YEARLY;BYDAY=20MO;COUNT=3", datas("19970519", "FREQ=YEARLY;BYDAY=20MO;COUNT=3", 8), "19970519 19980518 19990517 ");
+    ofstest_igual("20260101 FREQ=DAILY;BYMONTH=3;COUNT=3", datas("20260101", "FREQ=DAILY;BYMONTH=3;COUNT=3", 8), "20260301 20260302 20260303 ");
+    ofstest_igual("20260101 FREQ=DAILY;UNTIL=20260104", datas("20260101", "FREQ=DAILY;UNTIL=20260104", 8), "20260101 20260102 20260103 20260104 ");
+    ofstest_igual("20260113 FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13;COUNT=4", datas("20260113", "FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13;COUNT=4", 8), "20260213 20260313 20261113 20270813 ");
+    ofstest_igual("20260101 FREQ=YEARLY;INTERVAL=4;BYMONTH=1,7;COUNT=5", datas("20260101", "FREQ=YEARLY;INTERVAL=4;BYMONTH=1,7;COUNT=5", 8), "20260101 20260701 20300101 20300701 20340101 ");
+    ofstest_igual("20261115 FREQ=MONTHLY;INTERVAL=5;COUNT=4", datas("20261115", "FREQ=MONTHLY;INTERVAL=5;COUNT=4", 8), "20261115 20270415 20270915 20280215 ");
+    ofstest_resumo();
+}

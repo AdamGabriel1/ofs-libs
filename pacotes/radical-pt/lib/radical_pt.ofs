@@ -1,0 +1,165 @@
+// radical-pt: reduz palavras do portugues a um radical ("cidades" e "cidade" -> "cidad") para busca e agrupamento.
+// Segue o algoritmo publicado do projeto Snowball para portugues (snowballstem.org), escrito do zero em OFS.
+// Entrada em minusculas e com acentos. O radical nao e necessariamente uma palavra.
+attach {utf8}
+
+const _RAD_S1: obsidian = " eza ezas ico ica icos icas ismo ismos ável ível ista istas oso osa osos osas amento amentos imento imentos adora ador aça~o adoras adores aço~es ante antes ância ";
+const _RAD_S2: obsidian = " ada ida ia aria eria iria ará ara erá era irá ava asse esse isse aste este iste ei arei erei irei am iam ariam eriam iriam aram eram iram avam em arem erem irem assem essem issem ado ido ando endo indo ara~o era~o ira~o ar er ir as adas idas ias arias erias irias arás aras erás eras irás avas es ardes erdes irdes ares eres ires asses esses isses astes estes istes is ais eis íeis aríeis eríeis iríeis áreis areis éreis ereis íreis ireis ásseis ésseis ísseis áveis ados idos ámos amos íamos aríamos eríamos iríamos áramos éramos íramos ávamos emos aremos eremos iremos ássemos êssemos íssemos imos armos ermos irmos eu iu ou ira iras ";
+
+vein _rad_vogal(c: obsidian) -> bool { return ofs_str_contains("aeiouáéíóúâêô", c); }
+
+vein _rad_termina(p: Array<obsidian>, suf: obsidian) -> bool {
+    forge a: Array<obsidian> = utf8.chars(suf);
+    forge d: stone = ofs_array_len(p) - ofs_array_len(a);
+    if (d < 0) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { if (p[d + i] != a[i]) { return false; } i = i + 1; }
+    return true;
+}
+
+vein _rad_corta(p: Array<obsidian>, n: stone) -> void { while (n > 0) { ofs_array_pop(p); n = n - 1; } }
+
+// Tamanho (em caracteres) do maior sufixo da lista que termina a palavra, comecando em `de` ou depois; 0 se nenhum.
+vein _rad_maior(p: Array<obsidian>, lista: obsidian, de: stone) -> stone {
+    forge n: stone = ofs_array_len(p);
+    forge t: stone = 8;
+    if (n - de < t) { t = n - de; }
+    while (t > 0) {
+        forge s: obsidian = "";
+        forge i: stone = n - t;
+        while (i < n) { s = s + p[i]; i = i + 1; }
+        if (ofs_str_contains(lista, " " + s + " ")) { return t; }
+        t = t - 1;
+    }
+    return 0;
+}
+
+// Fim da primeira consoante depois de uma vogal, a partir de `de`.
+vein _rad_regiao(p: Array<obsidian>, de: stone) -> stone {
+    forge n: stone = ofs_array_len(p);
+    forge i: stone = de;
+    while (i < n && !_rad_vogal(p[i])) { i = i + 1; }
+    while (i < n && _rad_vogal(p[i])) { i = i + 1; }
+    if (i < n) { return i + 1; }
+    return n;
+}
+
+// Apaga `suf` do fim se ele estiver na palavra e inteiro depois de `r`.
+vein _rad_tira(p: Array<obsidian>, suf: obsidian, r: stone) -> bool {
+    forge t: stone = utf8.len(suf);
+    if (!_rad_termina(p, suf) || ofs_array_len(p) - t < r) { return false; }
+    _rad_corta(p, t);
+    return true;
+}
+
+vein _rad_passo1(p: Array<obsidian>, rv: stone, r1: stone, r2: stone) -> bool {
+    forge n: stone = ofs_array_len(p);
+    // cada familia de sufixo e escolhida pelo sufixo mais longo; se a regiao nao permitir, o passo falha
+    if (_rad_termina(p, "amente")) {
+        if (n - 6 < r1) { return false; }
+        _rad_corta(p, 6);
+        if (_rad_tira(p, "iv", r2)) { _rad_tira(p, "at", r2); }
+        else if (!_rad_tira(p, "os", r2)) { if (!_rad_tira(p, "ic", r2)) { _rad_tira(p, "ad", r2); } }
+        return true;
+    }
+    if (_rad_termina(p, "mente")) {
+        if (n - 5 < r2) { return false; }
+        _rad_corta(p, 5);
+        if (!_rad_tira(p, "ante", r2)) { if (!_rad_tira(p, "avel", r2)) { _rad_tira(p, "ível", r2); } }
+        return true;
+    }
+    forge troca: Array<obsidian> = ["logias", "logia", "ências", "ência", "uço~es", "uça~o"];
+    forge por: Array<obsidian> = ["log", "log", "ente", "ente", "u", "u"];
+    forge i: stone = 0;
+    while (i < 6) {
+        if (_rad_termina(p, troca[i])) {
+            if (!_rad_tira(p, troca[i], r2)) { return false; }
+            cycle (c in utf8.chars(por[i])) { ofs_array_push(p, c); }
+            return true;
+        }
+        i = i + 1;
+    }
+    forge s: obsidian = "";
+    if (_rad_termina(p, "idades")) { s = "idades"; } else if (_rad_termina(p, "idade")) { s = "idade"; }
+    if (s != "") {
+        if (!_rad_tira(p, s, r2)) { return false; }
+        if (!_rad_tira(p, "abil", r2)) { if (!_rad_tira(p, "ic", r2)) { _rad_tira(p, "iv", r2); } }
+        return true;
+    }
+    forge iv: Array<obsidian> = ["ivas", "ivos", "iva", "ivo"];
+    cycle (v in iv) {
+        if (_rad_termina(p, v)) {
+            if (!_rad_tira(p, v, r2)) { return false; }
+            _rad_tira(p, "at", r2);
+            return true;
+        }
+    }
+    if (_rad_termina(p, "iras") || _rad_termina(p, "ira")) {
+        forge t: stone = 3;
+        if (_rad_termina(p, "iras")) { t = 4; }
+        if (n - t < rv || n - t < 1 || p[n - t - 1] != "e") { return false; }
+        _rad_corta(p, t - 2);
+        return true;
+    }
+    forge t: stone = _rad_maior(p, _RAD_S1, 0);
+    if (t == 0 || n - t < r2) { return false; }
+    _rad_corta(p, t);
+    return true;
+}
+
+// Radical de uma palavra em portugues, em minusculas e com acentos. Maiusculas sao convertidas; texto com espaco nao faz sentido aqui.
+vein radical_pt(palavra: obsidian) -> obsidian {
+    forge p: Array<obsidian> = [];
+    // a~ e o~ separam o til, para que os sufixos nasais tenham forma unica
+    cycle (c in utf8.chars(utf8.lower(palavra))) {
+        if (c == "ã") { ofs_array_push(p, "a"); ofs_array_push(p, "~"); }
+        else if (c == "õ") { ofs_array_push(p, "o"); ofs_array_push(p, "~"); }
+        else { ofs_array_push(p, c); }
+    }
+    forge n: stone = ofs_array_len(p);
+    forge r1: stone = _rad_regiao(p, 0);
+    forge r2: stone = _rad_regiao(p, r1);
+    forge rv: stone = n;
+    if (n >= 2) {
+        forge i: stone = 2;
+        if (!_rad_vogal(p[1])) {
+            while (i < n && !_rad_vogal(p[i])) { i = i + 1; }
+            if (i < n) { rv = i + 1; }
+        } else if (_rad_vogal(p[0])) {
+            while (i < n && _rad_vogal(p[i])) { i = i + 1; }
+            if (i < n) { rv = i + 1; }
+        } else if (n >= 3) { rv = 3; }
+    }
+    forge mudou: bool = _rad_passo1(p, rv, r1, r2);
+    if (!mudou) {
+        forge t: stone = _rad_maior(p, _RAD_S2, rv);
+        if (t > 0) { _rad_corta(p, t); mudou = true; }
+    }
+    n = ofs_array_len(p);
+    if (mudou) {
+        if (n >= 2 && p[n - 1] == "i" && p[n - 2] == "c" && n - 1 >= rv) { ofs_array_pop(p); }
+    } else {
+        forge t: stone = _rad_maior(p, " os a i o á í ó ", 0);
+        if (t > 0 && n - t >= rv) { _rad_corta(p, t); }
+    }
+    n = ofs_array_len(p);
+    if (n > 0 && (p[n - 1] == "e" || p[n - 1] == "é" || p[n - 1] == "ê")) {
+        if (n - 1 >= rv) {
+            ofs_array_pop(p);
+            n = n - 1;
+            if (n >= 2 && n - 1 >= rv && ((p[n - 1] == "u" && p[n - 2] == "g") || (p[n - 1] == "i" && p[n - 2] == "c"))) { ofs_array_pop(p); }
+        }
+    } else if (n > 0 && p[n - 1] == "ç") { p[n - 1] = "c"; }
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    n = ofs_array_len(p);
+    while (i < n) {
+        if (i + 1 < n && p[i + 1] == "~" && p[i] == "a") { s = s + "ã"; i = i + 2; }
+        else if (i + 1 < n && p[i + 1] == "~" && p[i] == "o") { s = s + "õ"; i = i + 2; }
+        else { s = s + p[i]; i = i + 1; }
+    }
+    return s;
+}
+
+// Duas palavras tem o mesmo radical?
+vein radical_mesmo(a: obsidian, b: obsidian) -> bool { return radical_pt(a) == radical_pt(b); }

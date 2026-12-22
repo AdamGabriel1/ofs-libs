@@ -1,0 +1,9 @@
+name = robots
+version = 0.1.0
+description = Leitor de robots.txt (RFC 9309) com grupos por agente, curingas, sitemaps e Crawl-delay
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/robots.ofs
+channel = beta
+tags = robots, crawler, web, rfc9309
+include = lib

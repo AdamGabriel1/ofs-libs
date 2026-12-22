@@ -1,0 +1,10 @@
+attach {F:../lib/x25519.ofs}
+
+core main() {
+    forge ana: X25519Par = x25519_gerar();
+    forge bia: X25519Par = x25519_gerar();
+    // cada lado envia so a chave publica
+    forge s1: X25519Segredo = x25519_segredo(ana.privada, bia.publica);
+    forge s2: X25519Segredo = x25519_segredo(bia.privada, ana.publica);
+    echo(s1.ok && s2.ok && s1.bytes[0] == s2.bytes[0]);   // true
+}

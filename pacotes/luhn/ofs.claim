@@ -1,0 +1,9 @@
+name = luhn
+version = 0.1.0
+description = Algoritmo de Luhn: validacao, digito verificador, IMEI e ocultacao de numero de cartao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/luhn.ofs
+channel = beta
+tags = luhn, cartao, imei, validacao
+include = lib

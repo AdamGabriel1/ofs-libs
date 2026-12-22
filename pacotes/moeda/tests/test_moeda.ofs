@@ -1,0 +1,47 @@
+// Testes do moeda.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/moeda.ofs}
+
+vein D(s: obsidian) -> Decimal { return decimal.ler(s); }
+vein arr(s: obsidian, e: stone, m: obsidian) -> obsidian { return decimal.formatar(moeda_arredonda(D(s), e, m)); }
+vein ler(s: obsidian) -> obsidian {
+    forge d: Decimal = moeda_ler(s);
+    if (!d.ok) { return "erro"; }
+    return decimal.formatar(d);
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("formata", moeda_formata(D("1234567.8")), "R$ 1.234.567,80");
+    ofstest_igual("formata pequeno", moeda_formata(D("0.05")), "R$ 0,05");
+    ofstest_igual("formata negativo", moeda_formata(D("-1000")), "-R$ 1.000,00");
+    ofstest_igual("formata arredonda", moeda_formata(D("2.675")), "R$ 2,68");
+    ofstest_igual("formata negativo que zera", moeda_formata(D("-0.001")), "R$ 0,00");
+    ofstest_igual("formata erro", moeda_formata(D("x")), "");
+    ofstest_igual("par baixo", arr("2.5", 0, "par"), "2");
+    ofstest_igual("par alto", arr("3.5", 0, "par"), "4");
+    ofstest_igual("par acima do meio", arr("2.51", 0, "par"), "3");
+    ofstest_igual("par negativo", arr("-2.5", 0, "par"), "-2");
+    ofstest_igual("cima", arr("2.5", 0, "cima"), "3");
+    ofstest_igual("cima negativo", arr("-2.5", 0, "cima"), "-3");
+    ofstest_igual("trunca", arr("-2.99", 1, "trunca"), "-2.9");
+    ofstest_igual("aumenta escala", arr("1.5", 3, "par"), "1.500");
+    ofstest_check("modo invalido", !moeda_arredonda(D("1"), 0, "x").ok);
+    ofstest_check("escala invalida", !moeda_arredonda(D("1"), 19, "par").ok);
+    ofstest_igual("ler completo", ler(" R$ 1.234.567,89 "), "1234567.89");
+    ofstest_igual("ler sem milhar", ler("1234,5"), "1234.5");
+    ofstest_igual("ler ponto e milhar", ler("1.000"), "1000");
+    ofstest_igual("ler negativo", ler("-R$ 10"), "-10");
+    ofstest_igual("ler negativo depois", ler("R$ -10,50"), "-10.50");
+    forge lista1: Array<obsidian> = ["", "R$", "1.23", "1234.567", "1.2345", "1,", ",5", "1,2,3", "1.234,5.6", "--1", "10 reais", "1..000", ".100"];
+    cycle (r in lista1) {
+        ofstest_igual("ler recusa '" + r + "'", ler(r), "erro");
+    }
+    ofstest_igual("percentual", moeda_formata(moeda_percentual(D("200"), D("7.5"))), "R$ 15,00");
+    ofstest_igual("percentual par", moeda_formata(moeda_percentual(D("0.50"), D("1"))), "R$ 0,00");
+    forge p: Array<Decimal> = moeda_rateia(D("100"), 3);
+    ofstest_igual("rateio", decimal.formatar(p[0]) + " " + decimal.formatar(p[1]) + " " + decimal.formatar(p[2]), "33.34 33.33 33.33");
+    p = moeda_rateia(D("-0.05"), 3);
+    ofstest_igual("rateio negativo", decimal.formatar(p[0]) + " " + decimal.formatar(p[1]) + " " + decimal.formatar(p[2]), "-0.02 -0.02 -0.01");
+    ofstest_igual_num("rateio n zero", ofs_array_len(moeda_rateia(D("1"), 0)), 0);
+    ofstest_resumo();
+}

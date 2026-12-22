@@ -1,0 +1,8 @@
+attach {F:../lib/busca_texto.ofs}
+
+core main() {
+    forge i: BuscaIndice = busca_novo();
+    busca_inclui(i, "pao", "Receita de pão caseiro com fermento natural");
+    busca_inclui(i, "bolo", "Receita de bolo de cenoura");
+    forge l_a1 = busca(i, "receitas de pães ou pão"); forge i_a1: stone = 0; while (i_a1 < ofs_array_len(l_a1)) { forge a = l_a1[i_a1]; i_a1 = i_a1 + 1; echo(a.id); }     // pao, bolo
+}

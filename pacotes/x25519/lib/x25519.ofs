@@ -1,0 +1,123 @@
+// x25519: troca de chaves Diffie-Hellman X25519 (RFC 7748) sobre o OpenSSL do sistema.
+// Cada lado gera um par, troca as chaves publicas e chega ao mesmo segredo de 32 bytes.
+// CAUTION: o segredo bruto nao e chave de cifra: derive antes (ex.: HKDF ou blake2). A troca nao autentica ninguem: assine as chaves publicas (ex.: ed25519).
+claim rift
+attach {random}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein EVP_PKEY_new_raw_private_key(tipo: stone, motor: stone, semente: obsidian, n: stone) -> *stone
+extern vein EVP_PKEY_new_raw_public_key(tipo: stone, motor: stone, publico: obsidian, n: stone) -> *stone
+extern vein EVP_PKEY_free(chave: *stone) -> void
+extern vein EVP_PKEY_get_raw_public_key(chave: *stone, destino: obsidian, tamanho: *stone) -> i32
+extern vein EVP_PKEY_CTX_new(chave: *stone, motor: stone) -> *stone
+extern vein EVP_PKEY_CTX_free(ctx: *stone) -> void
+extern vein EVP_PKEY_derive_init(ctx: *stone) -> i32
+extern vein EVP_PKEY_derive_set_peer(ctx: *stone, par: *stone) -> i32
+extern vein EVP_PKEY_derive(ctx: *stone, segredo: *stone, tamanho: *stone) -> i32
+
+monolith X25519Par { ok: bool  erro: obsidian  privada: Array<stone>  publica: Array<stone> }
+monolith X25519Segredo { ok: bool  erro: obsidian  bytes: Array<stone> }
+
+// EVP_PKEY_X25519 = NID_X25519 = 1034 (obj_mac.h)
+const X25519_NID: stone = 1034;
+
+vein _x25_ok(b: Array<stone>) -> bool {
+    if (ofs_array_len(b) != 32) { return false; }
+    cycle (x in b) { if (x < 0 || x > 255) { return false; } }
+    return true;
+}
+
+fracture vein _x25_buf(b: Array<stone>) -> *stone {
+    forge p: *stone = ofs_alloc(40);
+    forge i: stone = 0;
+    while (i < 32) { *(((p as stone) + i) as *u8) = b[i] as u8; i = i + 1; }
+    return p;
+}
+
+fracture vein _x25_le(p: *stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < 32) { ofs_array_push(r, (*(((p as stone) + i) as *u8)) as stone); i = i + 1; }
+    return r;
+}
+
+// zera antes de liberar: segredo nao fica no heap
+fracture vein _x25_solta(p: *stone) -> void {
+    forge i: stone = 0;
+    while (i < 32) { *(((p as stone) + i) as *u8) = 0 as u8; i = i + 1; }
+    ofs_free(p);
+}
+
+fracture vein _x25_privada(privada: Array<stone>) -> *stone {
+    forge b: *stone = _x25_buf(privada);
+    forge pk: *stone = EVP_PKEY_new_raw_private_key(X25519_NID, 0, ((b as stone) as obsidian), 32);
+    _x25_solta(b);
+    return pk;
+}
+
+// Par a partir de uma chave privada de 32 bytes ja existente.
+fracture vein x25519_par(privada: Array<stone>) -> X25519Par {
+    forge r: X25519Par;
+    r.ok = false; r.erro = ""; r.privada = []; r.publica = [];
+    if (!_x25_ok(privada)) { r.erro = "chave privada invalida: precisa de 32 bytes"; return r; }
+    r.erro = "falha do OpenSSL";
+    forge pk: *stone = _x25_privada(privada);
+    if (pk == null) { return r; }
+    forge b: *stone = ofs_alloc(40);
+    forge n: *stone = ofs_alloc(16);
+    *n = 32;
+    if (EVP_PKEY_get_raw_public_key(pk, ((b as stone) as obsidian), n) == 1 && *n == 32) {
+        r.ok = true; r.erro = "";
+        r.privada = privada;
+        r.publica = _x25_le(b);
+    }
+    EVP_PKEY_free(pk);
+    ofs_free(b); ofs_free(n);
+    return r;
+}
+
+// Par novo, com chave privada da fonte aleatoria do sistema.
+vein x25519_gerar() -> X25519Par {
+    forge h: obsidian = random.secure_bytes(32);
+    forge p: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < 64) {
+        forge a: stone = ofs_str_char_at(h, i) - 48; if (a > 9) { a = a - 39; }
+        forge b: stone = ofs_str_char_at(h, i + 1) - 48; if (b > 9) { b = b - 39; }
+        ofs_array_push(p, a * 16 + b);
+        i = i + 2;
+    }
+    return x25519_par(p);
+}
+
+// Segredo compartilhado de 32 bytes entre a sua chave privada e a publica do outro lado. ok=false se a publica for de ordem baixa (o resultado seria zero).
+fracture vein x25519_segredo(privada: Array<stone>, publica: Array<stone>) -> X25519Segredo {
+    forge r: X25519Segredo;
+    r.ok = false; r.erro = ""; r.bytes = [];
+    if (!_x25_ok(privada)) { r.erro = "chave privada invalida: precisa de 32 bytes"; return r; }
+    if (!_x25_ok(publica)) { r.erro = "chave publica invalida: precisa de 32 bytes"; return r; }
+    r.erro = "falha do OpenSSL";
+    forge pk: *stone = _x25_privada(privada);
+    if (pk == null) { return r; }
+    forge bp: *stone = _x25_buf(publica);
+    forge par: *stone = EVP_PKEY_new_raw_public_key(X25519_NID, 0, ((bp as stone) as obsidian), 32);
+    ofs_free(bp);
+    if (par == null) { EVP_PKEY_free(pk); return r; }
+    forge ctx: *stone = EVP_PKEY_CTX_new(pk, 0);
+    if (ctx != null) {
+        if (EVP_PKEY_derive_init(ctx) == 1 && EVP_PKEY_derive_set_peer(ctx, par) == 1) {
+            forge b: *stone = ofs_alloc(40);
+            forge n: *stone = ofs_alloc(16);
+            *n = 32;
+            if (EVP_PKEY_derive(ctx, b, n) == 1 && *n == 32) { r.ok = true; r.erro = ""; r.bytes = _x25_le(b); }
+            _x25_solta(b);
+            ofs_free(n);
+        }
+        if (!r.ok) { r.erro = "chave publica recusada"; }
+        EVP_PKEY_CTX_free(ctx);
+    }
+    EVP_PKEY_free(par);
+    EVP_PKEY_free(pk);
+    return r;
+}

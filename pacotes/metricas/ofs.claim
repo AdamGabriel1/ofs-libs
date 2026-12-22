@@ -1,0 +1,9 @@
+name = metricas
+version = 0.1.0
+description = Contadores, medidores e histogramas com rotulos no formato texto do Prometheus
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/metricas.ofs
+channel = beta
+tags = metricas, prometheus, observabilidade
+include = lib

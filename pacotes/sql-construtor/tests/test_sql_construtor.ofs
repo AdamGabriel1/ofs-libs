@@ -1,0 +1,78 @@
+// Testes do sql-construtor.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/sql_construtor.ofs}
+
+attach {F:../../sqlite/lib/sqlite.ofs}
+vein lanca(f: vein() -> void) -> bool { tremor { f(); } catch (e) { return true; } return false; }
+vein ruim(n: obsidian) -> bool { tremor { sql_nome(n); } catch (e) { return true; } return false; }
+vein junta(l: Array<obsidian>) -> obsidian { forge s: obsidian = ""; cycle (x in l) { s = s + x + "|"; } return s; }
+core main() {
+    ofstest_iniciar();
+    forge q: Sql = sql_seleciona("livros", ["titulo", "autores.nome"]);
+    sql_junta(q, "autores", "livros.autor", "autores.id", true);
+    sql_onde(q, "ano", ">=", "1900");
+    sql_onde(q, "titulo", "LIKE", "O%");
+    sql_ou(q, "ano", "=", "5");
+    sql_ordena(q, "ano", true);
+    sql_ordena(q, "titulo");
+    sql_limita(q, 10, 20);
+    ofstest_igual("select", sql_texto(q), "SELECT \"titulo\", \"autores\".\"nome\" FROM \"livros\" LEFT JOIN \"autores\" ON \"livros\".\"autor\" = \"autores\".\"id\" WHERE ((\"ano\" >= ?) AND \"titulo\" LIKE ?) OR \"ano\" = ? ORDER BY \"ano\" DESC, \"titulo\" LIMIT 10 OFFSET 20");
+    ofstest_igual("valores", junta(sql_valores(q)), "1900|O%|5|");
+    forge u: Sql = sql_atualiza("t");
+    // filtro escrito antes da troca: a ordem dos valores segue o texto
+    sql_onde(u, "id", "=", "7");
+    sql_troca(u, "nome", "'; DROP TABLE t; --");
+    ofstest_igual("update com $", sql_texto(u, "$"), "UPDATE \"t\" SET \"nome\" = $1 WHERE \"id\" = $2");
+    ofstest_igual("ordem dos valores", junta(sql_valores(u)), "'; DROP TABLE t; --|7|");
+    sql_troca_nulo(u, "obs");
+    ofstest_igual("grava NULL", sql_texto(u), "UPDATE \"t\" SET \"nome\" = ?, \"obs\" = NULL WHERE \"id\" = ?");
+    forge ins: Sql = sql_insere("t", ["a", "b"], ["1", "2"]);
+    sql_retorna(ins, "id");
+    ofstest_igual("insert", sql_texto(ins, "$"), "INSERT INTO \"t\" (\"a\", \"b\") VALUES ($1, $2) RETURNING \"id\"");
+    ofstest_check("delete sem filtro", lanca(geode () -> void { sql_texto(sql_apaga("t")); }));
+    ofstest_check("update sem troca", lanca(geode () -> void { forge x: Sql = sql_atualiza("t"); sql_tudo(x); sql_texto(x); }));
+    ofstest_check("operador invalido", lanca(geode () -> void { sql_onde(sql_apaga("t"), "a", "= 1 OR", "1"); }));
+    ofstest_check("valores a menos", lanca(geode () -> void { sql_insere("t", ["a", "b"], ["1"]); }));
+    forge nomes: Array<obsidian> = ["", "a b", "a\"", "a;", "1a", "a.b.c", ".a", "a.", "a--", "ação"];
+    cycle (n in nomes) { ofstest_check("nome recusado '" + n + "'", ruim(n)); }
+
+    if (!sqlite_disponivel()) { echo("PASS sqlite ausente: parte com banco pulada"); ofstest_resumo(); return; }
+    forge db: *stone = sqlite_abre(":memory:");
+    forge nada: Array<obsidian> = [];
+    sqlite_executa(db, "CREATE TABLE livros (id INTEGER PRIMARY KEY, titulo TEXT, ano INTEGER, autor INTEGER)", nada);
+    sqlite_executa(db, "CREATE TABLE autores (id INTEGER PRIMARY KEY, nome TEXT)", nada);
+    forge aut: Sql = sql_insere("autores", ["id", "nome"], ["1", "Machado"]);
+    ofstest_check("insere no banco", sqlite_executa(db, sql_texto(aut), sql_valores(aut)).ok);
+    forge i: stone = 0;
+    while (i < 5) {
+        forge l: Sql = sql_insere("livros", ["titulo", "ano", "autor"], ["O' Livro " + i, "" + (1900 + i), "" + (i % 2)]);
+        sqlite_executa(db, sql_texto(l), sql_valores(l));
+        i = i + 1;
+    }
+    forge b: Sql = sql_seleciona("livros", ["titulo", "nome"]);
+    sql_junta(b, "autores", "livros.autor", "autores.id");
+    sql_onde(b, "ano", ">", "1901");
+    forge r: SqliteRes = sqlite_consulta(db, sql_texto(b), sql_valores(b));
+    ofstest_check("consulta com join", r.ok && ofs_array_len(r.linhas) == 1 && r.linhas[0].get("titulo", "") == "O' Livro 3" && r.linhas[0].get("nome", "") == "Machado");
+    forge g: Sql = sql_seleciona("livros", ["autor", "count(*)", "max(ano)"]);
+    sql_agrupa(g, "autor");
+    sql_ordena(g, "count(*)", true);
+    r = sqlite_consulta(db, sql_texto(g), sql_valores(g));
+    ofstest_check("agrupa", r.ok && ofs_array_len(r.linhas) == 2 && r.linhas[0].get("count(*)", "") == "3");
+    forge e: Sql = sql_seleciona("livros", nada);
+    sql_em(e, "ano", ["1900", "1903", "9"]);
+    sql_nulo(e, "titulo", false);
+    r = sqlite_consulta(db, sql_texto(e), sql_valores(e));
+    ofstest_igual_num("em lista", ofs_array_len(r.linhas), 2);
+    forge v: Sql = sql_seleciona("livros", nada);
+    sql_em(v, "ano", nada);
+    r = sqlite_consulta(db, sql_texto(v), sql_valores(v));
+    ofstest_check("lista vazia nao acha nada", r.ok && ofs_array_len(r.linhas) == 0);
+    forge d: Sql = sql_apaga("livros");
+    sql_onde(d, "ano", "<", "1903");
+    ofstest_check("apaga", sqlite_executa(db, sql_texto(d), sql_valores(d)).ok);
+    forge c: Sql = sql_seleciona("livros", ["count(*)"]);
+    ofstest_igual("sobraram", sqlite_consulta(db, sql_texto(c), nada).linhas[0].get("count(*)", ""), "2");
+    sqlite_fecha(db);
+    ofstest_resumo();
+}

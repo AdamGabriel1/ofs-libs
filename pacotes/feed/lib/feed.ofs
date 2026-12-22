@@ -1,0 +1,281 @@
+// feed: leitura e escrita de RSS 2.0 e Atom 1.0 em um formato comum. Datas sempre em segundos desde 1970 (0 = sem data).
+attach {chrono}
+attach {strbuf}
+attach {F:../../xml/lib/xml.ofs}
+
+monolith FeedItem { id: obsidian  titulo: obsidian  link: obsidian  resumo: obsidian  autor: obsidian  data: stone }
+monolith Feed { ok: bool  erro: obsidian  formato: obsidian  titulo: obsidian  link: obsidian  descricao: obsidian  autor: obsidian  atualizado: stone  itens: Array<FeedItem> }
+
+// Feed vazio para preencher e escrever.
+vein feed_novo(titulo: obsidian, link: obsidian, descricao: obsidian) -> Feed {
+    forge f: Feed;
+    f.ok = true; f.erro = ""; f.formato = ""; f.titulo = titulo; f.link = link; f.descricao = descricao; f.autor = ""; f.atualizado = 0;
+    f.itens = [];
+    return f;
+}
+
+// Item com os campos principais; `id` comeca igual ao link. Preencha `resumo` e `autor` se quiser.
+vein feed_item(titulo: obsidian, link: obsidian, data: stone) -> FeedItem {
+    forge i: FeedItem;
+    i.id = link; i.titulo = titulo; i.link = link; i.resumo = ""; i.autor = ""; i.data = data;
+    return i;
+}
+
+vein _feed_ruim(erro: obsidian) -> Feed {
+    forge f: Feed = feed_novo("", "", "");
+    f.ok = false; f.erro = erro;
+    return f;
+}
+
+vein _feed_num(s: obsidian, i: stone, n: stone) -> stone {
+    if (i < 0 || i + n > ofs_str_len(s)) { return -1; }
+    forge v: stone = 0;
+    while (n > 0) {
+        forge c: stone = ofs_str_char_at(s, i) - 48;
+        if (c < 0 || c > 9) { return -1; }
+        v = v * 10 + c;
+        i = i + 1; n = n - 1;
+    }
+    return v;
+}
+
+const _FEED_MESES: obsidian = "JanFebMarAprMayJunJulAugSepOctNovDec";
+
+// Data RFC 822 usada no RSS ("Tue, 14 Nov 2023 22:13:20 +0000") em segundos, ou 0 se invalida.
+vein feed_le_rfc822(t: obsidian) -> stone {
+    forge s: obsidian = _feed_apara(t);
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n && i < 11) { if (ofs_str_char_at(s, i) == 44) { s = _feed_apara(ofs_str_substr(s, i + 1, n - i - 1)); break; } i = i + 1; }
+    n = ofs_str_len(s);
+    forge d: stone = _feed_num(s, 0, 2);
+    i = 2;
+    if (d < 0) { d = _feed_num(s, 0, 1); i = 1; }
+    if (d < 1 || i + 9 > n) { return 0; }
+    i = i + 1;
+    forge m: stone = 0;
+    forge k: stone = 0;
+    while (k < 12) { if (ofs_str_substr(_FEED_MESES, k * 3, 3) == ofs_str_substr(s, i, 3)) { m = k + 1; } k = k + 1; }
+    i = i + 4;
+    forge a: stone = _feed_num(s, i, 4);
+    if (a >= 0) { i = i + 5; } else {
+        a = _feed_num(s, i, 2);
+        if (a < 0) { return 0; }
+        if (a < 50) { a = a + 2000; } else { a = a + 1900; }
+        i = i + 3;
+    }
+    forge h: stone = _feed_num(s, i, 2);
+    forge mi: stone = _feed_num(s, i + 3, 2);
+    if (m == 0 || h < 0 || h > 23 || mi < 0 || mi > 59) { return 0; }
+    if (d > _feed_ultimo(a, m)) { return 0; }
+    i = i + 5;
+    forge seg: stone = 0;
+    if (i < n && ofs_str_char_at(s, i) == 58) { seg = _feed_num(s, i + 1, 2); if (seg < 0 || seg > 60) { return 0; } i = i + 3; }
+    while (i < n && ofs_str_char_at(s, i) == 32) { i = i + 1; }
+    forge z: obsidian = ofs_str_substr(s, i, n - i);
+    forge fuso: stone = 0;
+    if (ofs_str_len(z) == 5 && (ofs_str_char_at(z, 0) == 43 || ofs_str_char_at(z, 0) == 45)) {
+        forge fh: stone = _feed_num(z, 1, 2);
+        forge fm: stone = _feed_num(z, 3, 2);
+        if (fh < 0 || fm < 0) { return 0; }
+        fuso = fh * 3600 + fm * 60;
+        if (ofs_str_char_at(z, 0) == 45) { fuso = -fuso; }
+    } else if (z == "EST" || z == "CDT") { fuso = -18000; } else if (z == "EDT") { fuso = -14400; }
+    else if (z == "CST" || z == "MDT") { fuso = -21600; } else if (z == "MST" || z == "PDT") { fuso = -25200; } else if (z == "PST") { fuso = -28800; }
+    else if (z != "" && z != "GMT" && z != "UT" && z != "UTC" && z != "Z") { return 0; }
+    return chrono.make_utc(a, m, d, h, mi, seg) - fuso;
+}
+
+vein _feed_ultimo(a: stone, m: stone) -> stone {
+    if (m == 2) { if ((a % 4 == 0 && a % 100 != 0) || a % 400 == 0) { return 29; } return 28; }
+    if (m == 4 || m == 6 || m == 9 || m == 11) { return 30; }
+    return 31;
+}
+
+vein _feed_iso(s: obsidian) -> stone {
+    forge t: obsidian = _feed_apara(s);
+    if (t == "") { return 0; }
+    forge v: stone = 0;
+    tremor { v = chrono.parse_iso(t); } catch (e) { v = 0; }
+    // parse_iso devolve um valor minimo para texto invalido
+    if (v < -62135596800) { return 0; }
+    return v;
+}
+
+vein _feed_2(n: stone) -> obsidian { if (n < 10) { return "0" + n; } return "" + n; }
+
+vein _feed_escreve_822(t: stone) -> obsidian {
+    forge d: DateTime = chrono.utc(t);
+    // 1970-01-01 foi quinta
+    forge dias: stone = t / 86400;
+    if (t < 0 && t % 86400 != 0) { dias = dias - 1; }
+    forge w: stone = ((dias + 4) % 7 + 7) % 7;
+    return ofs_str_substr("SunMonTueWedThuFriSat", w * 3, 3) + ", " + _feed_2(d.day) + " " + ofs_str_substr(_FEED_MESES, (d.month - 1) * 3, 3) + " " + d.year + " " + _feed_2(d.hour) + ":" + _feed_2(d.min) + ":" + _feed_2(d.sec) + " GMT";
+}
+
+vein _feed_escreve_iso(t: stone) -> obsidian {
+    forge d: DateTime = chrono.utc(t);
+    return "" + d.year + "-" + _feed_2(d.month) + "-" + _feed_2(d.day) + "T" + _feed_2(d.hour) + ":" + _feed_2(d.min) + ":" + _feed_2(d.sec) + "Z";
+}
+
+vein _feed_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && ofs_str_char_at(s, a) <= 32) { a = a + 1; }
+    while (b > a && ofs_str_char_at(s, b - 1) <= 32) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+// O pacote xml nao aceita CDATA, comum em feeds: vira texto escapado antes da leitura.
+vein _feed_cdata(s: obsidian) -> obsidian {
+    if (!ofs_str_contains(s, "<![CDATA[")) { return s; }
+    forge n: stone = ofs_str_len(s);
+    forge b: StrBuf = strbuf.create(n + 256);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 60 && i + 9 <= n && ofs_str_substr(s, i, 9) == "<![CDATA[") {
+            forge f: stone = i + 9;
+            while (f < n && !(ofs_str_char_at(s, f) == 93 && f + 3 <= n && ofs_str_substr(s, f, 3) == "]]>")) { f = f + 1; }
+            strbuf.append(b, xml_escapa(ofs_str_substr(s, i + 9, f - i - 9)));
+            i = f + 3;
+        } else { strbuf.append_char(b, c); i = i + 1; }
+    }
+    forge r: obsidian = "" + strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Texto de um elemento e de tudo dentro dele.
+vein _feed_texto(d: Xml, id: stone) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = id + 1;
+    while (i < ofs_array_len(d.tipo)) {
+        forge p: stone = d.pai[i];
+        // nos ficam em ordem de documento: saiu do elemento, acabou
+        if (p < id) { break; }
+        if (d.nome[i] == "") { r = r + d.texto[i]; }
+        i = i + 1;
+    }
+    return _feed_apara(r);
+}
+
+vein _feed_atr(d: Xml, id: stone, nome: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_array_len(d.adono)) { if (d.adono[i] == id && d.anome[i] == nome) { return d.avalor[i]; } i = i + 1; }
+    return "";
+}
+
+vein _feed_filho(d: Xml, id: stone, nome: obsidian) -> stone {
+    forge i: stone = id + 1;
+    while (i < ofs_array_len(d.pai)) { if (d.pai[i] == id && d.nome[i] == nome) { return i; } i = i + 1; }
+    return -1;
+}
+
+vein _feed_campo(d: Xml, id: stone, nome: obsidian) -> obsidian {
+    forge f: stone = _feed_filho(d, id, nome);
+    if (f < 0) { return ""; }
+    return _feed_texto(d, f);
+}
+
+// Link do Atom: rel="alternate" (ou sem rel) antes de qualquer outro.
+vein _feed_link(d: Xml, id: stone) -> obsidian {
+    forge outro: obsidian = "";
+    forge i: stone = id + 1;
+    while (i < ofs_array_len(d.pai)) {
+        if (d.pai[i] == id && d.nome[i] == "link") {
+            forge rel: obsidian = _feed_atr(d, i, "rel");
+            if (rel == "" || rel == "alternate") { return _feed_atr(d, i, "href"); }
+            if (outro == "") { outro = _feed_atr(d, i, "href"); }
+        }
+        i = i + 1;
+    }
+    return outro;
+}
+
+vein _feed_ou(a: obsidian, b: obsidian) -> obsidian { if (a != "") { return a; } return b; }
+
+// Le RSS 2.0 ou Atom 1.0. `formato` diz qual foi. ok=false se o XML for invalido ou a raiz for outra. Resumos podem conter HTML de terceiros: limpe antes de exibir (html-sanitizar).
+vein feed_ler(texto: obsidian) -> Feed {
+    forge ini: stone = 0;
+    if (ofs_str_len(texto) >= 3 && ofs_str_substr(texto, 0, 3) == "\xef\xbb\xbf") { ini = 3; }
+    forge d: Xml = xml_parse(_feed_cdata(ofs_str_substr(texto, ini, ofs_str_len(texto) - ini)));
+    if (!d.ok) { return _feed_ruim("xml invalido na linha " + d.linha + ": " + d.erro); }
+    if (ofs_array_len(d.nome) == 0) { return _feed_ruim("vazio"); }
+    if (d.nome[0] == "rss") {
+        forge c: stone = _feed_filho(d, 0, "channel");
+        if (c < 0) { return _feed_ruim("rss sem channel"); }
+        forge f: Feed = feed_novo(_feed_campo(d, c, "title"), _feed_campo(d, c, "link"), _feed_campo(d, c, "description"));
+        f.formato = "rss";
+        f.autor = _feed_campo(d, c, "managingEditor");
+        f.atualizado = feed_le_rfc822(_feed_ou(_feed_campo(d, c, "lastBuildDate"), _feed_campo(d, c, "pubDate")));
+        forge i: stone = c + 1;
+        while (i < ofs_array_len(d.pai)) {
+            if (d.pai[i] == c && d.nome[i] == "item") {
+                forge x: FeedItem = feed_item(_feed_campo(d, i, "title"), _feed_campo(d, i, "link"), feed_le_rfc822(_feed_campo(d, i, "pubDate")));
+                x.resumo = _feed_campo(d, i, "description");
+                x.autor = _feed_ou(_feed_campo(d, i, "author"), _feed_campo(d, i, "dc:creator"));
+                x.id = _feed_ou(_feed_campo(d, i, "guid"), x.link);
+                ofs_array_push(f.itens, x);
+            }
+            i = i + 1;
+        }
+        return f;
+    }
+    if (d.nome[0] == "feed") {
+        forge f: Feed = feed_novo(_feed_campo(d, 0, "title"), _feed_link(d, 0), _feed_campo(d, 0, "subtitle"));
+        f.formato = "atom";
+        f.atualizado = _feed_iso(_feed_campo(d, 0, "updated"));
+        forge a: stone = _feed_filho(d, 0, "author");
+        if (a >= 0) { f.autor = _feed_campo(d, a, "name"); }
+        forge i: stone = 1;
+        while (i < ofs_array_len(d.pai)) {
+            if (d.pai[i] == 0 && d.nome[i] == "entry") {
+                forge x: FeedItem = feed_item(_feed_campo(d, i, "title"), _feed_link(d, i), _feed_iso(_feed_ou(_feed_campo(d, i, "published"), _feed_campo(d, i, "updated"))));
+                x.resumo = _feed_ou(_feed_campo(d, i, "summary"), _feed_campo(d, i, "content"));
+                x.id = _feed_ou(_feed_campo(d, i, "id"), x.link);
+                forge b: stone = _feed_filho(d, i, "author");
+                if (b >= 0) { x.autor = _feed_campo(d, b, "name"); } else { x.autor = f.autor; }
+                ofs_array_push(f.itens, x);
+            }
+            i = i + 1;
+        }
+        return f;
+    }
+    return _feed_ruim("raiz <" + d.nome[0] + "> nao e rss nem atom");
+}
+
+vein _feed_poe(nome: obsidian, v: obsidian) -> obsidian {
+    if (v == "") { return ""; }
+    return "<" + nome + ">" + xml_escapa(v) + "</" + nome + ">";
+}
+
+// Escreve em RSS 2.0.
+vein feed_rss(f: Feed) -> obsidian {
+    forge s: obsidian = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n<channel><title>" + xml_escapa(f.titulo) + "</title><link>" + xml_escapa(f.link) + "</link><description>" + xml_escapa(f.descricao) + "</description>";
+    if (f.atualizado != 0) { s = s + _feed_poe("lastBuildDate", _feed_escreve_822(f.atualizado)); }
+    s = s + "\n";
+    forge i_i1: stone = 0; while (i_i1 < ofs_array_len(f.itens)) { forge i = f.itens[i_i1]; i_i1 = i_i1 + 1;
+        s = s + "<item>" + _feed_poe("title", i.titulo) + _feed_poe("link", i.link) + _feed_poe("description", i.resumo) + _feed_poe("dc:creator", i.autor);
+        if (i.id != "" && i.id != i.link) { s = s + "<guid isPermaLink=\"false\">" + xml_escapa(i.id) + "</guid>"; } else { s = s + _feed_poe("guid", i.id); }
+        if (i.data != 0) { s = s + _feed_poe("pubDate", _feed_escreve_822(i.data)); }
+        s = s + "</item>\n";
+    }
+    return s + "</channel>\n</rss>\n";
+}
+
+// Escreve em Atom 1.0. O id do feed e o link; `atualizado` zerado vira a data do item mais novo.
+vein feed_atom(f: Feed) -> obsidian {
+    forge at: stone = f.atualizado;
+    if (at == 0) { forge i_i2: stone = 0; while (i_i2 < ofs_array_len(f.itens)) { forge i = f.itens[i_i2]; i_i2 = i_i2 + 1; if (i.data > at) { at = i.data; } } }
+    forge s: obsidian = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>" + xml_escapa(f.titulo) + "</title>" + _feed_poe("subtitle", f.descricao) + "<id>" + xml_escapa(f.link) + "</id><link href=\"" + xml_escapa(f.link) + "\"/><updated>" + _feed_escreve_iso(at) + "</updated><author><name>" + xml_escapa(_feed_ou(f.autor, f.titulo)) + "</name></author>\n";
+    forge i_i3: stone = 0; while (i_i3 < ofs_array_len(f.itens)) { forge i = f.itens[i_i3]; i_i3 = i_i3 + 1;
+        s = s + "<entry><title>" + xml_escapa(i.titulo) + "</title><id>" + xml_escapa(_feed_ou(i.id, i.link)) + "</id>";
+        if (i.link != "") { s = s + "<link href=\"" + xml_escapa(i.link) + "\"/>"; }
+        s = s + "<updated>" + _feed_escreve_iso(i.data) + "</updated>";
+        if (i.resumo != "") { s = s + "<summary type=\"html\">" + xml_escapa(i.resumo) + "</summary>"; }
+        if (i.autor != "") { s = s + "<author><name>" + xml_escapa(i.autor) + "</name></author>"; }
+        s = s + "</entry>\n";
+    }
+    return s + "</feed>\n";
+}

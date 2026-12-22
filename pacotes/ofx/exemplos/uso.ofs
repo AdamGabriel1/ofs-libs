@@ -1,0 +1,14 @@
+attach {F:../lib/ofx.ofs}
+
+attach {fs}
+
+core main() {
+    fs.write("/tmp/ofs-exemplo.ofx", "OFXHEADER:100\n\n<OFX><STMTRS><CURDEF>BRL<BANKID>001<ACCTID>123\n<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260105<TRNAMT>-45.90<FITID>1<MEMO>Mercado</STMTTRN></STMTRS></OFX>");
+    forge r: OfxRes = ofx_ler(fs.read("/tmp/ofs-exemplo.ofx"));
+    fs.remove("/tmp/ofs-exemplo.ofx");
+    if (!r.ok) { echo(r.erro); return; }
+    forge i_c1: stone = 0; while (i_c1 < ofs_array_len(r.contas)) { forge c = r.contas[i_c1]; i_c1 = i_c1 + 1;
+        echo("conta " + c.conta);
+        forge i_l2: stone = 0; while (i_l2 < ofs_array_len(c.lancamentos)) { forge l = c.lancamentos[i_l2]; i_l2 = i_l2 + 1; echo(l.data + " " + l.centavos + " " + l.memo); }
+    }
+}

@@ -1,0 +1,345 @@
+// testes-bdd: cenarios de teste escritos em portugues (Funcionalidade, Cenario, Dado, Quando, Entao), ligados a funcoes OFS por frases-modelo.
+// Entende contexto, esquema de cenario com exemplos, tabelas, textos longos e etiquetas, com ou sem acento nas palavras-chave.
+attach {map}
+
+monolith BddPasso { modelo: obsidian  faz: vein(BddCtx) -> void }
+// vars: estado do cenario, novo a cada um. args: valores tirados da frase. tabela: linhas abaixo do passo. texto: bloco entre aspas triplas.
+monolith BddCtx { vars: Map<obsidian, obsidian>  args: Map<obsidian, obsidian>  tabela: Array<Array<obsidian>>  texto: obsidian }
+monolith Bdd { passos: Array<BddPasso> }
+monolith BddFrase { palavra: obsidian  frase: obsidian  tabela: Array<Array<obsidian>>  texto: obsidian  linha: stone }
+monolith BddCenario { nome: obsidian  etiquetas: Array<obsidian>  frases: Array<BddFrase>  linha: stone }
+monolith BddTexto { ok: bool  erro: obsidian  nome: obsidian  cenarios: Array<BddCenario> }
+monolith BddRes { ok: bool  erro: obsidian  passaram: stone  falharam: stone  pulados: stone  relatorio: Array<obsidian> }
+
+// Conjunto de passos vazio.
+vein bdd_novo() -> Bdd { forge b: Bdd; b.passos = []; return b; }
+
+// Liga uma frase-modelo a uma funcao. {nome} na frase captura um valor, sem as aspas em volta: "que tenho {n} itens". A funcao falha o cenario lancando erro (quake ou bdd_igual).
+vein bdd_passo(b: Bdd, modelo: obsidian, faz: vein(BddCtx) -> void) -> void {
+    forge p: BddPasso;
+    p.modelo = modelo; p.faz = faz;
+    ofs_array_push(b.passos, p);
+}
+
+// Valor capturado na frase. Nome que nao esta no modelo e erro (quake).
+vein bdd_arg(c: BddCtx, nome: obsidian) -> obsidian {
+    if (!c.args.has(nome)) { quake "bdd: o modelo nao tem {" + nome + "}"; }
+    return c.args.get(nome, "");
+}
+
+// Valor capturado, como inteiro. Texto que nao e inteiro falha o cenario.
+vein bdd_num(c: BddCtx, nome: obsidian) -> stone {
+    forge s: obsidian = bdd_arg(c, nome);
+    forge i: stone = 0;
+    if (ofs_str_len(s) > 1 && ofs_str_char_at(s, 0) == 45) { i = 1; }
+    forge ok: bool = s != "" && ofs_str_len(s) < 19;
+    while (i < ofs_str_len(s)) { if (ofs_str_char_at(s, i) < 48 || ofs_str_char_at(s, i) > 57) { ok = false; } i = i + 1; }
+    if (!ok) { quake "{" + nome + "} devia ser um inteiro, veio '" + s + "'"; }
+    return ofs_obsidian_to_stone(s);
+}
+
+// Falha o cenario se os textos forem diferentes.
+vein bdd_igual(obtido: obsidian, esperado: obsidian) -> void {
+    if (obtido != esperado) { quake "esperava '" + esperado + "', veio '" + obtido + "'"; }
+}
+
+vein _bdd_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && ofs_str_char_at(s, a) <= 32) { a = a + 1; }
+    while (b > a && ofs_str_char_at(s, b - 1) <= 32) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+vein _bdd_acha(s: obsidian, t: obsidian, de: stone) -> stone {
+    forge n: stone = ofs_str_len(t);
+    while (de + n <= ofs_str_len(s)) { if (ofs_str_substr(s, de, n) == t) { return de; } de = de + 1; }
+    return -1;
+}
+
+vein _bdd_troca(s: obsidian, de: obsidian, para: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    forge p: stone = _bdd_acha(s, de, 0);
+    while (p >= 0) { r = r + ofs_str_substr(s, i, p - i) + para; i = p + ofs_str_len(de); p = _bdd_acha(s, de, i); }
+    return r + ofs_str_substr(s, i, ofs_str_len(s) - i);
+}
+
+vein _bdd_sem_aspas(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    if (n >= 2 && ofs_str_char_at(s, 0) == 34 && ofs_str_char_at(s, n - 1) == 34) { return ofs_str_substr(s, 1, n - 2); }
+    return s;
+}
+
+// A frase casa com o modelo a partir das posicoes dadas? Preenche `args`. Cada captura e a menor possivel, com ao menos um caractere.
+vein _bdd_casa(m: obsidian, i: stone, f: obsidian, j: stone, args: Map<obsidian, obsidian>) -> bool {
+    while (i < ofs_str_len(m)) {
+        if (ofs_str_char_at(m, i) == 123) {
+            forge fim: stone = _bdd_acha(m, "}", i);
+            if (fim < 0) { return false; }
+            forge k: stone = j + 1;
+            // valor entre aspas vai ate a aspa que fecha
+            if (j < ofs_str_len(f)) { if (ofs_str_char_at(f, j) == 34) { forge q: stone = _bdd_acha(f, "\"", j + 1); if (q > 0) { k = q + 1; } } }
+            while (k <= ofs_str_len(f)) {
+                if (_bdd_casa(m, fim + 1, f, k, args)) {
+                    args.set(ofs_str_substr(m, i + 1, fim - i - 1), _bdd_sem_aspas(ofs_str_substr(f, j, k - j)));
+                    return true;
+                }
+                k = k + 1;
+            }
+            return false;
+        }
+        if (j >= ofs_str_len(f)) { return false; }
+        if (ofs_str_char_at(m, i) != ofs_str_char_at(f, j)) { return false; }
+        i = i + 1; j = j + 1;
+    }
+    return j == ofs_str_len(f);
+}
+
+// Resto da linha depois da palavra-chave, ou "\x01" se nao comeca com ela.
+vein _bdd_chave(l: obsidian, k: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(k);
+    if (ofs_str_len(l) < n) { return "\x01"; }
+    if (ofs_str_substr(l, 0, n) != k) { return "\x01"; }
+    return _bdd_apara(ofs_str_substr(l, n, ofs_str_len(l) - n));
+}
+
+// Celulas de "| a | b |". \| e uma barra dentro da celula.
+vein _bdd_celulas(l: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge c: obsidian = "";
+    forge i: stone = 1;
+    while (i < ofs_str_len(l)) {
+        forge x: stone = ofs_str_char_at(l, i);
+        if (x == 92 && i + 1 < ofs_str_len(l) && ofs_str_char_at(l, i + 1) == 124) { c = c + "|"; i = i + 2; continue; }
+        if (x == 124) { ofs_array_push(r, _bdd_apara(c)); c = ""; } else { c = c + ofs_str_substr(l, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _bdd_cen(nome: obsidian, et: Array<obsidian>, linha: stone) -> BddCenario {
+    forge c: BddCenario;
+    c.nome = nome; c.etiquetas = et; c.frases = []; c.linha = linha;
+    return c;
+}
+
+vein _bdd_frase(palavra: obsidian, frase: obsidian, tabela: Array<Array<obsidian>>, texto: obsidian, linha: stone) -> BddFrase {
+    forge f: BddFrase;
+    f.palavra = palavra; f.frase = frase; f.tabela = tabela; f.texto = texto; f.linha = linha;
+    return f;
+}
+
+vein _bdd_poe_texto(f: BddFrase, s: obsidian) -> void { f.texto = s; }
+
+vein _bdd_copia(de: Array<BddFrase>, para: Array<BddFrase>, ch: Array<obsidian>, vs: Array<obsidian>) -> void {
+    forge i: stone = 0;
+    while (i < ofs_array_len(de)) {
+        forge fr: obsidian = de[i].frase;
+        forge tx: obsidian = de[i].texto;
+        forge tb: Array<Array<obsidian>> = [];
+        forge k: stone = 0;
+        while (k < ofs_array_len(ch)) { fr = _bdd_troca(fr, "<" + ch[k] + ">", vs[k]); tx = _bdd_troca(tx, "<" + ch[k] + ">", vs[k]); k = k + 1; }
+        forge l: stone = 0;
+        while (l < ofs_array_len(de[i].tabela)) {
+            forge o: Array<obsidian> = de[i].tabela[l];
+            forge cs: Array<obsidian> = [];
+            cycle (c in o) { forge v: obsidian = c; k = 0; while (k < ofs_array_len(ch)) { v = _bdd_troca(v, "<" + ch[k] + ">", vs[k]); k = k + 1; } ofs_array_push(cs, v); }
+            ofs_array_push(tb, cs);
+            l = l + 1;
+        }
+        ofs_array_push(para, _bdd_frase(de[i].palavra, fr, tb, tx, de[i].linha));
+        i = i + 1;
+    }
+}
+
+vein _bdd_tira_indent(l: obsidian, n: stone) -> obsidian {
+    forge i: stone = 0;
+    while (i < n && i < ofs_str_len(l) && ofs_str_char_at(l, i) <= 32) { i = i + 1; }
+    return ofs_str_substr(l, i, ofs_str_len(l) - i);
+}
+
+// Le um texto de cenarios. O esquema de cenario ja sai repetido, um cenario por linha de exemplo. ok=false traz a linha do erro.
+vein bdd_le(s: obsidian) -> BddTexto {
+    forge r: BddTexto;
+    r.ok = false; r.erro = ""; r.nome = ""; r.cenarios = [];
+    forge base: Array<BddFrase> = [];
+    forge atual: Array<BddFrase> = [];
+    forge nome: obsidian = "";
+    forge et: Array<obsidian> = [];
+    forge prox: Array<obsidian> = [];
+    forge onde: stone = 0;
+    // 0 nada, 1 descricao da funcionalidade, 2 contexto, 3 cenario, 4 esquema, 5 exemplos
+    forge modo: stone = 0;
+    forge cab: Array<obsidian> = [];
+    forge nex: stone = 0;
+    forge nada: Array<obsidian> = [];
+    forge pk: Array<obsidian> = ["Dados ", "Dadas ", "Dado ", "Dada ", "Quando ", "Então ", "Entao ", "Mas ", "E ", "* "];
+    forge ck: Array<obsidian> = ["Esquema do Cenário:", "Esquema do Cenario:", "Cenário:", "Cenario:"];
+    forge i: stone = 0;
+    forge linha: stone = 0;
+    while (i <= ofs_str_len(s)) {
+        forge fim: stone = _bdd_acha(s, "\n", i);
+        if (fim < 0) { fim = ofs_str_len(s); }
+        forge crua: obsidian = ofs_str_substr(s, i, fim - i);
+        forge l: obsidian = _bdd_apara(crua);
+        i = fim + 1;
+        linha = linha + 1;
+        if (l == "") { continue; }
+        forge c0: stone = ofs_str_char_at(l, 0);
+        if (c0 == 35) { continue; }
+        r.erro = "linha " + linha + ": ";
+        if (l == "\"\"\"") {
+            if (ofs_array_len(atual) == 0 || modo == 5) { r.erro = r.erro + "texto sem passo"; return r; }
+            forge recuo: stone = _bdd_acha(crua, "\"", 0);
+            forge t: obsidian = "";
+            forge n: stone = 0;
+            forge fechou: bool = false;
+            while (i <= ofs_str_len(s) && !fechou) {
+                fim = _bdd_acha(s, "\n", i);
+                if (fim < 0) { fim = ofs_str_len(s); }
+                crua = ofs_str_substr(s, i, fim - i);
+                i = fim + 1;
+                linha = linha + 1;
+                if (_bdd_apara(crua) == "\"\"\"") { fechou = true; }
+                else { if (n > 0) { t = t + "\n"; } t = t + _bdd_tira_indent(crua, recuo); n = n + 1; }
+            }
+            if (!fechou) { r.erro = r.erro + "texto sem fim"; return r; }
+            _bdd_poe_texto(atual[ofs_array_len(atual) - 1], t);
+            continue;
+        }
+        if (c0 == 64) {
+            forge a: stone = 0;
+            while (a < ofs_str_len(l)) {
+                forge b: stone = a;
+                while (b < ofs_str_len(l) && ofs_str_char_at(l, b) > 32) { b = b + 1; }
+                if (b > a) { ofs_array_push(prox, ofs_str_substr(l, a, b - a)); }
+                a = b + 1;
+            }
+            continue;
+        }
+        if (c0 == 124) {
+            forge cs: Array<obsidian> = _bdd_celulas(l);
+            if (modo == 5) {
+                if (ofs_array_len(cab) == 0) { cab = cs; continue; }
+                if (ofs_array_len(cs) != ofs_array_len(cab)) { r.erro = r.erro + "exemplo com " + ofs_array_len(cs) + " colunas, esperava " + ofs_array_len(cab); return r; }
+                nex = nex + 1;
+                forge x: BddCenario = _bdd_cen(nome + " (exemplo " + nex + ")", et, linha);
+                _bdd_copia(base, x.frases, nada, nada);
+                _bdd_copia(atual, x.frases, cab, cs);
+                ofs_array_push(r.cenarios, x);
+                continue;
+            }
+            if (ofs_array_len(atual) == 0) { r.erro = r.erro + "tabela sem passo"; return r; }
+            ofs_array_push(atual[ofs_array_len(atual) - 1].tabela, cs);
+            continue;
+        }
+        forge v: obsidian = _bdd_chave(l, "Funcionalidade:");
+        if (v != "\x01") { if (modo != 0) { r.erro = r.erro + "so pode haver uma Funcionalidade"; return r; } r.nome = v; modo = 1; prox = []; continue; }
+        forge novo: stone = 0;
+        forge k: stone = 0;
+        while (k < 4 && novo == 0) { v = _bdd_chave(l, ck[k]); if (v != "\x01") { novo = 3; if (k < 2) { novo = 4; } } k = k + 1; }
+        if (novo == 0) { v = _bdd_chave(l, "Contexto:"); if (v != "\x01") { novo = 2; } }
+        if (novo > 0) {
+            if (modo == 0) { r.erro = r.erro + "falta a linha Funcionalidade:"; return r; }
+            if (modo == 4) { r.erro = r.erro + "o esquema '" + nome + "' nao tem Exemplos"; return r; }
+            if (novo == 2 && modo != 1) { r.erro = r.erro + "o Contexto vem antes dos cenarios"; return r; }
+            if (modo == 2) { base = atual; }
+            if (modo == 3) { _bdd_fecha(r, nome, et, onde, base, atual); }
+            atual = []; nome = v; et = prox; prox = []; onde = linha; modo = novo; cab = []; nex = 0;
+            continue;
+        }
+        if (_bdd_chave(l, "Exemplos:") != "\x01") { if (modo != 4 && modo != 5) { r.erro = r.erro + "Exemplos sem Esquema do Cenario"; return r; } modo = 5; cab = []; continue; }
+        forge achou: bool = false;
+        cycle (p in pk) {
+            if (!achou) {
+                v = _bdd_chave(l, p);
+                if (v != "\x01") {
+                    achou = true;
+                    if (modo >= 2 && modo <= 4) { forge tb: Array<Array<obsidian>> = []; ofs_array_push(atual, _bdd_frase(_bdd_apara(p), v, tb, "", linha)); }
+                }
+            }
+        }
+        // texto livre so vale como descricao, logo depois de um titulo
+        if (modo == 0 || modo == 5 || (achou && modo == 1) || (!achou && ofs_array_len(atual) > 0)) { r.erro = r.erro + "nao entendi: " + l; return r; }
+    }
+    r.erro = "";
+    if (modo == 0) { r.erro = "falta a linha Funcionalidade:"; return r; }
+    if (modo == 4) { r.erro = "o esquema '" + nome + "' nao tem Exemplos"; return r; }
+    if (modo == 3) { _bdd_fecha(r, nome, et, onde, base, atual); }
+    r.ok = true;
+    return r;
+}
+
+vein _bdd_fecha(r: BddTexto, nome: obsidian, et: Array<obsidian>, linha: stone, base: Array<BddFrase>, atual: Array<BddFrase>) -> void {
+    forge nada: Array<obsidian> = [];
+    forge x: BddCenario = _bdd_cen(nome, et, linha);
+    _bdd_copia(base, x.frases, nada, nada);
+    _bdd_copia(atual, x.frases, nada, nada);
+    ofs_array_push(r.cenarios, x);
+}
+
+// Roda um passo. Devolve "" ou o motivo da falha.
+vein _bdd_roda(b: Bdd, f: BddFrase, vars: Map<obsidian, obsidian>) -> obsidian {
+    forge q: stone = -1;
+    forge i: stone = 0;
+    forge args: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+    while (i < ofs_array_len(b.passos)) {
+        forge a: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+        if (_bdd_casa(b.passos[i].modelo, 0, f.frase, 0, a)) {
+            if (q >= 0) { return "frase ambigua: '" + b.passos[q].modelo + "' e '" + b.passos[i].modelo + "'"; }
+            q = i; args = a;
+        }
+        i = i + 1;
+    }
+    if (q < 0) { return "passo sem funcao: " + f.frase; }
+    forge c: BddCtx;
+    c.vars = vars; c.args = args; c.tabela = f.tabela; c.texto = f.texto;
+    forge faz: vein(BddCtx) -> void = b.passos[q].faz;
+    // presume a falha: no ofs 3.0.27, com a compilacao automatica do `ofs run`, o corpo do catch pode nao rodar
+    forge m: obsidian = "erro sem mensagem";
+    tremor { faz(c); m = ""; } catch (e) { if (("" + e) != "") { m = "" + e; } }
+    return m;
+}
+
+// Roda os cenarios. Com `etiqueta` ("@rapido"), so os que a tem; com "~@lento", so os que nao tem. O relatorio tem uma linha PASS ou FAIL por cenario. Cenario sem passos falha.
+vein bdd_roda(b: Bdd, texto: obsidian, etiqueta: obsidian = "") -> BddRes {
+    forge r: BddRes;
+    r.ok = false; r.erro = ""; r.passaram = 0; r.falharam = 0; r.pulados = 0; r.relatorio = [];
+    forge t: BddTexto = bdd_le(texto);
+    if (!t.ok) { r.erro = t.erro; return r; }
+    forge quer: bool = true;
+    forge alvo: obsidian = etiqueta;
+    if (ofs_str_len(etiqueta) > 0) { if (ofs_str_char_at(etiqueta, 0) == 126) { quer = false; alvo = ofs_str_substr(etiqueta, 1, ofs_str_len(etiqueta) - 1); } }
+    forge i: stone = 0;
+    while (i < ofs_array_len(t.cenarios)) {
+        forge tem: bool = false;
+        forge es: Array<obsidian> = t.cenarios[i].etiquetas;
+        cycle (e in es) { if (e == alvo) { tem = true; } }
+        if (alvo != "" && ((quer && !tem) || (!quer && tem))) { r.pulados = r.pulados + 1; i = i + 1; continue; }
+        forge vars: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+        forge falha: obsidian = "";
+        forge k: stone = 0;
+        forge n: stone = ofs_array_len(t.cenarios[i].frases);
+        if (n == 0) { falha = "cenario sem passos"; }
+        while (k < n && falha == "") {
+            falha = _bdd_roda(b, t.cenarios[i].frases[k], vars);
+            if (falha != "") { falha = "linha " + t.cenarios[i].frases[k].linha + ", " + t.cenarios[i].frases[k].palavra + " " + t.cenarios[i].frases[k].frase + ": " + falha; }
+            k = k + 1;
+        }
+        if (falha == "") { r.passaram = r.passaram + 1; ofs_array_push(r.relatorio, "PASS " + t.cenarios[i].nome); }
+        else { r.falharam = r.falharam + 1; ofs_array_push(r.relatorio, "FAIL " + t.cenarios[i].nome + " (" + falha + ")"); }
+        i = i + 1;
+    }
+    r.ok = r.falharam == 0;
+    return r;
+}
+
+// Roda, imprime o relatorio e o total, e devolve true se tudo passou e ao menos um cenario rodou. Para suites: PASS e FAIL no comeco da linha.
+vein bdd_executa(b: Bdd, texto: obsidian, etiqueta: obsidian = "") -> bool {
+    forge r: BddRes = bdd_roda(b, texto, etiqueta);
+    if (r.erro != "") { echo("FAIL leitura dos cenarios (" + r.erro + ")"); return false; }
+    cycle (l in r.relatorio) { echo(l); }
+    echo("CENARIOS " + (r.passaram + r.falharam) + " FALHAS " + r.falharam + " PULADOS " + r.pulados);
+    return r.ok && r.passaram > 0;
+}

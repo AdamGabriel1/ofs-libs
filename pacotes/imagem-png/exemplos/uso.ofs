@@ -1,0 +1,16 @@
+attach {F:../lib/imagem_png.ofs}
+
+attach {fs}
+
+core main() {
+    forge i: PngImagem = png_nova(16, 16, png_cor(255, 255, 255));
+    forge k: stone = 0;
+    while (k < 16) { png_poe(i, k, k, png_cor(200, 0, 0)); k = k + 1; }
+    forge pasta: obsidian = fs.temp_dir("png");
+    forge erro: obsidian = png_grava(i, fs.join(pasta, "x.png"));
+    if (erro != "") { echo(erro); return; }
+    forge lida: PngImagem = png_abre(fs.join(pasta, "x.png"));
+    fs.remove_all(pasta);
+    echo("" + lida.largura + "x" + lida.altura);          // 16x16
+    echo(png_pega(lida, 3, 3) == png_cor(200, 0, 0));      // true
+}

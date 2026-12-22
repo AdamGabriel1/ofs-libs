@@ -1,0 +1,9 @@
+name = tokenizador
+version = 0.1.0
+description = Divide texto em portugues em palavras, numeros, URLs, e-mails e pontuacao, com posicao; frases, n-gramas e normalizacao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/tokenizador.ofs
+channel = beta
+tags = token, texto, nlp, portugues
+include = lib

@@ -1,0 +1,108 @@
+// moeda: valores em reais sobre o pacote decimal: formatacao e leitura brasileiras, arredondamento, percentual e rateio.
+// Nunca usa ponto flutuante. Erros vem no proprio Decimal (ok=false e erro).
+attach {F:../../decimal/lib/decimal.ofs}
+
+// Arredonda para `escala` casas. modo "par": meio vai para o par (bancario, NBR 5891); modo "cima": meio se afasta de zero; modo "trunca": corta.
+vein moeda_arredonda(d: Decimal, escala: stone, modo: obsidian) -> Decimal {
+    if (!d.ok) { return d; }
+    if (modo != "par" && modo != "cima" && modo != "trunca") { return decimal.erro("modo de arredondamento desconhecido: " + modo); }
+    if (escala < 0 || escala > 18) { return decimal.erro("escala fora de 0..18"); }
+    if (escala >= d.escala) { return decimal.alinha(d, escala); }
+    forge f: stone = decimal.pot10(d.escala - escala);
+    forge q: stone = d.valor / f;
+    forge r: stone = d.valor % f;
+    forge s: stone = 1;
+    if (r < 0) { r = -r; s = -1; }
+    // compara r com f - r para nao estourar em 2*r
+    if (modo != "trunca" && (r > f - r || (r == f - r && (modo == "cima" || q % 2 != 0)))) { q = q + s; }
+    return decimal.ok_de(q, escala);
+}
+
+vein _moeda_milhar(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        if (i > 0 && (n - i) % 3 == 0) { r = r + "."; }
+        r = r + ofs_str_substr(s, i, 1);
+        i = i + 1;
+    }
+    return r;
+}
+
+// Texto "R$ 1.234,56" ("-R$ 1.234,56" se negativo), com duas casas e arredondamento "par". Vazio se d for erro.
+vein moeda_formata(d: Decimal) -> obsidian {
+    forge a: Decimal = moeda_arredonda(d, 2, "par");
+    if (!a.ok) { return ""; }
+    forge t: obsidian = decimal.formatar(a);
+    forge sinal: obsidian = "";
+    if (ofs_str_char_at(t, 0) == 45) { sinal = "-"; t = ofs_str_substr(t, 1, ofs_str_len(t) - 1); }
+    forge n: stone = ofs_str_len(t);
+    return sinal + "R$ " + _moeda_milhar(ofs_str_substr(t, 0, n - 3)) + "," + ofs_str_substr(t, n - 2, 2);
+}
+
+// Le "R$ 1.234,56", "1234,56", "-R$ 10" ou "1.000". O ponto e sempre separador de milhar e precisa estar no lugar certo.
+vein moeda_ler(s: obsidian) -> Decimal {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    forge t: obsidian = "";
+    while (i < n && ofs_str_char_at(s, i) == 32) { i = i + 1; }
+    while (n > i && ofs_str_char_at(s, n - 1) == 32) { n = n - 1; }
+    if (i < n && ofs_str_char_at(s, i) == 45) { t = "-"; i = i + 1; }
+    if (i + 1 < n && ofs_str_substr(s, i, 2) == "R$") {
+        i = i + 2;
+        while (i < n && ofs_str_char_at(s, i) == 32) { i = i + 1; }
+    }
+    if (i < n && ofs_str_char_at(s, i) == 45 && t == "") { t = "-"; i = i + 1; }
+    forge digitos: stone = 0;
+    forge desde: stone = -1;
+    forge casas: stone = -1;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 48 && c <= 57) {
+            t = t + ofs_str_substr(s, i, 1);
+            digitos = digitos + 1;
+            if (casas >= 0) { casas = casas + 1; } else if (desde >= 0) { desde = desde + 1; }
+        } else if (c == 46 && casas < 0) {
+            if (digitos == 0 || (desde < 0 && digitos > 3) || (desde >= 0 && desde != 3)) { return decimal.erro("separador de milhar fora do lugar: " + s); }
+            desde = 0;
+        } else if (c == 44 && casas < 0 && digitos > 0) {
+            if (desde >= 0 && desde != 3) { return decimal.erro("separador de milhar fora do lugar: " + s); }
+            casas = 0;
+            t = t + ".";
+        } else { return decimal.erro("valor monetario invalido: " + s); }
+        i = i + 1;
+    }
+    if (digitos == 0 || casas == 0) { return decimal.erro("valor monetario invalido: " + s); }
+    if (casas < 0 && desde >= 0 && desde != 3) { return decimal.erro("separador de milhar fora do lugar: " + s); }
+    return decimal.ler(t);
+}
+
+// Quantia em centavos para Decimal com duas casas.
+vein moeda_centavos(c: stone) -> Decimal { return decimal.ok_de(c, 2); }
+
+// pct% de d, arredondado para centavos com modo "par". Ex.: 7.5% de 200,00 = 15,00.
+vein moeda_percentual(d: Decimal, pct: Decimal) -> Decimal {
+    forge p: Decimal = decimal.multiplicar(d, pct);
+    if (!p.ok) { return p; }
+    if (p.escala > 16) { return decimal.erro("casas demais no percentual"); }
+    return moeda_arredonda(decimal.ok_de(p.valor, p.escala + 2), 2, "par");
+}
+
+// Divide em n parcelas de centavos inteiros cuja soma e exatamente o total; as primeiras levam o centavo que sobra. Vazio se n < 1 ou d for erro.
+vein moeda_rateia(d: Decimal, n: stone) -> Array<Decimal> {
+    forge r: Array<Decimal> = [];
+    forge t: Decimal = moeda_arredonda(d, 2, "par");
+    if (!t.ok || n < 1) { return r; }
+    forge q: stone = t.valor / n;
+    forge sobra: stone = t.valor % n;
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = q;
+        if (i < sobra) { v = v + 1; }
+        if (i < -sobra) { v = v - 1; }
+        ofs_array_push(r, moeda_centavos(v));
+        i = i + 1;
+    }
+    return r;
+}

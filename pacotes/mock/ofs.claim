@@ -1,0 +1,9 @@
+name = mock
+version = 0.1.0
+description = Dubles de teste: respostas combinadas, sequencias, erros e conferencia das chamadas
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/mock.ofs
+channel = beta
+tags = teste, mock, stub, espiao
+include = lib

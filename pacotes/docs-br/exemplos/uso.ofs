@@ -1,0 +1,9 @@
+attach {F:../lib/docs_br.ofs}
+
+core main() {
+    echo(cpf_valido("529.982.247-25"));        // true
+    echo(cpf_formata("52998224725"));          // 529.982.247-25
+    echo(cpf_mascara("52998224725"));          // ***.982.247-**
+    echo(cnpj_formata("12ABC34501DE35"));      // 12.ABC.345/01DE-35
+    echo(cep_formata("01310100"));             // 01310-100
+}
