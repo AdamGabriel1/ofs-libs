@@ -1,0 +1,9 @@
+name = docs-br
+version = 0.1.0
+description = Validacao, digitos verificadores e mascaras de CPF, CNPJ (numerico e alfanumerico) e CEP
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/docs_br.ofs
+channel = beta
+tags = cpf, cnpj, cep, brasil
+include = lib
