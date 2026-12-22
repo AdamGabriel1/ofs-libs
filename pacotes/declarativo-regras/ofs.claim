@@ -1,0 +1,12 @@
+name = declarativo-regras
+version = 0.1.0
+description = Regras de negocio em texto (se ... entao ...), com prioridade, encadeamento e explicacao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/declarativo_regras.ofs
+channel = beta
+tags = regras, negocio, dsl, motor
+include = lib
+
+[deps]
+schema = ^0.1.0

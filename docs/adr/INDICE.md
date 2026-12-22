@@ -27,5 +27,7 @@ Decisões de desenho de cada pacote. Cada ADR fica na pasta `docs/adr/` do próp
 | `http-cliente` | [0001-escopo](../../pacotes/http-cliente/docs/adr/0001-escopo.md) | Escopo do cliente HTTP |
 | `cor-terminal` | [0001-escopo](../../pacotes/cor-terminal/docs/adr/0001-escopo.md) | Escopo da biblioteca cor-terminal |
 | `json` | [0001-escopo](../../pacotes/json/docs/adr/0001-escopo.md) | Escopo do pacote json |
+| `declarativo-regras` | [0006-paradigma-declarativo-regras](0006-paradigma-declarativo-regras.md) | Prova, com `ofs build`, de que a linguagem suporta regras declarativas |
+| `declarativo-regras` | [0001-desenho](../../pacotes/declarativo-regras/docs/adr/0001-desenho.md) | Desenho do pacote declarativo-regras |
 
 Para uma decisão nova, crie `pacotes/<nome>/docs/adr/NNNN-titulo.md` e acrescente a linha aqui.
