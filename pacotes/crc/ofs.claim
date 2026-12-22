@@ -1,0 +1,9 @@
+name = crc
+version = 0.1.0
+description = CRC-8, CRC-16 e CRC-32 em doze configuracoes do catalogo, em partes e com parametros proprios
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/crc.ofs
+channel = beta
+tags = crc, checksum, crc32, crc16
+include = lib
