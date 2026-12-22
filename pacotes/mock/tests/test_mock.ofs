@@ -1,0 +1,43 @@
+// Testes do mock.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/mock.ofs}
+
+// codigo testado: recebe as dependencias como funcoes
+vein avisa(id: obsidian, busca: vein(obsidian) -> obsidian, envia: vein(obsidian, obsidian) -> bool) -> obsidian {
+    forge email: obsidian = "";
+    tremor { email = busca(id); } catch (e) { return "falha: " + e; }
+    if (email == "") { return "sem email"; }
+    if (envia(email, "oi")) { return "enviado"; }
+    return "recusado";
+}
+core main() {
+    ofstest_iniciar();
+    forge b: Mock = mock_novo("busca");
+    forge v: Mock = mock_novo("envia");
+    forge busca: vein(obsidian) -> obsidian = geode (id: obsidian) -> obsidian { return mock_chama(b, [id]); };
+    forge envia: vein(obsidian, obsidian) -> bool = geode (p: obsidian, t: obsidian) -> bool { return mock_chama(v, [p, t]) == "sim"; };
+    ofstest_igual("sem regra responde vazio", avisa("1", busca, envia), "sem email");
+    ofstest_igual_num("dependencia nao chamada", mock_total(v), 0);
+    mock_quando(b, ["1"], "ana@x.com");
+    mock_quando_lanca(b, ["9"], "banco fora");
+    mock_sequencia(v, ["sim", "nao"]);
+    ofstest_igual("primeira da sequencia", avisa("1", busca, envia), "enviado");
+    ofstest_igual("segunda da sequencia", avisa("1", busca, envia), "recusado");
+    ofstest_igual("ultima se repete", avisa("1", busca, envia), "recusado");
+    ofstest_check("erro combinado", ofs_str_contains(avisa("9", busca, envia), "banco fora"));
+    ofstest_igual_num("vezes", mock_vezes(b, ["1"]), 4);
+    ofstest_igual_num("vezes com curinga", mock_vezes(v, ["ana@x.com", "*"]), 3);
+    ofstest_igual("confere", mock_confere(b, ["9"]), "");
+    ofstest_igual("confere com falha", mock_confere(b, ["7"], 1), "esperava 1 de busca('7'), houve 0; chamadas: busca('1') busca('1') busca('1') busca('1') busca('9')");
+    ofstest_igual("argumentos da ultima", mock_args(b, -1)[0], "9");
+    ofstest_igual_num("fora da faixa", ofs_array_len(mock_args(b, 50)), 0);
+    mock_quando(b, ["*"], "geral");
+    ofstest_igual("regra mais nova vence", mock_chama(b, ["1"]), "geral");
+    mock_limpa(v);
+    ofstest_check("limpa", mock_total(v) == 0 && mock_chama(v, ["a", "b"]) == "sim");
+    forge e: Mock = mock_novo("estrito", true);
+    forge msg: obsidian = "";
+    tremor { mock_chama(e, ["x"]); } catch (er) { msg = "" + er; }
+    ofstest_check("estrito", ofs_str_contains(msg, "estrito: chamada sem regra ('x')"));
+    ofstest_resumo();
+}

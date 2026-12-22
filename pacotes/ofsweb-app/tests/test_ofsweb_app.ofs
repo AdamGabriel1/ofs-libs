@@ -1,0 +1,89 @@
+// Testes do ofsweb-app.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ofsweb_app.ofs}
+
+vein pede(w: AppWeb, metodo: obsidian, caminho: obsidian, sid: obsidian, corpo: obsidian) -> Response {
+    forge ck: obsidian = "";
+    if (sid != "") { ck = "Cookie: ofs_sid=" + sid + "\r\n"; }
+    return ofsweb.dispatch(w.app, ofsweb.parse(metodo + " " + caminho + " HTTP/1.1\r\nHost: x\r\n" + ck + "\r\n" + corpo));
+}
+vein entre(s: obsidian, a: obsidian, b: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i + ofs_str_len(a) <= ofs_str_len(s)) {
+        if (ofs_str_substr(s, i, ofs_str_len(a)) == a) {
+            forge j: stone = i + ofs_str_len(a);
+            forge k: stone = j;
+            while (k + ofs_str_len(b) <= ofs_str_len(s)) { if (ofs_str_substr(s, k, ofs_str_len(b)) == b) { return ofs_str_substr(s, j, k - j); } k = k + 1; }
+            return "";
+        }
+        i = i + 1;
+    }
+    return "";
+}
+vein sid(r: Response) -> obsidian { return entre(r.extra, "ofs_sid=", ";"); }
+vein token(r: Response) -> obsidian { return entre(r.body, "name=\"_csrf\" value=\"", "\""); }
+vein campos() -> Array<AppCampo> { return [appweb_campo("nome", "Nome", "texto", true, 20), appweb_campo("idade", "Idade", "inteiro", false), appweb_campo("senha", "Senha", "senha", false)]; }
+core main() {
+    ofstest_iniciar();
+    forge w: AppWeb = appweb_nova("Loja <x>", "0123456789abcdef0123456789abcdef");
+    appweb_menu(w, "Inicio", "/");
+    appweb_login(w, "/entrar");
+    appweb_get(w, "/", geode (c: AppCtx) -> Response { return appweb_html(c, "Oi & tchau", "<p>" + appweb_esc("<b>{{menu}}") + "</p>"); });
+    appweb_get(w, "/novo", geode (c: AppCtx) -> Response { forge v: Map<obsidian, obsidian> = map.new<obsidian, obsidian>(); return appweb_html(c, "Novo", appweb_form(c, "/novo", campos(), v, v)); });
+    appweb_post(w, "/novo", geode (c: AppCtx) -> Response {
+        forge e: Map<obsidian, obsidian> = appweb_valida(c, campos());
+        if (e.len() > 0) { return appweb_html(c, "Novo", appweb_form(c, "/novo", campos(), c.campos, e), 422); }
+        return appweb_vai(c, "/", "Gravado: " + c.campos.get("nome", ""));
+    });
+    appweb_post(w, "/entrar", geode (c: AppCtx) -> Response { appweb_entra(c, c.campos.get("nome", "")); return appweb_vai(c, "/conta"); });
+    appweb_get_privado(w, "/conta", geode (c: AppCtx) -> Response { return appweb_html(c, "Conta", appweb_usuario(c)); });
+    appweb_post(w, "/sair", geode (c: AppCtx) -> Response { return appweb_sai(c, "/"); });
+    ofsweb.get(w.app, "/quebra", geode (r: Request) -> Response { quake "segredo interno"; return ofsweb.text(200, ""); });
+
+    forge r: Response = pede(w, "GET", "/", "", "");
+    ofstest_check("moldura escapa titulo e nome", r.status == 200 && ofs_str_contains(r.body, "<h1>Oi &amp; tchau</h1>") && ofs_str_contains(r.body, "Loja &lt;x&gt;"));
+    ofstest_check("dado nao vira modelo", ofs_str_contains(r.body, "&lt;b&gt;{{menu}}"));
+    ofstest_check("menu", ofs_str_contains(r.body, "<a href=\"/\">Inicio</a>"));
+    ofstest_igual("visita simples nao cria sessao", sid(r), "");
+    ofstest_check("csp e cache", ofs_str_contains(ofsweb.serialize(r), "Content-Security-Policy: default-src 'self'") && ofs_str_contains(r.extra, "no-store"));
+    ofstest_check("saude", pede(w, "GET", "/saude", "", "").body == "{\"ok\":true}");
+    r = pede(w, "GET", "/nada", "", "");
+    ofstest_check("404 na moldura", r.status == 404 && ofs_str_contains(r.body, "Página não encontrada") && ofs_str_contains(r.body, "<nav>"));
+    r = pede(w, "GET", "/quebra", "", "");
+    ofstest_check("500 nao mostra o erro", r.status == 500 && !ofs_str_contains(r.body, "segredo"));
+    ofstest_check("405", pede(w, "POST", "/saude", "", "").status == 405);
+
+    r = pede(w, "GET", "/novo", "", "");
+    forge s: obsidian = sid(r);
+    forge t: obsidian = token(r);
+    ofstest_check("formulario cria sessao e token", ofs_str_len(s) > 20 && ofs_str_len(t) == 129 && ofs_str_contains(r.body, "<label for=\"campo-nome\">Nome</label>"));
+    ofstest_igual_num("sem token", pede(w, "POST", "/novo", s, "nome=ana").status, 403);
+    ofstest_igual_num("sem sessao", pede(w, "POST", "/novo", "", "nome=ana&_csrf=" + t).status, 403);
+    forge outra: obsidian = sid(pede(w, "GET", "/novo", "", ""));
+    ofstest_igual_num("token de outra sessao", pede(w, "POST", "/novo", outra, "nome=ana&_csrf=" + t).status, 403);
+    ofstest_igual_num("malformado", pede(w, "POST", "/novo", s, "nome=%zz&_csrf=" + t).status, 400);
+    r = pede(w, "POST", "/novo", s, "nome=&idade=x%22%3E&senha=zzsegredozz&_csrf=" + t);
+    ofstest_check("erros no formulario", r.status == 422 && ofs_str_contains(r.body, "id=\"erro-nome\">Preencha este campo.") && ofs_str_contains(r.body, "Digite um número inteiro."));
+    ofstest_check("valor volta escapado, senha nao volta", ofs_str_contains(r.body, "value=\"x&quot;&gt;\"") && !ofs_str_contains(r.body, "zzsegredozz"));
+    r = pede(w, "POST", "/novo", s, "nome=Jo%C3%A3o&_csrf=" + t);
+    ofstest_check("grava e redireciona", r.status == 303 && ofs_str_contains(r.extra, "\r\nLocation: /"));
+    ofstest_check("aviso aparece uma vez, com acento", ofs_str_contains(pede(w, "GET", "/", s, "").body, "Gravado: João") && !ofs_str_contains(pede(w, "GET", "/", s, "").body, "Gravado"));
+
+    r = pede(w, "GET", "/conta", "", "");
+    ofstest_check("privada manda para o login", r.status == 303 && ofs_str_contains(r.extra, "Location: /entrar"));
+    r = pede(w, "POST", "/entrar", s, "nome=ana&_csrf=" + t);
+    forge s2: obsidian = sid(r);
+    ofstest_check("login troca a sessao", s2 != "" && s2 != s && pede(w, "GET", "/conta", s, "").status == 303);
+    ofstest_check("conta", ofs_str_contains(pede(w, "GET", "/conta", s2, "").body, "ana"));
+    forge t2: obsidian = token(pede(w, "GET", "/novo", s2, ""));
+    r = pede(w, "POST", "/sair", s2, "_csrf=" + t2);
+    ofstest_check("sair", r.status == 303 && ofs_str_contains(r.extra, "Max-Age=0") && pede(w, "GET", "/conta", s2, "").status == 303);
+    forge ruins: Array<obsidian> = ["https://mau.com", "//mau.com", "/\\mau.com", "/a\r\nX: 1", ""];
+    forge ok: bool = true;
+    cycle (x in ruins) { if (_app_local(x)) { ok = false; } }
+    ofstest_check("so redireciona para o proprio site", ok && _app_local("/a?b=1"));
+    forge erro: obsidian = "";
+    tremor { appweb_nova("x", "curta"); } catch (e) { erro = "" + e; }
+    ofstest_check("chave curta", ofs_str_contains(erro, "32 bytes"));
+    ofstest_resumo();
+}

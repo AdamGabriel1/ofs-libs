@@ -1,0 +1,9 @@
+name = data-hora-fuso
+version = 0.1.0
+description = Conversao entre UTC e hora local por fuso IANA, com horario de verao e historico (TZif, RFC 8536)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/data_hora_fuso.ofs
+channel = beta
+tags = fuso, timezone, data, hora, tzdata
+include = lib

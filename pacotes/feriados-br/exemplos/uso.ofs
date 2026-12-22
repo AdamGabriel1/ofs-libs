@@ -1,0 +1,10 @@
+attach {F:../lib/feriados_br.ofs}
+
+core main() {
+    forge l_f1 = fer_lista(2027); forge i_f1: stone = 0; while (i_f1 < ofs_array_len(l_f1)) { forge f = l_f1[i_f1]; i_f1 = i_f1 + 1;
+        if (f.nacional) { echo(f.data + "  " + f.nome); }
+    }
+    forge municipais: Array<obsidian> = ["2027-01-25"];
+    echo(fer_soma_uteis("2027-01-22", 1, municipais));             // 2027-01-26
+    echo(fer_conta_uteis("2027-01-01", "2027-01-31", municipais)); // 19
+}

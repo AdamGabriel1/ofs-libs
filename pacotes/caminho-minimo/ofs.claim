@@ -1,0 +1,12 @@
+name = caminho-minimo
+version = 0.1.0
+description = Dijkstra com fila de prioridade e A* sobre o Grafo do pacote grafo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/caminho_minimo.ofs
+channel = beta
+tags = grafo, dijkstra, a-estrela, caminho
+include = lib
+
+[deps]
+grafo = ^0.1.0

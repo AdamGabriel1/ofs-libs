@@ -1,0 +1,11 @@
+attach {F:../lib/sql_construtor.ofs}
+
+core main() {
+    forge q: Sql = sql_seleciona("livros", ["titulo", "ano"]);
+    sql_onde(q, "ano", ">=", "1900");
+    sql_ordena(q, "ano", true);
+    sql_limita(q, 10);
+    echo(sql_texto(q));
+    cycle (v in sql_valores(q)) { echo("valor: " + v); }
+    // com o pacote sqlite: sqlite_consulta(db, sql_texto(q), sql_valores(q))
+}

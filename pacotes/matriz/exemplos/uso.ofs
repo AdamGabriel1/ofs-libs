@@ -1,0 +1,11 @@
+attach {F:../lib/matriz.ofs}
+
+core main() {
+    // 2x + y = 3 ; x + 3y = 5
+    forge a: Matriz = mat_de(2, 2, [2.0, 1.0, 1.0, 3.0]);
+    forge b: Matriz = mat_de(2, 1, [3.0, 5.0]);
+    forge x: Matriz = mat_resolve(a, b);
+    if (x.ok) { echo(mat_texto(x)); }      // 0.8 e 1.4
+    echo(mat_det(a).valor);                // 5
+    echo(mat_texto(mat_mul(a, mat_inversa(a))));
+}

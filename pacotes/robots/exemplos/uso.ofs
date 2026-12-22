@@ -1,0 +1,7 @@
+attach {F:../lib/robots.ofs}
+
+core main() {
+    forge r: Robots = robots_ler("User-agent: *\nDisallow: /admin\nAllow: /admin/ajuda\n");
+    echo(robots_permite(r, "MeuBot/1.0", "/admin/usuarios"));   // false
+    echo(robots_permite(r, "MeuBot/1.0", "/admin/ajuda"));      // true
+}

@@ -1,0 +1,66 @@
+// Testes do orm-leve.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/orm_leve.ofs}
+
+vein reg(ks: Array<obsidian>, vs: Array<obsidian>) -> Map<obsidian, obsidian> {
+    forge m: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+    forge i: stone = 0;
+    while (i < ofs_array_len(ks)) { m.set(ks[i], vs[i]); i = i + 1; }
+    return m;
+}
+vein campo(r: OrmRes, i: stone, k: obsidian) -> obsidian { if (i >= ofs_array_len(r.linhas)) { return "?"; } forge m: Map<obsidian, obsidian> = r.linhas[i]; return m.get(k, "?"); }
+core main() {
+    ofstest_iniciar();
+    if (!sqlite_disponivel()) { echo("PASS sqlite ausente: suite pulada"); ofstest_resumo(); return; }
+    forge autor: OrmModelo = orm_modelo("autores");
+    orm_campo(autor, "nome", "texto", true, true);
+    forge livro: OrmModelo = orm_modelo("livros");
+    orm_campo(livro, "titulo", "texto", true);
+    orm_campo(livro, "ano", "inteiro");
+    orm_campo(livro, "preco", "real");
+    orm_campo(livro, "lido", "logico");
+    orm_refere(livro, "autor", autor, true);
+    forge db: *stone = orm_abre(":memory:");
+    ofstest_check("cria tabelas", orm_cria(db, autor).ok && orm_cria(db, livro).ok && orm_cria(db, livro).ok);
+    ofstest_igual("sql da tabela", orm_sql_tabela(autor), "CREATE TABLE IF NOT EXISTS \"autores\" (\"id\" INTEGER PRIMARY KEY AUTOINCREMENT, \"nome\" TEXT NOT NULL UNIQUE)");
+    forge a: Map<obsidian, obsidian> = reg(["nome"], ["Clarice"]);
+    ofstest_check("inclui e preenche o id", orm_salva(db, autor, a).ok && a.get("id", "") == "1");
+    forge l: Map<obsidian, obsidian> = reg(["titulo", "ano", "autor"], ["D'Agua; --", "1973", "1"]);
+    ofstest_check("inclui com referencia", orm_salva(db, livro, l).ok);
+    ofstest_igual("le", campo(orm_acha(db, livro, "1"), 0, "titulo"), "D'Agua; --");
+    ofstest_igual("campo ausente e NULL", campo(orm_acha(db, livro, "1"), 0, "preco"), "");
+    ofstest_check("muda so o presente", orm_salva(db, livro, reg(["id", "preco"], ["1", "19.9"])).ok && campo(orm_acha(db, livro, "1"), 0, "ano") == "1973" && campo(orm_acha(db, livro, "1"), 0, "preco") == "19.9");
+    orm_salva(db, livro, reg(["id", "ano"], ["1", ""]));
+    forge q: Sql = orm_todos(livro);
+    sql_nulo(q, "ano");
+    ofstest_igual_num("vazio vira NULL", ofs_array_len(orm_busca(db, q).linhas), 1);
+    ofstest_igual("obrigatorio", orm_salva(db, livro, reg(["ano"], ["1"])).erro, "falta o campo titulo");
+    ofstest_igual("obrigatorio nao pode esvaziar", orm_salva(db, livro, reg(["id", "titulo"], ["1", ""])).erro, "falta o campo titulo");
+    ofstest_igual("tipo inteiro", orm_salva(db, livro, reg(["titulo", "autor", "ano"], ["x", "1", "19a"])).erro, "ano precisa ser inteiro: 19a");
+    ofstest_check("tipo real e logico", !orm_salva(db, livro, reg(["titulo", "autor", "preco"], ["x", "1", "1."])).ok && !orm_salva(db, livro, reg(["titulo", "autor", "lido"], ["x", "1", "sim"])).ok);
+    ofstest_igual("campo desconhecido", orm_salva(db, livro, reg(["titlo"], ["x"])).erro, "campo desconhecido: titlo");
+    ofstest_check("unico", ofs_str_contains(orm_salva(db, autor, reg(["nome"], ["Clarice"])).erro, "UNIQUE"));
+    ofstest_check("referencia inexistente", ofs_str_contains(orm_salva(db, livro, reg(["titulo", "autor"], ["x", "99"])).erro, "FOREIGN KEY"));
+    ofstest_check("nao apaga quem tem filhos", ofs_str_contains(orm_apaga(db, autor, "1").erro, "FOREIGN KEY"));
+    ofstest_igual("ausente", orm_acha(db, livro, "77").erro + orm_apaga(db, livro, "77").erro + orm_salva(db, livro, reg(["id", "ano"], ["77", "1"])).erro, "registro nao encontrado: 77registro nao encontrado: 77registro nao encontrado: 77");
+    forge ok: bool = orm_transacao(db, geode () -> bool { orm_salva(db, autor, reg(["nome"], ["B"])); return false; });
+    ofstest_check("transacao desfeita", !ok && orm_conta(db, autor) == 1);
+    forge erro: obsidian = "";
+    tremor { orm_transacao(db, geode () -> bool { orm_salva(db, autor, reg(["nome"], ["C"])); quake "parou"; return true; }); } catch (e) { erro = "" + e; }
+    ofstest_check("erro desfaz e segue", ofs_str_contains(erro, "parou") && orm_conta(db, autor) == 1);
+    ok = orm_transacao(db, geode () -> bool {
+        forge i: stone = 0;
+        while (i < 5) { orm_salva(db, livro, reg(["titulo", "ano", "autor"], ["L" + i, "" + (2000 + i), "1"])); i = i + 1; }
+        return true;
+    });
+    ofstest_check("transacao confirmada", ok && orm_conta(db, livro) == 6 && orm_conta(db, livro, "ano", "2003") == 1);
+    ofstest_igual_num("filhos", ofs_array_len(orm_filhos(db, livro, "autor", "1").linhas), 6);
+    forge o: Sql = orm_todos(livro);
+    sql_onde(o, "ano", ">", "2001"); sql_ordena(o, "ano", true); sql_limita(o, 2);
+    ofstest_igual("filtra e ordena", campo(orm_busca(db, o), 0, "titulo") + campo(orm_busca(db, o), 1, "titulo"), "L4L3");
+    erro = "";
+    tremor { orm_campo(livro, "x; DROP", "texto"); } catch (e) { erro = "" + e; }
+    ofstest_check("nome invalido", ofs_str_contains(erro, "nome invalido"));
+    sqlite_fecha(db);
+    ofstest_resumo();
+}

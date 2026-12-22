@@ -1,0 +1,50 @@
+// Testes do migra-cli.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/migra_cli.ofs}
+
+core main() {
+    ofstest_iniciar();
+    if (!sqlite.available()) { echo("PASS sqlite ausente: suite pulada"); ofstest_resumo(); return; }
+    forge d: obsidian = fs.temp_dir("migcli");
+    forge m: obsidian = d + "/m";
+    forge a: obsidian = migcli_nova(m, "Cria Clientes");
+    ofstest_igual("nova", a, m + "/001_cria-clientes.sql");
+    fs.write(a, "CREATE TABLE c (id INTEGER PRIMARY KEY, nome TEXT);\nINSERT INTO c (nome) VALUES ('ana');");
+    fs.write(migcli_nova(m, "email"), "ALTER TABLE c ADD COLUMN email TEXT;");
+    fs.write(m + "/LEIA.md", "ignorado");
+    forge p: MigPasta = migcli_pasta(m);
+    ofstest_check("pasta", p.ok && ofs_array_len(p.arquivos) == 2 && p.arquivos[1].nome == "002_email.sql");
+    forge db: *stone = sqlite.open(d + "/b.db");
+    forge r: MigraRes = migcli_aplica(db, m, 1);
+    ofstest_check("ate uma versao", r.ok && r.aplicadas == 1 && migcli_estado(db, p).atual == 1);
+    r = migcli_aplica(db, m);
+    ofstest_check("o resto", r.ok && r.aplicadas == 1 && migcli_estado(db, p).atual == 2);
+    ofstest_check("nada a fazer", migcli_aplica(db, m).ok && migcli_aplica(db, m).aplicadas == 0);
+    forge c: obsidian = migcli_nova(m, "quebrada");
+    fs.write(c, "CREATE TABLE x (a); INSERT INTO nao_existe VALUES (1);");
+    r = migcli_aplica(db, m);
+    ofstest_check("falha desfaz", !r.ok && ofs_str_contains(r.erro, "nao_existe") && migcli_estado(db, migcli_pasta(m)).atual == 2 && sqlite.exec(db, "CREATE TABLE x (b)"));
+    sqlite.exec(db, "DROP TABLE x");
+    fs.write(c, "CREATE TABLE x (a);");
+    ofstest_check("corrige a que falhou e segue", migcli_aplica(db, m).ok && migcli_estado(db, migcli_pasta(m)).atual == 3);
+    fs.write(a, "CREATE TABLE outra (id);");
+    ofstest_igual("aplicada que mudou", migcli_aplica(db, m).erro, "a migracao 001_cria-clientes.sql mudou depois de aplicada; crie uma nova");
+    fs.remove(c);
+    ofstest_igual("pasta atras do banco", migcli_estado(db, migcli_pasta(m)).erro, "o banco esta na versao 3, mas a pasta so vai ate 2");
+    sqlite.close(db);
+    fs.write(m + "/002_de_novo.sql", "");
+    ofstest_check("numero repetido", ofs_str_contains(migcli_pasta(m).erro, "numero repetido"));
+    fs.remove(m + "/002_de_novo.sql"); fs.write(m + "/005_pulou.sql", "");
+    ofstest_igual("numero faltando", migcli_pasta(m).erro, "falta a migracao 3");
+    fs.remove(m + "/005_pulou.sql"); fs.write(m + "/abc.sql", "");
+    ofstest_check("nome fora do padrao", ofs_str_contains(migcli_pasta(m).erro, "abc.sql"));
+    fs.remove(m + "/abc.sql");
+    fs.write(a, "CREATE TABLE c (id INTEGER PRIMARY KEY);");
+    ofstest_igual_num("principal: aplica", migcli_principal(["aplica", d + "/n.db", m]), 0);
+    ofstest_igual_num("principal: estado", migcli_principal(["estado", d + "/n.db", m]), 0);
+    ofstest_check("estado nao cria banco", migcli_principal(["estado", d + "/z.db", m]) == 0 && !fs.exists(d + "/z.db"));
+    ofstest_check("uso errado", migcli_principal(["aplica"]) == 2 && migcli_principal(["aplica", "a", "b", "x"]) == 2 && migcli_principal(["voa", "a", "b"]) == 2);
+    ofstest_igual_num("pasta ausente", migcli_principal(["aplica", d + "/n.db", d + "/nada"]), 1);
+    fs.remove_all(d);
+    ofstest_resumo();
+}

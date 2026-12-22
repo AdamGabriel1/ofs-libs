@@ -1,0 +1,120 @@
+// chacha20: cifra de fluxo ChaCha20 e autenticador Poly1305 (RFC 8439), cada um isolado, sobre o OpenSSL do sistema.
+// CAUTION: sao pecas para implementar protocolos. A cifra sozinha nao detecta alteracao: para proteger dados use o pacote `aead`.
+// Bytes entram e saem como Array<stone> com valores 0..255.
+claim rift
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein EVP_CIPHER_CTX_new() -> *stone
+extern vein EVP_CIPHER_CTX_free(ctx: *stone) -> void
+extern vein EVP_chacha20() -> *stone
+extern vein EVP_CipherInit_ex(ctx: *stone, cifra: *stone, motor: stone, chave: *stone, nonce: *stone, cifrar: i32) -> i32
+extern vein EVP_CipherUpdate(ctx: *stone, saida: stone, nsaida: *stone, entrada: *stone, n: i32) -> i32
+extern vein EVP_PKEY_new_raw_private_key(tipo: stone, motor: stone, semente: obsidian, n: stone) -> *stone
+extern vein EVP_PKEY_free(chave: *stone) -> void
+extern vein EVP_MD_CTX_new() -> *stone
+extern vein EVP_MD_CTX_free(ctx: *stone) -> void
+extern vein EVP_DigestSignInit(ctx: *stone, px: stone, md: stone, motor: stone, chave: *stone) -> i32
+extern vein EVP_DigestSign(ctx: *stone, sig: obsidian, tamanho: *stone, msg: obsidian, nmsg: stone) -> i32
+
+monolith ChachaRes { ok: bool  erro: obsidian  bytes: Array<stone> }
+
+vein _cha_ruim(erro: obsidian) -> ChachaRes {
+    forge r: ChachaRes;
+    r.ok = false; r.erro = erro; r.bytes = [];
+    return r;
+}
+
+vein _cha_bytes(b: Array<stone>) -> bool {
+    cycle (x in b) { if (x < 0 || x > 255) { return false; } }
+    return true;
+}
+
+fracture vein _cha_buf(b: Array<stone>) -> *stone {
+    forge n: stone = ofs_array_len(b);
+    forge p: *stone = ofs_alloc(n + 16);
+    forge i: stone = 0;
+    while (i < n) { *(((p as stone) + i) as *u8) = b[i] as u8; i = i + 1; }
+    return p;
+}
+
+// zera antes de liberar: chave e texto claro nao ficam no heap
+fracture vein _cha_solta(p: *stone, n: stone) -> void {
+    forge i: stone = 0;
+    while (i < n) { *(((p as stone) + i) as *u8) = 0 as u8; i = i + 1; }
+    ofs_free(p);
+}
+
+fracture vein _cha_le(p: *stone, n: stone, r: ChachaRes) -> void {
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(r.bytes, (*(((p as stone) + i) as *u8)) as stone); i = i + 1; }
+    r.ok = true; r.erro = "";
+}
+
+// Cifra ou decifra (e a mesma operacao). Chave de 32 bytes, nonce de 12 e contador inicial do bloco (0 a 2^32-1). ok=false se os dados fizerem o contador passar de 2^32.
+fracture vein chacha20(chave: Array<stone>, nonce: Array<stone>, contador: stone, dados: Array<stone>) -> ChachaRes {
+    if (ofs_array_len(chave) != 32 || !_cha_bytes(chave)) { return _cha_ruim("chave invalida: precisa de 32 bytes"); }
+    if (ofs_array_len(nonce) != 12 || !_cha_bytes(nonce)) { return _cha_ruim("nonce invalido: precisa de 12 bytes"); }
+    if (!_cha_bytes(dados)) { return _cha_ruim("byte fora de 0..255"); }
+    if (contador < 0 || contador > 4294967295) { return _cha_ruim("contador fora de 0..2^32-1"); }
+    forge n: stone = ofs_array_len(dados);
+    if (n > 1073741824) { return _cha_ruim("dados maiores que 1 GiB"); }
+    // o EVP deixaria o contador invadir o nonce e repetir fluxo
+    if (contador + (n + 63) / 64 > 4294967296) { return _cha_ruim("contador estoura com esse tamanho"); }
+    // no EVP o nonce de 16 bytes e contador (32 bits, little-endian) + nonce de 12
+    forge iv: Array<stone> = [contador & 255, (contador >> 8) & 255, (contador >> 16) & 255, (contador >> 24) & 255];
+    cycle (x in nonce) { ofs_array_push(iv, x); }
+    forge r: ChachaRes = _cha_ruim("falha do OpenSSL");
+    forge ctx: *stone = EVP_CIPHER_CTX_new();
+    if (ctx == null) { return r; }
+    forge bk: *stone = _cha_buf(chave);
+    forge bi: *stone = _cha_buf(iv);
+    forge be: *stone = _cha_buf(dados);
+    forge bs: *stone = ofs_alloc(n + 64);
+    forge nn: *stone = ofs_alloc(16);
+    *nn = 0;
+    forge ok: bool = EVP_CipherInit_ex(ctx, EVP_chacha20(), 0, bk, bi, 1 as i32) == 1;
+    if (ok && n > 0) { ok = EVP_CipherUpdate(ctx, bs as stone, nn, be, n as i32) == 1; }
+    EVP_CIPHER_CTX_free(ctx);
+    if (ok) { _cha_le(bs, n, r); }
+    _cha_solta(bk, 32);
+    _cha_solta(be, n);
+    _cha_solta(bs, n);
+    ofs_free(bi); ofs_free(nn);
+    return r;
+}
+
+// Etiqueta Poly1305 de 16 bytes. A chave de 32 bytes so pode ser usada em UMA mensagem.
+fracture vein poly1305(chave: Array<stone>, dados: Array<stone>) -> ChachaRes {
+    if (ofs_array_len(chave) != 32 || !_cha_bytes(chave)) { return _cha_ruim("chave invalida: precisa de 32 bytes"); }
+    if (!_cha_bytes(dados)) { return _cha_ruim("byte fora de 0..255"); }
+    forge r: ChachaRes = _cha_ruim("falha do OpenSSL");
+    forge bk: *stone = _cha_buf(chave);
+    // EVP_PKEY_POLY1305 = NID_poly1305 = 1061 (obj_mac.h)
+    forge pk: *stone = EVP_PKEY_new_raw_private_key(1061, 0, ((bk as stone) as obsidian), 32);
+    _cha_solta(bk, 32);
+    if (pk == null) { return r; }
+    forge ctx: *stone = EVP_MD_CTX_new();
+    if (ctx == null) { EVP_PKEY_free(pk); return r; }
+    forge n: stone = ofs_array_len(dados);
+    forge be: *stone = _cha_buf(dados);
+    forge bs: *stone = ofs_alloc(32);
+    forge nn: *stone = ofs_alloc(16);
+    *nn = 16;
+    forge ok: bool = EVP_DigestSignInit(ctx, 0, 0, 0, pk) == 1 && EVP_DigestSign(ctx, ((bs as stone) as obsidian), nn, ((be as stone) as obsidian), n) == 1 && *nn == 16;
+    EVP_MD_CTX_free(ctx);
+    EVP_PKEY_free(pk);
+    if (ok) { _cha_le(bs, 16, r); }
+    _cha_solta(be, n);
+    ofs_free(bs); ofs_free(nn);
+    return r;
+}
+
+// Compara duas etiquetas percorrendo todos os bytes, sem parar na primeira diferenca.
+vein poly1305_igual(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge d: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { d = d | (a[i] ^ b[i]); i = i + 1; }
+    return d == 0;
+}

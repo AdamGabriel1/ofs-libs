@@ -1,0 +1,9 @@
+attach {F:../lib/flags.ofs}
+
+core main() {
+    forge r: FlagsRes = flags_ler("tela-nova = 25% +ana\nmodo-escuro = sim\n");
+    if (!r.ok) { echo(r.erro); return; }
+    echo(flags_vale(r.flags, "modo-escuro"));             // true
+    echo(flags_vale(r.flags, "tela-nova", "ana"));        // true: liberada na lista
+    echo(flags_vale(r.flags, "nao-existe", "ana"));       // false: o padrao
+}

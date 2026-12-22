@@ -1,0 +1,76 @@
+// Testes do diff-binario.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/diff_binario.ofs}
+
+vein tx(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { ofs_array_push(r, ofs_str_char_at(s, i)); i = i + 1; }
+    return r;
+}
+vein igual(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { if (a[i] != b[i]) { return false; } i = i + 1; }
+    return true;
+}
+vein volta(nome: obsidian, a: Array<stone>, b: Array<stone>, bloco: stone) -> void {
+    forge r: DiffRes = diffbin_gera(a, b, bloco);
+    forge s: DiffRes = diffbin_aplica(a, r.bytes);
+    ofstest_check(nome + " (" + ofs_array_len(r.bytes) + " bytes)", r.ok && s.ok && igual(s.bytes, b) && diffbin_resumo(r.bytes).ok);
+}
+vein ruido(n: stone, x: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    while (n > 0) { x = (x * 1103515245 + 12345) & 2147483647; ofs_array_push(r, (x >> 16) & 255); n = n - 1; }
+    return r;
+}
+core main() {
+    ofstest_iniciar();
+    forge nada: Array<stone> = [];
+    volta("vazio para vazio", nada, nada, 16);
+    volta("vazio para algo", nada, tx("abc"), 16);
+    volta("algo para vazio", tx("abc"), nada, 16);
+    volta("texto pequeno", tx("o gato preto pulou o muro"), tx("o gato branco pulou o muro alto"), 4);
+    forge a: Array<stone> = ruido(4000, 1);
+    forge b: Array<stone> = [];
+    forge i: stone = 0;
+    // insere no comeco, troca no meio, tira um pedaco e move o fim para o inicio
+    while (i < 500) { ofs_array_push(b, a[3500 + i]); i = i + 1; }
+    ofs_array_push(b, 1); ofs_array_push(b, 2);
+    i = 0;
+    while (i < 3500) { if (i < 1000 || i > 1200) { forge v: stone = a[i]; if (i == 2000) { v = v ^ 1; } ofs_array_push(b, v); } i = i + 1; }
+    forge r: DiffRes = diffbin_gera(a, b);
+    volta("edicoes em 4000 bytes", a, b, 16);
+    ofstest_check("remendo pequeno (" + ofs_array_len(r.bytes) + ")", ofs_array_len(r.bytes) < 150);
+    forge s: DiffResumo = diffbin_resumo(r.bytes);
+    ofstest_check("resumo", s.tam_antiga == 4000 && s.tam_nova == ofs_array_len(b) && s.copiados + s.inseridos == s.tam_nova && s.copias >= 4);
+    volta("sem nada em comum", ruido(300, 5), ruido(300, 9), 8);
+    volta("repetitivo", tx("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), tx("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"), 4);
+    // robustez: antiga errada, remendo corrompido em qualquer byte, truncado
+    ofstest_igual("antiga errada", diffbin_aplica(tx("outra"), r.bytes).erro, "a sequencia antiga nao e a que gerou o remendo");
+    forge pa: Array<stone> = tx("o gato preto pulou o muro");
+    forge pb: Array<stone> = tx("o gato branco pulou o muro alto");
+    forge p: DiffRes = diffbin_gera(pa, pb, 4);
+    forge ok: bool = true;
+    i = 0;
+    while (i < ofs_array_len(p.bytes)) {
+        forge velho: stone = p.bytes[i];
+        forge x: stone = 1;
+        while (x < 256) {
+            p.bytes[i] = velho ^ x;
+            forge q: DiffRes = diffbin_aplica(pa, p.bytes);
+            if (q.ok && !igual(q.bytes, pb)) { ok = false; }
+            x = x * 2;
+        }
+        p.bytes[i] = velho;
+        i = i + 1;
+    }
+    ofstest_check("bit trocado nunca da resultado errado", ok);
+    ofs_array_pop(p.bytes);
+    ofstest_check("truncado", !diffbin_aplica(pa, p.bytes).ok);
+    ofstest_igual("nao e remendo", diffbin_aplica(pa, tx("ola")).erro, "nao e um remendo OFSD versao 1");
+    ofstest_igual("copia enorme", diffbin_resumo([79, 70, 83, 68, 1, 3, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 0, 100]).erro, "copia fora dos limites");
+    ofstest_igual("bloco invalido", diffbin_gera(pa, pb, 3).erro, "bloco fora de 4..4096");
+    ofstest_igual("byte invalido", diffbin_gera([256], pb).erro, "byte fora de 0..255");
+    ofstest_resumo();
+}

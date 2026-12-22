@@ -1,0 +1,8 @@
+attach {F:../lib/unidades.ofs}
+
+core main() {
+    forge r: UniRes = uni_converte(42.195, "km", "mi");
+    if (r.ok) { echo(r.valor); }
+    echo(uni_converte(25.0, "C", "F").valor);       // 77
+    echo(uni_converte(1.0, "kg", "m").erro);        // kg mede massa e m mede comprimento
+}

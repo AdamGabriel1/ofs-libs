@@ -1,0 +1,163 @@
+// flags: liga e desliga funcionalidades por nome, para todos, para uma lista de chaves ou para uma porcentagem estavel delas.
+// A chave costuma ser o id do usuario. A mesma chave recebe sempre a mesma resposta para a mesma flag.
+attach {map}
+
+monolith Flag { ligada: bool  percentual: stone  sim: Array<obsidian>  nao: Array<obsidian> }
+monolith Flags { itens: Map<obsidian, Flag>  nomes: Array<obsidian> }
+monolith FlagsRes { ok: bool  erro: obsidian  flags: Flags }
+
+// Conjunto vazio.
+vein flags_novo() -> Flags {
+    forge f: Flags;
+    f.itens = map.new<obsidian, Flag>();
+    f.nomes = [];
+    return f;
+}
+
+vein _flags_pega(f: Flags, nome: obsidian) -> Flag {
+    if (!f.itens.has(nome)) {
+        forge n: Flag;
+        n.ligada = false; n.percentual = 0; n.sim = []; n.nao = [];
+        f.itens.set(nome, n);
+        ofs_array_push(f.nomes, nome);
+    }
+    forge v: Flag;
+    return f.itens.get(nome, v);
+}
+
+// Liga ou desliga para todos. Desligada vence tudo, menos a lista `sim`.
+vein flags_liga(f: Flags, nome: obsidian, ligada: bool) -> void {
+    forge x: Flag = _flags_pega(f, nome);
+    x.ligada = ligada; x.percentual = 0;
+    if (ligada) { x.percentual = 10000; }
+    f.itens.set(nome, x);
+}
+
+// Liga para uma parte das chaves, em centesimos de por cento: 2550 = 25,5%. Aumentar o valor so acrescenta chaves; quem ja tinha continua tendo. Fora de 0..10000 e ajustado ao limite.
+vein flags_percentual(f: Flags, nome: obsidian, centesimos: stone) -> void {
+    forge x: Flag = _flags_pega(f, nome);
+    if (centesimos < 0) { centesimos = 0; }
+    if (centesimos > 10000) { centesimos = 10000; }
+    x.ligada = centesimos > 0; x.percentual = centesimos;
+    f.itens.set(nome, x);
+}
+
+// Fixa a resposta para uma chave, acima da porcentagem.
+vein flags_chave(f: Flags, nome: obsidian, chave: obsidian, ligada: bool) -> void {
+    forge x: Flag = _flags_pega(f, nome);
+    x.sim = _flags_sem(x.sim, chave);
+    x.nao = _flags_sem(x.nao, chave);
+    if (ligada) { ofs_array_push(x.sim, chave); } else { ofs_array_push(x.nao, chave); }
+    f.itens.set(nome, x);
+}
+
+vein _flags_sem(l: Array<obsidian>, v: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    cycle (x in l) { if (x != v) { ofs_array_push(r, x); } }
+    return r;
+}
+
+// Posicao fixa da chave naquela flag, de 0 a 9999. Depende dos dois nomes: as mesmas pessoas nao sao sempre as primeiras.
+vein flags_balde(nome: obsidian, chave: obsidian) -> stone {
+    forge s: obsidian = nome + "\x01" + chave;
+    forge h: stone = -3750763034362895579;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { h = (h ^ ofs_str_char_at(s, i)) * 1099511628211; i = i + 1; }
+    // mistura final do splitmix64: sem ela, chaves parecidas caem em baldes vizinhos
+    forge x: u64 = h as u64;
+    x = (x ^ (x >> 30)) * (0xbf58476d1ce4e5b9 as u64);
+    x = (x ^ (x >> 27)) * (0x94d049bb133111eb as u64);
+    x = x ^ (x >> 31);
+    return ((x >> 1) as stone) % 10000;
+}
+
+// A flag vale para esta chave? `padrao` responde quando a flag nao existe.
+vein flags_vale(f: Flags, nome: obsidian, chave: obsidian = "", padrao: bool = false) -> bool {
+    if (!f.itens.has(nome)) { return padrao; }
+    forge v: Flag;
+    forge x: Flag = f.itens.get(nome, v);
+    cycle (k in x.nao) { if (k == chave) { return false; } }
+    cycle (k in x.sim) { if (k == chave) { return true; } }
+    if (!x.ligada) { return false; }
+    return x.percentual >= 10000 || flags_balde(nome, chave) < x.percentual;
+}
+
+vein _flags_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && ofs_str_char_at(s, a) <= 32) { a = a + 1; }
+    while (b > a && ofs_str_char_at(s, b - 1) <= 32) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+// "25.5%" em centesimos, ou -1.
+vein _flags_pct(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s) - 1;
+    forge v: stone = 0;
+    forge casas: stone = -1;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 46 && casas < 0 && i > 0) { casas = 0; }
+        else if (c >= 48 && c <= 57 && casas < 2 && v < 100000) { v = v * 10 + c - 48; if (casas >= 0) { casas = casas + 1; } }
+        else { return -1; }
+        i = i + 1;
+    }
+    if (n < 1 || casas == 0) { return -1; }
+    if (casas < 0) { v = v * 100; } else if (casas == 1) { v = v * 10; }
+    if (v > 10000) { return -1; }
+    return v;
+}
+
+// Le flags de um texto, uma por linha: "nome = sim", "nome = nao" ou "nome = 25%", com chaves fixas depois ("+ana -beto"). "#" comeca comentario. ok=false aponta a linha errada.
+vein flags_ler(texto: obsidian) -> FlagsRes {
+    forge r: FlagsRes;
+    r.ok = false; r.erro = ""; r.flags = flags_novo();
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    forge linha: stone = 0;
+    while (i < n) {
+        forge ini: stone = i;
+        while (i < n && ofs_str_char_at(texto, i) != 10) { i = i + 1; }
+        forge l: obsidian = ofs_str_substr(texto, ini, i - ini);
+        i = i + 1;
+        linha = linha + 1;
+        forge c: stone = 0;
+        while (c < ofs_str_len(l) && ofs_str_char_at(l, c) != 35) { c = c + 1; }
+        l = _flags_apara(ofs_str_substr(l, 0, c));
+        if (l == "") { continue; }
+        r.erro = "linha " + linha + ": " + l;
+        forge e: stone = 0;
+        while (e < ofs_str_len(l) && ofs_str_char_at(l, e) != 61) { e = e + 1; }
+        forge nome: obsidian = _flags_apara(ofs_str_substr(l, 0, e));
+        if (nome == "" || e >= ofs_str_len(l) || r.flags.itens.has(nome)) { return r; }
+        forge p: stone = e + 1;
+        forge k: stone = 0;
+        while (p < ofs_str_len(l)) {
+            while (p < ofs_str_len(l) && ofs_str_char_at(l, p) <= 32) { p = p + 1; }
+            forge a: stone = p;
+            while (p < ofs_str_len(l) && ofs_str_char_at(l, p) > 32) { p = p + 1; }
+            forge v: obsidian = ofs_str_substr(l, a, p - a);
+            if (v == "") { break; }
+            if (k == 0) {
+                if (v == "sim") { flags_liga(r.flags, nome, true); }
+                else if (v == "nao" || v == "não") { flags_liga(r.flags, nome, false); }
+                else {
+                    if (ofs_str_char_at(v, ofs_str_len(v) - 1) != 37) { return r; }
+                    forge q: stone = _flags_pct(v);
+                    if (q < 0) { return r; }
+                    flags_percentual(r.flags, nome, q);
+                }
+            } else {
+                forge s: stone = ofs_str_char_at(v, 0);
+                if ((s != 43 && s != 45) || ofs_str_len(v) < 2) { return r; }
+                flags_chave(r.flags, nome, ofs_str_substr(v, 1, ofs_str_len(v) - 1), s == 43);
+            }
+            k = k + 1;
+        }
+        if (k == 0) { return r; }
+        r.erro = "";
+    }
+    r.ok = true;
+    return r;
+}

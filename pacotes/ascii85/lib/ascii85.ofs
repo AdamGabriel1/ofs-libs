@@ -1,0 +1,124 @@
+// ascii85: codificacao Ascii85 da Adobe (PostScript/PDF, com o atalho "z") e Z85 (ZeroMQ, RFC 32).
+// Bytes entram e saem como Array<stone> com valores 0..255.
+
+monolith A85Bytes { ok: bool  erro: obsidian  bytes: Array<stone> }
+
+const A85_Z85: obsidian = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+const A85_TAB: obsidian = "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstu";
+
+vein _a85_ruim(erro: obsidian) -> A85Bytes {
+    forge r: A85Bytes;
+    r.ok = false; r.erro = erro; r.bytes = [];
+    return r;
+}
+
+vein _a85_grupo(v: stone, n: stone, tab: obsidian) -> obsidian {
+    forge s: obsidian = "";
+    forge div: stone = 52200625;
+    forge i: stone = 0;
+    while (i < n) { s = s + ofs_str_substr(tab, v / div % 85, 1); div = div / 85; i = i + 1; }
+    return s;
+}
+
+vein _a85_cod(b: Array<stone>, z: bool, tab: obsidian) -> obsidian {
+    forge n: stone = ofs_array_len(b);
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = 0;
+        forge k: stone = 0;
+        while (k < 4) {
+            forge x: stone = 0;
+            if (i + k < n) { x = b[i + k]; }
+            if (x < 0 || x > 255) { return ""; }
+            v = v * 256 + x;
+            k = k + 1;
+        }
+        forge m: stone = n - i;
+        if (m > 4) { m = 4; }
+        if (z && v == 0 && m == 4) { s = s + "z"; } else { s = s + _a85_grupo(v, m + 1, tab); }
+        i = i + 4;
+    }
+    return s;
+}
+
+// Codifica em Ascii85 da Adobe, com "z" para quatro zeros. Com `moldura`, envolve em "<~" e "~>". Vazio se algum valor estiver fora de 0..255.
+vein a85_codificar(b: Array<stone>, moldura: bool = false) -> obsidian {
+    forge s: obsidian = _a85_cod(b, true, A85_TAB);
+    if (moldura) { return "<~" + s + "~>"; }
+    return s;
+}
+
+// Decodifica Ascii85 da Adobe. Aceita a moldura "<~ ~>", "z" e espacos em branco. ok=false com caractere ou grupo invalido.
+vein a85_decodificar(s: obsidian) -> A85Bytes {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    if (n >= 2 && ofs_str_substr(s, 0, 2) == "<~") {
+        if (n < 4 || ofs_str_substr(s, n - 2, 2) != "~>") { return _a85_ruim("moldura sem fim"); }
+        i = 2;
+        n = n - 2;
+    } else if (n >= 2 && ofs_str_substr(s, n - 2, 2) == "~>") { n = n - 2; }
+    forge r: A85Bytes;
+    r.ok = true; r.erro = ""; r.bytes = [];
+    forge v: stone = 0;
+    forge k: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 122) {
+            if (k != 0) { return _a85_ruim("'z' no meio de um grupo"); }
+            ofs_array_push(r.bytes, 0); ofs_array_push(r.bytes, 0); ofs_array_push(r.bytes, 0); ofs_array_push(r.bytes, 0);
+        } else if (c >= 33 && c <= 117) {
+            v = v * 85 + c - 33;
+            k = k + 1;
+            if (k == 5) {
+                if (v > 4294967295) { return _a85_ruim("grupo acima de 2^32"); }
+                _a85_poe(r.bytes, v, 4);
+                v = 0; k = 0;
+            }
+        } else if (c != 32 && c != 9 && c != 10 && c != 13) { return _a85_ruim("caractere invalido na posicao " + i); }
+        i = i + 1;
+    }
+    if (k == 1) { return _a85_ruim("grupo final com um caractere"); }
+    if (k > 1) {
+        forge m: stone = k - 1;
+        while (k < 5) { v = v * 85 + 84; k = k + 1; }
+        if (v > 4294967295) { return _a85_ruim("grupo acima de 2^32"); }
+        _a85_poe(r.bytes, v, m);
+    }
+    return r;
+}
+
+vein _a85_poe(b: Array<stone>, v: stone, m: stone) -> void {
+    forge d: stone = 24;
+    while (m > 0) { ofs_array_push(b, (v >> d) & 255); d = d - 8; m = m - 1; }
+}
+
+// Codifica em Z85. O tamanho precisa ser multiplo de 4 (regra do Z85); senao, ou com valor fora de 0..255, devolve vazio.
+vein z85_codificar(b: Array<stone>) -> obsidian {
+    if (ofs_array_len(b) % 4 != 0) { return ""; }
+    return _a85_cod(b, false, A85_Z85);
+}
+
+// Decodifica Z85. ok=false se o tamanho nao for multiplo de 5 ou houver caractere invalido.
+vein z85_decodificar(s: obsidian) -> A85Bytes {
+    forge n: stone = ofs_str_len(s);
+    if (n % 5 != 0) { return _a85_ruim("tamanho nao e multiplo de 5"); }
+    forge r: A85Bytes;
+    r.ok = true; r.erro = ""; r.bytes = [];
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge k: stone = 0;
+        while (k < 85 && ofs_str_char_at(A85_Z85, k) != c) { k = k + 1; }
+        if (k == 85) { return _a85_ruim("caractere invalido na posicao " + i); }
+        v = v * 85 + k;
+        i = i + 1;
+        if (i % 5 == 0) {
+            if (v > 4294967295) { return _a85_ruim("grupo acima de 2^32"); }
+            _a85_poe(r.bytes, v, 4);
+            v = 0;
+        }
+    }
+    return r;
+}

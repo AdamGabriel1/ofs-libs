@@ -1,0 +1,10 @@
+attach {F:../lib/testes_bdd.ofs}
+
+core main() {
+    forge b: Bdd = bdd_novo();
+    bdd_passo(b, "que tenho {n} maçãs", geode (c: BddCtx) -> void { c.vars.set("n", "" + bdd_num(c, "n")); });
+    bdd_passo(b, "como {n}", geode (c: BddCtx) -> void { c.vars.set("n", "" + (ofs_obsidian_to_stone(c.vars.get("n", "0")) - bdd_num(c, "n"))); });
+    bdd_passo(b, "sobram {n}", geode (c: BddCtx) -> void { bdd_igual(c.vars.get("n", ""), bdd_arg(c, "n")); });
+    // o texto costuma vir de um arquivo .feature, com fs.read
+    bdd_executa(b, "Funcionalidade: Lanche\nCenário: comer\n  Dado que tenho 5 maçãs\n  Quando como 2\n  Então sobram 3\n");
+}

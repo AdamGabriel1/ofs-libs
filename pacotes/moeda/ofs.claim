@@ -1,0 +1,12 @@
+name = moeda
+version = 0.1.0
+description = Valores em reais sobre decimal: formatar, ler, arredondar, calcular percentual e ratear sem perder centavos
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/moeda.ofs
+channel = beta
+tags = moeda, real, dinheiro, decimal
+include = lib
+
+[deps]
+decimal = ^0.1.0

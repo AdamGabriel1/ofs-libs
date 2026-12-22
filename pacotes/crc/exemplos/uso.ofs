@@ -1,0 +1,8 @@
+attach {F:../lib/crc.ofs}
+
+core main() {
+    echo(crc_texto("CRC-32", "123456789"));              // 3421780262
+    forge c: Crc = crc_novo("CRC-16/MODBUS");
+    crc_soma(c, [1, 3, 0, 0, 0, 10]);
+    echo(crc_hex(c));                                     // CDC5
+}

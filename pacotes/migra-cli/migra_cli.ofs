@@ -1,0 +1,12 @@
+// Entrada do migra-cli: ofs run migra_cli.ofs -- estado|aplica|nova ...
+attach {process}
+attach {F:lib/migra_cli.ofs}
+
+core main() {
+    // o primeiro item de process.args() e o caminho do executavel
+    forge todos: Array<obsidian> = process.args();
+    forge args: Array<obsidian> = [];
+    forge i: stone = 1;
+    while (i < ofs_array_len(todos)) { ofs_array_push(args, todos[i]); i = i + 1; }
+    ofs_exit(migcli_principal(args));
+}

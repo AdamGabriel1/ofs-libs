@@ -1,0 +1,12 @@
+attach {F:../lib/ical.ofs}
+
+core main() {
+    forge c: Ical = ical_novo("Trabalho");
+    forge e: IcalEvento = ical_evento("reuniao-1@exemplo.com", "Reunião semanal", 1767607200, 1767610800);   // 2026-01-05 10:00 UTC
+    e.rrule = "FREQ=WEEKLY;COUNT=3";
+    e.alarme_min = 15;
+    ofs_array_push(c.eventos, e);
+    forge lido: Ical = ical_ler(ical_escreve(c, chrono.unix()));
+    if (!lido.ok) { echo(lido.erro); return; }
+    cycle (t in ical_ocorrencias(lido.eventos[0], 0, 1800000000).inicios) { echo(chrono.format(t, "%Y-%m-%d %H:%M")); }
+}

@@ -1,0 +1,174 @@
+// robots: leitor de robots.txt (RFC 9309): grupos por agente, Allow e Disallow com * e $, sitemaps e Crawl-delay.
+extern vein ofs_str_lower(s: obsidian) -> obsidian
+
+monolith RobotsRegra { permite: bool  padrao: obsidian }
+monolith RobotsGrupo { agentes: Array<obsidian>  regras: Array<RobotsRegra>  atraso: stone }
+monolith Robots { grupos: Array<RobotsGrupo>  sitemaps: Array<obsidian> }
+
+vein _rob_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && ofs_str_char_at(s, a) <= 32) { a = a + 1; }
+    while (b > a && ofs_str_char_at(s, b - 1) <= 32) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+vein _rob_hex(c: stone) -> stone {
+    if (c >= 48 && c <= 57) { return c - 48; }
+    if (c >= 65 && c <= 70) { return c - 55; }
+    if (c >= 97 && c <= 102) { return c - 87; }
+    return -1;
+}
+
+// Forma unica para comparar: decodifica %XX de caracteres comuns e codifica os que nao sao ASCII.
+vein _rob_forma(s: obsidian) -> obsidian {
+    forge h: obsidian = "0123456789ABCDEF";
+    forge r: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 37 && i + 2 < n && _rob_hex(ofs_str_char_at(s, i + 1)) >= 0 && _rob_hex(ofs_str_char_at(s, i + 2)) >= 0) {
+            forge v: stone = _rob_hex(ofs_str_char_at(s, i + 1)) * 16 + _rob_hex(ofs_str_char_at(s, i + 2));
+            // so letras, digitos, - . _ ~ podem ser decodificados sem mudar o sentido
+            if ((v >= 48 && v <= 57) || (v >= 65 && v <= 90) || (v >= 97 && v <= 122) || v == 45 || v == 46 || v == 95 || v == 126) {
+                r = r + ofs_str_substr("-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", v - 45, 1);
+            } else { r = r + "%" + ofs_str_substr(h, v / 16, 1) + ofs_str_substr(h, v % 16, 1); }
+            i = i + 3;
+            continue;
+        }
+        if (c > 127) { r = r + "%" + ofs_str_substr(h, c / 16, 1) + ofs_str_substr(h, c % 16, 1); } else { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Le um robots.txt. Nunca falha: linhas desconhecidas sao ignoradas, como manda a RFC.
+vein robots_ler(texto: obsidian) -> Robots {
+    forge r: Robots;
+    r.grupos = []; r.sitemaps = [];
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    if (n >= 3 && ofs_str_substr(texto, 0, 3) == "\xef\xbb\xbf") { i = 3; }
+    // so depois de uma regra um novo User-agent abre outro grupo
+    forge juntando: bool = false;
+    while (i < n) {
+        forge ini: stone = i;
+        while (i < n && ofs_str_char_at(texto, i) != 10 && ofs_str_char_at(texto, i) != 13) { i = i + 1; }
+        forge l: obsidian = ofs_str_substr(texto, ini, i - ini);
+        i = i + 1;
+        forge f: stone = 0;
+        while (f < ofs_str_len(l) && ofs_str_char_at(l, f) != 35) { f = f + 1; }
+        forge d: stone = 0;
+        while (d < f && ofs_str_char_at(l, d) != 58) { d = d + 1; }
+        if (d == f) { continue; }
+        forge k: obsidian = ofs_str_lower(_rob_apara(ofs_str_substr(l, 0, d)));
+        forge v: obsidian = _rob_apara(ofs_str_substr(l, d + 1, f - d - 1));
+        if (k == "sitemap") { if (v != "") { ofs_array_push(r.sitemaps, v); } continue; }
+        forge ng: stone = ofs_array_len(r.grupos);
+        if (k == "user-agent") {
+            if (juntando) { ofs_array_push(r.grupos[ng - 1].agentes, ofs_str_lower(v)); }
+            else {
+                forge g: RobotsGrupo;
+                g.agentes = [ofs_str_lower(v)]; g.regras = []; g.atraso = -1;
+                ofs_array_push(r.grupos, g);
+                juntando = true;
+            }
+            continue;
+        }
+        if (ng == 0) { continue; }
+        if (k == "allow" || k == "disallow") {
+            juntando = false;
+            // "Disallow:" vazio nao proibe nada
+            if (v == "") { continue; }
+            forge x: RobotsRegra;
+            x.permite = k == "allow"; x.padrao = _rob_forma(v);
+            ofs_array_push(r.grupos[ng - 1].regras, x);
+        } else if (k == "crawl-delay") {
+            juntando = false;
+            forge t: stone = 0;
+            forge j: stone = 0;
+            while (j < ofs_str_len(v) && j < 9 && ofs_str_char_at(v, j) >= 48 && ofs_str_char_at(v, j) <= 57) { t = t * 10 + ofs_str_char_at(v, j) - 48; j = j + 1; }
+            if (j > 0) { r.grupos[ng - 1].atraso = t; }
+        }
+    }
+    return r;
+}
+
+// O padrao (com * e $ no fim) casa com o comeco do caminho?
+vein _rob_casa(p: obsidian, s: obsidian) -> bool {
+    forge np: stone = ofs_str_len(p);
+    forge ns: stone = ofs_str_len(s);
+    forge fim: bool = np > 0 && ofs_str_char_at(p, np - 1) == 36;
+    if (fim) { np = np - 1; }
+    forge i: stone = 0;
+    forge j: stone = 0;
+    forge ei: stone = -1;
+    forge ej: stone = 0;
+    while (true) {
+        if (i == np && (!fim || j == ns)) { return true; }
+        if (i < np && ofs_str_char_at(p, i) == 42) { ei = i; ej = j; i = i + 1; continue; }
+        if (i < np && j < ns && ofs_str_char_at(p, i) == ofs_str_char_at(s, j)) { i = i + 1; j = j + 1; continue; }
+        // volta ao ultimo * e faz ele engolir mais um: custo O(np * ns), sem explosao
+        if (ei < 0 || ej >= ns) { return false; }
+        ej = ej + 1;
+        i = ei + 1;
+        j = ej;
+    }
+    return false;
+}
+
+// Nome do agente sem a versao: "MeuBot/1.0" -> "meubot".
+vein _rob_agente(a: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_str_len(a)) {
+        forge c: stone = ofs_str_char_at(a, i);
+        if (!((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95)) { break; }
+        i = i + 1;
+    }
+    return ofs_str_lower(ofs_str_substr(a, 0, i));
+}
+
+// Indices dos grupos que valem para o agente; os de "*" se nenhum tiver o nome dele.
+vein _rob_grupos(r: Robots, agente: obsidian) -> Array<stone> {
+    forge alvo: obsidian = _rob_agente(agente);
+    forge meus: Array<stone> = [];
+    forge gerais: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.grupos)) {
+        forge m: bool = false;
+        forge g: bool = false;
+        cycle (a in r.grupos[i].agentes) {
+            if (a == "*") { g = true; } else if (alvo != "" && _rob_agente(a) == alvo) { m = true; }
+        }
+        if (m) { ofs_array_push(meus, i); }
+        if (g) { ofs_array_push(gerais, i); }
+        i = i + 1;
+    }
+    if (ofs_array_len(meus) > 0) { return meus; }
+    return gerais;
+}
+
+// O agente pode visitar o caminho (com a query, ex.: "/busca?q=x")? Vale a regra de padrao mais longo; no empate, Allow. "/robots.txt" e sempre permitido.
+vein robots_permite(r: Robots, agente: obsidian, caminho: obsidian) -> bool {
+    forge c: obsidian = _rob_forma(caminho);
+    if (c == "") { c = "/"; }
+    if (c == "/robots.txt") { return true; }
+    forge melhor: stone = -1;
+    forge ok: bool = true;
+    cycle (g in _rob_grupos(r, agente)) {
+        forge i_x1: stone = 0; while (i_x1 < ofs_array_len(r.grupos[g].regras)) { forge x = r.grupos[g].regras[i_x1]; i_x1 = i_x1 + 1;
+            forge t: stone = ofs_str_len(x.padrao);
+            if (t < melhor || (t == melhor && !x.permite)) { continue; }
+            if (_rob_casa(x.padrao, c)) { melhor = t; ok = x.permite; }
+        }
+    }
+    return ok;
+}
+
+// Crawl-delay em segundos para o agente (extensao comum, fora da RFC), ou -1 se nao houver. Fracoes sao cortadas.
+vein robots_atraso(r: Robots, agente: obsidian) -> stone {
+    forge m: stone = -1;
+    cycle (g in _rob_grupos(r, agente)) { if (r.grupos[g].atraso > m) { m = r.grupos[g].atraso; } }
+    return m;
+}

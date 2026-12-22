@@ -1,0 +1,9 @@
+name = plural-pt
+version = 0.1.0
+description = Plural e singular em portugues por regras e excecoes, e contagem com a forma certa
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/plural_pt.ofs
+channel = beta
+tags = plural, portugues, texto
+include = lib

@@ -1,0 +1,10 @@
+attach {F:../lib/moeda.ofs}
+
+core main() {
+    forge total: Decimal = moeda_ler("R$ 1.234,56");
+    if (!total.ok) { echo(total.erro); return; }
+    forge taxa: Decimal = moeda_percentual(total, decimal.ler("2.5"));
+    echo(moeda_formata(taxa));                                  // R$ 30,86
+    echo(moeda_formata(decimal.somar(total, taxa)));            // R$ 1.265,42
+    cycle (parcela in moeda_rateia(total, 5)) { echo(moeda_formata(parcela)); }
+}

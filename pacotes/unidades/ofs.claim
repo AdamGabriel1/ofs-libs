@@ -1,0 +1,9 @@
+name = unidades
+version = 0.1.0
+description = Conversao entre unidades de comprimento, massa, tempo, area, volume, velocidade, dados, energia, potencia, pressao, angulo e temperatura
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/unidades.ofs
+channel = beta
+tags = unidades, medida, conversao
+include = lib

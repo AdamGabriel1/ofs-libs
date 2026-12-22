@@ -1,0 +1,9 @@
+name = bigint
+version = 0.1.0
+description = Inteiros de precisao arbitraria com sinal: soma, multiplicacao, divisao, potencia, potencia modular e mdc
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/bigint.ofs
+channel = beta
+tags = bigint, inteiro, matematica
+include = lib

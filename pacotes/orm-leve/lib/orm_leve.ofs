@@ -1,0 +1,195 @@
+// orm-leve: grava e le registros de tabelas SQLite sem escrever SQL. Um modelo descreve a tabela; um registro e um Map de coluna para texto.
+// Toda tabela tem a coluna "id", numerada pelo banco. As consultas usam o pacote sql-construtor, com valores sempre em parametros.
+attach {map}
+attach {F:../../sqlite/lib/sqlite.ofs}
+attach {F:../../sql-construtor/lib/sql_construtor.ofs}
+
+monolith OrmCampo { nome: obsidian  tipo: obsidian  obrigatorio: bool  unico: bool  refere: obsidian }
+monolith OrmModelo { tabela: obsidian  campos: Array<OrmCampo> }
+monolith OrmRes { ok: bool  erro: obsidian  linhas: Array<Map<obsidian, obsidian>> }
+
+// Modelo de uma tabela, so com "id".
+vein orm_modelo(tabela: obsidian) -> OrmModelo {
+    sql_nome(tabela);
+    forge m: OrmModelo;
+    m.tabela = tabela; m.campos = [];
+    return m;
+}
+
+vein _orm_poe(m: OrmModelo, nome: obsidian, tipo: obsidian, obrigatorio: bool, unico: bool, refere: obsidian) -> void {
+    sql_nome(nome);
+    if (tipo != "texto" && tipo != "inteiro" && tipo != "real" && tipo != "logico") { quake "orm: tipo desconhecido: " + tipo; }
+    if (nome == "id" || _orm_campo(m, nome) >= 0) { quake "orm: campo repetido: " + nome; }
+    forge c: OrmCampo;
+    c.nome = nome; c.tipo = tipo; c.obrigatorio = obrigatorio; c.unico = unico; c.refere = refere;
+    ofs_array_push(m.campos, c);
+}
+
+// Acrescenta um campo. tipo: "texto", "inteiro", "real" ou "logico" (gravado como 0 ou 1).
+vein orm_campo(m: OrmModelo, nome: obsidian, tipo: obsidian, obrigatorio: bool = false, unico: bool = false) -> void { _orm_poe(m, nome, tipo, obrigatorio, unico, ""); }
+
+// Acrescenta um campo com o id de um registro de outra tabela. O banco recusa id que nao existe e apagar registro ainda referido.
+vein orm_refere(m: OrmModelo, nome: obsidian, outro: OrmModelo, obrigatorio: bool = false) -> void { _orm_poe(m, nome, "inteiro", obrigatorio, false, outro.tabela); }
+
+vein _orm_campo(m: OrmModelo, nome: obsidian) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(m.campos)) { if (m.campos[i].nome == nome) { return i; } i = i + 1; }
+    return -1;
+}
+
+// Abre o banco com as referencias entre tabelas ligadas. null se nao abrir.
+vein orm_abre(caminho: obsidian) -> *stone {
+    forge db: *stone = sqlite_abre(caminho);
+    if (db == null) { return db; }
+    forge nada: Array<obsidian> = [];
+    // o SQLite so confere referencias se cada conexao pedir
+    sqlite_executa(db, "PRAGMA foreign_keys = ON", nada);
+    return db;
+}
+
+vein _orm_res(r: SqliteRes) -> OrmRes { forge o: OrmRes; o.ok = r.ok; o.erro = r.erro; o.linhas = r.linhas; return o; }
+
+vein _orm_erro(erro: obsidian) -> OrmRes { forge o: OrmRes; o.ok = false; o.erro = erro; o.linhas = []; return o; }
+
+// SQL que cria a tabela, para conferir ou usar numa migracao.
+vein orm_sql_tabela(m: OrmModelo) -> obsidian {
+    forge s: obsidian = "CREATE TABLE IF NOT EXISTS " + sql_nome(m.tabela) + " (\"id\" INTEGER PRIMARY KEY AUTOINCREMENT";
+    forge i: stone = 0;
+    while (i < ofs_array_len(m.campos)) {
+        forge c: OrmCampo = m.campos[i];
+        forge t: obsidian = "TEXT";
+        if (c.tipo == "inteiro") { t = "INTEGER"; }
+        if (c.tipo == "real") { t = "REAL"; }
+        if (c.tipo == "logico") { t = "INTEGER"; }
+        s = s + ", " + sql_nome(c.nome) + " " + t;
+        if (c.obrigatorio) { s = s + " NOT NULL"; }
+        if (c.unico) { s = s + " UNIQUE"; }
+        if (c.refere != "") { s = s + " REFERENCES " + sql_nome(c.refere) + " (\"id\")"; }
+        i = i + 1;
+    }
+    return s + ")";
+}
+
+// Cria a tabela se ela nao existir. Nao altera tabela existente: para isso use migracoes.
+vein orm_cria(db: *stone, m: OrmModelo) -> OrmRes { forge nada: Array<obsidian> = []; return _orm_res(sqlite_executa(db, orm_sql_tabela(m), nada)); }
+
+vein _orm_numero(s: obsidian, real_: bool) -> bool {
+    forge i: stone = 0;
+    forge n: stone = 0;
+    forge ponto: bool = false;
+    if (ofs_str_len(s) > 0) { if (ofs_str_char_at(s, 0) == 45) { i = 1; } }
+    if (ofs_str_len(s) - i > 18 && !real_) { return false; }
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 48 && c <= 57) { n = n + 1; }
+        else if (c == 46 && real_ && !ponto && n > 0 && i + 1 < ofs_str_len(s)) { ponto = true; }
+        else { return false; }
+        i = i + 1;
+    }
+    return n > 0;
+}
+
+// Confere um registro com o modelo. Devolve "" ou o primeiro problema. `novo` exige os campos obrigatorios.
+vein orm_confere(m: OrmModelo, reg: Map<obsidian, obsidian>, novo: bool = true) -> obsidian {
+    forge ks: Array<obsidian> = reg.keys();
+    cycle (k in ks) { if (k != "id" && _orm_campo(m, k) < 0) { return "campo desconhecido: " + k; } }
+    forge i: stone = 0;
+    while (i < ofs_array_len(m.campos)) {
+        forge c: OrmCampo = m.campos[i];
+        i = i + 1;
+        forge tem: bool = reg.has(c.nome);
+        forge v: obsidian = reg.get(c.nome, "");
+        if (c.obrigatorio && ((novo && !tem) || (tem && v == ""))) { return "falta o campo " + c.nome; }
+        if (!tem || v == "") { continue; }
+        if (c.tipo == "inteiro" && !_orm_numero(v, false)) { return c.nome + " precisa ser inteiro: " + v; }
+        if (c.tipo == "real" && !_orm_numero(v, true)) { return c.nome + " precisa ser numero: " + v; }
+        if (c.tipo == "logico" && v != "0" && v != "1") { return c.nome + " precisa ser 0 ou 1: " + v; }
+    }
+    return "";
+}
+
+// Grava o registro: sem "id" inclui e preenche o id; com "id" muda so os campos presentes. Campo opcional com "" e gravado como NULL.
+vein orm_salva(db: *stone, m: OrmModelo, reg: Map<obsidian, obsidian>) -> OrmRes {
+    forge novo: bool = reg.get("id", "") == "";
+    forge e: obsidian = orm_confere(m, reg, novo);
+    if (e != "") { return _orm_erro(e); }
+    forge cs: Array<obsidian> = [];
+    forge vs: Array<obsidian> = [];
+    forge q: Sql = sql_atualiza(m.tabela);
+    forge n: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(m.campos)) {
+        forge c: obsidian = m.campos[i].nome;
+        i = i + 1;
+        if (!reg.has(c)) { continue; }
+        n = n + 1;
+        if (reg.get(c, "") == "") { sql_troca_nulo(q, c); continue; }
+        sql_troca(q, c, reg.get(c, ""));
+        ofs_array_push(cs, c); ofs_array_push(vs, reg.get(c, ""));
+    }
+    if (novo) {
+        forge nada: Array<obsidian> = [];
+        forge r: SqliteRes;
+        if (ofs_array_len(cs) == 0) { r = sqlite_executa(db, "INSERT INTO " + sql_nome(m.tabela) + " DEFAULT VALUES", nada); }
+        else { r = sqlite_executa(db, sql_texto(sql_insere(m.tabela, cs, vs)), vs); }
+        if (r.ok) { reg.set("id", "" + sqlite.last_insert_rowid(db)); }
+        return _orm_res(r);
+    }
+    if (n == 0) { return _orm_erro("nenhum campo para mudar"); }
+    sql_onde(q, "id", "=", reg.get("id", ""));
+    forge r: OrmRes = _orm_res(sqlite_executa(db, sql_texto(q), sql_valores(q)));
+    if (r.ok) { if (sqlite.changes(db) == 0) { return _orm_erro("registro nao encontrado: " + reg.get("id", "")); } }
+    return r;
+}
+
+// Comeca uma consulta na tabela do modelo. Acrescente filtros e ordem com sql_onde, sql_ordena e sql_limita, e passe a orm_busca.
+vein orm_todos(m: OrmModelo) -> Sql { forge nada: Array<obsidian> = []; return sql_seleciona(m.tabela, nada); }
+
+// Executa uma consulta montada com orm_todos ou sql_seleciona. NULL chega como "".
+vein orm_busca(db: *stone, q: Sql) -> OrmRes { return _orm_res(sqlite_consulta(db, sql_texto(q), sql_valores(q))); }
+
+// Registro com esse id. ok=false se nao existe.
+vein orm_acha(db: *stone, m: OrmModelo, id: obsidian) -> OrmRes {
+    forge q: Sql = orm_todos(m);
+    sql_onde(q, "id", "=", id);
+    forge r: OrmRes = orm_busca(db, q);
+    if (r.ok) { if (ofs_array_len(r.linhas) == 0) { return _orm_erro("registro nao encontrado: " + id); } }
+    return r;
+}
+
+// Registros de `m` cujo `campo` aponta para `id`, na ordem de criacao.
+vein orm_filhos(db: *stone, m: OrmModelo, campo: obsidian, id: obsidian) -> OrmRes {
+    forge q: Sql = orm_todos(m);
+    sql_onde(q, campo, "=", id);
+    sql_ordena(q, "id");
+    return orm_busca(db, q);
+}
+
+// Quantos registros a consulta alcanca, sem contar limite. -1 em erro.
+vein orm_conta(db: *stone, m: OrmModelo, campo: obsidian = "", valor: obsidian = "") -> stone {
+    forge q: Sql = sql_seleciona(m.tabela, ["count(*)"]);
+    if (campo != "") { sql_onde(q, campo, "=", valor); }
+    forge r: OrmRes = orm_busca(db, q);
+    if (!r.ok) { return -1; }
+    forge l: Map<obsidian, obsidian> = r.linhas[0];
+    return ofs_obsidian_to_stone(l.get("count(*)", "-1"));
+}
+
+// Apaga pelo id. ok=false se nao existia ou se outra tabela ainda aponta para ele.
+vein orm_apaga(db: *stone, m: OrmModelo, id: obsidian) -> OrmRes {
+    forge q: Sql = sql_apaga(m.tabela);
+    sql_onde(q, "id", "=", id);
+    forge r: OrmRes = _orm_res(sqlite_executa(db, sql_texto(q), sql_valores(q)));
+    if (r.ok) { if (sqlite.changes(db) == 0) { return _orm_erro("registro nao encontrado: " + id); } }
+    return r;
+}
+
+// Executa `f` numa transacao: true confirma; false desfaz; erro lancado desfaz e segue adiante. Nao pode ser usada dentro de outra.
+vein orm_transacao(db: *stone, f: vein() -> bool) -> bool {
+    if (!sqlite.exec(db, "BEGIN IMMEDIATE")) { quake "orm: " + sqlite.errmsg(db); }
+    forge ok: bool = false;
+    tremor { ok = f(); } catch (e) { sqlite.exec(db, "ROLLBACK"); quake e; }
+    if (ok) { if (sqlite.exec(db, "COMMIT")) { return true; } }
+    sqlite.exec(db, "ROLLBACK");
+    return false;
+}

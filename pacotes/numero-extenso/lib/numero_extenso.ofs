@@ -1,0 +1,109 @@
+// numero-extenso: numeros por extenso em portugues do Brasil (cardinais, ordinais e valores em reais).
+// Cobre todo o intervalo de stone (ate quintilhoes). Texto em UTF-8, minusculas.
+
+vein _ext_unid(n: stone, fem: bool) -> obsidian {
+    if (fem && n == 1) { return "uma"; }
+    if (fem && n == 2) { return "duas"; }
+    forge t: Array<obsidian> = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+    return t[n];
+}
+
+// 1..999
+vein _ext_grupo(n: stone, fem: bool) -> obsidian {
+    if (n == 100) { return "cem"; }
+    forge cm: Array<obsidian> = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+    forge cf: Array<obsidian> = ["", "cento", "duzentas", "trezentas", "quatrocentas", "quinhentas", "seiscentas", "setecentas", "oitocentas", "novecentas"];
+    forge d: Array<obsidian> = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+    forge s: obsidian = "";
+    if (n >= 100) {
+        if (fem) { s = cf[n / 100]; } else { s = cm[n / 100]; }
+        n = n % 100;
+        if (n > 0) { s = s + " e "; }
+    }
+    if (n >= 20) {
+        s = s + d[n / 10];
+        n = n % 10;
+        if (n > 0) { s = s + " e "; }
+    }
+    if (n > 0) { s = s + _ext_unid(n, fem); }
+    return s;
+}
+
+// Cardinal: 1234 -> "mil duzentos e trinta e quatro". Com `feminino`, usa "uma", "duas", "duzentas"... (ex.: duas mil casas).
+vein extenso(n: stone, feminino: bool = false) -> obsidian {
+    if (n == 0) { return "zero"; }
+    // grupos de tres digitos, do menos significativo; o sinal sai de cada resto para aceitar o menor i64
+    forge g: Array<stone> = [];
+    forge v: stone = n;
+    while (v != 0) {
+        forge r: stone = v % 1000;
+        if (r < 0) { r = -r; }
+        ofs_array_push(g, r);
+        v = v / 1000;
+    }
+    forge sing: Array<obsidian> = ["", "mil", "milhão", "bilhão", "trilhão", "quatrilhão", "quintilhão"];
+    forge plur: Array<obsidian> = ["", "mil", "milhões", "bilhões", "trilhões", "quatrilhões", "quintilhões"];
+    forge menor: stone = 0;
+    while (g[menor] == 0) { menor = menor + 1; }
+    forge s: obsidian = "";
+    forge i: stone = ofs_array_len(g) - 1;
+    while (i >= 0) {
+        if (g[i] > 0) {
+            // "e" so antes do ultimo grupo, quando ele e menor que 100 ou centena exata
+            if (s != "") {
+                if (i == menor && (g[i] < 100 || g[i] % 100 == 0)) { s = s + " e "; } else { s = s + " "; }
+            }
+            if (i == 1 && g[i] == 1) { s = s + "mil"; }
+            else {
+                s = s + _ext_grupo(g[i], feminino && i < 2);
+                if (i > 0) { if (g[i] == 1) { s = s + " " + sing[i]; } else { s = s + " " + plur[i]; } }
+            }
+        }
+        i = i - 1;
+    }
+    if (n < 0) { return "menos " + s; }
+    return s;
+}
+
+// Valor em centavos por extenso, em reais: 150 -> "um real e cinquenta centavos".
+vein extenso_reais(centavos: stone) -> obsidian {
+    forge r: stone = centavos / 100;
+    forge c: stone = centavos % 100;
+    if (c < 0) { c = -c; }
+    if (centavos == 0) { return "zero real"; }
+    forge s: obsidian = "";
+    if (centavos < 0) { s = "menos "; if (r != 0) { r = -r; } }
+    if (r != 0) {
+        s = s + extenso(r);
+        // "um milhao de reais": pede "de" quando o numero termina em milhao, bilhao...
+        if (r % 1000000 == 0) { s = s + " de"; }
+        if (r == 1) { s = s + " real"; } else { s = s + " reais"; }
+        if (c > 0) { s = s + " e "; }
+    }
+    if (c > 0) {
+        s = s + extenso(c);
+        if (c == 1) { s = s + " centavo"; } else { s = s + " centavos"; }
+        if (r == 0) { s = s + " de real"; }
+    }
+    return s;
+}
+
+// Ordinal de 1 a 1999: 21 -> "vigésimo primeiro". Vazio fora da faixa.
+vein extenso_ordinal(n: stone, feminino: bool = false) -> obsidian {
+    if (n < 1 || n > 1999) { return ""; }
+    forge u: Array<obsidian> = ["", "primeir", "segund", "terceir", "quart", "quint", "sext", "sétim", "oitav", "non"];
+    forge d: Array<obsidian> = ["", "décim", "vigésim", "trigésim", "quadragésim", "quinquagésim", "sexagésim", "septuagésim", "octogésim", "nonagésim"];
+    forge c: Array<obsidian> = ["", "centésim", "ducentésim", "trecentésim", "quadringentésim", "quingentésim", "sexcentésim", "septingentésim", "octingentésim", "nongentésim"];
+    forge f: obsidian = "o";
+    if (feminino) { f = "a"; }
+    forge s: obsidian = "";
+    if (n >= 1000) { s = "milésim" + f; }
+    forge partes: Array<obsidian> = [c[n / 100 % 10], d[n / 10 % 10], u[n % 10]];
+    cycle (p in partes) {
+        if (p != "") {
+            if (s != "") { s = s + " "; }
+            s = s + p + f;
+        }
+    }
+    return s;
+}

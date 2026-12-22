@@ -1,0 +1,47 @@
+// Testes do funcional.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/funcional.ofs}
+
+monolith Pes { nome: obsidian  idade: stone }
+vein pes(n: obsidian, i: stone) -> Pes { forge p: Pes; p.nome = n; p.idade = i; return p; }
+vein txt(l: Array<stone>) -> obsidian { return fn_reduz<stone, obsidian>(l, "", geode (a: obsidian, x: stone) -> obsidian { return a + x + " "; }); }
+vein par(x: stone) -> bool { return x % 2 == 0; }
+core main() {
+    ofstest_iniciar();
+    forge l: Array<stone> = fn_intervalo(1, 7);
+    forge vazia: Array<stone> = [];
+    ofstest_igual("mapa", txt(fn_mapa<stone, stone>(l, geode (x: stone) -> stone { return x * x; })), "1 4 9 16 25 36 ");
+    ofstest_igual("mapa troca de tipo", fn_mapa<stone, obsidian>(l, geode (x: stone) -> obsidian { return "n" + x; })[2], "n3");
+    ofstest_igual("filtra", txt(fn_filtra<stone>(l, par)), "2 4 6 ");
+    ofstest_igual("divide", txt(fn_divide<stone>(l, par).nao), "1 3 5 ");
+    ofstest_igual("original intacta", txt(l), "1 2 3 4 5 6 ");
+    ofstest_igual_num("reduz", fn_reduz<stone, stone>(l, 0, geode (a: stone, x: stone) -> stone { return a + x; }), 21);
+    ofstest_igual("parciais", txt(fn_parciais<stone, stone>(l, 0, geode (a: stone, x: stone) -> stone { return a + x; })), "0 1 3 6 10 15 21 ");
+    ofstest_igual("mapa_junta", txt(fn_mapa_junta<stone, stone>([1, 3], geode (x: stone) -> Array<stone> { return [x, x + 1]; })), "1 2 3 4 ");
+    ofstest_igual("combina para na menor", fn_reduz<obsidian, obsidian>(fn_combina<stone, obsidian, obsidian>(l, ["a", "b"], geode (n: stone, s: obsidian) -> obsidian { return s + n; }), "", geode (a: obsidian, x: obsidian) -> obsidian { return a + x; }), "a1b2");
+    forge a: FnAchado<stone> = fn_acha<stone>(l, geode (x: stone) -> bool { return x > 3; });
+    ofstest_check("acha", a.ok && a.valor == 4 && a.indice == 3);
+    ofstest_check("nao acha", fn_acha<stone>(l, geode (x: stone) -> bool { return x > 9; }).indice == -1);
+    ofstest_check("algum e todos", fn_algum<stone>(l, par) && !fn_todos<stone>(l, par) && !fn_algum<stone>(vazia, par) && fn_todos<stone>(vazia, par));
+    ofstest_igual_num("conta", fn_conta<stone>(l, par), 3);
+    ofstest_igual("trecho", txt(fn_trecho<stone>(l, -2, 2)) + txt(fn_trecho<stone>(l, 4, 99)), "1 2 5 6 ");
+    ofstest_igual("enquanto", txt(fn_enquanto<stone>(l, geode (x: stone) -> bool { return x < 4; })), "1 2 3 ");
+    ofstest_igual("inverte", txt(fn_inverte<stone>(l)), "6 5 4 3 2 1 ");
+    forge ps: Array<Pes> = [pes("ana", 30), pes("bia", 12), pes("caio", 41)];
+    forge g: FnGrupos<Pes> = fn_agrupa<Pes>(ps, geode (p: Pes) -> obsidian { if (p.idade >= 18) { return "adulto"; } return "menor"; });
+    forge adultos: Array<Pes> = g.grupos[0];
+    ofstest_check("agrupa monoliths", ofs_array_len(g.chaves) == 2 && g.chaves[1] == "menor" && ofs_array_len(adultos) == 2 && adultos[1].nome == "caio");
+    ofstest_igual("mapa de monolith", fn_mapa<Pes, obsidian>(ps, geode (p: Pes) -> obsidian { return p.nome; })[2], "caio");
+    ofstest_igual("unicos", txt(fn_unicos<stone>([3, 1, 3, 2, 1], geode (x: stone) -> obsidian { return "" + x; })), "3 1 2 ");
+    forge f: vein(stone) -> obsidian = fn_compoe<stone, stone, obsidian>(geode (x: stone) -> stone { return x + 1; }, geode (x: stone) -> obsidian { return "=" + x; });
+    ofstest_igual("compoe", f(4), "=5");
+    forge menos: vein(stone, stone) -> stone = geode (x: stone, y: stone) -> stone { return x - y; };
+    forge dez: vein(stone) -> stone = fn_parcial<stone, stone, stone>(menos, 10);
+    forge inv: vein(stone, stone) -> stone = fn_troca<stone, stone, stone>(menos);
+    ofstest_check("parcial e troca", dez(3) == 7 && inv(3, 10) == 7);
+    ofstest_igual("nega", txt(fn_filtra<stone>(l, fn_nega<stone>(par))), "1 3 5 ");
+    forge n: Array<stone> = [0];
+    forge memo: vein(obsidian) -> stone = fn_memo<stone>(geode (s: obsidian) -> stone { n[0] = n[0] + 1; return ofs_str_len(s); });
+    ofstest_check("memo", memo("abc") == 3 && memo("abc") == 3 && memo("z") == 1 && n[0] == 2);
+    ofstest_resumo();
+}

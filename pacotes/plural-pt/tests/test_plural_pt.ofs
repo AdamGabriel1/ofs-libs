@@ -1,0 +1,28 @@
+// Testes do plural-pt.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/plural_pt.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge p: Array<obsidian> = ["casa", "casas", "café", "cafés", "balão", "balões", "pão", "pães", "mão", "mãos", "irmã", "irmãs", "animal", "animais", "azul", "azuis", "papel", "papéis", "nível", "níveis", "lençol", "lençóis", "barril", "barris", "fácil", "fáceis", "homem", "homens", "jardim", "jardins", "flor", "flores", "luz", "luzes", "mês", "meses", "português", "portugueses", "país", "países", "juiz", "juízes", "gás", "gases", "item", "itens", "caráter", "caracteres", "hífen", "hifens"];
+    forge i: stone = 0;
+    while (i < ofs_array_len(p)) {
+        ofstest_igual("plural " + p[i], plural_pt(p[i]), p[i + 1]);
+        ofstest_igual("singular " + p[i + 1], singular_pt(p[i + 1]), p[i]);
+        i = i + 2;
+    }
+    ofstest_igual("invariavel ônibus", plural_pt("ônibus"), "ônibus");
+    ofstest_igual("invariavel tórax", plural_pt("tórax"), "tórax");
+    ofstest_igual("invariavel lápis", singular_pt("lápis"), "lápis");
+    ofstest_igual("composto", plural_pt("guarda-chuva"), "guarda-chuvas");
+    ofstest_igual("inicial maiuscula", plural_pt("Órgão"), "Órgãos");
+    ofstest_igual("tudo maiusculo", plural_pt("CÃO"), "CÃES");
+    ofstest_igual("singular padres", singular_pt("padres"), "padre");
+    ofstest_igual("vazio", plural_pt(""), "");
+    ofstest_igual("vazio no singular", singular_pt(""), "");
+    ofstest_igual("conta 1", plural_conta(1, "arquivo"), "1 arquivo");
+    ofstest_igual("conta 0", plural_conta(0, "arquivo"), "0 arquivos");
+    ofstest_igual("conta 2", plural_conta(2, "alteração"), "2 alterações");
+    ofstest_igual("conta com plural dado", plural_conta(3, "guarda-civil", "guardas-civis"), "3 guardas-civis");
+    ofstest_resumo();
+}

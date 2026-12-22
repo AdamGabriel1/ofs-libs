@@ -1,0 +1,7 @@
+attach {F:../lib/tempo_relativo.ofs}
+
+core main() {
+    echo(trel(chrono.unix() - 300));                      // há 5 minutos
+    echo(trel_entre(1700086400, 1700000000));             // em 1 dia
+    echo(trel_duracao(5400));                             // 1 h 30 min
+}

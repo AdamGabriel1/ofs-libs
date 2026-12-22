@@ -1,0 +1,22 @@
+// Entrada do ssg: ofs run ssg.ofs -- <origem> <saida> --titulo=... [--url=...] [--descricao=...] [--rascunhos]
+attach {process}
+attach {F:lib/ssg.ofs}
+attach {F:../cli/lib/cli.ofs}
+
+core main() {
+    forge todos: Array<obsidian> = process.args();
+    forge args: Array<obsidian> = [];
+    forge i: stone = 1;
+    while (i < ofs_array_len(todos)) { ofs_array_push(args, todos[i]); i = i + 1; }
+    forge ks: Array<obsidian> = [];
+    forge vs: Array<obsidian> = [];
+    forge pos: Array<obsidian> = [];
+    cli_parse(args, ks, vs, pos);
+    if (ofs_array_len(pos) != 2 || !cli_tem(ks, "titulo")) {
+        echo("uso: ofs run ssg.ofs -- <origem> <saida> --titulo=NOME [--url=https://...] [--descricao=...] [--rascunhos]");
+        ofs_exit(2);
+    }
+    forge r: SsgRes = ssg_gera(pos[0], pos[1], ssg_config(cli_opcao(ks, vs, "titulo", ""), cli_opcao(ks, vs, "url", ""), cli_opcao(ks, vs, "descricao", ""), cli_tem(ks, "rascunhos")));
+    if (!r.ok) { echo("ERRO " + r.erro); ofs_exit(1); }
+    echo("paginas: " + ofs_array_len(r.paginas) + ", arquivos escritos: " + r.escritos);
+}

@@ -1,0 +1,138 @@
+// pool-conexoes: reaproveita conexoes (ou qualquer recurso caro) com limite, teste antes de usar e descarte das ociosas.
+// Serve para qualquer tipo T. O estado fica atras de uma trava, entao o mesmo pool pode ser usado por varias plumes.
+attach {chrono}
+attach {conduit}
+
+monolith Pool<T> { cria: vein() -> T  boa: vein(T) -> bool  fecha: vein(T) -> void  max: stone  ocioso_ms: stone  livres: Array<T>  desde: Array<stone>  st: Array<stone>  trava: Clasp }
+monolith PoolRes<T> { ok: bool  erro: obsidian  valor: T }
+monolith PoolInfo { em_uso: stone  livres: stone  criadas: stone }
+
+// Pool com no maximo `max` conexoes. `cria` abre uma, `boa` diz se ela ainda serve (tambem testa a recem-criada) e `fecha` encerra. Conexao parada ha mais de `ocioso_ms` e fechada (0 = nunca).
+vein pool_novo<T>(max: stone, ocioso_ms: stone, cria: vein() -> T, boa: vein(T) -> bool, fecha: vein(T) -> void) -> Pool<T> {
+    forge p: Pool<T>;
+    p.cria = cria; p.boa = boa; p.fecha = fecha; p.max = max; p.ocioso_ms = ocioso_ms;
+    if (max < 1) { p.max = 1; }
+    p.livres = []; p.desde = [];
+    // [em uso, criadas, fechado]: num Array para as copias do monolith verem o mesmo estado
+    p.st = [0, 0, 0];
+    p.trava = clasp.new();
+    return p;
+}
+
+// Pega uma conexao, esperando ate `espera_ms` se todas estiverem em uso. Cada ok=true precisa de um pool_devolve. ok=false: limite esgotado, pool fechado ou conexao nova que nao passou no teste.
+vein pool_pega<T>(p: Pool<T>, espera_ms: stone = 0) -> PoolRes<T> {
+    forge r: PoolRes<T>;
+    r.ok = false; r.erro = "";
+    forge cria: vein() -> T = p.cria;
+    forge boa: vein(T) -> bool = p.boa;
+    forge fecha: vein(T) -> void = p.fecha;
+    forge ini: stone = chrono.mono_ms();
+    while (true) {
+        p.trava.lock();
+        if (p.st[2] == 1) { p.trava.unlock(); r.erro = "pool fechado"; return r; }
+        if (ofs_array_len(p.livres) > 0) {
+            // a mais recente primeiro: as outras envelhecem e saem
+            forge v: T = ofs_array_pop(p.livres);
+            forge d: stone = ofs_array_pop(p.desde);
+            p.st[0] = p.st[0] + 1;
+            p.trava.unlock();
+            forge serve: bool = p.ocioso_ms <= 0 || chrono.mono_ms() - d <= p.ocioso_ms;
+            // o teste e a abertura rodam fora da trava: podem demorar
+            // serve so vira true se o teste terminar sem erro
+            if (serve) { serve = false; tremor { serve = boa(v); } catch (e) { serve = false; } }
+            if (serve) { r.ok = true; r.valor = v; return r; }
+            tremor { fecha(v); } catch (e) { }
+            _pool_solta(p.trava, p.st);
+            continue;
+        }
+        if (p.st[0] < p.max) {
+            p.st[0] = p.st[0] + 1;
+            p.trava.unlock();
+            tremor {
+                forge n: T = cria();
+                if (boa(n)) {
+                    p.trava.lock(); p.st[1] = p.st[1] + 1; p.trava.unlock();
+                    r.ok = true; r.valor = n;
+                    return r;
+                }
+                fecha(n);
+                r.erro = "conexao nova nao passou no teste";
+            } catch (e) { r.erro = "falha ao criar: " + e; }
+            _pool_solta(p.trava, p.st);
+            return r;
+        }
+        p.trava.unlock();
+        if (chrono.mono_ms() - ini >= espera_ms) { r.erro = "limite de " + p.max + " conexoes em uso"; return r; }
+        chrono.sleep_ms(2);
+    }
+    return r;
+}
+
+vein _pool_solta(trava: Clasp, st: Array<stone>) -> void { trava.lock(); st[0] = st[0] - 1; trava.unlock(); }
+
+// Devolve uma conexao. Passe `boa` = false se ela deu erro: em vez de voltar ao pool, e fechada.
+vein pool_devolve<T>(p: Pool<T>, v: T, boa: bool = true) -> void {
+    forge fecha: vein(T) -> void = p.fecha;
+    p.trava.lock();
+    if (p.st[0] < 1) { p.trava.unlock(); quake "pool_devolve sem pool_pega"; }
+    p.st[0] = p.st[0] - 1;
+    if (boa && p.st[2] == 0) {
+        ofs_array_push(p.livres, v);
+        ofs_array_push(p.desde, chrono.mono_ms());
+        p.trava.unlock();
+        return;
+    }
+    p.trava.unlock();
+    fecha(v);
+}
+
+// Pega, usa e devolve. `uso` devolve false para descartar a conexao; se lancar erro, ela e fechada e o erro segue. Resultado: "" ou o motivo de nao ter conseguido uma conexao.
+vein pool_usa<T>(p: Pool<T>, espera_ms: stone, uso: vein(T) -> bool) -> obsidian {
+    forge r: PoolRes<T> = pool_pega<T>(p, espera_ms);
+    if (!r.ok) { return r.erro; }
+    forge ok: bool = false;
+    tremor { ok = uso(r.valor); } catch (e) { pool_devolve<T>(p, r.valor, false); quake e; }
+    pool_devolve<T>(p, r.valor, ok);
+    return "";
+}
+
+// Fecha as conexoes livres paradas ha mais de `ocioso_ms`. Devolve quantas. Chame de tempos em tempos se o uso cair.
+vein pool_limpa<T>(p: Pool<T>) -> stone {
+    forge velhas: Array<T> = [];
+    if (p.ocioso_ms <= 0) { return 0; }
+    p.trava.lock();
+    forge agora: stone = chrono.mono_ms();
+    forge fica: stone = 0;
+    forge i: stone = 0;
+    forge n: stone = ofs_array_len(p.livres);
+    while (i < n) {
+        if (agora - p.desde[i] > p.ocioso_ms) { ofs_array_push(velhas, p.livres[i]); }
+        else { p.livres[fica] = p.livres[i]; p.desde[fica] = p.desde[i]; fica = fica + 1; }
+        i = i + 1;
+    }
+    while (ofs_array_len(p.livres) > fica) { ofs_array_pop(p.livres); ofs_array_pop(p.desde); }
+    p.trava.unlock();
+    forge fecha: vein(T) -> void = p.fecha;
+    forge i_v1: stone = 0; while (i_v1 < ofs_array_len(velhas)) { forge v = velhas[i_v1]; i_v1 = i_v1 + 1; fecha(v); }
+    return ofs_array_len(velhas);
+}
+
+// Fecha o pool e as conexoes livres. As que estao em uso sao fechadas quando devolvidas.
+vein pool_fecha<T>(p: Pool<T>) -> void {
+    forge fecha: vein(T) -> void = p.fecha;
+    forge todas: Array<T> = [];
+    p.trava.lock();
+    p.st[2] = 1;
+    while (ofs_array_len(p.livres) > 0) { ofs_array_push(todas, ofs_array_pop(p.livres)); ofs_array_pop(p.desde); }
+    p.trava.unlock();
+    forge i_v2: stone = 0; while (i_v2 < ofs_array_len(todas)) { forge v = todas[i_v2]; i_v2 = i_v2 + 1; fecha(v); }
+}
+
+// Quantas conexoes estao em uso, livres e ja foram criadas desde o comeco.
+vein pool_info<T>(p: Pool<T>) -> PoolInfo {
+    forge i: PoolInfo;
+    p.trava.lock();
+    i.em_uso = p.st[0]; i.livres = ofs_array_len(p.livres); i.criadas = p.st[1];
+    p.trava.unlock();
+    return i;
+}

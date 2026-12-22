@@ -1,0 +1,9 @@
+name = pool-conexoes
+version = 0.1.0
+description = Pool generico de conexoes com limite, espera, teste antes do uso e descarte das ociosas
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/pool_conexoes.ofs
+channel = beta
+tags = pool, conexao, recurso, concorrencia
+include = lib

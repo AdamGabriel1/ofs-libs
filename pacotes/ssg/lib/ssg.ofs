@@ -1,0 +1,283 @@
+// ssg: gera um site estatico a partir de paginas Markdown com metadados, modelos HTML e arquivos estaticos.
+// origem/conteudo/**.md vira saida/**/index.html; origem/modelos/*.html sao os modelos; origem/estatico/ e copiada como esta.
+// Difere do docsite, que so monta a documentacao dos pacotes: aqui ha modelos, etiquetas, lista de textos por data, feed e sitemap.
+attach {fs}
+attach {map}
+attach {chrono}
+attach {F:../../markdown/lib/markdown.ofs}
+attach {F:../../frontmatter/lib/frontmatter.ofs}
+attach {F:../../templates/lib/templates.ofs}
+attach {F:../../slug/lib/slug.ofs}
+attach {F:../../feed/lib/feed.ofs}
+attach {F:../../sitemap/lib/sitemap.ofs}
+
+monolith SsgConfig { titulo: obsidian  descricao: obsidian  url: obsidian  rascunhos: bool }
+monolith SsgPagina { origem: obsidian  caminho: obsidian  titulo: obsidian  descricao: obsidian  data: obsidian  modelo: obsidian  tags: Array<obsidian>  html: obsidian }
+monolith SsgRes { ok: bool  erro: obsidian  paginas: Array<SsgPagina>  escritos: stone }
+
+// Configuracao. `url` e o endereco publico, como "https://exemplo.com/blog"; sem ela nao ha feed nem sitemap, e os enderecos comecam na raiz.
+vein ssg_config(titulo: obsidian, url: obsidian = "", descricao: obsidian = "", rascunhos: bool = false) -> SsgConfig {
+    forge c: SsgConfig;
+    c.titulo = titulo; c.url = url; c.descricao = descricao; c.rascunhos = rascunhos;
+    while (ofs_str_len(c.url) > 0 && ofs_str_char_at(c.url + " ", ofs_str_len(c.url) - 1) == 47) { c.url = ofs_str_substr(c.url, 0, ofs_str_len(c.url) - 1); }
+    return c;
+}
+
+vein _ssg_padrao() -> obsidian {
+    return "<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>{{titulo}} - {{site}}</title>\n<meta name=\"description\" content=\"{{descricao}}\">\n</head>\n<body>\n<header><a href=\"{{base}}/\">{{site}}</a></header>\n<main>\n<h1>{{titulo}}</h1>\n{{info}}{{conteudo}}\n</main>\n</body>\n</html>\n";
+}
+
+// Prefixo dos enderecos: o caminho da url ("https://a.com/blog" da "/blog").
+vein _ssg_base(url: obsidian) -> obsidian {
+    forge i: stone = 0;
+    forge barras: stone = 0;
+    while (i < ofs_str_len(url)) {
+        if (ofs_str_char_at(url, i) == 47) { barras = barras + 1; if (barras == 3) { return ofs_str_substr(url, i, ofs_str_len(url) - i); } }
+        i = i + 1;
+    }
+    return "";
+}
+
+vein _ssg_menor(a: obsidian, b: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(a) && i < ofs_str_len(b)) {
+        if (ofs_str_char_at(a, i) != ofs_str_char_at(b, i)) { return ofs_str_char_at(a, i) < ofs_str_char_at(b, i); }
+        i = i + 1;
+    }
+    return ofs_str_len(a) < ofs_str_len(b);
+}
+
+vein _ssg_ordena(l: Array<obsidian>) -> void {
+    forge i: stone = 1;
+    while (i < ofs_array_len(l)) {
+        forge x: obsidian = l[i];
+        forge j: stone = i;
+        while (j > 0) { if (!_ssg_menor(x, l[j - 1])) { break; } l[j] = l[j - 1]; j = j - 1; }
+        l[j] = x;
+        i = i + 1;
+    }
+}
+
+// Caminhos .md relativos a pasta, em ordem.
+vein _ssg_md(pasta: obsidian, rel: obsidian, r: Array<obsidian>, prof: stone) -> void {
+    if (prof > 32) { return; }
+    forge ns: Array<obsidian> = fs.list(pasta);
+    _ssg_ordena(ns);
+    cycle (n in ns) {
+        // nome comecado por ponto ou "_" fica de fora
+        if (ofs_str_char_at(n + " ", 0) == 46 || ofs_str_char_at(n + " ", 0) == 95) { continue; }
+        forge c: obsidian = pasta + "/" + n;
+        forge q: obsidian = n;
+        if (rel != "") { q = rel + "/" + n; }
+        if (fs.is_dir(c)) { _ssg_md(c, q, r, prof + 1); }
+        else if (ofs_str_len(n) > 3) { if (ofs_str_substr(n, ofs_str_len(n) - 3, 3) == ".md") { ofs_array_push(r, q); } }
+    }
+}
+
+// "blog/Meu Texto.md" vira "blog/meu-texto/"; "index.md" vira ""; "blog/index.md" vira "blog/".
+vein ssg_caminho(rel: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(rel) - 3;
+    while (i <= n) {
+        forge fim: bool = i == n;
+        if (!fim) { fim = ofs_str_char_at(rel, i) == 47; }
+        if (fim) {
+            forge p: obsidian = ofs_str_substr(rel, ini, i - ini);
+            if (!(i == n && p == "index")) { forge s: obsidian = slug(p); if (s == "") { return "\x01"; } r = r + s + "/"; }
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _ssg_data_ok(d: obsidian) -> bool {
+    if (ofs_str_len(d) != 10) { return false; }
+    return chrono.parse_iso(d) != chrono.BAD_TIME;
+}
+
+vein _ssg_meta(ks: Array<obsidian>, vs: Array<obsidian>, k: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_array_len(ks)) { if (ks[i] == k) { return vs[i]; } i = i + 1; }
+    return "";
+}
+
+// "a, b" ou "[a, b]" em lista.
+vein _ssg_tags(s: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge t: obsidian = "";
+    forge i: stone = 0;
+    while (i <= ofs_str_len(s)) {
+        forge c: stone = 44;
+        if (i < ofs_str_len(s)) { c = ofs_str_char_at(s, i); }
+        if (c == 44) {
+            forge a: stone = 0;
+            forge b: stone = ofs_str_len(t);
+            while (a < b && ofs_str_char_at(t, a) <= 32) { a = a + 1; }
+            while (b > a && ofs_str_char_at(t, b - 1) <= 32) { b = b - 1; }
+            if (b > a) { ofs_array_push(r, ofs_str_substr(t, a, b - a)); }
+            t = "";
+        } else if (c != 91 && c != 93 && c != 34 && c != 39) { t = t + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Le uma pagina. Metadados aceitos: titulo, data (AAAA-MM-DD), descricao, tags, modelo e rascunho. Devolve o erro em `erro[0]`.
+vein _ssg_le(texto: obsidian, rel: obsidian, erro: Array<obsidian>, rascunho: Array<bool>) -> SsgPagina {
+    forge p: SsgPagina;
+    p.origem = rel; p.caminho = ssg_caminho(rel); p.titulo = ""; p.descricao = ""; p.data = ""; p.modelo = "pagina"; p.tags = []; p.html = "";
+    if (p.caminho == "\x01") { erro[0] = rel + ": o nome nao gera endereco"; return p; }
+    forge corpo: Array<obsidian> = [];
+    forge ks: Array<obsidian> = [];
+    forge vs: Array<obsidian> = [];
+    if (frontmatter_separa(texto, corpo, ks, vs) < 0) { erro[0] = rel + ": metadados invalidos"; return p; }
+    p.titulo = _ssg_meta(ks, vs, "titulo");
+    p.descricao = _ssg_meta(ks, vs, "descricao");
+    p.data = _ssg_meta(ks, vs, "data");
+    p.tags = _ssg_tags(_ssg_meta(ks, vs, "tags"));
+    if (_ssg_meta(ks, vs, "modelo") != "") { p.modelo = _ssg_meta(ks, vs, "modelo"); }
+    forge ra: obsidian = _ssg_meta(ks, vs, "rascunho");
+    rascunho[0] = ra == "sim" || ra == "true";
+    if (p.titulo == "") { erro[0] = rel + ": falta o titulo"; return p; }
+    if (p.data != "" && !_ssg_data_ok(p.data)) { erro[0] = rel + ": data invalida: " + p.data; return p; }
+    p.html = markdown_html(corpo[0]);
+    return p;
+}
+
+vein _ssg_escreve(r: SsgRes, saida: obsidian, rel: obsidian, texto: obsidian) -> void {
+    if (r.erro != "") { return; }
+    forge c: obsidian = saida + "/" + rel;
+    forge i: stone = ofs_str_len(c) - 1;
+    while (i > 0 && ofs_str_char_at(c, i) != 47) { i = i - 1; }
+    if (!fs.is_dir(ofs_str_substr(c, 0, i))) { fs.mkdir_all(ofs_str_substr(c, 0, i)); }
+    if (!fs.write(c, texto)) { r.erro = "nao gravei " + c; return; }
+    r.escritos = r.escritos + 1;
+}
+
+// Os valores entram escapados, menos `conteudo` e `info`, que ja sao HTML. A troca e feita numa passada so: texto da pagina com {{...}} nao e interpretado.
+vein _ssg_monta(origem: obsidian, r: SsgRes, c: SsgConfig, modelo: obsidian, titulo: obsidian, descricao: obsidian, data: obsidian, info: obsidian, conteudo: obsidian) -> obsidian {
+    forge t: obsidian = "";
+    forge arq: obsidian = origem + "/modelos/" + modelo + ".html";
+    if (slug(modelo) != modelo) { r.erro = "nome de modelo invalido: " + modelo; return ""; }
+    if (fs.is_file(arq)) { t = fs.read(arq); }
+    else if (modelo == "pagina" || modelo == "lista") { t = _ssg_padrao(); }
+    else { r.erro = "modelo nao encontrado: " + arq; return ""; }
+    if (descricao == "") { descricao = c.descricao; }
+    return tpl_render_bruto(t, ["titulo", "site", "descricao", "data", "base", "info", "conteudo"], [tpl_html_esc(titulo), tpl_html_esc(c.titulo), tpl_html_esc(descricao), tpl_html_esc(data), tpl_html_esc(_ssg_base(c.url)), info, conteudo]);
+}
+
+vein _ssg_item(p: SsgPagina, base: obsidian) -> obsidian {
+    return "<li><a href=\"" + tpl_html_esc(base + "/" + p.caminho) + "\">" + tpl_html_esc(p.titulo) + "</a> <time datetime=\"" + p.data + "\">" + p.data + "</time></li>\n";
+}
+
+vein _ssg_poe(r: SsgRes, p: SsgPagina) -> void { ofs_array_push(r.paginas, p); }
+
+// Gera o site. Para no primeiro erro, com a pagina que o causou. Nao apaga da saida paginas de uma geracao anterior.
+vein ssg_gera(origem: obsidian, saida: obsidian, c: SsgConfig) -> SsgRes {
+    forge r: SsgRes;
+    r.ok = false; r.erro = ""; r.paginas = []; r.escritos = 0;
+    if (!fs.is_dir(origem + "/conteudo")) { r.erro = "pasta nao encontrada: " + origem + "/conteudo"; return r; }
+    forge mds: Array<obsidian> = [];
+    _ssg_md(origem + "/conteudo", "", mds, 0);
+    forge visto: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+    forge erro: Array<obsidian> = [""];
+    forge rasc: Array<bool> = [false];
+    cycle (m in mds) {
+        rasc[0] = false;
+        forge p: SsgPagina = _ssg_le(fs.read(origem + "/conteudo/" + m), m, erro, rasc);
+        if (erro[0] != "") { r.erro = erro[0]; return r; }
+        if (rasc[0] && !c.rascunhos) { continue; }
+        if (visto.has(p.caminho)) { r.erro = m + ": mesmo endereco de " + visto.get(p.caminho, ""); return r; }
+        visto.set(p.caminho, m);
+        _ssg_poe(r, p);
+    }
+    // arquivos estaticos primeiro: uma pagina com o mesmo nome vence
+    if (fs.is_dir(origem + "/estatico")) { if (!fs.copy_all(origem + "/estatico", saida)) { r.erro = "nao copiei " + origem + "/estatico"; return r; } }
+    forge base: obsidian = _ssg_base(c.url);
+    // datados, do mais novo para o mais velho; empate por endereco
+    forge datados: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.paginas)) {
+        if (r.paginas[i].data != "") {
+            forge j: stone = ofs_array_len(datados);
+            ofs_array_push(datados, i);
+            while (j > 0) { if (!_ssg_menor(r.paginas[datados[j - 1]].data, r.paginas[i].data)) { break; } datados[j] = datados[j - 1]; j = j - 1; }
+            datados[j] = i;
+        }
+        i = i + 1;
+    }
+    forge tags: Array<obsidian> = [];
+    forge nomes: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+    i = 0;
+    while (i < ofs_array_len(r.paginas)) {
+        forge p: SsgPagina = r.paginas[i];
+        i = i + 1;
+        forge info: obsidian = "";
+        if (p.data != "") { info = "<p><time datetime=\"" + p.data + "\">" + p.data + "</time></p>\n"; }
+        forge ts: Array<obsidian> = p.tags;
+        forge lt: obsidian = "";
+        cycle (t in ts) {
+            forge s: obsidian = slug(t);
+            if (s == "") { r.erro = p.origem + ": etiqueta invalida: " + t; return r; }
+            if (!nomes.has(s)) { nomes.set(s, t); ofs_array_push(tags, s); }
+            lt = lt + "<a rel=\"tag\" href=\"" + tpl_html_esc(base) + "/tags/" + s + "/\">" + tpl_html_esc(t) + "</a> ";
+        }
+        if (lt != "") { info = info + "<p>" + lt + "</p>\n"; }
+        _ssg_escreve(r, saida, p.caminho + "index.html", _ssg_monta(origem, r, c, p.modelo, p.titulo, p.descricao, p.data, info, p.html));
+        if (r.erro != "") { r.erro = p.origem + ": " + r.erro; return r; }
+    }
+    _ssg_ordena(tags);
+    cycle (s in tags) {
+        if (visto.has("tags/" + s + "/")) { r.erro = "a pagina " + visto.get("tags/" + s + "/", "") + " usa o endereco da etiqueta " + s; return r; }
+        // com data primeiro, na ordem; depois as sem data
+        forge l: obsidian = "";
+        cycle (d in datados) { if (_ssg_tem(r.paginas[d], s)) { l = l + _ssg_item(r.paginas[d], base); } }
+        i = 0;
+        while (i < ofs_array_len(r.paginas)) { if (r.paginas[i].data == "" && _ssg_tem(r.paginas[i], s)) { l = l + _ssg_item(r.paginas[i], base); } i = i + 1; }
+        _ssg_escreve(r, saida, "tags/" + s + "/index.html", _ssg_monta(origem, r, c, "lista", nomes.get(s, s), "", "", "", "<ul>\n" + l + "</ul>"));
+    }
+    // sem index.md, a pagina inicial e a lista dos textos com data
+    if (!visto.has("")) {
+        forge l: obsidian = "";
+        cycle (d in datados) { l = l + _ssg_item(r.paginas[d], base); }
+        _ssg_escreve(r, saida, "index.html", _ssg_monta(origem, r, c, "lista", c.titulo, "", "", "", "<ul>\n" + l + "</ul>"));
+    }
+    if (c.url != "") { _ssg_xml(r, saida, c, datados, visto.has("")); }
+    r.ok = r.erro == "";
+    return r;
+}
+
+vein _ssg_tem(p: SsgPagina, s: obsidian) -> bool {
+    forge ts: Array<obsidian> = p.tags;
+    cycle (t in ts) { if (slug(t) == s) { return true; } }
+    return false;
+}
+
+vein _ssg_url(c: SsgConfig, caminho: obsidian, data: obsidian) -> SitemapUrl { forge u: SitemapUrl = sitemap_url(c.url + "/" + caminho); u.modificado = data; return u; }
+
+vein _ssg_xml(r: SsgRes, saida: obsidian, c: SsgConfig, datados: Array<stone>, tem_index: bool) -> void {
+    forge us: Array<SitemapUrl> = [];
+    if (!tem_index) { ofs_array_push(us, _ssg_url(c, "", "")); }
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.paginas)) { ofs_array_push(us, _ssg_url(c, r.paginas[i].caminho, r.paginas[i].data)); i = i + 1; }
+    forge m: SitemapRes = sitemap_gera(us);
+    if (!m.ok) { r.erro = "sitemap: " + m.erro; return; }
+    _ssg_escreve(r, saida, "sitemap.xml", m.xml);
+    forge f: Feed = feed_novo(c.titulo, c.url + "/", c.descricao);
+    i = 0;
+    while (i < ofs_array_len(datados) && i < 20) {
+        forge p: SsgPagina = r.paginas[datados[i]];
+        ofs_array_push(f.itens, _ssg_feed_item(c, p));
+        i = i + 1;
+    }
+    _ssg_escreve(r, saida, "feed.xml", feed_rss(f));
+}
+
+vein _ssg_feed_item(c: SsgConfig, p: SsgPagina) -> FeedItem {
+    forge it: FeedItem = feed_item(p.titulo, c.url + "/" + p.caminho, chrono.parse_iso(p.data));
+    it.resumo = p.descricao;
+    return it;
+}

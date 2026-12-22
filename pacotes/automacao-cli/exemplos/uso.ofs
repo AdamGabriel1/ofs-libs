@@ -1,0 +1,8 @@
+attach {F:../lib/automacao_cli.ofs}
+
+core main() {
+    forge a: Automacao = auto_le("[build]\ndescricao = \"compila\"\ncomando = [\"echo\", \"compilando\"]\n[test]\ndepende = [\"build\"]\ncomando = [\"echo\", \"testando\"]\n");
+    if (!a.ok) { echo(a.erro); return; }
+    forge r: AutoRes = auto_roda(a, ["test"], geode (linha: obsidian) -> void { echo(linha); });
+    echo(r.ok);
+}

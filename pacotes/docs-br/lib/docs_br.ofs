@@ -1,0 +1,122 @@
+// docs-br: validacao, digitos verificadores e formatacao de CPF, CNPJ (numerico e alfanumerico) e CEP.
+// Confere so a estrutura do numero; nao consulta a Receita nem os Correios.
+
+extern vein ofs_str_upper(s: obsidian) -> obsidian
+
+// Remove pontuacao de mascara (ponto, barra, hifen e espaco) e passa letras para maiusculas.
+vein docsbr_limpa(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c != 46 && c != 45 && c != 47 && c != 32) { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return ofs_str_upper(r);
+}
+
+vein _docsbr_digitos(s: obsidian, n: stone) -> bool {
+    if (ofs_str_len(s) != n) { return false; }
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein _docsbr_repetido(s: obsidian) -> bool {
+    forge i: stone = 1;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) != ofs_str_char_at(s, 0)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Modulo 11 com pesos crescentes a partir de 2 da direita; `max` e o maior peso antes de voltar a 2. Valor do caractere = ASCII - 48.
+vein _docsbr_dv(s: obsidian, max: stone) -> stone {
+    forge soma: stone = 0;
+    forge peso: stone = 2;
+    forge i: stone = ofs_str_len(s) - 1;
+    while (i >= 0) {
+        soma = soma + (ofs_str_char_at(s, i) - 48) * peso;
+        peso = peso + 1;
+        if (peso > max) { peso = 2; }
+        i = i - 1;
+    }
+    forge r: stone = soma % 11;
+    if (r < 2) { return 0; }
+    return 11 - r;
+}
+
+// Os dois digitos verificadores de um CPF a partir dos 9 primeiros digitos. Vazio se a base nao tiver 9 digitos.
+vein cpf_dv(base: obsidian) -> obsidian {
+    forge b: obsidian = docsbr_limpa(base);
+    if (!_docsbr_digitos(b, 9)) { return ""; }
+    forge a: stone = _docsbr_dv(b, 99);
+    return "" + a + _docsbr_dv(b + a, 99);
+}
+
+// CPF valido, com ou sem mascara? Recusa sequencias de um digito so (111.111.111-11).
+vein cpf_valido(s: obsidian) -> bool {
+    forge d: obsidian = docsbr_limpa(s);
+    if (!_docsbr_digitos(d, 11) || _docsbr_repetido(d)) { return false; }
+    return cpf_dv(ofs_str_substr(d, 0, 9)) == ofs_str_substr(d, 9, 2);
+}
+
+// CPF com mascara 000.000.000-00. Vazio se invalido.
+vein cpf_formata(s: obsidian) -> obsidian {
+    if (!cpf_valido(s)) { return ""; }
+    forge d: obsidian = docsbr_limpa(s);
+    return ofs_str_substr(d, 0, 3) + "." + ofs_str_substr(d, 3, 3) + "." + ofs_str_substr(d, 6, 3) + "-" + ofs_str_substr(d, 9, 2);
+}
+
+// Os dois digitos verificadores de um CNPJ a partir das 12 primeiras posicoes (digitos ou letras A-Z). Vazio se a base for invalida.
+vein cnpj_dv(base: obsidian) -> obsidian {
+    forge b: obsidian = docsbr_limpa(base);
+    if (ofs_str_len(b) != 12) { return ""; }
+    forge i: stone = 0;
+    while (i < 12) {
+        forge c: stone = ofs_str_char_at(b, i);
+        if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90))) { return ""; }
+        i = i + 1;
+    }
+    forge a: stone = _docsbr_dv(b, 9);
+    return "" + a + _docsbr_dv(b + a, 9);
+}
+
+// CNPJ valido, com ou sem mascara, no formato numerico ou alfanumerico? Recusa sequencias de um caractere so.
+vein cnpj_valido(s: obsidian) -> bool {
+    forge d: obsidian = docsbr_limpa(s);
+    if (ofs_str_len(d) != 14 || _docsbr_repetido(d)) { return false; }
+    return cnpj_dv(ofs_str_substr(d, 0, 12)) == ofs_str_substr(d, 12, 2);
+}
+
+// CNPJ com mascara 00.000.000/0000-00. Vazio se invalido.
+vein cnpj_formata(s: obsidian) -> obsidian {
+    if (!cnpj_valido(s)) { return ""; }
+    forge d: obsidian = docsbr_limpa(s);
+    return ofs_str_substr(d, 0, 2) + "." + ofs_str_substr(d, 2, 3) + "." + ofs_str_substr(d, 5, 3) + "/" + ofs_str_substr(d, 8, 4) + "-" + ofs_str_substr(d, 12, 2);
+}
+
+// CEP com 8 digitos, com ou sem hifen, e diferente de 00000000? CEP nao tem digito verificador.
+vein cep_valido(s: obsidian) -> bool {
+    forge d: obsidian = docsbr_limpa(s);
+    return _docsbr_digitos(d, 8) && d != "00000000";
+}
+
+// CEP com mascara 00000-000. Vazio se invalido.
+vein cep_formata(s: obsidian) -> obsidian {
+    if (!cep_valido(s)) { return ""; }
+    forge d: obsidian = docsbr_limpa(s);
+    return ofs_str_substr(d, 0, 5) + "-" + ofs_str_substr(d, 5, 3);
+}
+
+// CPF com o miolo oculto para exibicao (***.456.789-**). Vazio se invalido.
+vein cpf_mascara(s: obsidian) -> obsidian {
+    forge f: obsidian = cpf_formata(s);
+    if (f == "") { return ""; }
+    return "***" + ofs_str_substr(f, 3, 8) + "-**";
+}

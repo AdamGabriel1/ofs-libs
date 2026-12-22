@@ -1,0 +1,17 @@
+name = ssg
+version = 0.1.0
+description = Gerador de site estatico: Markdown com metadados, modelos HTML, etiquetas, feed e sitemap
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ssg.ofs
+channel = beta
+tags = site, estatico, markdown, blog, cli
+include = lib
+
+[deps]
+feed = ^0.1.0
+frontmatter = ^0.1.0
+markdown = ^0.1.0
+sitemap = ^0.1.0
+slug = ^0.1.0
+templates = ^0.1.0

@@ -1,0 +1,10 @@
+attach {F:../lib/vcard.ofs}
+
+core main() {
+    forge c: Contato = vcard_novo("Ana Souza");
+    vcard_poe(c.emails, "work", "ana@exemplo.com");
+    vcard_poe(c.telefones, "cell", "+55 11 90000-0000");
+    forge r: VcardRes = vcard_ler(vcard_escreve([c]));
+    if (!r.ok) { echo(r.erro); return; }
+    echo(r.contatos[0].nome + " <" + r.contatos[0].emails[0].valor + ">");
+}

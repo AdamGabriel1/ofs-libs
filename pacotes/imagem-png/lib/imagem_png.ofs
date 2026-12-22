@@ -1,0 +1,345 @@
+// imagem-png: leitura e escrita de imagens PNG, sobre os pacotes compressao (zlib) e crc.
+// Le todos os tipos de cor, profundidades de 1 a 16 bits, transparencia e entrelacamento Adam7. A imagem na memoria e sempre RGBA de 8 bits por canal.
+// Um pixel e um stone 0xRRGGBBAA.
+claim rift
+attach {F:../../compressao/lib/compressao.ofs}
+attach {F:../../crc/lib/crc.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein fopen(path: obsidian, mode: obsidian) -> *stone
+extern vein fclose(f: *stone) -> i32
+extern vein fread(buf: *stone, sz: stone, n: stone, f: *stone) -> stone
+extern vein fwrite(buf: *stone, sz: stone, n: stone, f: *stone) -> stone
+
+monolith PngImagem { ok: bool  erro: obsidian  largura: stone  altura: stone  pixels: Array<stone> }
+monolith PngBytes { ok: bool  erro: obsidian  bytes: Array<stone> }
+monolith _PngInfo { larg: stone  alt: stone  prof: stone  cor: stone  canais: stone  paleta: Array<stone>  tr: Array<stone> }
+
+vein _png_ruim(erro: obsidian) -> PngImagem {
+    forge i: PngImagem;
+    i.ok = false; i.erro = erro; i.largura = 0; i.altura = 0; i.pixels = [];
+    return i;
+}
+
+// Pixel a partir dos canais (0 a 255; so os 8 bits baixos contam).
+vein png_cor(r: stone, g: stone, b: stone, a: stone = 255) -> stone { return ((r & 255) << 24) | ((g & 255) << 16) | ((b & 255) << 8) | (a & 255); }
+
+// Imagem nova preenchida com uma cor. ok=false com medida menor que 1 ou mais de 40 milhoes de pixels.
+vein png_nova(largura: stone, altura: stone, cor: stone) -> PngImagem {
+    if (largura < 1 || altura < 1 || largura > 40000000 || altura > 40000000 / largura) { return _png_ruim("medidas invalidas"); }
+    forge i: PngImagem = _png_ruim("");
+    i.ok = true; i.largura = largura; i.altura = altura;
+    forge n: stone = largura * altura;
+    while (n > 0) { ofs_array_push(i.pixels, cor); n = n - 1; }
+    return i;
+}
+
+// Pixel em (x, y), ou 0 (transparente) fora da imagem.
+vein png_pega(i: PngImagem, x: stone, y: stone) -> stone {
+    if (x < 0 || y < 0 || x >= i.largura || y >= i.altura) { return 0; }
+    return i.pixels[y * i.largura + x];
+}
+
+// Troca o pixel em (x, y). Fora da imagem nao faz nada.
+vein png_poe(i: PngImagem, x: stone, y: stone, cor: stone) -> void {
+    if (x < 0 || y < 0 || x >= i.largura || y >= i.altura) { return; }
+    i.pixels[y * i.largura + x] = cor;
+}
+
+vein _png_u32(b: Array<stone>, p: stone) -> stone { return (b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]; }
+
+vein _png_paeth(a: stone, b: stone, c: stone) -> stone {
+    forge pa: stone = b - c;
+    forge pb: stone = a - c;
+    forge pc: stone = pa + pb;
+    if (pa < 0) { pa = -pa; }
+    if (pb < 0) { pb = -pb; }
+    if (pc < 0) { pc = -pc; }
+    if (pa <= pb && pa <= pc) { return a; }
+    if (pb <= pc) { return b; }
+    return c;
+}
+
+// Amostra k da linha, na profundidade original.
+vein _png_amostra(l: Array<stone>, k: stone, prof: stone) -> stone {
+    if (prof == 8) { return l[k]; }
+    if (prof == 16) { return (l[2 * k] << 8) | l[2 * k + 1]; }
+    forge bit: stone = k * prof;
+    return (l[bit / 8] >> (8 - prof - bit % 8)) & ((1 << prof) - 1);
+}
+
+vein _png_8(v: stone, prof: stone) -> stone {
+    if (prof == 8) { return v; }
+    if (prof == 16) { return v >> 8; }
+    return v * 255 / ((1 << prof) - 1);
+}
+
+vein _png_pixel(f: _PngInfo, l: Array<stone>, x: stone) -> stone {
+    forge v: stone = _png_amostra(l, x * f.canais, f.prof);
+    if (f.cor == 3) {
+        // -1: indice fora da paleta
+        if (v * 3 + 2 >= ofs_array_len(f.paleta)) { return -1; }
+        forge a: stone = 255;
+        if (v < ofs_array_len(f.tr)) { a = f.tr[v]; }
+        return png_cor(f.paleta[v * 3], f.paleta[v * 3 + 1], f.paleta[v * 3 + 2], a);
+    }
+    if (f.cor == 0 || f.cor == 4) {
+        forge a: stone = 255;
+        if (f.cor == 4) { a = _png_8(_png_amostra(l, x * 2 + 1, f.prof), f.prof); }
+        else if (ofs_array_len(f.tr) == 2 && v == ((f.tr[0] << 8) | f.tr[1])) { a = 0; }
+        forge c: stone = _png_8(v, f.prof);
+        return png_cor(c, c, c, a);
+    }
+    forge g: stone = _png_amostra(l, x * f.canais + 1, f.prof);
+    forge b: stone = _png_amostra(l, x * f.canais + 2, f.prof);
+    forge a: stone = 255;
+    if (f.cor == 6) { a = _png_8(_png_amostra(l, x * 4 + 3, f.prof), f.prof); }
+    else if (ofs_array_len(f.tr) == 6 && v == ((f.tr[0] << 8) | f.tr[1]) && g == ((f.tr[2] << 8) | f.tr[3]) && b == ((f.tr[4] << 8) | f.tr[5])) { a = 0; }
+    return png_cor(_png_8(v, f.prof), _png_8(g, f.prof), _png_8(b, f.prof), a);
+}
+
+// Le uma imagem PNG a partir dos bytes. Confere CRC, ordem e tamanho dos blocos; bloco critico desconhecido e erro. `max_pixels` limita a imagem aceita.
+vein png_ler(b: Array<stone>, max_pixels: stone = 40000000) -> PngImagem {
+    forge n: stone = ofs_array_len(b);
+    forge as_: Array<stone> = [137, 80, 78, 71, 13, 10, 26, 10];
+    forge p: stone = 0;
+    while (p < 8) { if (p >= n || b[p] != as_[p]) { return _png_ruim("nao e um PNG"); } p = p + 1; }
+    forge f: _PngInfo;
+    f.larg = 0; f.alt = 0; f.prof = 0; f.cor = 0; f.canais = 1; f.paleta = []; f.tr = [];
+    forge entrelaca: stone = 0;
+    forge dados: Array<stone> = [];
+    forge estado: stone = 0;       // 0 antes do IHDR, 1 antes do IDAT, 2 no IDAT, 3 depois
+    forge fim: bool = false;
+    while (!fim) {
+        if (p + 12 > n) { return _png_ruim("arquivo truncado"); }
+        forge t: stone = _png_u32(b, p);
+        if (t > n - p - 12) { return _png_ruim("arquivo truncado"); }
+        forge d: stone = p + 8;
+        forge c: Crc = crc_novo("CRC-32");
+        forge k: stone = p + 4;
+        while (k < d + t) { _crc_passo(c, b[k]); k = k + 1; }
+        if (crc_valor(c) != _png_u32(b, d + t)) { return _png_ruim("CRC invalido no bloco do byte " + p); }
+        forge tipo: stone = _png_u32(b, p + 4);
+        if (estado == 0 && tipo != 0x49484452) { return _png_ruim("sem IHDR no comeco"); }
+        if (tipo == 0x49484452) {
+            if (estado != 0 || t != 13) { return _png_ruim("IHDR invalido"); }
+            f.larg = _png_u32(b, d); f.alt = _png_u32(b, d + 4); f.prof = b[d + 8]; f.cor = b[d + 9]; entrelaca = b[d + 12];
+            if (f.larg < 1 || f.alt < 1 || f.larg > 2147483647 || f.alt > 2147483647) { return _png_ruim("medidas invalidas"); }
+            if (f.larg > max_pixels || f.alt > max_pixels / f.larg) { return _png_ruim("imagem maior que o limite"); }
+            forge ok: bool = false;
+            if (f.cor == 0) { ok = f.prof == 1 || f.prof == 2 || f.prof == 4 || f.prof == 8 || f.prof == 16; }
+            else if (f.cor == 3) { ok = f.prof == 1 || f.prof == 2 || f.prof == 4 || f.prof == 8; }
+            else if (f.cor == 2 || f.cor == 4 || f.cor == 6) { ok = f.prof == 8 || f.prof == 16; }
+            if (!ok || b[d + 10] != 0 || b[d + 11] != 0 || entrelaca > 1) { return _png_ruim("formato invalido no IHDR"); }
+            if (f.cor == 2) { f.canais = 3; } else if (f.cor == 4) { f.canais = 2; } else if (f.cor == 6) { f.canais = 4; }
+            estado = 1;
+        } else if (tipo == 0x504C5445) {
+            if (estado != 1 || t % 3 != 0 || t < 3 || t > 768) { return _png_ruim("PLTE invalido"); }
+            k = 0;
+            while (k < t) { ofs_array_push(f.paleta, b[d + k]); k = k + 1; }
+        } else if (tipo == 0x74524E53) {
+            if (estado != 1) { return _png_ruim("tRNS fora de lugar"); }
+            k = 0;
+            while (k < t && k < 256) { ofs_array_push(f.tr, b[d + k]); k = k + 1; }
+        } else if (tipo == 0x49444154) {
+            if (estado == 3) { return _png_ruim("IDAT separado"); }
+            estado = 2;
+            k = 0;
+            while (k < t) { ofs_array_push(dados, b[d + k]); k = k + 1; }
+        } else if (tipo == 0x49454E44) { fim = true; }
+        else {
+            // primeira letra maiuscula = bloco critico
+            if ((b[p + 4] & 32) == 0) { return _png_ruim("bloco critico desconhecido"); }
+        }
+        if (estado == 2 && tipo != 0x49444154) { estado = 3; }
+        p = d + t + 4;
+    }
+    if (ofs_array_len(dados) == 0) { return _png_ruim("sem IDAT"); }
+    if (f.cor == 3 && ofs_array_len(f.paleta) == 0) { return _png_ruim("sem paleta"); }
+    forge m: stone = ofs_array_len(dados);
+    forge ent: stone = bytes.alocar(m + 8);
+    p = 0;
+    while (p < m) { bytes.escrever(ent, p, dados[p]); p = p + 1; }
+    forge s: Saida = zlib.descomprimir(ent, m);
+    bytes.liberar(ent);
+    if (!s.ok) { return _png_ruim("dados comprimidos invalidos (codigo " + s.erro + ")"); }
+    forge img: PngImagem = png_nova(f.larg, f.alt, 0);
+    if (!img.ok) { saida_liberar(s); return img; }
+    // passadas do Adam7: x0, y0, passo x, passo y
+    forge pas: Array<stone> = [0, 0, 1, 1];
+    if (entrelaca == 1) { pas = [0, 0, 8, 8, 4, 0, 8, 8, 0, 4, 4, 8, 2, 0, 4, 4, 0, 2, 2, 4, 1, 0, 2, 2, 0, 1, 1, 2]; }
+    forge bpp: stone = f.canais * f.prof / 8;
+    if (bpp < 1) { bpp = 1; }
+    forge pos: stone = 0;
+    forge erro: obsidian = "";
+    forge q: stone = 0;
+    while (q < ofs_array_len(pas) && erro == "") {
+        forge w: stone = (f.larg - pas[q] + pas[q + 2] - 1) / pas[q + 2];
+        forge h: stone = (f.alt - pas[q + 1] + pas[q + 3] - 1) / pas[q + 3];
+        forge nb: stone = (w * f.canais * f.prof + 7) / 8;
+        forge ant: Array<stone> = [];
+        forge y: stone = 0;
+        while (w > 0 && y < h && erro == "") {
+            if (pos + 1 + nb > s.len) { erro = "dados de imagem faltando"; break; }
+            forge filtro: stone = bytes.ler(s.ptr, pos);
+            pos = pos + 1;
+            if (filtro > 4) { erro = "filtro invalido"; break; }
+            forge l: Array<stone> = [];
+            forge k: stone = 0;
+            while (k < nb) {
+                forge a: stone = 0;
+                forge c: stone = 0;
+                forge u: stone = 0;
+                if (k >= bpp) { a = l[k - bpp]; }
+                if (y > 0) { u = ant[k]; if (k >= bpp) { c = ant[k - bpp]; } }
+                forge v: stone = bytes.ler(s.ptr, pos + k);
+                if (filtro == 1) { v = v + a; } else if (filtro == 2) { v = v + u; } else if (filtro == 3) { v = v + (a + u) / 2; } else if (filtro == 4) { v = v + _png_paeth(a, u, c); }
+                ofs_array_push(l, v & 255);
+                k = k + 1;
+            }
+            pos = pos + nb;
+            forge x: stone = 0;
+            while (x < w) {
+                forge cor: stone = _png_pixel(f, l, x);
+                if (cor < 0) { erro = "indice fora da paleta"; break; }
+                img.pixels[(pas[q + 1] + y * pas[q + 3]) * f.larg + pas[q] + x * pas[q + 2]] = cor;
+                x = x + 1;
+            }
+            ant = l;
+            y = y + 1;
+        }
+        q = q + 4;
+    }
+    saida_liberar(s);
+    if (erro != "") { return _png_ruim(erro); }
+    return img;
+}
+
+vein _png_bloco(o: Array<stone>, tipo: stone, d: Array<stone>) -> void {
+    forge t: stone = ofs_array_len(d);
+    forge c: Crc = crc_novo("CRC-32");
+    forge k: stone = 24;
+    while (k >= 0) { ofs_array_push(o, (t >> k) & 255); k = k - 8; }
+    k = 24;
+    while (k >= 0) { ofs_array_push(o, (tipo >> k) & 255); _crc_passo(c, (tipo >> k) & 255); k = k - 8; }
+    cycle (x in d) { ofs_array_push(o, x); _crc_passo(c, x); }
+    forge v: stone = crc_valor(c);
+    k = 24;
+    while (k >= 0) { ofs_array_push(o, (v >> k) & 255); k = k - 8; }
+}
+
+// Codifica em PNG. Escolhe sozinho o menor formato de 8 bits sem perda: cinza, RGB ou RGBA.
+vein png_escreve(i: PngImagem) -> PngBytes {
+    forge r: PngBytes;
+    r.ok = false; r.erro = ""; r.bytes = [];
+    if (!i.ok || i.largura < 1 || i.altura < 1 || ofs_array_len(i.pixels) != i.largura * i.altura) { r.erro = "imagem invalida"; return r; }
+    forge opaca: bool = true;
+    forge cinza: bool = true;
+    cycle (p in i.pixels) {
+        if ((p & 255) != 255) { opaca = false; }
+        if (((p >> 24) & 255) != ((p >> 16) & 255) || ((p >> 16) & 255) != ((p >> 8) & 255)) { cinza = false; }
+    }
+    forge canais: stone = 4;
+    forge cor: stone = 6;
+    if (opaca) { canais = 3; cor = 2; if (cinza) { canais = 1; cor = 0; } }
+    else if (cinza) { canais = 2; cor = 4; }
+    forge nb: stone = i.largura * canais;
+    forge total: stone = (nb + 1) * i.altura;
+    forge buf: stone = bytes.alocar(total + 8);
+    if (buf == 0) { r.erro = "sem memoria"; return r; }
+    forge ant: Array<stone> = [];
+    forge y: stone = 0;
+    while (y < i.altura) {
+        forge l: Array<stone> = [];
+        forge x: stone = 0;
+        while (x < i.largura) {
+            forge p: stone = i.pixels[y * i.largura + x];
+            ofs_array_push(l, (p >> 24) & 255);
+            if (canais > 2) { ofs_array_push(l, (p >> 16) & 255); ofs_array_push(l, (p >> 8) & 255); }
+            if (canais == 2 || canais == 4) { ofs_array_push(l, p & 255); }
+            x = x + 1;
+        }
+        // escolhe o filtro de menor soma de diferencas, heuristica sugerida na especificacao
+        forge melhor: stone = 0;
+        forge menor: stone = -1;
+        forge filtro: stone = 0;
+        while (filtro < 6) {
+            forge usa: stone = filtro;
+            if (filtro == 5) { usa = melhor; bytes.escrever(buf, y * (nb + 1), melhor); }
+            forge soma: stone = 0;
+            forge k: stone = 0;
+            while (k < nb) {
+                forge a: stone = 0;
+                forge c: stone = 0;
+                forge u: stone = 0;
+                if (k >= canais) { a = l[k - canais]; }
+                if (y > 0) { u = ant[k]; if (k >= canais) { c = ant[k - canais]; } }
+                forge v: stone = l[k];
+                if (usa == 1) { v = v - a; } else if (usa == 2) { v = v - u; } else if (usa == 3) { v = v - (a + u) / 2; } else if (usa == 4) { v = v - _png_paeth(a, u, c); }
+                v = v & 255;
+                if (filtro == 5) { bytes.escrever(buf, y * (nb + 1) + 1 + k, v); }
+                else if (v < 128) { soma = soma + v; } else { soma = soma + 256 - v; }
+                k = k + 1;
+            }
+            if (filtro < 5 && (menor < 0 || soma < menor)) { menor = soma; melhor = filtro; }
+            filtro = filtro + 1;
+        }
+        ant = l;
+        y = y + 1;
+    }
+    forge s: Saida = zlib.comprimir(buf, total);
+    bytes.liberar(buf);
+    if (!s.ok) { r.erro = "falha ao comprimir (codigo " + s.erro + ")"; return r; }
+    forge idat: Array<stone> = [];
+    forge k: stone = 0;
+    while (k < s.len) { ofs_array_push(idat, bytes.ler(s.ptr, k)); k = k + 1; }
+    saida_liberar(s);
+    r.bytes = [137, 80, 78, 71, 13, 10, 26, 10];
+    forge cab: Array<stone> = [];
+    k = 24;
+    while (k >= 0) { ofs_array_push(cab, (i.largura >> k) & 255); k = k - 8; }
+    k = 24;
+    while (k >= 0) { ofs_array_push(cab, (i.altura >> k) & 255); k = k - 8; }
+    ofs_array_push(cab, 8); ofs_array_push(cab, cor); ofs_array_push(cab, 0); ofs_array_push(cab, 0); ofs_array_push(cab, 0);
+    forge nada: Array<stone> = [];
+    _png_bloco(r.bytes, 0x49484452, cab);
+    _png_bloco(r.bytes, 0x49444154, idat);
+    _png_bloco(r.bytes, 0x49454E44, nada);
+    r.ok = true;
+    return r;
+}
+
+// Le um arquivo PNG.
+fracture vein png_abre(caminho: obsidian, max_pixels: stone = 40000000) -> PngImagem {
+    forge f: *stone = fopen(caminho, "rb");
+    if (f == null) { return _png_ruim("nao abriu: " + caminho); }
+    forge b: Array<stone> = [];
+    forge buf: *stone = ofs_alloc(65544);
+    forge n: stone = fread(buf, 1, 65536, f);
+    while (n > 0) {
+        forge i: stone = 0;
+        while (i < n) { ofs_array_push(b, (*(((buf as stone) + i) as *u8)) as stone); i = i + 1; }
+        n = fread(buf, 1, 65536, f);
+    }
+    ofs_free(buf);
+    fclose(f);
+    return png_ler(b, max_pixels);
+}
+
+// Grava em arquivo PNG. Devolve "" ou a mensagem de erro.
+fracture vein png_grava(i: PngImagem, caminho: obsidian) -> obsidian {
+    forge r: PngBytes = png_escreve(i);
+    if (!r.ok) { return r.erro; }
+    forge f: *stone = fopen(caminho, "wb");
+    if (f == null) { return "nao abriu: " + caminho; }
+    forge n: stone = ofs_array_len(r.bytes);
+    forge buf: *stone = ofs_alloc(n + 8);
+    forge k: stone = 0;
+    while (k < n) { *(((buf as stone) + k) as *u8) = r.bytes[k] as u8; k = k + 1; }
+    forge g: stone = fwrite(buf, 1, n, f);
+    ofs_free(buf);
+    // o fclose pode falhar ao descarregar o disco
+    if (fclose(f) != 0 || g != n) { return "gravacao incompleta: " + caminho; }
+    return "";
+}

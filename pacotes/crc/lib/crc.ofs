@@ -1,0 +1,104 @@
+// crc: somas ciclicas CRC-8, CRC-16 e CRC-32 em varias configuracoes, calculadas por tabela e em partes.
+// Nomes aceitos: os do catalogo de Greg Cook (ver crc_nomes). CRC detecta erro acidental; nao protege contra alteracao proposital.
+
+monolith Crc { ok: bool  largura: stone  refletido: bool  xor: stone  mascara: stone  valor: stone  tabela: Array<stone> }
+
+// Nomes das configuracoes disponiveis.
+vein crc_nomes() -> Array<obsidian> {
+    forge r: Array<obsidian> = ["CRC-8/SMBUS", "CRC-8/MAXIM", "CRC-16/ARC", "CRC-16/MODBUS", "CRC-16/CCITT-FALSE", "CRC-16/XMODEM", "CRC-16/X25", "CRC-16/KERMIT", "CRC-32", "CRC-32C", "CRC-32/BZIP2", "CRC-32/MPEG-2"];
+    return r;
+}
+
+vein _crc_reflete(v: stone, n: stone) -> stone {
+    forge r: stone = 0;
+    while (n > 0) { r = (r << 1) | (v & 1); v = v >> 1; n = n - 1; }
+    return r;
+}
+
+// Calculo com parametros proprios (modelo Rocksoft): largura 8 a 32, polinomio na forma normal, inicio, entrada e saida refletidas juntas, e xor final. ok=false com largura fora da faixa.
+vein crc_param(largura: stone, poli: stone, inicio: stone, refletido: bool, xor: stone) -> Crc {
+    forge c: Crc;
+    c.ok = largura >= 8 && largura <= 32;
+    c.tabela = [];
+    if (!c.ok) { return c; }
+    c.largura = largura; c.refletido = refletido; c.xor = xor;
+    c.mascara = (1 << largura) - 1;
+    c.valor = inicio & c.mascara;
+    if (refletido) { c.valor = _crc_reflete(c.valor, largura); }
+    forge p: stone = poli;
+    if (refletido) { p = _crc_reflete(poli, largura); }
+    forge topo: stone = 1 << (largura - 1);
+    forge i: stone = 0;
+    while (i < 256) {
+        forge v: stone = i;
+        if (!refletido) { v = i << (largura - 8); }
+        forge k: stone = 0;
+        while (k < 8) {
+            if (refletido) { if ((v & 1) == 1) { v = (v >> 1) ^ p; } else { v = v >> 1; } }
+            else { if ((v & topo) != 0) { v = ((v << 1) ^ p) & c.mascara; } else { v = (v << 1) & c.mascara; } }
+            k = k + 1;
+        }
+        ofs_array_push(c.tabela, v);
+        i = i + 1;
+    }
+    return c;
+}
+
+// Comeca um calculo pelo nome da configuracao. ok=false se o nome nao existir.
+vein crc_novo(nome: obsidian) -> Crc {
+    if (nome == "CRC-8/SMBUS") { return crc_param(8, 0x07, 0, false, 0); }
+    if (nome == "CRC-8/MAXIM") { return crc_param(8, 0x31, 0, true, 0); }
+    if (nome == "CRC-16/ARC") { return crc_param(16, 0x8005, 0, true, 0); }
+    if (nome == "CRC-16/MODBUS") { return crc_param(16, 0x8005, 0xFFFF, true, 0); }
+    if (nome == "CRC-16/CCITT-FALSE") { return crc_param(16, 0x1021, 0xFFFF, false, 0); }
+    if (nome == "CRC-16/XMODEM") { return crc_param(16, 0x1021, 0, false, 0); }
+    if (nome == "CRC-16/X25") { return crc_param(16, 0x1021, 0xFFFF, true, 0xFFFF); }
+    if (nome == "CRC-16/KERMIT") { return crc_param(16, 0x1021, 0, true, 0); }
+    if (nome == "CRC-32") { return crc_param(32, 0x04C11DB7, 0xFFFFFFFF, true, 0xFFFFFFFF); }
+    if (nome == "CRC-32C") { return crc_param(32, 0x1EDC6F41, 0xFFFFFFFF, true, 0xFFFFFFFF); }
+    if (nome == "CRC-32/BZIP2") { return crc_param(32, 0x04C11DB7, 0xFFFFFFFF, false, 0xFFFFFFFF); }
+    if (nome == "CRC-32/MPEG-2") { return crc_param(32, 0x04C11DB7, 0xFFFFFFFF, false, 0); }
+    return crc_param(0, 0, 0, false, 0);
+}
+
+vein _crc_passo(c: Crc, b: stone) -> void {
+    if (c.refletido) { c.valor = c.tabela[(c.valor ^ b) & 255] ^ (c.valor >> 8); }
+    else { c.valor = (c.tabela[((c.valor >> (c.largura - 8)) ^ b) & 255] ^ (c.valor << 8)) & c.mascara; }
+}
+
+// Acrescenta bytes (0..255) ao calculo. Pode ser chamada varias vezes.
+vein crc_soma(c: Crc, bytes: Array<stone>) -> void { cycle (b in bytes) { _crc_passo(c, b); } }
+
+// Acrescenta os bytes de um texto ao calculo.
+vein crc_soma_texto(c: Crc, s: obsidian) -> void {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { _crc_passo(c, ofs_str_char_at(s, i)); i = i + 1; }
+}
+
+// Resultado do que ja foi somado. Nao encerra o calculo.
+vein crc_valor(c: Crc) -> stone { return (c.valor ^ c.xor) & c.mascara; }
+
+// Resultado em hexadecimal maiusculo com a largura certa.
+vein crc_hex(c: Crc) -> obsidian {
+    forge s: obsidian = "";
+    forge v: stone = crc_valor(c);
+    forge i: stone = 0;
+    while (i < (c.largura + 3) / 4) { s = ofs_str_substr("0123456789ABCDEF", v & 15, 1) + s; v = v >> 4; i = i + 1; }
+    return s;
+}
+
+// Atalho: CRC de uma lista de bytes. -1 se o nome nao existir.
+vein crc_de(nome: obsidian, bytes: Array<stone>) -> stone {
+    forge c: Crc = crc_novo(nome);
+    if (!c.ok) { return -1; }
+    crc_soma(c, bytes);
+    return crc_valor(c);
+}
+
+// Atalho: CRC de um texto. -1 se o nome nao existir.
+vein crc_texto(nome: obsidian, s: obsidian) -> stone {
+    forge c: Crc = crc_novo(nome);
+    if (!c.ok) { return -1; }
+    crc_soma_texto(c, s);
+    return crc_valor(c);
+}

@@ -1,0 +1,8 @@
+attach {F:../lib/blake2.ofs}
+
+core main() {
+    echo(blake2s_texto("abc"));
+    // MAC de 16 bytes com chave
+    forge mac: Blake2Res = blake2b([1, 2, 3], 16, [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]);
+    if (mac.ok) { echo(blake2_hex(mac.bytes)); }
+}

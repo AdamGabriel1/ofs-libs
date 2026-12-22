@@ -1,0 +1,43 @@
+// Testes do x25519.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/x25519.ofs}
+
+vein hx(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge a: stone = ofs_str_char_at(s, i) - 48; if (a > 9) { a = a - 39; }
+        forge b: stone = ofs_str_char_at(s, i + 1) - 48; if (b > 9) { b = b - 39; }
+        ofs_array_push(r, a * 16 + b);
+        i = i + 2;
+    }
+    return r;
+}
+vein xh(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); }
+    return r;
+}
+core main() {
+    ofstest_iniciar();
+    // RFC 7748 secao 6.1
+    forge a: X25519Par = x25519_par(hx("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"));
+    forge b: X25519Par = x25519_par(hx("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb"));
+    ofstest_igual("RFC 7748 6.1 publica A", xh(a.publica), "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a");
+    ofstest_igual("RFC 7748 6.1 publica B", xh(b.publica), "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f");
+    ofstest_igual("RFC 7748 6.1 segredo A", xh(x25519_segredo(a.privada, b.publica).bytes), "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742");
+    ofstest_igual("RFC 7748 6.1 segredo B", xh(x25519_segredo(b.privada, a.publica).bytes), "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742");
+    // RFC 7748 secao 5.2, vetor 1
+    ofstest_igual("RFC 7748 5.2 #1", xh(x25519_segredo(hx("a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4"), hx("e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c")).bytes), "c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552");
+    forge p: X25519Par = x25519_gerar();
+    forge q: X25519Par = x25519_gerar();
+    ofstest_check("pares novos combinam", p.ok && xh(x25519_segredo(p.privada, q.publica).bytes) == xh(x25519_segredo(q.privada, p.publica).bytes));
+    ofstest_check("pares diferentes", xh(p.privada) != xh(q.privada));
+    forge z: X25519Segredo = x25519_segredo(p.privada, hx("0000000000000000000000000000000000000000000000000000000000000000"));
+    ofstest_check("publica de ordem baixa", !z.ok && ofs_array_len(z.bytes) == 0);
+    ofstest_igual("publica de ordem baixa, erro", z.erro, "chave publica recusada");
+    ofstest_check("publica curta", !x25519_segredo(p.privada, [1, 2]).ok);
+    ofstest_check("privada curta", !x25519_par([1]).ok);
+    ofstest_check("privada com byte invalido", !x25519_segredo([300], q.publica).ok);
+    ofstest_resumo();
+}

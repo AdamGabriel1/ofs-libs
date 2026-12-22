@@ -1,0 +1,169 @@
+// metricas: contadores, medidores e histogramas com rotulos, no formato texto do Prometheus (0.0.4).
+// Uma trava protege os valores: varias plumes podem medir ao mesmo tempo.
+attach {map}
+attach {conduit}
+
+monolith Metrica { nome: obsidian  tipo: obsidian  ajuda: obsidian  rotulos: Array<obsidian>  faixas: Array<crystal>  series: Map<obsidian, stone>  chaves: Array<obsidian>  valores: Array<crystal>  contagens: Array<Array<stone>> }
+monolith Metricas { itens: Array<Metrica>  trava: Clasp }
+
+// Registro vazio.
+vein metricas_novo() -> Metricas {
+    forge m: Metricas;
+    m.itens = [];
+    m.trava = clasp.new();
+    return m;
+}
+
+vein _met_nome_ok(s: obsidian, dois_pontos: bool) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (!((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || (c == 58 && dois_pontos) || (c >= 48 && c <= 57 && i > 0))) { return false; }
+        i = i + 1;
+    }
+    return s != "";
+}
+
+vein _met_registra(m: Metricas, tipo: obsidian, nome: obsidian, ajuda: obsidian, rotulos: Array<obsidian>, faixas: Array<crystal>) -> Metrica {
+    if (!_met_nome_ok(nome, true)) { quake "metricas: nome invalido: " + nome; }
+    cycle (r in rotulos) { if (!_met_nome_ok(r, false) || r == "le" || (ofs_str_len(r) > 1 && ofs_str_substr(r, 0, 2) == "__")) { quake "metricas: rotulo invalido: " + r; } }
+    forge i_x1: stone = 0; while (i_x1 < ofs_array_len(m.itens)) { forge x = m.itens[i_x1]; i_x1 = i_x1 + 1; if (x.nome == nome) { quake "metricas: nome repetido: " + nome; } }
+    forge i: stone = 1;
+    while (i < ofs_array_len(faixas)) { if (faixas[i] <= faixas[i - 1]) { quake "metricas: faixas fora de ordem em " + nome; } i = i + 1; }
+    forge x: Metrica;
+    x.nome = nome; x.tipo = tipo; x.ajuda = ajuda; x.rotulos = rotulos; x.faixas = faixas;
+    x.series = map.new<obsidian, stone>();
+    x.chaves = []; x.valores = []; x.contagens = [];
+    ofs_array_push(m.itens, x);
+    // sem rotulos, a serie ja aparece zerada
+    if (ofs_array_len(rotulos) == 0) { _met_serie(x, rotulos); }
+    return x;
+}
+
+// Registra um contador (so cresce). Por convencao o nome termina em _total. Nome invalido ou repetido e erro de programa (quake).
+vein metricas_contador(m: Metricas, nome: obsidian, ajuda: obsidian, rotulos: Array<obsidian>) -> Metrica {
+    forge f: Array<crystal> = [];
+    return _met_registra(m, "counter", nome, ajuda, rotulos, f);
+}
+
+// Registra um medidor (sobe e desce).
+vein metricas_medidor(m: Metricas, nome: obsidian, ajuda: obsidian, rotulos: Array<obsidian>) -> Metrica {
+    forge f: Array<crystal> = [];
+    return _met_registra(m, "gauge", nome, ajuda, rotulos, f);
+}
+
+// Registra um histograma com os limites superiores das faixas, em ordem crescente (a faixa +Inf e automatica).
+vein metricas_histograma(m: Metricas, nome: obsidian, ajuda: obsidian, rotulos: Array<obsidian>, faixas: Array<crystal>) -> Metrica {
+    return _met_registra(m, "histogram", nome, ajuda, rotulos, faixas);
+}
+
+vein _met_escapa(s: obsidian, aspas: bool) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 92) { r = r + "\\\\"; } else if (c == 10) { r = r + "\\n"; } else if (c == 34 && aspas) { r = r + "\\\""; } else { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Indice da serie com esses valores de rotulo, criando se preciso. A chave ja e o texto que vai entre chaves na saida.
+vein _met_serie(x: Metrica, valores: Array<obsidian>) -> stone {
+    if (ofs_array_len(valores) != ofs_array_len(x.rotulos)) { quake "metricas: " + x.nome + " espera " + ofs_array_len(x.rotulos) + " rotulos"; }
+    forge k: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(valores)) {
+        if (i > 0) { k = k + ","; }
+        k = k + x.rotulos[i] + "=\"" + _met_escapa(valores[i], true) + "\"";
+        i = i + 1;
+    }
+    forge s: stone = x.series.get(k, -1);
+    if (s >= 0) { return s; }
+    s = ofs_array_len(x.chaves);
+    x.series.set(k, s);
+    ofs_array_push(x.chaves, k);
+    ofs_array_push(x.valores, 0.0);
+    forge c: Array<stone> = [];
+    i = 0;
+    while (i <= ofs_array_len(x.faixas)) { ofs_array_push(c, 0); i = i + 1; }
+    ofs_array_push(x.contagens, c);
+    return s;
+}
+
+// Soma ao contador ou medidor. `valores` segue a ordem dos rotulos (lista vazia se nao houver). Contador nao aceita valor negativo (quake).
+vein metricas_soma(m: Metricas, x: Metrica, valores: Array<obsidian>, v: crystal = 1.0) -> void {
+    if (x.tipo == "histogram") { quake "metricas: use metricas_observa em " + x.nome; }
+    if (x.tipo == "counter" && !(v >= 0.0)) { quake "metricas: contador nao diminui: " + x.nome; }
+    m.trava.lock();
+    tremor { forge s: stone = _met_serie(x, valores); x.valores[s] = x.valores[s] + v; } catch (e) { m.trava.unlock(); quake e; }
+    m.trava.unlock();
+}
+
+// Fixa o valor de um medidor.
+vein metricas_fixa(m: Metricas, x: Metrica, valores: Array<obsidian>, v: crystal) -> void {
+    if (x.tipo != "gauge") { quake "metricas: so medidor pode ser fixado: " + x.nome; }
+    m.trava.lock();
+    tremor { x.valores[_met_serie(x, valores)] = v; } catch (e) { m.trava.unlock(); quake e; }
+    m.trava.unlock();
+}
+
+// Registra uma observacao no histograma (ex.: segundos de um pedido).
+vein metricas_observa(m: Metricas, x: Metrica, valores: Array<obsidian>, v: crystal) -> void {
+    if (x.tipo != "histogram") { quake "metricas: nao e histograma: " + x.nome; }
+    m.trava.lock();
+    tremor {
+        forge s: stone = _met_serie(x, valores);
+        forge i: stone = 0;
+        while (i < ofs_array_len(x.faixas) && v > x.faixas[i]) { i = i + 1; }
+        forge c: Array<stone> = x.contagens[s];
+        c[i] = c[i] + 1;
+        x.valores[s] = x.valores[s] + v;
+    } catch (e) { m.trava.unlock(); quake e; }
+    m.trava.unlock();
+}
+
+vein _met_num(v: crystal) -> obsidian {
+    if (v != v) { return "NaN"; }
+    if (v > 1.7976931348623157e308) { return "+Inf"; }
+    if (v < -1.7976931348623157e308) { return "-Inf"; }
+    // inteiro sai sem ".0"
+    if (v > -9000000000000000.0 && v < 9000000000000000.0 && ((v as stone) as crystal) == v) { return "" + (v as stone); }
+    return "" + v;
+}
+
+vein _met_linha(nome: obsidian, chave: obsidian, extra: obsidian, v: obsidian) -> obsidian {
+    forge k: obsidian = chave;
+    if (extra != "") { if (k != "") { k = k + ","; } k = k + extra; }
+    if (k != "") { k = "{" + k + "}"; }
+    return nome + k + " " + v + "\n";
+}
+
+// Tudo no formato texto do Prometheus. Sirva com Content-Type "text/plain; version=0.0.4".
+vein metricas_texto(m: Metricas) -> obsidian {
+    forge s: obsidian = "";
+    m.trava.lock();
+    forge i_x2: stone = 0; while (i_x2 < ofs_array_len(m.itens)) { forge x = m.itens[i_x2]; i_x2 = i_x2 + 1;
+        if (x.ajuda != "") { s = s + "# HELP " + x.nome + " " + _met_escapa(x.ajuda, false) + "\n"; }
+        s = s + "# TYPE " + x.nome + " " + x.tipo + "\n";
+        forge i: stone = 0;
+        while (i < ofs_array_len(x.chaves)) {
+            if (x.tipo != "histogram") { s = s + _met_linha(x.nome, x.chaves[i], "", _met_num(x.valores[i])); }
+            else {
+                forge c: Array<stone> = x.contagens[i];
+                forge ac: stone = 0;
+                forge f: stone = 0;
+                while (f < ofs_array_len(x.faixas)) {
+                    ac = ac + c[f];
+                    s = s + _met_linha(x.nome + "_bucket", x.chaves[i], "le=\"" + _met_num(x.faixas[f]) + "\"", "" + ac);
+                    f = f + 1;
+                }
+                ac = ac + c[f];
+                s = s + _met_linha(x.nome + "_bucket", x.chaves[i], "le=\"+Inf\"", "" + ac) + _met_linha(x.nome + "_sum", x.chaves[i], "", _met_num(x.valores[i])) + _met_linha(x.nome + "_count", x.chaves[i], "", "" + ac);
+            }
+            i = i + 1;
+        }
+    }
+    m.trava.unlock();
+    return s;
+}

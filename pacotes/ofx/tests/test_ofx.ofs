@@ -1,0 +1,50 @@
+// Testes do ofx.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ofx.ofs}
+
+vein sgml() -> obsidian {
+    return "OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nENCODING:USASCII\nCHARSET:1252\n\n<OFX>\n<SIGNONMSGSRSV1><SONRS><DTSERVER>20260131<LANGUAGE>POR</SONRS></SIGNONMSGSRSV1>\n<BANKMSGSRSV1><STMTTRNRS><TRNUID>1<STMTRS><CURDEF>BRL\n<BANKACCTFROM><BANKID>0341<BRANCHID>1234<ACCTID>56789-0<ACCTTYPE>CHECKING</BANKACCTFROM>\n<BANKTRANLIST><DTSTART>20260101<DTEND>20260131\n<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260105120000[-3:BRT]<TRNAMT>-1234.56<FITID>A1<CHECKNUM>77<MEMO>PADARIA S\xc3O JO\xc3O &amp; CIA\n</STMTTRN>\n<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20260110<TRNAMT>2000,5<FITID>A2<NAME>SALARIO</STMTTRN>\n</BANKTRANLIST><LEDGERBAL><BALAMT>765.94<DTASOF>20260131</LEDGERBAL><AVAILBAL><BALAMT>9999.99<DTASOF>20260131</AVAILBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>\n";
+}
+vein val(s: obsidian) -> obsidian {
+    forge v: OfxValor = ofx_valor(s);
+    if (!v.ok) { return "erro"; }
+    return "" + v.centavos;
+}
+core main() {
+    ofstest_iniciar();
+    forge r: OfxRes = ofx_ler(sgml());
+    ofstest_igual("sgml ok", r.erro, "");
+    forge c: OfxConta = r.contas[0];
+    ofstest_igual("conta", c.banco + "/" + c.agencia + "/" + c.conta + "/" + c.tipo + "/" + c.moeda, "0341/1234/56789-0/CHECKING/BRL");
+    ofstest_igual_num("lancamentos", ofs_array_len(c.lancamentos), 2);
+    ofstest_igual_num("debito", c.lancamentos[0].centavos, -123456);
+    ofstest_igual("data com fuso", c.lancamentos[0].data, "2026-01-05");
+    ofstest_igual("memo cp1252 e entidade", c.lancamentos[0].memo, "PADARIA SÃO JOÃO & CIA");
+    ofstest_igual("documento", c.lancamentos[0].documento, "77");
+    ofstest_igual_num("virgula decimal", c.lancamentos[1].centavos, 200050);
+    ofstest_igual("nome", c.lancamentos[1].nome + c.lancamentos[1].id, "SALARIOA2");
+    ofstest_check("saldo contabil, nao o disponivel", c.tem_saldo && c.saldo == 76594);
+    ofstest_igual("saldo data", c.saldo_data, "2026-01-31");
+    ofstest_igual_num("total bate com o saldo", ofx_total(c), 76594);
+    forge xml: obsidian = "<?xml version=\"1.0\"?><?OFX OFXHEADER=\"200\"?><OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>USD</CURDEF><CCACCTFROM><ACCTID>4111</ACCTID></CCACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20260201</DTPOSTED><TRNAMT>-10</TRNAMT><FITID>X</FITID></STMTTRN></BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS><CCSTMTTRNRS><CCSTMTRS><CURDEF>BRL</CURDEF></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>";
+    r = ofx_ler(xml);
+    ofstest_check("xml com duas contas", r.ok && ofs_array_len(r.contas) == 2);
+    ofstest_igual("cartao", r.contas[0].tipo + r.contas[0].conta, "CREDITCARD4111");
+    ofstest_check("valor xml", r.contas[0].lancamentos[0].centavos == -1000 && !r.contas[0].tem_saldo);
+    ofstest_igual("contas separadas", r.contas[1].moeda + ofs_array_len(r.contas[1].lancamentos), "BRL0");
+    ofstest_igual("sem OFX", ofx_ler("ola").erro, "sem elemento <OFX>");
+    ofstest_igual("sem extrato", ofx_ler("<OFX></OFX>").erro, "nenhum extrato encontrado");
+    ofstest_igual("valor ruim", ofx_ler("<OFX><STMTRS><STMTTRN><DTPOSTED>20260101<TRNAMT>1x</STMTTRN></STMTRS></OFX>").erro, "valor invalido: 1x");
+    ofstest_igual("lancamento sem valor", ofx_ler("<OFX><STMTRS><STMTTRN><DTPOSTED>20260101</STMTTRN></STMTRS></OFX>").erro, "lancamento 1 sem valor ou data");
+    ofstest_igual("truncado", ofx_ler("<OFX><STMTRS><CURDEF>BRL").erro, "arquivo truncado: extrato sem fechamento");
+    ofstest_igual("tag aberta", ofx_ler("<OFX><STMTRS").erro, "tag sem '>' no byte 5");
+    ofstest_igual("valor +3", val("+3"), "300");
+    ofstest_igual("valor .5", val("-.5"), "-50");
+    ofstest_igual("valor 1.500", val("1.500"), "150");
+    ofstest_igual("valor 1.505", val("1.505"), "erro");
+    ofstest_igual("valor vazio", val(""), "erro");
+    ofstest_igual("valor milhar", val("1.234,56"), "erro");
+    ofstest_igual("data ruim", ofx_data("20261301"), "");
+    ofstest_igual("euro cp1252", ofx_utf8("\x80 5\xe9"), "€ 5é");
+    ofstest_resumo();
+}

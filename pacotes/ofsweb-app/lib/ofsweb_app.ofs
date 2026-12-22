@@ -1,0 +1,242 @@
+// ofsweb-app: base para aplicacoes web de paginas sobre o ofsweb: moldura comum, avisos, formularios com validacao e CSRF, login e paginas de erro.
+// Todo POST registrado aqui exige o token CSRF da sessao. O ofsweb continua disponivel em w.app para o que faltar.
+attach {map}
+attach {F:../../ofsweb/lib/ofsweb.ofs}
+attach {F:../../csrf/lib/csrf.ofs}
+attach {F:../../form-urlencoded/lib/form_urlencoded.ofs}
+attach {F:../../templates/lib/templates.ofs}
+
+monolith AppMenu { titulo: obsidian  caminho: obsidian }
+// st[0]: moldura HTML; st[1]: endereco da pagina de login
+monolith AppWeb { app: App  nome: obsidian  chave: obsidian  menu: Array<AppMenu>  st: Array<obsidian> }
+// O que um tratador recebe. `campos` traz o formulario enviado, ja decodificado.
+monolith AppCtx { w: AppWeb  req: Request  sessao: SessionRef  campos: Map<obsidian, obsidian> }
+// tipo: "texto", "senha", "email", "inteiro", "area", "logico" ou "oculto"
+monolith AppCampo { nome: obsidian  rotulo: obsidian  tipo: obsidian  obrigatorio: bool  max: stone }
+
+vein _app_moldura() -> obsidian {
+    return "<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>{{titulo}} - {{nome}}</title>\n</head>\n<body>\n<header><strong>{{nome}}</strong> <nav>{{menu}}</nav></header>\n<main>\n{{aviso}}<h1>{{titulo}}</h1>\n{{conteudo}}\n</main>\n</body>\n</html>\n";
+}
+
+// Aplicacao nova. `chave` assina os tokens de formulario: 32 bytes ou mais, secreta e fixa entre reinicios. Ja responde em /saude e poe as paginas de erro na moldura.
+vein appweb_nova(nome: obsidian, chave: obsidian) -> AppWeb {
+    if (ofs_str_len(chave) < 32) { quake "appweb: a chave precisa de 32 bytes ou mais"; }
+    forge w: AppWeb;
+    w.app = ofsweb.app(); w.nome = nome; w.chave = chave; w.menu = []; w.st = [_app_moldura(), ""];
+    ofsweb.content_security_policy(w.app, "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    ofsweb.get(w.app, "/saude", geode (r: Request) -> Response { return ofsweb.json(200, "{\"ok\":true}"); });
+    ofsweb.after(w.app, geode (q: Request, r: Response) -> Response {
+        // so os erros em texto simples do proprio ofsweb; os do programa ficam como estao
+        if (r.status < 400 || !ofs_str_contains(r.ctype, "text/plain")) { return r; }
+        forge t: obsidian = "Erro " + r.status;
+        if (r.status == 404) { t = "Página não encontrada"; }
+        if (r.status == 405) { t = "Método não permitido"; }
+        if (r.status >= 500) { t = "Erro interno"; }
+        forge n: Response = ofsweb.html(r.status, _app_pagina(w, t, "<p>Volte para a <a href=\"/\">página inicial</a>.</p>", ""));
+        n.allow = r.allow; n.extra = r.extra; n.close = r.close;
+        return n;
+    });
+    return w;
+}
+
+// Troca a moldura. Use {{titulo}}, {{nome}}, {{menu}}, {{aviso}} e {{conteudo}}.
+vein appweb_moldura(w: AppWeb, html: obsidian) -> void { w.st[0] = html; }
+
+// Acrescenta um item ao menu.
+vein appweb_menu(w: AppWeb, titulo: obsidian, caminho: obsidian) -> void {
+    forge m: AppMenu;
+    m.titulo = titulo; m.caminho = caminho;
+    ofs_array_push(w.menu, m);
+}
+
+// Os valores entram numa passada so: {{...}} vindo de dados nao e interpretado.
+vein _app_pagina(w: AppWeb, titulo: obsidian, conteudo: obsidian, aviso: obsidian) -> obsidian {
+    forge menu: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(w.menu)) {
+        menu = menu + "<a href=\"" + tpl_html_esc(w.menu[i].caminho) + "\">" + tpl_html_esc(w.menu[i].titulo) + "</a> ";
+        i = i + 1;
+    }
+    if (aviso != "") { aviso = "<p role=\"status\">" + tpl_html_esc(aviso) + "</p>\n"; }
+    return tpl_render_bruto(w.st[0], ["titulo", "nome", "menu", "aviso", "conteudo"], [tpl_html_esc(titulo), tpl_html_esc(w.nome), menu, aviso, conteudo]);
+}
+
+vein _app_ctx(w: AppWeb, r: Request) -> AppCtx {
+    forge c: AppCtx;
+    c.w = w; c.req = r; c.sessao = ofsweb.session(w.app, r); c.campos = map.new<obsidian, obsidian>();
+    return c;
+}
+
+// Trata GET num caminho (aceita :parametros, lidos com appweb_param).
+vein appweb_get(w: AppWeb, caminho: obsidian, trata: vein(AppCtx) -> Response) -> void {
+    ofsweb.get(w.app, caminho, geode (r: Request) -> Response { return trata(_app_ctx(w, r)); });
+}
+
+// Trata POST de formulario. Sem token CSRF valido responde 403, com formulario malformado 400, e o tratador nem roda.
+vein appweb_post(w: AppWeb, caminho: obsidian, trata: vein(AppCtx) -> Response) -> void {
+    ofsweb.post(w.app, caminho, geode (r: Request) -> Response {
+        forge c: AppCtx = _app_ctx(w, r);
+        // comecam com um item: no ofs 3.0.27, com a compilacao automatica do `ofs run`, um array vazio preenchido por outra vein pode voltar com os textos trocados por numeros
+        forge ks: Array<obsidian> = [""];
+        forge vs: Array<obsidian> = [""];
+        if (!fu_decodificar(r.body, ks, vs)) { return appweb_html(c, "Formulário inválido", "<p>Envie o formulário de novo.</p>", 400); }
+        forge i: stone = 1;
+        while (i < ofs_array_len(ks)) { if (!c.campos.has(ks[i])) { c.campos.set(ks[i], vs[i]); } i = i + 1; }
+        if (c.sessao.fresh || !csrf_verifica(c.campos.get("_csrf", ""), c.sessao.sid, w.chave)) {
+            return appweb_html(c, "Sessão expirada", "<p>Volte, recarregue a página e envie de novo.</p>", 403);
+        }
+        return trata(c);
+    });
+}
+
+// Como appweb_get, mas so para quem entrou: os outros vao para a pagina de login.
+vein appweb_get_privado(w: AppWeb, caminho: obsidian, trata: vein(AppCtx) -> Response) -> void {
+    appweb_get(w, caminho, geode (c: AppCtx) -> Response { if (appweb_usuario(c) == "") { return _app_barra(c); } return trata(c); });
+}
+
+// Como appweb_post, mas so para quem entrou.
+vein appweb_post_privado(w: AppWeb, caminho: obsidian, trata: vein(AppCtx) -> Response) -> void {
+    appweb_post(w, caminho, geode (c: AppCtx) -> Response { if (appweb_usuario(c) == "") { return _app_barra(c); } return trata(c); });
+}
+
+vein _app_barra(c: AppCtx) -> Response {
+    if (c.w.st[1] == "") { return appweb_html(c, "Acesso negado", "<p>É preciso entrar para ver esta página.</p>", 401); }
+    return appweb_vai(c, c.w.st[1], "Entre para continuar.");
+}
+
+// Endereco da pagina de login, para onde vao as visitas a paginas privadas.
+vein appweb_login(w: AppWeb, caminho: obsidian) -> void { w.st[1] = caminho; }
+
+// Parametro do caminho, como :id.
+vein appweb_param(c: AppCtx, nome: obsidian) -> obsidian { return ofsweb.param(c.req, nome); }
+
+// Pagina na moldura, com o aviso pendente. `titulo` e escapado; `conteudo` ja e HTML: passe dados por appweb_esc.
+vein appweb_html(c: AppCtx, titulo: obsidian, conteudo: obsidian, status: stone = 200) -> Response {
+    forge aviso: obsidian = "";
+    if (!c.sessao.fresh) {
+        aviso = ofsweb.session_get(c.w.app, c.sessao, "_aviso");
+        if (aviso != "") { ofsweb.session_set(c.w.app, c.sessao, "_aviso", ""); }
+    }
+    forge r: Response = ofsweb.html(status, _app_pagina(c.w, titulo, conteudo, aviso));
+    // a pagina pode ter token e dados da pessoa: nada de cache compartilhado
+    r.extra = r.extra + "\r\nCache-Control: no-store";
+    if (ofsweb.session_get(c.w.app, c.sessao, "_viva") == "") { return r; }
+    return ofsweb.session_cookie(c.sessao, r);
+}
+
+// Escapa um texto para por no HTML.
+vein appweb_esc(s: obsidian) -> obsidian { return tpl_html_esc(s); }
+
+vein _app_local(s: obsidian) -> bool {
+    if (ofs_str_len(s) == 0) { return false; }
+    if (ofs_str_char_at(s, 0) != 47) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge x: stone = ofs_str_char_at(s, i);
+        if (x <= 32 || x == 127 || x == 92) { return false; }
+        i = i + 1;
+    }
+    if (ofs_str_len(s) > 1) { if (ofs_str_char_at(s, 1) == 47) { return false; } }
+    return true;
+}
+
+// Redireciona (303) para um caminho deste site, com um aviso para a proxima pagina. Caminho de outro site e erro (quake).
+vein appweb_vai(c: AppCtx, caminho: obsidian, aviso: obsidian = "") -> Response {
+    if (!_app_local(caminho)) { quake "appweb: redirecionamento so para caminhos locais: " + caminho; }
+    forge r: Response = ofsweb.text(303, "");
+    r.extra = r.extra + "\r\nLocation: " + caminho;
+    if (aviso != "") { _app_viva(c); ofsweb.session_set(c.w.app, c.sessao, "_aviso", aviso); }
+    if (ofsweb.session_get(c.w.app, c.sessao, "_viva") == "") { return r; }
+    return ofsweb.session_cookie(c.sessao, r);
+}
+
+vein _app_viva(c: AppCtx) -> void { ofsweb.session_set(c.w.app, c.sessao, "_viva", "1"); }
+
+// Registra o login. Troca o numero da sessao, para que um numero plantado antes nao sirva. Confira a senha antes, por exemplo com o pacote senha.
+vein appweb_entra(c: AppCtx, usuario: obsidian) -> void {
+    if (usuario == "") { quake "appweb: usuario vazio"; }
+    ofsweb.session_end(c.w.app, c.sessao, ofsweb.text(200, ""));
+    forge vazio: Request = ofsweb.parse("GET / HTTP/1.1\r\n\r\n");
+    c.sessao = ofsweb.session(c.w.app, vazio);
+    _app_viva(c);
+    ofsweb.session_set(c.w.app, c.sessao, "_usuario", usuario);
+}
+
+// Quem entrou, ou "".
+vein appweb_usuario(c: AppCtx) -> obsidian { return ofsweb.session_get(c.w.app, c.sessao, "_usuario"); }
+
+// Encerra a sessao e redireciona.
+vein appweb_sai(c: AppCtx, caminho: obsidian) -> Response {
+    forge r: Response = appweb_vai(c, caminho);
+    return ofsweb.session_end(c.w.app, c.sessao, r);
+}
+
+// Descreve um campo de formulario. `max` limita o tamanho em bytes.
+vein appweb_campo(nome: obsidian, rotulo: obsidian, tipo: obsidian = "texto", obrigatorio: bool = true, max: stone = 500) -> AppCampo {
+    forge ts: Array<obsidian> = ["texto", "senha", "email", "inteiro", "area", "logico", "oculto"];
+    forge ok: bool = false;
+    cycle (t in ts) { if (t == tipo) { ok = true; } }
+    if (!ok) { quake "appweb: tipo de campo desconhecido: " + tipo; }
+    forge c: AppCampo;
+    c.nome = nome; c.rotulo = rotulo; c.tipo = tipo; c.obrigatorio = obrigatorio; c.max = max;
+    return c;
+}
+
+// Confere c.campos. Devolve as mensagens por nome de campo; mapa vazio = tudo certo.
+vein appweb_valida(c: AppCtx, campos: Array<AppCampo>) -> Map<obsidian, obsidian> {
+    forge e: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+    forge i: stone = 0;
+    while (i < ofs_array_len(campos)) {
+        forge f: AppCampo = campos[i];
+        i = i + 1;
+        forge v: obsidian = c.campos.get(f.nome, "");
+        if (_app_vazio(v)) { if (f.obrigatorio) { e.set(f.nome, "Preencha este campo."); } continue; }
+        if (ofs_str_len(v) > f.max) { e.set(f.nome, "Use no máximo " + f.max + " caracteres."); }
+        else if (f.tipo == "inteiro" && !ofsweb.is_int(v)) { e.set(f.nome, "Digite um número inteiro."); }
+        else if (f.tipo == "email" && !ofsweb.is_email_like(v)) { e.set(f.nome, "Digite um e-mail válido."); }
+        else if (f.tipo == "logico" && v != "1") { e.set(f.nome, "Valor inválido."); }
+    }
+    return e;
+}
+
+vein _app_vazio(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { if (ofs_str_char_at(s, i) > 32) { return false; } i = i + 1; }
+    return true;
+}
+
+// Formulario POST pronto, com token CSRF, rotulos ligados aos campos e as mensagens de erro. `valores` preenche os campos (senha nunca volta para a pagina).
+vein appweb_form(c: AppCtx, acao: obsidian, campos: Array<AppCampo>, valores: Map<obsidian, obsidian>, erros: Map<obsidian, obsidian>, botao: obsidian = "Enviar") -> obsidian {
+    if (!_app_local(acao)) { quake "appweb: a acao do formulario precisa ser um caminho local: " + acao; }
+    // a sessao passa a existir: o token e ligado a ela
+    _app_viva(c);
+    forge s: obsidian = "<form method=\"post\" action=\"" + tpl_html_esc(acao) + "\">\n<input type=\"hidden\" name=\"_csrf\" value=\"" + csrf_gera(c.sessao.sid, c.w.chave) + "\">\n";
+    forge i: stone = 0;
+    while (i < ofs_array_len(campos)) {
+        forge f: AppCampo = campos[i];
+        i = i + 1;
+        forge n: obsidian = tpl_html_esc(f.nome);
+        forge v: obsidian = tpl_html_esc(valores.get(f.nome, ""));
+        if (f.tipo == "oculto") { s = s + "<input type=\"hidden\" name=\"" + n + "\" value=\"" + v + "\">\n"; continue; }
+        forge a: obsidian = " id=\"campo-" + n + "\" name=\"" + n + "\"";
+        if (f.obrigatorio) { a = a + " required"; }
+        forge erro: obsidian = erros.get(f.nome, "");
+        if (erro != "") { a = a + " aria-invalid=\"true\" aria-describedby=\"erro-" + n + "\""; }
+        s = s + "<p><label for=\"campo-" + n + "\">" + tpl_html_esc(f.rotulo) + "</label> ";
+        if (f.tipo == "area") { s = s + "<textarea" + a + " maxlength=\"" + f.max + "\">\n" + v + "</textarea>"; }
+        else if (f.tipo == "logico") { if (v == "1") { a = a + " checked"; } s = s + "<input type=\"checkbox\" value=\"1\"" + a + ">"; }
+        else {
+            forge t: obsidian = "text";
+            if (f.tipo == "senha") { t = "password"; v = ""; }
+            if (f.tipo == "email") { t = "email"; }
+            if (f.tipo == "inteiro") { a = a + " inputmode=\"numeric\""; }
+            s = s + "<input type=\"" + t + "\"" + a + " maxlength=\"" + f.max + "\" value=\"" + v + "\">";
+        }
+        if (erro != "") { s = s + " <strong id=\"erro-" + n + "\">" + tpl_html_esc(erro) + "</strong>"; }
+        s = s + "</p>\n";
+    }
+    return s + "<p><button type=\"submit\">" + tpl_html_esc(botao) + "</button></p>\n</form>\n";
+}
+
+// Atende em 127.0.0.1 na porta dada. So volta se nao conseguir abrir a porta.
+vein appweb_serve(w: AppWeb, porta: stone) -> stone { return ofsweb.serve(w.app, porta); }

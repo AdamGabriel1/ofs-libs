@@ -1,0 +1,30 @@
+// Testes do iban.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/iban.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge lista1: Array<obsidian> = ["GB82 WEST 1234 5698 7654 32", "DE89370400440532013000", "FR14 2004 1010 0505 0001 3M02 606", "BR15 0000 0000 0000 1093 2840 814P 2", "PT50 0002 0123 1234 5678 9015 4", "NO93 8601 1117 947", "gb82west12345698765432"];
+    cycle (v in lista1) {
+        ofstest_igual("valido " + v, iban_erro(v), "");
+    }
+    ofstest_igual("digito trocado", iban_erro("GB82 WEST 1234 5698 7654 33"), "digitos verificadores nao conferem");
+    ofstest_igual("tamanho", iban_erro("GB82 WEST 1234 5698 7654"), "tamanho 20, esperado 22");
+    ofstest_igual("pais", iban_erro("US82 1234"), "pais desconhecido: US");
+    ofstest_igual("vazio", iban_erro(""), "curto demais");
+    ofstest_igual("simbolo", iban_erro("GB82 WEST 1234 5698 7654 3!"), "caractere invalido");
+    ofstest_igual("dv letra", iban_erro("GBA2 WEST 1234 5698 7654 32"), "digitos verificadores invalidos");
+    ofstest_igual("monta", iban_monta("GB", "WEST12345698765432"), "GB82WEST12345698765432");
+    ofstest_igual("monta tamanho errado", iban_monta("GB", "WEST"), "");
+    ofstest_igual("formata", iban_formata("DE89370400440532013000"), "DE89 3704 0044 0532 0130 00");
+    ofstest_igual("formata invalido", iban_formata("DE00370400440532013000"), "");
+    forge ok: bool = true;
+    forge i: stone = 0;
+    while (i < 200) {
+        forge b: obsidian = "" + (100000000000000000 + i * 7919);
+        if (!iban_valido(iban_monta("DE", b))) { ok = false; }
+        i = i + 1;
+    }
+    ofstest_check("todo IBAN montado e valido", ok);
+    ofstest_resumo();
+}

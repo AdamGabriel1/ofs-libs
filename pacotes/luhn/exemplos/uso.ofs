@@ -1,0 +1,7 @@
+attach {F:../lib/luhn.ofs}
+
+core main() {
+    echo(luhn_valido("4111 1111 1111 1111"));    // true
+    echo(luhn_completa("7992739871"));           // 79927398713
+    echo(luhn_oculta("4111 1111 1111 1111"));    // ************1111
+}
