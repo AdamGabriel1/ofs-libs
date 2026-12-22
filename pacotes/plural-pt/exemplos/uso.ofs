@@ -1,0 +1,8 @@
+attach {F:../lib/plural_pt.ofs}
+
+core main() {
+    echo(plural_pt("alemão"));                     // alemães
+    echo(singular_pt("papéis"));                   // papel
+    echo(plural_conta(3, "alteração"));            // 3 alterações
+    echo(plural_conta(2, "pé de moleque", "pés de moleque"));
+}
