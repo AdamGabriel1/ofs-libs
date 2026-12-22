@@ -4,6 +4,22 @@
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
   {
+    "name": "atores",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "reativo",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "genericos",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "dados-orientado",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "declarativo-regras",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   }
