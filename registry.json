@@ -4568,6 +4568,32 @@
           "size": 6179
         }
       }
+    },
+    {
+      "name": "unidades",
+      "description": "Conversao entre unidades de comprimento, massa, tempo, area, volume, velocidade, dados, energia, potencia, pressao, angulo e temperatura",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "unidades",
+        "medida",
+        "conversao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/unidades.ofs",
+          "file": "unidades-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-unidades-0.1.0/unidades-0.1.0.tar.gz",
+          "sha256": "455623654a70401e53b39d6fdcb7682dc454f0c721cfcabe6818bd311cb9eb72",
+          "size": 6597
+        }
+      }
     }
   ]
 }
