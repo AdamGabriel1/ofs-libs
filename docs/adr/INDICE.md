@@ -4,6 +4,8 @@ Decisões de desenho de cada pacote. Cada ADR fica na pasta `docs/adr/` do próp
 
 | Pacote | ADR | Assunto |
 |---|---|---|
+| `declarativo-regras` | [0006-paradigma-declarativo-regras](0006-paradigma-declarativo-regras.md) | Prova, com `ofs build`, de que a linguagem suporta regras declarativas |
+| `declarativo-regras` | [0001-desenho](../../pacotes/declarativo-regras/docs/adr/0001-desenho.md) | Desenho do pacote declarativo-regras |
 | `dados-orientado` | [0005-paradigma-dados-orientado](0005-paradigma-dados-orientado.md) | Prova, com `ofs build`, de que a linguagem suporta orientação a dados (ECS) |
 | `dados-orientado` | [0001-desenho](../../pacotes/dados-orientado/docs/adr/0001-desenho.md) | Desenho do pacote dados-orientado |
 | `genericos` | [0004-paradigma-genericos](0004-paradigma-genericos.md) | Prova, com `ofs build`, de que a linguagem suporta genéricos |

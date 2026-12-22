@@ -249,6 +249,16 @@
     "motivo": ""
   },
   {
+    "name": "declarativo-regras",
+    "versao_claim": "0.1.0",
+    "situacao": "fora do registro",
+    "canal_latest": "",
+    "canal_beta": "",
+    "versoes_publicadas": [],
+    "licenca": "Apache-2.0",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
     "name": "diff",
     "versao_claim": "0.1.0",
     "situacao": "publicado",
