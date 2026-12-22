@@ -1,0 +1,54 @@
+// Testes do automacao-cli.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/automacao_cli.ofs}
+
+attach {process}
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+vein junta(l: Array<obsidian>) -> obsidian { forge s: obsidian = ""; cycle (x in l) { s = s + x + " "; } return s; }
+core main() {
+    ofstest_iniciar();
+    forge d: obsidian = fs.temp_dir("auto");
+    forge e: obsidian = d + "/e.txt";
+    forge s1: obsidian = d + "/s1.txt";
+    forge s2: obsidian = d + "/s2.txt";
+    fs.write(e, "oi");
+    forge t: obsidian = "[tudo]\ndescricao = \"faz tudo\"\ndepende = [\"b\", \"a\"]\n[a]\ncomando = [\"cp\", \"" + e + "\", \"" + s1 + "\"]\nentradas = [\"" + e + "\"]\nsaidas = [\"" + s1 + "\"]\n[b]\ndepende = [\"a\"]\ncomando = [\"cp\", \"" + s1 + "\", \"" + s2 + "\"]\nentradas = [\"" + s1 + "\"]\nsaidas = [\"" + s2 + "\"]\n[ruim]\ncomando = [\"false\"]\n[lenta]\ncomando = [\"sleep\", \"9\"]\nlimite = 1\n[fala]\ncomando = [\"echo\", \"$HOME; ls\"]\n[mente]\ncomando = [\"true\"]\nsaidas = [\"" + d + "/nunca\"]\n[seq]\ndepende = [\"ruim\", \"fala\"]\n";
+    forge a: Automacao = auto_le(t);
+    ofstest_igual("le", a.erro, "");
+    ofstest_igual("plano sem repetir", junta(auto_plano(a, ["tudo", "a"]).ordem), "a b tudo ");
+    forge log: Array<obsidian> = [];
+    forge av: vein(obsidian) -> void = geode (l: obsidian) -> void { ofs_array_push(log, l); };
+    forge r: AutoRes = auto_roda(a, ["tudo"], av);
+    ofstest_check("primeira vez faz tudo", r.ok && junta(r.feitas) == "a b " && fs.read(s2) == "oi");
+    r = auto_roda(a, ["tudo"], av);
+    ofstest_check("segunda vez em dia", r.ok && ofs_array_len(r.feitas) == 0 && junta(r.em_dia) == "a b ");
+    process.run("touch", ["-d", "2099-01-01", s1], "");
+    r = auto_roda(a, ["tudo"], av);
+    ofstest_igual("so o que ficou velho", junta(r.feitas), "b ");
+    process.run("touch", ["-d", "2100-01-01", e], "");
+    ofstest_igual("dependencia refeita refaz quem depende", junta(auto_roda(a, ["tudo"], av).feitas), "a b ");
+    ofstest_igual("forca", junta(auto_roda(a, ["b"], av, true).feitas), "a b ");
+    ofstest_igual("falha", auto_roda(a, ["ruim"], av).erro, "tarefa 'ruim' falhou com codigo 1");
+    r = auto_roda(a, ["seq"], av);
+    ofstest_check("para na primeira falha", !r.ok && ofs_array_len(r.feitas) == 0);
+    ofstest_igual("tempo", auto_roda(a, ["lenta"], av).erro, "tarefa 'lenta' passou do limite de 1 s");
+    ofstest_igual("saida prometida e nao criada", auto_roda(a, ["mente"], av).erro, "tarefa 'mente' terminou sem criar '" + d + "/nunca'");
+    auto_roda(a, ["fala"], av);
+    ofstest_igual("argumento nao passa por shell", log[ofs_array_len(log) - 1], "$HOME; ls");
+    ofstest_igual("tarefa desconhecida", auto_roda(a, ["zzz"], av).erro, "tarefa desconhecida: zzz");
+    ofstest_igual("ciclo", auto_le("[a]\ndepende = [\"b\"]\n[b]\ndepende = [\"a\"]").erro, "ciclo de dependencias: a > b > a");
+    ofstest_igual("dependencia ausente", auto_le("[a]\ndepende = [\"b\"]").erro, "tarefa 'a' depende de 'b', que nao existe");
+    ofstest_igual("campo errado", auto_le("[a]\ncomado = [\"x\"]").erro, "tarefa 'a': campo desconhecido: comado");
+    ofstest_check("outros erros", !auto_le("a = 1").ok && !auto_le("[a]\ncomando = \"ls\"").ok && !auto_le("[a]\ncomando = [\"ls\"]\nlimite = 0").ok && !auto_le("[a]\ndescricao = \"x\"").ok && !auto_le("[a\n").ok);
+    fs.write(d + "/t.toml", t);
+    ofstest_igual_num("principal certo", auto_principal(["--arquivo=" + d + "/t.toml", "fala"]), 0);
+    ofstest_igual_num("principal com falha", auto_principal(["--arquivo=" + d + "/t.toml", "ruim"]), 1);
+    ofstest_igual_num("principal sem tarefa", auto_principal(["--arquivo=" + d + "/t.toml"]), 2);
+    ofstest_igual_num("principal com opcao errada", auto_principal(["--x"]), 2);
+    forge prog: obsidian = ofs_getenv("AUTO_PROGRAMA");
+    if (prog == "") { prog = "../automacao.ofs"; }
+    forge p: ProcResult = process.run("ofs", ["run", prog, "--", "--arquivo=" + d + "/t.toml", "--plano", "tudo"], "");
+    ofstest_check("programa de linha de comando", p.exit_code == 0 && ofs_str_contains(p.stdout, "a\nb\ntudo\n"));
+    fs.remove_all(d);
+    ofstest_resumo();
+}

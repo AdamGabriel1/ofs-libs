@@ -1,0 +1,187 @@
+// automacao-cli: tarefas de projeto num arquivo TOML, com dependencias, ordem certa e so o que mudou. Uma alternativa simples ao make.
+// Cada secao e uma tarefa: comando (lista, sem shell), depende, entradas, saidas, limite (segundos) e descricao.
+attach {map}
+attach {fs}
+attach {F:../../toml/lib/toml.ofs}
+attach {F:../../processo/lib/processo.ofs}
+attach {F:../../observa-arquivos/lib/observa_arquivos.ofs}
+
+monolith AutoTarefa { nome: obsidian  descricao: obsidian  comando: Array<obsidian>  depende: Array<obsidian>  entradas: Array<obsidian>  saidas: Array<obsidian>  limite: stone }
+monolith Automacao { ok: bool  erro: obsidian  tarefas: Array<AutoTarefa>  indice: Map<obsidian, stone> }
+monolith AutoPlano { ok: bool  erro: obsidian  ordem: Array<obsidian> }
+monolith AutoRes { ok: bool  erro: obsidian  feitas: Array<obsidian>  em_dia: Array<obsidian> }
+
+// Le o arquivo de tarefas. ok=false explica o erro: sintaxe, campo desconhecido, dependencia que nao existe ou ciclo.
+vein auto_le(texto: obsidian) -> Automacao {
+    forge a: Automacao;
+    a.ok = false; a.erro = ""; a.tarefas = []; a.indice = map.new<obsidian, stone>();
+    forge ks: Array<obsidian> = [];
+    forge vs: Array<obsidian> = [];
+    forge n: stone = toml_parse(texto, ks, vs);
+    if (n < 0) { a.erro = "linha " + (-n) + ": erro de sintaxe"; return a; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(ks)) {
+        forge p: stone = 0;
+        while (p < ofs_str_len(ks[i]) && ofs_str_char_at(ks[i], p) != 46) { p = p + 1; }
+        if (p >= ofs_str_len(ks[i])) { a.erro = "campo fora de uma tarefa: " + ks[i]; return a; }
+        forge nome: obsidian = ofs_str_substr(ks[i], 0, p);
+        forge campo: obsidian = ofs_str_substr(ks[i], p + 1, ofs_str_len(ks[i]) - p - 1);
+        if (!a.indice.has(nome)) { a.indice.set(nome, ofs_array_len(a.tarefas)); ofs_array_push(a.tarefas, _auto_nova(nome)); }
+        a.erro = _auto_campo(a.tarefas[a.indice.get(nome, 0)], campo, vs[i]);
+        if (a.erro != "") { return a; }
+        i = i + 1;
+    }
+    i = 0;
+    while (i < ofs_array_len(a.tarefas)) {
+        forge t: AutoTarefa = a.tarefas[i];
+        if (ofs_array_len(t.comando) == 0 && ofs_array_len(t.depende) == 0) { a.erro = "tarefa '" + t.nome + "' sem comando nem depende"; return a; }
+        forge ds: Array<obsidian> = t.depende;
+        cycle (d in ds) { if (!a.indice.has(d)) { a.erro = "tarefa '" + t.nome + "' depende de '" + d + "', que nao existe"; return a; } }
+        i = i + 1;
+    }
+    a.ok = true;
+    i = 0;
+    while (i < ofs_array_len(a.tarefas)) {
+        forge p: AutoPlano = auto_plano(a, [a.tarefas[i].nome]);
+        if (!p.ok) { a.ok = false; a.erro = p.erro; return a; }
+        i = i + 1;
+    }
+    return a;
+}
+
+vein _auto_nova(nome: obsidian) -> AutoTarefa {
+    forge t: AutoTarefa;
+    t.nome = nome; t.descricao = ""; t.comando = []; t.depende = []; t.entradas = []; t.saidas = []; t.limite = 600;
+    return t;
+}
+
+vein _auto_campo(t: AutoTarefa, campo: obsidian, valor: obsidian) -> obsidian {
+    forge q: obsidian = "tarefa '" + t.nome + "': ";
+    if (campo == "descricao") { t.descricao = valor; return ""; }
+    if (campo == "limite") {
+        t.limite = ofs_obsidian_to_stone(valor);
+        if (t.limite < 1 || "" + t.limite != valor) { return q + "limite precisa ser um inteiro de segundos, 1 ou mais"; }
+        return "";
+    }
+    if (campo != "comando" && campo != "depende" && campo != "entradas" && campo != "saidas") { return q + "campo desconhecido: " + campo; }
+    if (ofs_str_len(valor) < 2) { return q + campo + " precisa ser uma lista"; }
+    if (ofs_str_char_at(valor, 0) != 91 || ofs_str_char_at(valor, ofs_str_len(valor) - 1) != 93) { return q + campo + " precisa ser uma lista, como [\"echo\", \"oi\"]"; }
+    forge l: Array<obsidian> = toml_lista(valor);
+    if (campo == "comando") { t.comando = l; }
+    if (campo == "depende") { t.depende = l; }
+    if (campo == "entradas") { t.entradas = l; }
+    if (campo == "saidas") { t.saidas = l; }
+    return "";
+}
+
+// 0 = nova, 1 = em andamento (encontrar de novo e ciclo), 2 = pronta
+vein _auto_visita(a: Automacao, nome: obsidian, st: Map<obsidian, stone>, ordem: Array<obsidian>, caminho: obsidian) -> obsidian {
+    forge s: stone = st.get(nome, 0);
+    if (s == 2) { return ""; }
+    if (s == 1) { return "ciclo de dependencias: " + caminho + nome; }
+    if (!a.indice.has(nome)) { return "tarefa desconhecida: " + nome; }
+    st.set(nome, 1);
+    forge ds: Array<obsidian> = a.tarefas[a.indice.get(nome, 0)].depende;
+    cycle (d in ds) { forge e: obsidian = _auto_visita(a, d, st, ordem, caminho + nome + " > "); if (e != "") { return e; } }
+    st.set(nome, 2);
+    ofs_array_push(ordem, nome);
+    return "";
+}
+
+// Ordem de execucao das tarefas pedidas e de tudo de que dependem, sem repetir.
+vein auto_plano(a: Automacao, nomes: Array<obsidian>) -> AutoPlano {
+    forge p: AutoPlano;
+    p.ok = false; p.erro = a.erro; p.ordem = [];
+    if (!a.ok) { return p; }
+    forge st: Map<obsidian, stone> = map.new<obsidian, stone>();
+    cycle (n in nomes) { p.erro = _auto_visita(a, n, st, p.ordem, ""); if (p.erro != "") { p.ordem = []; return p; } }
+    p.ok = true;
+    return p;
+}
+
+// Executa as tarefas em ordem e para na primeira falha. Tarefa com `saidas` mais novas que as `entradas` e pulada, a menos que uma dependencia tenha rodado ou `forca` seja true. `avisa` recebe cada linha do andamento.
+vein auto_roda(a: Automacao, nomes: Array<obsidian>, avisa: vein(obsidian) -> void, forca: bool = false) -> AutoRes {
+    forge r: AutoRes;
+    r.ok = false; r.erro = ""; r.feitas = []; r.em_dia = [];
+    forge p: AutoPlano = auto_plano(a, nomes);
+    if (!p.ok) { r.erro = p.erro; return r; }
+    forge rodou: Map<obsidian, bool> = map.new<obsidian, bool>();
+    forge ordem: Array<obsidian> = p.ordem;
+    cycle (n in ordem) {
+        forge t: AutoTarefa = a.tarefas[a.indice.get(n, 0)];
+        forge precisa: bool = forca;
+        forge ds: Array<obsidian> = t.depende;
+        cycle (d in ds) { if (rodou.has(d)) { precisa = true; } }
+        // tarefa so com dependencias e um grupo: nada a executar
+        if (ofs_array_len(t.comando) == 0) { if (precisa) { rodou.set(n, true); } continue; }
+        if (!precisa) { precisa = obs_desatualizado(t.entradas, t.saidas); }
+        if (!precisa) { avisa("= " + n + " (em dia)"); ofs_array_push(r.em_dia, n); continue; }
+        forge args: Array<obsidian> = [];
+        forge k: stone = 1;
+        while (k < ofs_array_len(t.comando)) { ofs_array_push(args, t.comando[k]); k = k + 1; }
+        avisa("> " + n);
+        forge x: ProcessoResultado = processo.executar(t.comando[0], args, t.limite);
+        if (x.stdout != "") { avisa(_auto_fim(x.stdout)); }
+        if (x.stderr != "") { avisa(_auto_fim(x.stderr)); }
+        if (!x.ok) {
+            r.erro = "tarefa '" + n + "' falhou com codigo " + x.codigo;
+            if (x.tempo_esgotado) { r.erro = "tarefa '" + n + "' passou do limite de " + t.limite + " s"; }
+            return r;
+        }
+        forge ss: Array<obsidian> = t.saidas;
+        cycle (s in ss) { if (!fs.exists(s)) { r.erro = "tarefa '" + n + "' terminou sem criar '" + s + "'"; return r; } }
+        rodou.set(n, true);
+        ofs_array_push(r.feitas, n);
+    }
+    r.ok = true;
+    return r;
+}
+
+vein _auto_fim(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    if (n > 0 && ofs_str_char_at(s, n - 1) == 10) { return ofs_str_substr(s, 0, n - 1); }
+    return s;
+}
+
+// Lista das tarefas com a descricao, para mostrar na tela.
+vein auto_lista(a: Automacao) -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(a.tarefas)) {
+        s = s + "  " + a.tarefas[i].nome;
+        if (a.tarefas[i].descricao != "") { s = s + ": " + a.tarefas[i].descricao; }
+        s = s + "\n";
+        i = i + 1;
+    }
+    return s;
+}
+
+// Programa inteiro: recebe os argumentos ja sem o nome do programa e devolve o codigo de saida (0 certo, 1 tarefa falhou, 2 uso errado).
+vein auto_principal(args: Array<obsidian>) -> stone {
+    forge arquivo: obsidian = "tarefas.toml";
+    forge nomes: Array<obsidian> = [];
+    forge forca: bool = false;
+    forge plano: bool = false;
+    cycle (x in args) {
+        if (x == "--forca") { forca = true; }
+        else if (x == "--plano") { plano = true; }
+        else if (ofs_str_len(x) > 10 && ofs_str_substr(x, 0, 10) == "--arquivo=") { arquivo = ofs_str_substr(x, 10, ofs_str_len(x) - 10); }
+        else if (ofs_str_char_at(x + " ", 0) == 45) { echo("ERRO opcao desconhecida: " + x); return 2; }
+        else { ofs_array_push(nomes, x); }
+    }
+    if (!fs.is_file(arquivo)) { echo("ERRO arquivo nao encontrado: " + arquivo); return 2; }
+    forge a: Automacao = auto_le(fs.read(arquivo));
+    if (!a.ok) { echo("ERRO " + arquivo + ": " + a.erro); return 2; }
+    if (ofs_array_len(nomes) == 0) { echo("uso: automacao [--arquivo=tarefas.toml] [--forca] [--plano] <tarefa>...\ntarefas:\n" + auto_lista(a)); return 2; }
+    if (plano) {
+        forge p: AutoPlano = auto_plano(a, nomes);
+        if (!p.ok) { echo("ERRO " + p.erro); return 2; }
+        forge o: Array<obsidian> = p.ordem;
+        cycle (n in o) { echo(n); }
+        return 0;
+    }
+    forge r: AutoRes = auto_roda(a, nomes, geode (l: obsidian) -> void { echo(l); }, forca);
+    if (!r.ok) { echo("ERRO " + r.erro); return 1; }
+    echo("pronto: " + ofs_array_len(r.feitas) + " executadas, " + ofs_array_len(r.em_dia) + " em dia");
+    return 0;
+}
