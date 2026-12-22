@@ -3116,6 +3116,32 @@
           "size": 6920
         }
       }
+    },
+    {
+      "name": "busca-binaria",
+      "description": "Busca binaria generica: limite inferior e superior, faixa de iguais, insercao ordenada e busca por predicado",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "busca",
+        "binaria",
+        "algoritmo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/busca_binaria.ofs",
+          "file": "busca-binaria-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-busca-binaria-0.1.0/busca-binaria-0.1.0.tar.gz",
+          "sha256": "5af8cfd6d0f23089c1e1971efd087fd770cbc1103cddcd2e901f221c4a958868",
+          "size": 5797
+        }
+      }
     }
   ]
 }
