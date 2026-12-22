@@ -3439,6 +3439,33 @@
           "size": 8799
         }
       }
+    },
+    {
+      "name": "feriados-br",
+      "description": "Feriados nacionais do Brasil, Pascoa e datas moveis, e calculo de dias uteis",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "feriado",
+        "brasil",
+        "dias uteis",
+        "calendario"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/feriados_br.ofs",
+          "file": "feriados-br-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feriados-br-0.1.0/feriados-br-0.1.0.tar.gz",
+          "sha256": "26f2aadd3a7fb7e53196e08942201ce94480f016a89319db0018e2492688d977",
+          "size": 7135
+        }
+      }
     }
   ]
 }
