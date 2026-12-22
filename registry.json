@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-20",
+  "updated": "2026-12-22",
   "packages": [
     {
       "name": "regex",
@@ -2929,6 +2929,1722 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-lumina-0.1.0/lumina-0.1.0.tar.gz",
           "sha256": "ef4a696bb928c296ce93764adf4da0c12e18ba346ac30b4137b268685c61f3bf",
           "size": 15646
+        }
+      }
+    },
+    {
+      "name": "aead",
+      "description": "Cifra autenticada ChaCha20-Poly1305 e AES-256-GCM sobre o OpenSSL do sistema, com nonce sorteado",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "aead",
+        "criptografia",
+        "chacha20-poly1305",
+        "aes-gcm"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/aead.ofs",
+          "file": "aead-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-aead-0.1.0/aead-0.1.0.tar.gz",
+          "sha256": "2f5f837b9549864dbb0300d115a2e6cc057d51402563cd2f9a4571d2c0a3871a",
+          "size": 7428
+        }
+      }
+    },
+    {
+      "name": "ascii85",
+      "description": "Codificacao Ascii85 da Adobe (PDF e PostScript) e Z85 (ZeroMQ)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ascii85",
+        "base85",
+        "z85",
+        "encoding"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ascii85.ofs",
+          "file": "ascii85-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ascii85-0.1.0/ascii85-0.1.0.tar.gz",
+          "sha256": "defb2b190492b06ac78fa49b773caf51206878dbc09145d6840f660929f35f94",
+          "size": 6360
+        }
+      }
+    },
+    {
+      "name": "atores",
+      "description": "Atores com estado proprio, caixa de mensagens, resposta e reinicio apos falha",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "atores",
+        "mensagens",
+        "concorrencia"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/atores.ofs",
+          "file": "atores-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-atores-0.1.0/atores-0.1.0.tar.gz",
+          "sha256": "066e98d3fe1d45b449765d94d048f80abcf230389d572aeb4fd9da98374b8fa4",
+          "size": 7268
+        }
+      }
+    },
+    {
+      "name": "base58",
+      "description": "Codificacao Base58 (alfabeto do Bitcoin) e Base58Check com soma SHA-256 dupla",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "base58",
+        "encoding",
+        "bitcoin"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/base58.ofs",
+          "file": "base58-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-base58-0.1.0/base58-0.1.0.tar.gz",
+          "sha256": "69d39f8fac5c94ff3a32ddc75714f89e99519ff034ac8658b40d693399828974",
+          "size": 6211
+        }
+      }
+    },
+    {
+      "name": "bigint",
+      "description": "Inteiros de precisao arbitraria com sinal: soma, multiplicacao, divisao, potencia, potencia modular e mdc",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bigint",
+        "inteiro",
+        "matematica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/bigint.ofs",
+          "file": "bigint-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bigint-0.1.0/bigint-0.1.0.tar.gz",
+          "sha256": "3fa2ec4145d706e80d9ba676c893a7d2e20eb083a21862dbe31812bd8580e081",
+          "size": 7967
+        }
+      }
+    },
+    {
+      "name": "blake2",
+      "description": "Hash BLAKE2b e BLAKE2s (RFC 7693) com tamanho de saida variavel e chave opcional",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "blake2",
+        "hash",
+        "mac",
+        "rfc7693"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/blake2.ofs",
+          "file": "blake2-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-blake2-0.1.0/blake2-0.1.0.tar.gz",
+          "sha256": "a7cde21a8783a40386ad3f032e1d883976a3bb45817e60ce76035bf0862fae21",
+          "size": 7096
+        }
+      }
+    },
+    {
+      "name": "bloom",
+      "description": "Filtro de Bloom para textos, dimensionado por quantidade e taxa de falso positivo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bloom",
+        "filtro",
+        "estrutura"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/bloom.ofs",
+          "file": "bloom-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bloom-0.1.0/bloom-0.1.0.tar.gz",
+          "sha256": "1cfb4fe7c3a9c3d1c2a01a96fb1fd69e278aceb6ecb745f1a5801531a802fb08",
+          "size": 6920
+        }
+      }
+    },
+    {
+      "name": "busca-binaria",
+      "description": "Busca binaria generica: limite inferior e superior, faixa de iguais, insercao ordenada e busca por predicado",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "busca",
+        "binaria",
+        "algoritmo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/busca_binaria.ofs",
+          "file": "busca-binaria-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-busca-binaria-0.1.0/busca-binaria-0.1.0.tar.gz",
+          "sha256": "5af8cfd6d0f23089c1e1971efd087fd770cbc1103cddcd2e901f221c4a958868",
+          "size": 5797
+        }
+      }
+    },
+    {
+      "name": "caminho-minimo",
+      "description": "Dijkstra com fila de prioridade e A* sobre o Grafo do pacote grafo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "grafo",
+        "dijkstra",
+        "a-estrela",
+        "caminho"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/caminho_minimo.ofs",
+          "file": "caminho-minimo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-minimo-0.1.0/caminho-minimo-0.1.0.tar.gz",
+          "sha256": "5e81dfe7a6373765a0ce2759c221845d3f8e2a16ac87f4dbfff9ae133df1b6b9",
+          "size": 6906
+        }
+      }
+    },
+    {
+      "name": "chacha20",
+      "description": "Cifra de fluxo ChaCha20 e autenticador Poly1305 (RFC 8439) isolados, sobre o OpenSSL do sistema",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "chacha20",
+        "poly1305",
+        "criptografia",
+        "rfc8439"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/chacha20.ofs",
+          "file": "chacha20-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-chacha20-0.1.0/chacha20-0.1.0.tar.gz",
+          "sha256": "41d8f5173445dd9b1e01b1aa404ff35c89bf32a71980b1ebd31bdbc36bbabc4b",
+          "size": 6885
+        }
+      }
+    },
+    {
+      "name": "circuit-breaker",
+      "description": "Disjuntor para chamadas a servicos que falham, com estados fechado, aberto e meio-aberto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "circuit-breaker",
+        "disjuntor",
+        "resiliencia",
+        "retry"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/circuit_breaker.ofs",
+          "file": "circuit-breaker-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-circuit-breaker-0.1.0/circuit-breaker-0.1.0.tar.gz",
+          "sha256": "f69b26800d0833c4a1666ee6c62c30a1a33a7fe0676af137dd0fb93518d4aded",
+          "size": 6158
+        }
+      }
+    },
+    {
+      "name": "complexos",
+      "description": "Numeros complexos: aritmetica, modulo, argumento, exponencial, raiz, potencia e equacao do segundo grau",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "complexo",
+        "matematica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/complexos.ofs",
+          "file": "complexos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-complexos-0.1.0/complexos-0.1.0.tar.gz",
+          "sha256": "eab36b7d151b1303fb1562ba35890395a180d9d99487ee0ce0e7b953fa4f0e65",
+          "size": 6563
+        }
+      }
+    },
+    {
+      "name": "crc",
+      "description": "CRC-8, CRC-16 e CRC-32 em doze configuracoes do catalogo, em partes e com parametros proprios",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "crc",
+        "checksum",
+        "crc32",
+        "crc16"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/crc.ofs",
+          "file": "crc-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-crc-0.1.0/crc-0.1.0.tar.gz",
+          "sha256": "42b4026cc1148b3ed00985ba37a161f223cb5822eeed013c23d1e45010b6201c",
+          "size": 6576
+        }
+      }
+    },
+    {
+      "name": "dados-orientado",
+      "description": "ECS: entidades, componentes em colunas e consultas, com numeros de entidade que nao se confundem",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ecs",
+        "entidade",
+        "componente",
+        "jogo",
+        "dados"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/dados_orientado.ofs",
+          "file": "dados-orientado-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dados-orientado-0.1.0/dados-orientado-0.1.0.tar.gz",
+          "sha256": "fe99b496adbda7ded508caa28152dc671ea057707a0a7bd6add38449ba60ed01",
+          "size": 7085
+        }
+      }
+    },
+    {
+      "name": "data-hora-fuso",
+      "description": "Conversao entre UTC e hora local por fuso IANA, com horario de verao e historico (TZif, RFC 8536)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "fuso",
+        "timezone",
+        "data",
+        "hora",
+        "tzdata"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/data_hora_fuso.ofs",
+          "file": "data-hora-fuso-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-data-hora-fuso-0.1.0/data-hora-fuso-0.1.0.tar.gz",
+          "sha256": "7e557620c35bfacad512806c3fca30de512aadf4f2824478f700fea32248c765",
+          "size": 9856
+        }
+      }
+    },
+    {
+      "name": "declarativo-regras",
+      "description": "Regras de negocio em texto (se ... entao ...), com prioridade, encadeamento e explicacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "regras",
+        "negocio",
+        "dsl",
+        "motor"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/declarativo_regras.ofs",
+          "file": "declarativo-regras-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-declarativo-regras-0.1.0/declarativo-regras-0.1.0.tar.gz",
+          "sha256": "6d5a0d1b126f749c9a10a0746ee4fb430654c3f50d3d58ef9b2852b3652665e2",
+          "size": 10222
+        }
+      }
+    },
+    {
+      "name": "diff-binario",
+      "description": "Remendo binario compacto entre duas sequencias de bytes, com CRC-32 das duas pontas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "diff",
+        "patch",
+        "binario",
+        "delta"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/diff_binario.ofs",
+          "file": "diff-binario-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-binario-0.1.0/diff-binario-0.1.0.tar.gz",
+          "sha256": "e6dbe2e85b895536f8f0c84079913641766f9b44dbef5e1310c8a66ef1f9edd2",
+          "size": 7443
+        }
+      }
+    },
+    {
+      "name": "docs-br",
+      "description": "Validacao, digitos verificadores e mascaras de CPF, CNPJ (numerico e alfanumerico) e CEP",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cpf",
+        "cnpj",
+        "cep",
+        "brasil"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/docs_br.ofs",
+          "file": "docs-br-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docs-br-0.1.0/docs-br-0.1.0.tar.gz",
+          "sha256": "058fd4ed7e83c9011a9aa656747127d6ab64725b6f6acc7a5f982a27aaf22a39",
+          "size": 6191
+        }
+      }
+    },
+    {
+      "name": "feed",
+      "description": "Leitura e escrita de RSS 2.0 e Atom 1.0 em um formato comum",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rss",
+        "atom",
+        "feed",
+        "xml"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/feed.ofs",
+          "file": "feed-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feed-0.1.0/feed-0.1.0.tar.gz",
+          "sha256": "a78741829b5cb4a433245ed111f888fd347bec2e54b50df5cdcb594365716e09",
+          "size": 8799
+        }
+      }
+    },
+    {
+      "name": "feriados-br",
+      "description": "Feriados nacionais do Brasil, Pascoa e datas moveis, e calculo de dias uteis",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "feriado",
+        "brasil",
+        "dias uteis",
+        "calendario"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/feriados_br.ofs",
+          "file": "feriados-br-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feriados-br-0.1.0/feriados-br-0.1.0.tar.gz",
+          "sha256": "26f2aadd3a7fb7e53196e08942201ce94480f016a89319db0018e2492688d977",
+          "size": 7135
+        }
+      }
+    },
+    {
+      "name": "flags",
+      "description": "Feature flags por nome, com porcentagem estavel de chaves, listas de excecao e leitura de arquivo texto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "feature-flag",
+        "flags",
+        "configuracao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/flags.ofs",
+          "file": "flags-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-flags-0.1.0/flags-0.1.0.tar.gz",
+          "sha256": "6bdd242c2451d3eb79d48a39de92bc08d899a2217359ea35ee16d2da48bdd3e0",
+          "size": 7029
+        }
+      }
+    },
+    {
+      "name": "fracoes",
+      "description": "Numeros racionais exatos sobre inteiros de 64 bits, sempre reduzidos, com deteccao de estouro",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "fracao",
+        "racional",
+        "matematica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/fracoes.ofs",
+          "file": "fracoes-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fracoes-0.1.0/fracoes-0.1.0.tar.gz",
+          "sha256": "179892ba7829ba023369d98ec5ca3ded5aa2b8cbb0cd6e223905528cde47e952",
+          "size": 6755
+        }
+      }
+    },
+    {
+      "name": "funcional",
+      "description": "Funcoes de ordem superior genericas: mapa, filtra, reduz, agrupa, compoe, parcial e memo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "funcional",
+        "map",
+        "filter",
+        "reduce",
+        "generico"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/funcional.ofs",
+          "file": "funcional-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-funcional-0.1.0/funcional-0.1.0.tar.gz",
+          "sha256": "208e8ba4bf35cff1203b9b9bc1d1550eb772c268c81da5d7c6e590cc9896a4fb",
+          "size": 6845
+        }
+      }
+    },
+    {
+      "name": "fuzz",
+      "description": "Busca de entradas que quebram uma funcao, por mutacao de exemplos, com encolhimento da falha",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "fuzz",
+        "aleatorio",
+        "propriedade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/fuzz.ofs",
+          "file": "fuzz-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fuzz-0.1.0/fuzz-0.1.0.tar.gz",
+          "sha256": "6c4ccdfe89adb0f8bb48aff2cd14db22cb5d4b1b5e701e6906fa69d3d0afc4dd",
+          "size": 7221
+        }
+      }
+    },
+    {
+      "name": "genericos",
+      "description": "Tipos genericos de uso geral: opcao, resultado, par, fila de duas pontas, fila de prioridade e conjunto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "generico",
+        "opcao",
+        "resultado",
+        "fila",
+        "heap",
+        "conjunto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/genericos.ofs",
+          "file": "genericos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-genericos-0.1.0/genericos-0.1.0.tar.gz",
+          "sha256": "69ff0974e5b6ab24b098e9304d93d5c02d59c80d2e8f86676829eff80691d39a",
+          "size": 7453
+        }
+      }
+    },
+    {
+      "name": "html-sanitizar",
+      "description": "Limpa HTML de terceiros por lista de permissao, com saida remontada e escapada",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "html",
+        "seguranca",
+        "xss",
+        "sanitizar"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/html_sanitizar.ofs",
+          "file": "html-sanitizar-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-html-sanitizar-0.1.0/html-sanitizar-0.1.0.tar.gz",
+          "sha256": "09e18f013da77e0127777f3389a0597fb8a3081b68cf05d46ca320edcbd5d64e",
+          "size": 8855
+        }
+      }
+    },
+    {
+      "name": "iban",
+      "description": "Validacao, montagem e formatacao de IBAN com tamanho por pais e mod 97",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "iban",
+        "banco",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/iban.ofs",
+          "file": "iban-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-iban-0.1.0/iban-0.1.0.tar.gz",
+          "sha256": "2024eff539f132f338fc0f090aff3eaa42aaa20d692f31d15c021a2fa5a5a5db",
+          "size": 6353
+        }
+      }
+    },
+    {
+      "name": "ical",
+      "description": "Leitura e escrita de iCalendar (RFC 5545) com eventos, alarmes e expansao de recorrencias RRULE",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ical",
+        "calendario",
+        "rrule",
+        "rfc5545"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ical.ofs",
+          "file": "ical-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ical-0.1.0/ical-0.1.0.tar.gz",
+          "sha256": "26ed7425076f097267a1e9b626c22f9345440918d15c8005c44ba1f0d0fa0b4b",
+          "size": 11517
+        }
+      }
+    },
+    {
+      "name": "id-curto",
+      "description": "Identificadores curtos para URL, aleatorios sem vies ou a partir de inteiros em Base62",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "id",
+        "nanoid",
+        "base62",
+        "url"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/id_curto.ofs",
+          "file": "id-curto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-id-curto-0.1.0/id-curto-0.1.0.tar.gz",
+          "sha256": "4623fbbd128b5b9a07de7e34a3274a0c7185186a5ee5c41fc12405892088a239",
+          "size": 6255
+        }
+      }
+    },
+    {
+      "name": "imagem-png",
+      "description": "Leitura e escrita de PNG: todos os tipos de cor, 1 a 16 bits, transparencia e Adam7",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "png",
+        "imagem",
+        "zlib"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/imagem_png.ofs",
+          "file": "imagem-png-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imagem-png-0.1.0/imagem-png-0.1.0.tar.gz",
+          "sha256": "65d03e4714ece72cd52ec60cb39ef6e94a7dccd1a134ca82c39d2a04469e4fdf",
+          "size": 9602
+        }
+      }
+    },
+    {
+      "name": "imutavel",
+      "description": "Lista e mapa imutaveis genericos, com versoes que compartilham memoria (arvore AVL persistente)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "imutavel",
+        "persistente",
+        "lista",
+        "mapa",
+        "avl"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/imutavel.ofs",
+          "file": "imutavel-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imutavel-0.1.0/imutavel-0.1.0.tar.gz",
+          "sha256": "7afa395b690c2f5ced5fbe1143ff277a705fee5bdda6e42e24643aeaa452db90",
+          "size": 7172
+        }
+      }
+    },
+    {
+      "name": "logica",
+      "description": "Programacao em logica: fatos, regras, consultas, listas, contas, negacao e corte",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "logica",
+        "prolog",
+        "regras",
+        "unificacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/logica.ofs",
+          "file": "logica-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-logica-0.1.0/logica-0.1.0.tar.gz",
+          "sha256": "8907527f27d2d3f88fa4efc7acbe80425f66037b3f874980e1eea342229b9ac9",
+          "size": 10325
+        }
+      }
+    },
+    {
+      "name": "luhn",
+      "description": "Algoritmo de Luhn: validacao, digito verificador, IMEI e ocultacao de numero de cartao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "luhn",
+        "cartao",
+        "imei",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/luhn.ofs",
+          "file": "luhn-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-luhn-0.1.0/luhn-0.1.0.tar.gz",
+          "sha256": "2a303abb90da56a40abd68b40f03a23b1286fa46bc77cccca985bdd2f14bf516",
+          "size": 5596
+        }
+      }
+    },
+    {
+      "name": "matriz",
+      "description": "Algebra linear densa: produto, transposta, determinante, inversa e sistemas lineares",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "matriz",
+        "algebra linear",
+        "matematica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/matriz.ofs",
+          "file": "matriz-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-matriz-0.1.0/matriz-0.1.0.tar.gz",
+          "sha256": "af1209a3968580aa49330cf90915782aa4e5131d7a2996391f9ac1e0fcc3472f",
+          "size": 6931
+        }
+      }
+    },
+    {
+      "name": "metricas",
+      "description": "Contadores, medidores e histogramas com rotulos no formato texto do Prometheus",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "metricas",
+        "prometheus",
+        "observabilidade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/metricas.ofs",
+          "file": "metricas-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-metricas-0.1.0/metricas-0.1.0.tar.gz",
+          "sha256": "7dec1712850ca8ac64924190f1808bc76ce04ff00fb0d54aa66fa516e3f81444",
+          "size": 7247
+        }
+      }
+    },
+    {
+      "name": "migra-cli",
+      "description": "Comando que aplica migracoes SQL numeradas de uma pasta num banco SQLite e confere se mudaram",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sqlite",
+        "migracao",
+        "cli",
+        "sql"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/migra_cli.ofs",
+          "file": "migra-cli-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-migra-cli-0.1.0/migra-cli-0.1.0.tar.gz",
+          "sha256": "1b4e5d4ec8844d07c018b0be117ce80b012e33ada3336be8608a982af069da97",
+          "size": 7640
+        }
+      }
+    },
+    {
+      "name": "mock",
+      "description": "Dubles de teste: respostas combinadas, sequencias, erros e conferencia das chamadas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "mock",
+        "stub",
+        "espiao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/mock.ofs",
+          "file": "mock-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mock-0.1.0/mock-0.1.0.tar.gz",
+          "sha256": "f1ae1e8fa5653dbde1fb31dbed1ef4ccca0c27d0b1ce47dda3d1a17e2776627f",
+          "size": 6668
+        }
+      }
+    },
+    {
+      "name": "moeda",
+      "description": "Valores em reais sobre decimal: formatar, ler, arredondar, calcular percentual e ratear sem perder centavos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "moeda",
+        "real",
+        "dinheiro",
+        "decimal"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/moeda.ofs",
+          "file": "moeda-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-moeda-0.1.0/moeda-0.1.0.tar.gz",
+          "sha256": "4541117f4038abf34798f544b09ce61811bcd1322df223739493d66a7e4b2e62",
+          "size": 6451
+        }
+      }
+    },
+    {
+      "name": "numero-extenso",
+      "description": "Numeros por extenso em portugues: cardinais, ordinais e valores em reais",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "extenso",
+        "portugues",
+        "numero"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/numero_extenso.ofs",
+          "file": "numero-extenso-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-numero-extenso-0.1.0/numero-extenso-0.1.0.tar.gz",
+          "sha256": "306c3d9b607ff10718442b5e59b941a9acbdb347710debff5e094672f123fef1",
+          "size": 6374
+        }
+      }
+    },
+    {
+      "name": "numeros-romanos",
+      "description": "Conversao entre inteiros de 1 a 3999 e algarismos romanos canonicos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "romano",
+        "numero",
+        "conversao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/numeros_romanos.ofs",
+          "file": "numeros-romanos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-numeros-romanos-0.1.0/numeros-romanos-0.1.0.tar.gz",
+          "sha256": "f5f82ea2875bed8bbf126ef5d64bdbc1e395388c5d4669044a7f82fb9dad6e44",
+          "size": 5370
+        }
+      }
+    },
+    {
+      "name": "observa-arquivos",
+      "description": "Data de modificacao, tamanho e tipo de arquivos, e aviso de criados, mudados e apagados numa pasta",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "arquivo",
+        "mtime",
+        "stat",
+        "watch"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/observa_arquivos.ofs",
+          "file": "observa-arquivos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-observa-arquivos-0.1.0/observa-arquivos-0.1.0.tar.gz",
+          "sha256": "02cac3d8f237548cc78305a5c048d4def1205316e504f36746d1df2e27b72ea0",
+          "size": 7144
+        }
+      }
+    },
+    {
+      "name": "automacao-cli",
+      "description": "Executor de tarefas em TOML com dependencias, tempo limite e execucao so do que mudou",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cli",
+        "tarefas",
+        "build",
+        "automacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/automacao_cli.ofs",
+          "file": "automacao-cli-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-automacao-cli-0.1.0/automacao-cli-0.1.0.tar.gz",
+          "sha256": "9c987bfd47f8a9da8bdf99502bbae6b61c005dcd2cbd34a7a4ca7743f1f53d92",
+          "size": 7892
+        }
+      }
+    },
+    {
+      "name": "ofsweb-app",
+      "description": "Base para aplicacoes web sobre ofsweb: moldura, formularios com CSRF e validacao, login e avisos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "web",
+        "app",
+        "formulario",
+        "csrf",
+        "sessao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ofsweb_app.ofs",
+          "file": "ofsweb-app-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-app-0.1.0/ofsweb-app-0.1.0.tar.gz",
+          "sha256": "cab05729fc3bf9446df61120ff586ec9db382db1f47b68536420e219af698ef8",
+          "size": 9822
+        }
+      }
+    },
+    {
+      "name": "ofx",
+      "description": "Leitor de extratos bancarios OFX (1.x SGML e 2.x XML) com contas, saldos e lancamentos em centavos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ofx",
+        "banco",
+        "extrato",
+        "financas"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ofx.ofs",
+          "file": "ofx-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofx-0.1.0/ofx-0.1.0.tar.gz",
+          "sha256": "3daa9911b22fb9c7131f47772019e2cf05e7ccc48f4aed9bd4b97cf8fc0fd0ff",
+          "size": 7814
+        }
+      }
+    },
+    {
+      "name": "ordenacao",
+      "description": "Ordenacao generica no lugar com comparador: insercao, mesclagem, rapida e heap",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ordenacao",
+        "sort",
+        "algoritmo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ordenacao.ofs",
+          "file": "ordenacao-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ordenacao-0.1.0/ordenacao-0.1.0.tar.gz",
+          "sha256": "bd1403491c9e3e9bc64a5730e52dbdb5ecd93a70d5750ac051f11c772319b687",
+          "size": 6857
+        }
+      }
+    },
+    {
+      "name": "plural-pt",
+      "description": "Plural e singular em portugues por regras e excecoes, e contagem com a forma certa",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "plural",
+        "portugues",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/plural_pt.ofs",
+          "file": "plural-pt-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-plural-pt-0.1.0/plural-pt-0.1.0.tar.gz",
+          "sha256": "82d73ef88e71ab44d95b96ce93eae71dd05dd9b4604fe78e7e2109d0e1f4c9a0",
+          "size": 6817
+        }
+      }
+    },
+    {
+      "name": "pool-conexoes",
+      "description": "Pool generico de conexoes com limite, espera, teste antes do uso e descarte das ociosas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "pool",
+        "conexao",
+        "recurso",
+        "concorrencia"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/pool_conexoes.ofs",
+          "file": "pool-conexoes-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pool-conexoes-0.1.0/pool-conexoes-0.1.0.tar.gz",
+          "sha256": "73f33db5123f994e5683865da7cbb82e5e6ef88330204816b7800c46e7b3dc71",
+          "size": 7007
+        }
+      }
+    },
+    {
+      "name": "radical-pt",
+      "description": "Radical de palavras em portugues pelo algoritmo Snowball, para busca e agrupamento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "stemmer",
+        "radical",
+        "portugues",
+        "busca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/radical_pt.ofs",
+          "file": "radical-pt-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-radical-pt-0.1.0/radical-pt-0.1.0.tar.gz",
+          "sha256": "4689a0579b943226eaaeb193b2b2c21391ff09e1c2ff7c335fb560b3c659e5a2",
+          "size": 7072
+        }
+      }
+    },
+    {
+      "name": "rastreio",
+      "description": "Cabecalhos traceparent e tracestate (W3C Trace Context) para rastreamento distribuido",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "traceparent",
+        "rastreamento",
+        "w3c",
+        "observabilidade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/rastreio.ofs",
+          "file": "rastreio-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-rastreio-0.1.0/rastreio-0.1.0.tar.gz",
+          "sha256": "e3277ef10ee94fc04ba80a1db70f21aacbd92c4c92f2387ae5b8d0bbb4ce1ff1",
+          "size": 6465
+        }
+      }
+    },
+    {
+      "name": "reativo",
+      "description": "Valores derivados que se recalculam sozinhos quando as fontes mudam, com lotes e observadores",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "reativo",
+        "sinais",
+        "observador",
+        "planilha"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/reativo.ofs",
+          "file": "reativo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-reativo-0.1.0/reativo-0.1.0.tar.gz",
+          "sha256": "2491cec8af1238026268ae3895921081bed45ee07617c13cc0b7bb207b7584fb",
+          "size": 7423
+        }
+      }
+    },
+    {
+      "name": "robots",
+      "description": "Leitor de robots.txt (RFC 9309) com grupos por agente, curingas, sitemaps e Crawl-delay",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "robots",
+        "crawler",
+        "web",
+        "rfc9309"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/robots.ofs",
+          "file": "robots-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-robots-0.1.0/robots-0.1.0.tar.gz",
+          "sha256": "3ffb5a7cf9db762e8260a1872465ac8504b9f549b3352e9c9787cf22a0c49ac1",
+          "size": 7234
+        }
+      }
+    },
+    {
+      "name": "sequencia-hash",
+      "description": "Hash rolante (Rabin-Karp) para buscar varios padroes, achar trechos repetidos e o maior trecho comum",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rabin-karp",
+        "hash",
+        "busca",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/sequencia_hash.ofs",
+          "file": "sequencia-hash-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sequencia-hash-0.1.0/sequencia-hash-0.1.0.tar.gz",
+          "sha256": "9a2444ebfcc33d4c1dedd936c3209d4d4d7d1fa9c039add1845657e3cc1a1717",
+          "size": 6887
+        }
+      }
+    },
+    {
+      "name": "sitemap",
+      "description": "Gera sitemap.xml e indice de sitemaps com validacao de URL, data e limites do protocolo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sitemap",
+        "xml",
+        "seo",
+        "web"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/sitemap.ofs",
+          "file": "sitemap-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sitemap-0.1.0/sitemap-0.1.0.tar.gz",
+          "sha256": "db1c0925fd20a2541bdba63ecf4face0e6e76915c4a5bcbbc2fec67ea7041818",
+          "size": 6265
+        }
+      }
+    },
+    {
+      "name": "sql-construtor",
+      "description": "Montagem de SELECT, INSERT, UPDATE e DELETE com parametros vinculados, para SQLite e PostgreSQL",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sql",
+        "consulta",
+        "sqlite",
+        "postgres"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/sql_construtor.ofs",
+          "file": "sql-construtor-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sql-construtor-0.1.0/sql-construtor-0.1.0.tar.gz",
+          "sha256": "b46f19db303c60f76cb792aacf3d2c1e26d4d35c398a86ea205a12cc5fdf30b8",
+          "size": 7975
+        }
+      }
+    },
+    {
+      "name": "orm-leve",
+      "description": "Modelos, gravacao, busca, referencias e transacoes sobre SQLite, sem escrever SQL",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "orm",
+        "sqlite",
+        "modelo",
+        "banco"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/orm_leve.ofs",
+          "file": "orm-leve-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-orm-leve-0.1.0/orm-leve-0.1.0.tar.gz",
+          "sha256": "12943a48199377fc44cf8d32682b7aab07e75cb8d67a25ae7e5f499143eb5a6d",
+          "size": 8042
+        }
+      }
+    },
+    {
+      "name": "ssg",
+      "description": "Gerador de site estatico: Markdown com metadados, modelos HTML, etiquetas, feed e sitemap",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "site",
+        "estatico",
+        "markdown",
+        "blog",
+        "cli"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ssg.ofs",
+          "file": "ssg-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ssg-0.1.0/ssg-0.1.0.tar.gz",
+          "sha256": "e657e77f2328f9f7d2cecf47c3d396f4898bd15f2f97075afe5490399e024e3d",
+          "size": 9288
+        }
+      }
+    },
+    {
+      "name": "tempo-relativo",
+      "description": "Instantes e duracoes em portugues: ha 3 minutos, em 2 dias, ontem, 1 h 30 min",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "tempo",
+        "data",
+        "portugues",
+        "duracao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/tempo_relativo.ofs",
+          "file": "tempo-relativo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tempo-relativo-0.1.0/tempo-relativo-0.1.0.tar.gz",
+          "sha256": "c9d2fb470333e6584361122030852be8b2a12b34c110501fb342a64abe2fecc5",
+          "size": 5796
+        }
+      }
+    },
+    {
+      "name": "testes-bdd",
+      "description": "Cenarios de teste em portugues (Dado, Quando, Entao) ligados a funcoes por frases-modelo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "bdd",
+        "gherkin",
+        "cenario"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/testes_bdd.ofs",
+          "file": "testes-bdd-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-testes-bdd-0.1.0/testes-bdd-0.1.0.tar.gz",
+          "sha256": "3d9e0a904fb1c6e4b49f5aace28e0af2ef3e9bb1ddf38cdc3d5f4fd1f77e0cce",
+          "size": 9673
+        }
+      }
+    },
+    {
+      "name": "tokenizador",
+      "description": "Divide texto em portugues em palavras, numeros, URLs, e-mails e pontuacao, com posicao; frases, n-gramas e normalizacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "token",
+        "texto",
+        "nlp",
+        "portugues"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/tokenizador.ofs",
+          "file": "tokenizador-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tokenizador-0.1.0/tokenizador-0.1.0.tar.gz",
+          "sha256": "5698fcd3769df2ee42b8fceab19bc402d5263f9f442d28eccd585f6a1cd51c6f",
+          "size": 7990
+        }
+      }
+    },
+    {
+      "name": "busca-texto",
+      "description": "Indice de busca em memoria com relevancia BM25 para textos em portugues, com radical e sem acento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "busca",
+        "bm25",
+        "indice",
+        "portugues"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/busca_texto.ofs",
+          "file": "busca-texto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-busca-texto-0.1.0/busca-texto-0.1.0.tar.gz",
+          "sha256": "a8082750ee9f35d08a770fd7e24fcf49d68a519033c95f6ae118b8fd17d1d8f0",
+          "size": 7115
+        }
+      }
+    },
+    {
+      "name": "ulid",
+      "description": "Identificadores ULID ordenaveis por data, com gerador monotonico",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ulid",
+        "id",
+        "identificador"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ulid.ofs",
+          "file": "ulid-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ulid-0.1.0/ulid-0.1.0.tar.gz",
+          "sha256": "dc1293e171cc5579bba7f3c3507a682ebdb3d982cfdab99f70f6d2dc0f7aacf3",
+          "size": 6179
+        }
+      }
+    },
+    {
+      "name": "unidades",
+      "description": "Conversao entre unidades de comprimento, massa, tempo, area, volume, velocidade, dados, energia, potencia, pressao, angulo e temperatura",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "unidades",
+        "medida",
+        "conversao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/unidades.ofs",
+          "file": "unidades-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-unidades-0.1.0/unidades-0.1.0.tar.gz",
+          "sha256": "455623654a70401e53b39d6fdcb7682dc454f0c721cfcabe6818bd311cb9eb72",
+          "size": 6597
+        }
+      }
+    },
+    {
+      "name": "vcard",
+      "description": "Leitura e escrita de contatos vCard 3.0 e 4.0",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "vcard",
+        "contato",
+        "agenda"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/vcard.ofs",
+          "file": "vcard-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-vcard-0.1.0/vcard-0.1.0.tar.gz",
+          "sha256": "1c19a0ed95edb48dca2a8cc59a06c71c53adb5edc84e3621ce1dc7ac5ececd01",
+          "size": 7828
+        }
+      }
+    },
+    {
+      "name": "x25519",
+      "description": "Troca de chaves Diffie-Hellman X25519 (RFC 7748) sobre o OpenSSL do sistema",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "x25519",
+        "diffie-hellman",
+        "criptografia",
+        "rfc7748"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/x25519.ofs",
+          "file": "x25519-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-x25519-0.1.0/x25519-0.1.0.tar.gz",
+          "sha256": "e798b0895d7bc4a18ae483bb76178443dca598a8042c329d817ffa3575478d2a",
+          "size": 6523
         }
       }
     }
