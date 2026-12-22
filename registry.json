@@ -3869,6 +3869,33 @@
           "size": 7247
         }
       }
+    },
+    {
+      "name": "migra-cli",
+      "description": "Comando que aplica migracoes SQL numeradas de uma pasta num banco SQLite e confere se mudaram",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sqlite",
+        "migracao",
+        "cli",
+        "sql"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/migra_cli.ofs",
+          "file": "migra-cli-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-migra-cli-0.1.0/migra-cli-0.1.0.tar.gz",
+          "sha256": "1b4e5d4ec8844d07c018b0be117ce80b012e33ada3336be8608a982af069da97",
+          "size": 7640
+        }
+      }
     }
   ]
 }
