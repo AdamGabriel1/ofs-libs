@@ -1,0 +1,9 @@
+name = matriz
+version = 0.1.0
+description = Algebra linear densa: produto, transposta, determinante, inversa e sistemas lineares
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/matriz.ofs
+channel = beta
+tags = matriz, algebra linear, matematica
+include = lib

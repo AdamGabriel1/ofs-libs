@@ -1,0 +1,38 @@
+// Testes do matriz.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/matriz.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge a: Matriz = mat_de(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    forge b: Matriz = mat_de(3, 2, [7.0, 8.0, 9.0, 10.0, 11.0, 12.0]);
+    ofstest_igual("produto", mat_texto(mat_mul(a, b)), "58.0 64.0\n139.0 154.0");
+    ofstest_igual("transposta", mat_texto(mat_transposta(a)), "1.0 4.0\n2.0 5.0\n3.0 6.0");
+    ofstest_igual("soma", mat_texto(mat_soma(a, a)), "2.0 4.0 6.0\n8.0 10.0 12.0");
+    ofstest_igual("sub", mat_texto(mat_sub(a, a)), "0.0 0.0 0.0\n0.0 0.0 0.0");
+    ofstest_igual("escala", mat_texto(mat_escala(a, 0.5)), "0.5 1.0 1.5\n2.0 2.5 3.0");
+    ofstest_check("produto incompativel", !mat_mul(a, a).ok);
+    ofstest_check("soma incompativel", !mat_soma(a, b).ok);
+    ofstest_check("dados a menos", !mat_de(2, 2, [1.0]).ok);
+    ofstest_check("dimensao zero", !mat_nova(0, 3).ok);
+    ofstest_check("det nao quadrada", !mat_det(a).ok);
+    forge q: Matriz = mat_de(3, 3, [2.0, -1.0, 0.0, -1.0, 2.0, -1.0, 0.0, -1.0, 2.0]);
+    forge d: crystal = mat_det(q).valor;
+    ofstest_check("det 4", d > 3.999999999 && d < 4.000000001);
+    ofstest_check("det com troca de linha", mat_det(mat_de(2, 2, [0.0, 1.0, 1.0, 0.0])).valor == -1.0);
+    ofstest_check("a * inversa = I", mat_perto(mat_mul(q, mat_inversa(q)), mat_identidade(3), 0.000000001));
+    forge s: Matriz = mat_de(3, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]);
+    ofstest_check("singular det 0", mat_det(s).ok && mat_det(s).valor == 0.0);
+    ofstest_check("singular nao inverte", !mat_inversa(s).ok);
+    forge x: Matriz = mat_resolve(mat_de(2, 2, [2.0, 1.0, 1.0, 3.0]), mat_de(2, 1, [3.0, 5.0]));
+    ofstest_check("resolve sistema", mat_perto(x, mat_de(2, 1, [0.8, 1.4]), 0.000000000001));
+    ofstest_check("resolve com pivo zero", mat_perto(mat_resolve(mat_de(2, 2, [0.0, 2.0, 1.0, 0.0]), mat_de(2, 1, [4.0, 3.0])), mat_de(2, 1, [3.0, 2.0]), 0.0));
+    ofstest_check("valores pequenos nao sao singulares", mat_inversa(mat_de(1, 1, [0.00000000000000000001])).ok);
+    ofstest_igual("entrada intacta", mat_texto(q), "2.0 -1.0 0.0\n-1.0 2.0 -1.0\n0.0 -1.0 2.0");
+    mat_set(a, 1, 2, 9.0);
+    ofstest_check("get e set", mat_get(a, 1, 2) == 9.0);
+    forge pegou: bool = false;
+    tremor { mat_get(a, 2, 0); } catch (e) { pegou = true; }
+    ofstest_check("indice fora lanca", pegou);
+    ofstest_resumo();
+}
