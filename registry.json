@@ -4217,6 +4217,33 @@
           "size": 7072
         }
       }
+    },
+    {
+      "name": "rastreio",
+      "description": "Cabecalhos traceparent e tracestate (W3C Trace Context) para rastreamento distribuido",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "traceparent",
+        "rastreamento",
+        "w3c",
+        "observabilidade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/rastreio.ofs",
+          "file": "rastreio-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-rastreio-0.1.0/rastreio-0.1.0.tar.gz",
+          "sha256": "e3277ef10ee94fc04ba80a1db70f21aacbd92c4c92f2387ae5b8d0bbb4ce1ff1",
+          "size": 6465
+        }
+      }
     }
   ]
 }
