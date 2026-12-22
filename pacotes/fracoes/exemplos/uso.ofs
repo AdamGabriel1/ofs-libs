@@ -1,0 +1,10 @@
+attach {F:../lib/fracoes.ofs}
+
+core main() {
+    forge a: Fracao = fra_ler("1/3");
+    forge b: Fracao = fra_ler("0.25");
+    echo(fra_texto(fra_soma(a, b)));       // 7/12
+    echo(fra_texto(fra_div(a, b)));        // 4/3
+    echo(fra_cmp(a, b));                   // 1
+    echo(fra_div(a, fra_nova(0, 1)).ok);   // false
+}
