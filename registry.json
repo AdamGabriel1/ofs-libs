@@ -4137,6 +4137,32 @@
           "size": 6857
         }
       }
+    },
+    {
+      "name": "plural-pt",
+      "description": "Plural e singular em portugues por regras e excecoes, e contagem com a forma certa",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "plural",
+        "portugues",
+        "texto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/plural_pt.ofs",
+          "file": "plural-pt-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-plural-pt-0.1.0/plural-pt-0.1.0.tar.gz",
+          "sha256": "82d73ef88e71ab44d95b96ce93eae71dd05dd9b4604fe78e7e2109d0e1f4c9a0",
+          "size": 6817
+        }
+      }
     }
   ]
 }
