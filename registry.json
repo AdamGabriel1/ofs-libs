@@ -2958,6 +2958,33 @@
           "size": 7428
         }
       }
+    },
+    {
+      "name": "ascii85",
+      "description": "Codificacao Ascii85 da Adobe (PDF e PostScript) e Z85 (ZeroMQ)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ascii85",
+        "base85",
+        "z85",
+        "encoding"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ascii85.ofs",
+          "file": "ascii85-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ascii85-0.1.0/ascii85-0.1.0.tar.gz",
+          "sha256": "defb2b190492b06ac78fa49b773caf51206878dbc09145d6840f660929f35f94",
+          "size": 6360
+        }
+      }
     }
   ]
 }
