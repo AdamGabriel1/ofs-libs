@@ -3655,6 +3655,33 @@
           "size": 6353
         }
       }
+    },
+    {
+      "name": "ical",
+      "description": "Leitura e escrita de iCalendar (RFC 5545) com eventos, alarmes e expansao de recorrencias RRULE",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ical",
+        "calendario",
+        "rrule",
+        "rfc5545"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ical.ofs",
+          "file": "ical-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ical-0.1.0/ical-0.1.0.tar.gz",
+          "sha256": "26ed7425076f097267a1e9b626c22f9345440918d15c8005c44ba1f0d0fa0b4b",
+          "size": 11517
+        }
+      }
     }
   ]
 }
