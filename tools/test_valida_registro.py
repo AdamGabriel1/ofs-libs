@@ -68,6 +68,13 @@ def test_dependencia_inexistente_e_pega():
     assert any("fantasma" in e for e in _erros(reg))
 
 
+def test_deps_ausentes_no_registro_sao_pegas():
+    reg = copy.deepcopy(REG)
+    alvo = next(p for p in reg["packages"] if p["versions"][p["channels"]["latest"]].get("deps"))
+    del alvo["versions"][alvo["channels"]["latest"]]["deps"]
+    assert any("deps do registro diferem" in e for e in _erros(reg))
+
+
 def test_licenca_divergente_e_pega():
     reg = copy.deepcopy(REG)
     reg["packages"][0]["license"] = "MIT"
