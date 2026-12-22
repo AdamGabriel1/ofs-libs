@@ -3275,6 +3275,34 @@
           "size": 6576
         }
       }
+    },
+    {
+      "name": "dados-orientado",
+      "description": "ECS: entidades, componentes em colunas e consultas, com numeros de entidade que nao se confundem",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ecs",
+        "entidade",
+        "componente",
+        "jogo",
+        "dados"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/dados_orientado.ofs",
+          "file": "dados-orientado-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dados-orientado-0.1.0/dados-orientado-0.1.0.tar.gz",
+          "sha256": "fe99b496adbda7ded508caa28152dc671ea057707a0a7bd6add38449ba60ed01",
+          "size": 7085
+        }
+      }
     }
   ]
 }
