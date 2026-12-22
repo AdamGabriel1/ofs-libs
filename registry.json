@@ -4029,6 +4029,33 @@
           "size": 7144
         }
       }
+    },
+    {
+      "name": "automacao-cli",
+      "description": "Executor de tarefas em TOML com dependencias, tempo limite e execucao so do que mudou",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cli",
+        "tarefas",
+        "build",
+        "automacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/automacao_cli.ofs",
+          "file": "automacao-cli-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-automacao-cli-0.1.0/automacao-cli-0.1.0.tar.gz",
+          "sha256": "9c987bfd47f8a9da8bdf99502bbae6b61c005dcd2cbd34a7a4ca7743f1f53d92",
+          "size": 7892
+        }
+      }
     }
   ]
 }
