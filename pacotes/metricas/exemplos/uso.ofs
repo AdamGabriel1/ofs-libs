@@ -1,0 +1,10 @@
+attach {F:../lib/metricas.ofs}
+
+core main() {
+    forge m: Metricas = metricas_novo();
+    forge pedidos: Metrica = metricas_contador(m, "http_pedidos_total", "Pedidos atendidos", ["metodo"]);
+    forge tempo: Metrica = metricas_histograma(m, "http_tempo_segundos", "Tempo por pedido", ["metodo"], [0.1, 0.5, 1.0]);
+    metricas_soma(m, pedidos, ["GET"]);
+    metricas_observa(m, tempo, ["GET"], 0.23);
+    echo(metricas_texto(m));
+}
