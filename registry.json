@@ -3602,6 +3602,33 @@
           "size": 7453
         }
       }
+    },
+    {
+      "name": "html-sanitizar",
+      "description": "Limpa HTML de terceiros por lista de permissao, com saida remontada e escapada",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "html",
+        "seguranca",
+        "xss",
+        "sanitizar"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/html_sanitizar.ofs",
+          "file": "html-sanitizar-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-html-sanitizar-0.1.0/html-sanitizar-0.1.0.tar.gz",
+          "sha256": "09e18f013da77e0127777f3389a0597fb8a3081b68cf05d46ca320edcbd5d64e",
+          "size": 8855
+        }
+      }
     }
   ]
 }
