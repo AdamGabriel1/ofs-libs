@@ -4163,6 +4163,33 @@
           "size": 6817
         }
       }
+    },
+    {
+      "name": "pool-conexoes",
+      "description": "Pool generico de conexoes com limite, espera, teste antes do uso e descarte das ociosas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "pool",
+        "conexao",
+        "recurso",
+        "concorrencia"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/pool_conexoes.ofs",
+          "file": "pool-conexoes-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pool-conexoes-0.1.0/pool-conexoes-0.1.0.tar.gz",
+          "sha256": "73f33db5123f994e5683865da7cbb82e5e6ef88330204816b7800c46e7b3dc71",
+          "size": 7007
+        }
+      }
     }
   ]
 }
