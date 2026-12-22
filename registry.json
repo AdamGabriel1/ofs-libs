@@ -4515,6 +4515,33 @@
           "size": 7990
         }
       }
+    },
+    {
+      "name": "busca-texto",
+      "description": "Indice de busca em memoria com relevancia BM25 para textos em portugues, com radical e sem acento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "busca",
+        "bm25",
+        "indice",
+        "portugues"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/busca_texto.ofs",
+          "file": "busca-texto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-busca-texto-0.1.0/busca-texto-0.1.0.tar.gz",
+          "sha256": "a8082750ee9f35d08a770fd7e24fcf49d68a519033c95f6ae118b8fd17d1d8f0",
+          "size": 7115
+        }
+      }
     }
   ]
 }
