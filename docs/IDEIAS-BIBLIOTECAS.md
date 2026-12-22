@@ -3,7 +3,7 @@
 Lista de bibliotecas que ainda não existem no repositório. Não é compromisso: cada ideia precisa de
 pedido, escopo e testes antes de virar pacote (ver `docs/PROCESSO-DE-RELEASE.md`).
 
-Data: 2026-12-10. Revisada em 2026-12-18 contra `pacotes/` e `catalogo/status.json` (104 pacotes publicados).
+Data: 2026-12-10. Revisada em 2026-12-18 contra `pacotes/` e `catalogo/status.json` (104 pacotes publicados) e em 2026-12-21.
 
 ## Já existem (não repetir)
 
@@ -27,24 +27,25 @@ para a menos valiosa.
 9. **mqtt** (implementada: `pacotes/mqtt`, 0.1.0, publicada): cliente MQTT 3.1.1 sobre TCP. Complexidade grande. Para IoT, junto com `websocket`.
 10. **etl** (implementada: `pacotes/etl`, 0.1.0, publicada): pipeline de extração, transformação e carga em etapas declaradas, compondo `csv`, `json` e `sqlcli`. Complexidade grande. É composição, não duplica nenhum pacote.
 
-## Descartadas por enquanto
+## Implementadas em 2026-12-21 (não publicadas)
 
-- **observa-arquivos**: a linguagem não tem `stat`/mtime (ver `static` e `datas`).
-- **data-hora-fuso**: depende de ler tzdata, e `fs.read` corta em NUL.
-- **cookies-sessao** (como estava): duplicava o `ofsweb`. Substituída por **cookies-assinados**.
-- **ssg**: seria evolução direta de `docsite`, não biblioteca nova.
-- **testes-bdd** e **automacao-cli**: viáveis, mas se sobrepõem a `ofstest`, `cli` e `toml` e têm menor valor.
-- **funcional** e **imutavel**: exigem genéricos ou closures que os exemplos atuais não mostram.
+Todas em 0.1.0, no canal beta, à espera de revisão e release.
 
-## Sem avaliação ainda
+Ideias desta lista que estavam descartadas ou sem avaliação (18): aead, postgres, migra-cli, orm-leve, ofsweb-app, logica, atores, reativo, genericos, dados-orientado, declarativo-regras, observa-arquivos, data-hora-fuso, ssg, testes-bdd, automacao-cli, funcional, imutavel.
 
-Não foram analisadas na revisão de 2026-12-10. Ficam como registro, sem prioridade:
+O que mudou nas que pareciam inviáveis:
 
-- **aead** (AES-GCM ou ChaCha20-Poly1305): alto risco; só com revisão de segurança.
-- **postgres**: cliente de wire protocol, usando a interface de `sqlcli`.
-- **migra-cli**: comando de linha sobre `migra`. Confirmar se já não é coberto por `migra`.
-- **orm-leve** e **ofsweb-app**: frameworks. Só depois que as bibliotecas base estiverem estáveis.
-- **logica**, **atores**, **reativo**, **genericos**, **dados-orientado (ECS)**, **declarativo-regras**: paradigmas. Cada um precisa de confirmação de que a linguagem suporta o que usa.
+- **observa-arquivos** e **data-hora-fuso**: a leitura de metadados e de arquivos binários é feita por chamadas ao sistema, sem `fs.read`.
+- **funcional**, **imutavel** e **genericos**: a linguagem tem genéricos e closures (`geode`).
+- **ssg**: tem modelos, etiquetas, feed e sitemap; o `docsite` continua só para a documentação dos pacotes.
+- **aead**, **chacha20** e **x25519**: usam o OpenSSL do sistema. Precisam de revisão de segurança antes de uso real.
+- **postgres**: testado só contra um servidor falso. Falta testar num PostgreSQL de verdade.
+
+Ideias novas (47): ascii85, base58, bigint, blake2, bloom, busca-binaria, busca-texto, caminho-minimo, chacha20, circuit-breaker, complexos, crc, diff-binario, docs-br, feed, feriados-br, flags, fracoes, fuzz, html-sanitizar, iban, ical, id-curto, imagem-png, luhn, matriz, metricas, mock, moeda, numero-extenso, numeros-romanos, ofx, ordenacao, plural-pt, pool-conexoes, radical-pt, rastreio, robots, sequencia-hash, sitemap, sql-construtor, tempo-relativo, tokenizador, ulid, unidades, vcard, x25519.
+
+## Descartada
+
+- **cookies-sessao**: duplicava o `ofsweb`. Substituída por **cookies-assinados**, já publicada.
 
 ## Compromisso pendente (fora desta lista)
 

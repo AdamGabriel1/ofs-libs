@@ -1,0 +1,25 @@
+attach {F:../lib/atores.ofs}
+
+attach {map}
+
+vein conta_inicia(e: Map<obsidian, obsidian>) -> void { e.set("saldo", "0"); }
+vein conta_trata(c: AtorCtx) -> void {
+    forge saldo: stone = ofs_obsidian_to_stone(c.estado.get("saldo", "0"));
+    if (c.tipo == "deposita") { c.estado.set("saldo", "" + (saldo + ofs_obsidian_to_stone(c.corpo))); }
+    if (c.tipo == "saldo") { ator_responde(c, "resposta", "" + saldo); }
+}
+vein nada(e: Map<obsidian, obsidian>) -> void { }
+vein tela(c: AtorCtx) -> void {
+    if (c.tipo == "pergunta") { ator_manda(c, ator_acha(c.sis, "conta"), "saldo", ""); }
+    if (c.tipo == "resposta") { echo("saldo: " + c.corpo); }
+}
+
+core main() {
+    forge s: Atores = atores_novo();
+    forge conta: stone = ator_cria(s, "conta", conta_inicia, conta_trata);
+    forge t: stone = ator_cria(s, "tela", nada, tela);
+    ator_envia(s, conta, "deposita", "50");
+    ator_envia(s, conta, "deposita", "20");
+    ator_envia(s, t, "pergunta", "");
+    atores_roda(s);                       // saldo: 70
+}

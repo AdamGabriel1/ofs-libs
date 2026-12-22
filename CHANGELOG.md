@@ -6,6 +6,9 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ### Pacotes
 
+- 65 pacotes novos em 0.1.0 (beta), ainda não publicados: `aead`, `ascii85`, `atores`, `automacao-cli`, `base58`, `bigint`, `blake2`, `bloom`, `busca-binaria`, `busca-texto`, `caminho-minimo`, `chacha20`, `circuit-breaker`, `complexos`, `crc`, `dados-orientado`, `data-hora-fuso`, `declarativo-regras`, `diff-binario`, `docs-br`, `feed`, `feriados-br`, `flags`, `fracoes`, `funcional`, `fuzz`, `genericos`, `html-sanitizar`, `iban`, `ical`, `id-curto`, `imagem-png`, `imutavel`, `logica`, `luhn`, `matriz`, `metricas`, `migra-cli`, `mock`, `moeda`, `numero-extenso`, `numeros-romanos`, `observa-arquivos`, `ofsweb-app`, `ofx`, `ordenacao`, `orm-leve`, `plural-pt`, `pool-conexoes`, `postgres`, `radical-pt`, `rastreio`, `reativo`, `robots`, `sequencia-hash`, `sitemap`, `sql-construtor`, `ssg`, `tempo-relativo`, `testes-bdd`, `tokenizador`, `ulid`, `unidades`, `vcard`, `x25519`.
+- `tests/suite_lib.sh`: nova função `suite_exemplo`, que roda o exemplo do README na suíte.
+- Novo `docs/DEFEITOS-OFS-3.0.27.md`, com os defeitos do compilador e do interpretador encontrados e os contornos.
 - Novo pacote `decimal` 0.1.0 publicado no registro (release `quarry-decimal-0.1.0`).
 - Novo pacote `etl` 0.1.0 publicado no registro (release `quarry-etl-0.1.0`).
 - Novo pacote `fila-trabalhos` 0.1.0 publicado no registro (release `quarry-fila-trabalhos-0.1.0`).

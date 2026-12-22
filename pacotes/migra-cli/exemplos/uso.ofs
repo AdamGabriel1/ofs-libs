@@ -1,0 +1,10 @@
+attach {F:../lib/migra_cli.ofs}
+
+core main() {
+    // na linha de comando: ofs run migra_cli.ofs -- aplica banco.db migracoes/
+    forge d: obsidian = fs.temp_dir("migra");
+    forge arq: obsidian = migcli_nova(d + "/migracoes", "cria clientes");
+    fs.write(arq, "CREATE TABLE clientes (id INTEGER PRIMARY KEY, nome TEXT);");
+    migcli_principal(["aplica", d + "/banco.db", d + "/migracoes"]);      // aplicadas: 1 / versao 1 de 1
+    fs.remove_all(d);
+}

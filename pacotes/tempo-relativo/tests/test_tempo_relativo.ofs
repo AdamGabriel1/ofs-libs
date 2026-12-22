@@ -1,0 +1,36 @@
+// Testes do tempo-relativo.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/tempo_relativo.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge a: stone = 1700000000;
+    ofstest_igual("agora", trel_entre(a, a), "agora mesmo");
+    ofstest_igual("9 s", trel_entre(a - 9, a), "agora mesmo");
+    ofstest_igual("10 s", trel_entre(a - 10, a), "há 10 segundos");
+    ofstest_igual("1 minuto", trel_entre(a - 60, a), "há 1 minuto");
+    ofstest_igual("59 min", trel_entre(a - 3599, a), "há 59 minutos");
+    ofstest_igual("1 hora", trel_entre(a - 3600, a), "há 1 hora");
+    ofstest_igual("em horas", trel_entre(a + 7200, a), "em 2 horas");
+    ofstest_igual("1 dia", trel_entre(a - 86400, a), "há 1 dia");
+    ofstest_igual("semana", trel_entre(a - 604800, a), "há 1 semana");
+    ofstest_igual("mes", trel_entre(a - 2592000, a), "há 1 mês");
+    ofstest_igual("em meses", trel_entre(a + 5184000, a), "em 2 meses");
+    ofstest_igual("ano", trel_entre(a - 31536000, a), "há 1 ano");
+    ofstest_igual("anos", trel_entre(0, a), "há 53 anos");
+    ofstest_igual("relogio do sistema", trel(chrono.unix() - 125), "há 2 minutos");
+    // 2023-11-14 22:13:20 UTC = 19:13:20 em Brasilia
+    ofstest_igual("hoje", trel_dia(a - 3600, a, -10800), "hoje");
+    ofstest_igual("ontem", trel_dia(a - 72000, a, -10800), "ontem");
+    ofstest_igual("amanha pelo fuso", trel_dia(a + 7200, a, 0), "amanhã");
+    ofstest_igual("mesmo dia em Brasilia", trel_dia(a + 7200, a, -10800), "hoje");
+    ofstest_igual("dias", trel_dia(a - 3 * 86400, a, 0), "há 3 dias");
+    ofstest_igual("antes de 1970", trel_dia(-1, 0, 0), "ontem");
+    ofstest_igual("duracao", trel_duracao(5400), "1 h 30 min");
+    ofstest_igual("duracao segundos", trel_duracao(45), "45 s");
+    ofstest_igual("duracao completa", trel_duracao(93784, 4), "1 d 2 h 3 min 4 s");
+    ofstest_igual("duracao com buraco", trel_duracao(86700), "1 d");
+    ofstest_igual("duracao zero", trel_duracao(0), "0 s");
+    ofstest_igual("duracao negativa", trel_duracao(-61), "-1 min 1 s");
+    ofstest_resumo();
+}

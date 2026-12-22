@@ -1,0 +1,9 @@
+attach {F:../lib/base58.ofs}
+
+core main() {
+    echo(b58_codificar([72, 101, 108, 108, 111]));       // 9Ajdvzr
+    forge r: B58Bytes = b58_decodificar("9Ajdvzr");
+    if (r.ok) { echo(ofs_array_len(r.bytes)); }           // 5
+    echo(b58_decodificar("O0").erro);
+    echo(b58_check_codificar([0, 1, 2, 3]));
+}

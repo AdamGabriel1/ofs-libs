@@ -1,0 +1,146 @@
+// feriados-br: feriados nacionais do Brasil, datas moveis ligadas a Pascoa e calculo de dias uteis.
+// Datas em texto ISO "AAAA-MM-DD". Calendario gregoriano, anos 1583 a 9999.
+attach {F:../../datas/lib/datas.ofs}
+
+monolith Feriado { data: obsidian  nome: obsidian  nacional: bool }
+
+// Dias desde 1970-01-01 (algoritmo days_from_civil).
+vein _fer_dias(a: stone, m: stone, d: stone) -> stone {
+    if (m <= 2) { a = a - 1; m = m + 12; }
+    forge era: stone = a / 400;
+    forge y: stone = a - era * 400;
+    forge doy: stone = (153 * (m - 3) + 2) / 5 + d - 1;
+    return era * 146097 + y * 365 + y / 4 - y / 100 + doy - 719468;
+}
+
+vein _fer_data(z: stone) -> obsidian {
+    z = z + 719468;
+    forge era: stone = z / 146097;
+    forge doe: stone = z - era * 146097;
+    forge y: stone = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    forge doy: stone = doe - (365 * y + y / 4 - y / 100);
+    forge mp: stone = (5 * doy + 2) / 153;
+    forge d: stone = doy - (153 * mp + 2) / 5 + 1;
+    forge m: stone = mp + 3;
+    if (m > 12) { m = m - 12; }
+    forge a: stone = y + era * 400;
+    if (m <= 2) { a = a + 1; }
+    forge t: obsidian = "" + a;
+    while (ofs_str_len(t) < 4) { t = "0" + t; }
+    return t + "-" + datas_2(m) + "-" + datas_2(d);
+}
+
+// -1 para data invalida
+vein _fer_ler(data: obsidian) -> stone {
+    forge r: DataRes = datas_parse(data);
+    if (!r.ok || r.tem_hora || r.ano < 1583) { return -999999999; }
+    return _fer_dias(r.ano, r.mes, r.dia);
+}
+
+// Domingo de Pascoa do ano (algoritmo de Meeus/Jones/Butcher). Vazio fora de 1583..9999.
+vein fer_pascoa(ano: stone) -> obsidian {
+    if (ano < 1583 || ano > 9999) { return ""; }
+    forge a: stone = ano % 19;
+    forge b: stone = ano / 100;
+    forge c: stone = ano % 100;
+    forge g: stone = (b - (b + 8) / 25 + 1) / 3;
+    forge h: stone = (19 * a + b - b / 4 - g + 15) % 30;
+    forge l: stone = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7;
+    forge m: stone = (a + 11 * h + 22 * l) / 451;
+    forge n: stone = h + l - 7 * m + 114;
+    return _fer_data(_fer_dias(ano, n / 31, n % 31 + 1));
+}
+
+vein _fer_add(v: Array<Feriado>, data: obsidian, nome: obsidian, nacional: bool) -> void {
+    forge f: Feriado;
+    f.data = data; f.nome = nome; f.nacional = nacional;
+    ofs_array_push(v, f);
+}
+
+// Feriados do ano em ordem de data. `nacional` e false nos pontos facultativos (Carnaval, Quarta de Cinzas e Corpus Christi). Valido para a lei vigente desde 1981; a Consciencia Negra entra a partir de 2024 (Lei 14.759/2023).
+vein fer_lista(ano: stone) -> Array<Feriado> {
+    forge v: Array<Feriado> = [];
+    forge pasc: obsidian = fer_pascoa(ano);
+    if (pasc == "") { return v; }
+    forge p: stone = _fer_ler(pasc);
+    forge a: obsidian = ofs_str_substr(pasc, 0, 4);
+    _fer_add(v, a + "-01-01", "Confraternização Universal", true);
+    _fer_add(v, _fer_data(p - 48), "Carnaval (segunda)", false);
+    _fer_add(v, _fer_data(p - 47), "Carnaval (terça)", false);
+    _fer_add(v, _fer_data(p - 46), "Quarta-feira de Cinzas", false);
+    _fer_add(v, _fer_data(p - 2), "Sexta-feira Santa", true);
+    _fer_add(v, a + "-04-21", "Tiradentes", true);
+    _fer_add(v, a + "-05-01", "Dia do Trabalho", true);
+    _fer_add(v, _fer_data(p + 60), "Corpus Christi", false);
+    _fer_add(v, a + "-09-07", "Independência do Brasil", true);
+    _fer_add(v, a + "-10-12", "Nossa Senhora Aparecida", true);
+    _fer_add(v, a + "-11-02", "Finados", true);
+    _fer_add(v, a + "-11-15", "Proclamação da República", true);
+    if (ano >= 2024) { _fer_add(v, a + "-11-20", "Dia da Consciência Negra", true); }
+    _fer_add(v, a + "-12-25", "Natal", true);
+    // Tiradentes e 1/5 podem trocar de lugar com Paixao e Corpus Christi
+    forge i: stone = 1;
+    while (i < ofs_array_len(v)) {
+        forge x: Feriado = v[i];
+        forge kx: stone = _fer_ler(x.data);
+        forge j: stone = i - 1;
+        while (j >= 0 && _fer_ler(v[j].data) > kx) { v[j + 1] = v[j]; j = j - 1; }
+        v[j + 1] = x;
+        i = i + 1;
+    }
+    return v;
+}
+
+// Nome do feriado nacional na data, ou "" se nao for. Pontos facultativos so contam com `facultativos`.
+vein fer_nome(data: obsidian, facultativos: bool = false) -> obsidian {
+    if (_fer_ler(data) == -999999999) { return ""; }
+    forge l_f1 = fer_lista(ofs_obsidian_to_stone(ofs_str_substr(data, 0, 4))); forge i_f1: stone = 0; while (i_f1 < ofs_array_len(l_f1)) { forge f = l_f1[i_f1]; i_f1 = i_f1 + 1;
+        if (f.data == data && (f.nacional || facultativos)) { return f.nome; }
+    }
+    return "";
+}
+
+// Dia da semana: 0 = domingo ... 6 = sabado; -1 para data invalida.
+vein fer_dia_semana(data: obsidian) -> stone {
+    forge z: stone = _fer_ler(data);
+    if (z == -999999999) { return -1; }
+    return ((z + 4) % 7 + 7) % 7;
+}
+
+// A data e dia util (segunda a sexta, fora de feriado nacional)? `extras` soma datas ISO de feriados estaduais e municipais.
+vein fer_dia_util(data: obsidian, extras: Array<obsidian>, facultativos: bool = false) -> bool {
+    forge w: stone = fer_dia_semana(data);
+    if (w < 1 || w > 5) { return false; }
+    cycle (e in extras) { if (e == data) { return false; } }
+    return fer_nome(data, facultativos) == "";
+}
+
+// Data que fica n dias uteis depois (ou antes, se n < 0) da data dada, sem contar ela. Com n = 0, a propria data se for util ou o proximo dia util. Vazio para data invalida.
+vein fer_soma_uteis(data: obsidian, n: stone, extras: Array<obsidian>, facultativos: bool = false) -> obsidian {
+    forge z: stone = _fer_ler(data);
+    if (z == -999999999) { return ""; }
+    forge passo: stone = 1;
+    if (n < 0) { passo = -1; n = -n; }
+    if (n == 0) {
+        while (!fer_dia_util(_fer_data(z), extras, facultativos)) { z = z + 1; }
+        return _fer_data(z);
+    }
+    while (n > 0) {
+        z = z + passo;
+        if (fer_dia_util(_fer_data(z), extras, facultativos)) { n = n - 1; }
+    }
+    return _fer_data(z);
+}
+
+// Quantos dias uteis ha no intervalo fechado [de, ate]. -1 para data invalida; 0 se ate < de.
+vein fer_conta_uteis(de: obsidian, ate: obsidian, extras: Array<obsidian>, facultativos: bool = false) -> stone {
+    forge a: stone = _fer_ler(de);
+    forge b: stone = _fer_ler(ate);
+    if (a == -999999999 || b == -999999999) { return -1; }
+    forge n: stone = 0;
+    while (a <= b) {
+        if (fer_dia_util(_fer_data(a), extras, facultativos)) { n = n + 1; }
+        a = a + 1;
+    }
+    return n;
+}

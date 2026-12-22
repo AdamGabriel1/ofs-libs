@@ -1,0 +1,44 @@
+// Testes do tokenizador.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/tokenizador.ofs}
+
+vein ver(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge l_t1 = tkz_tokens(s); forge i_t1: stone = 0; while (i_t1 < ofs_array_len(l_t1)) { forge t = l_t1[i_t1]; i_t1 = i_t1 + 1; r = r + ofs_str_substr(t.tipo, 0, 2) + "(" + t.texto + ")"; }
+    return r;
+}
+vein junta(v: Array<obsidian>) -> obsidian {
+    forge s: obsidian = "";
+    cycle (x in v) { s = s + "[" + x + "]"; }
+    return s;
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("frase simples", ver("Olá, mundo!"), "pa(Olá)po(,)pa(mundo)po(!)");
+    ofstest_igual("hifen e apostrofo", ver("guarda-chuva d'água - fim-"), "pa(guarda-chuva)pa(d'água)po(-)pa(fim)po(-)");
+    ofstest_igual("numeros", ver("R$ 1.234,56 em 2026."), "pa(R)po($)nu(1.234,56)pa(em)nu(2026)po(.)");
+    ofstest_igual("url com ponto final", ver("veja https://exemplo.com/a?b=1."), "pa(veja)ur(https://exemplo.com/a?b=1)po(.)");
+    ofstest_igual("www", ver("(www.exemplo.com)"), "po(()ur(www.exemplo.com)po())");
+    ofstest_igual("email", ver("fale com ana.b+x@exemplo.com.br."), "pa(fale)pa(com)em(ana.b+x@exemplo.com.br)po(.)");
+    ofstest_igual("arroba solta", ver("a@b"), "pa(a)po(@)pa(b)");
+    ofstest_igual("palavra com digito", ver("mp3 h2o"), "pa(mp3)pa(h2o)");
+    ofstest_igual("unicode", ver("“São Paulo” — ótimo…"), "po(“)pa(São)pa(Paulo)po(”)po(—)pa(ótimo)po(…)");
+    ofstest_igual("vazio", ver(" \n\t"), "");
+    ofstest_igual("http sozinho", ver("http://"), "pa(http)po(:)po(/)po(/)");
+    forge s: obsidian = "É só ação: 3,5 kg.";
+    forge ok: bool = true;
+    forge l_t2 = tkz_tokens(s); forge i_t2: stone = 0; while (i_t2 < ofs_array_len(l_t2)) { forge t = l_t2[i_t2]; i_t2 = i_t2 + 1; if (ofs_str_substr(s, t.pos, t.tam) != t.texto) { ok = false; } }
+    ofstest_check("posicoes em bytes", ok);
+    ofstest_check("byte invalido nao trava", ofs_array_len(tkz_tokens("a\xff\xfeb")) >= 1);
+    ofstest_igual("normaliza", tkz_normaliza("AÇÃO Pingüim ÀS Ñandú"), "acao pinguim as nandu");
+    ofstest_igual("normaliza NFD", tkz_normaliza("ac\xcc\xa7a\xcc\x83o"), "acao");
+    ofstest_igual("termos", junta(tkz_termos("O Pão, 2 vezes!")), "[o][pao][2][vezes]");
+    ofstest_check("vazias", tkz_vazia("de") && tkz_vazia("nao") && !tkz_vazia("casa") && !tkz_vazia("") && !tkz_vazia("e a"));
+    ofstest_igual("frases", junta(tkz_frases("Oi! Tudo bem?! O Dr. Silva chegou às 3.5h. J. Alves saiu... Fim")), "[Oi!][Tudo bem?!][O Dr. Silva chegou às 3.5h.][J. Alves saiu...][Fim]");
+    ofstest_igual("frases com paragrafo", junta(tkz_frases("Titulo\n\nTexto aqui.\nOutra")), "[Titulo][Texto aqui.][Outra]");
+    ofstest_igual("frases com aspas", junta(tkz_frases("Ele disse \"não.\" E saiu.")), "[Ele disse \"não.\"][E saiu.]");
+    ofstest_igual("frases vazio", junta(tkz_frases("  ")), "");
+    ofstest_igual("bigramas", junta(tkz_ngramas(["a", "b", "c"], 2)), "[a b][b c]");
+    ofstest_igual("n maior que a lista", junta(tkz_ngramas(["a"], 2)), "");
+    ofstest_resumo();
+}

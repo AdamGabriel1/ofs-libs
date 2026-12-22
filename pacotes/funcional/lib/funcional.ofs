@@ -1,0 +1,192 @@
+// funcional: funcoes de ordem superior sobre Array<T>: mapa, filtra, reduz, compoe, parcial e parentes. Nenhuma altera a lista recebida.
+attach {map}
+
+monolith FnPartes<T> { sim: Array<T>  nao: Array<T> }
+monolith FnGrupos<T> { chaves: Array<obsidian>  grupos: Array<Array<T>> }
+monolith FnAchado<T> { ok: bool  indice: stone  valor: T }
+
+// Aplica `f` a cada item.
+vein fn_mapa<T, U>(l: Array<T>, f: vein(T) -> U) -> Array<U> {
+    forge r: Array<U> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { forge x: T = l[i]; ofs_array_push(r, f(x)); i = i + 1; }
+    return r;
+}
+
+// Itens em que `f` devolve true.
+vein fn_filtra<T>(l: Array<T>, f: vein(T) -> bool) -> Array<T> { return fn_divide<T>(l, f).sim; }
+
+// Separa em `sim` (f devolve true) e `nao`.
+vein fn_divide<T>(l: Array<T>, f: vein(T) -> bool) -> FnPartes<T> {
+    forge r: FnPartes<T>;
+    r.sim = []; r.nao = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { forge x: T = l[i]; if (f(x)) { ofs_array_push(r.sim, x); } else { ofs_array_push(r.nao, x); } i = i + 1; }
+    return r;
+}
+
+// Acumula da esquerda para a direita, a partir de `ini`.
+vein fn_reduz<T, A>(l: Array<T>, ini: A, f: vein(A, T) -> A) -> A {
+    forge a: A = ini;
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { forge x: T = l[i]; a = f(a, x); i = i + 1; }
+    return a;
+}
+
+// Como fn_reduz, guardando cada resultado parcial (o primeiro e `ini`).
+vein fn_parciais<T, A>(l: Array<T>, ini: A, f: vein(A, T) -> A) -> Array<A> {
+    forge r: Array<A> = [];
+    forge a: A = ini;
+    ofs_array_push(r, a);
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { forge x: T = l[i]; forge b: A = f(a, x); ofs_array_push(r, b); a = b; i = i + 1; }
+    return r;
+}
+
+// Aplica `f`, que devolve uma lista, e junta tudo numa lista so.
+vein fn_mapa_junta<T, U>(l: Array<T>, f: vein(T) -> Array<U>) -> Array<U> {
+    forge r: Array<U> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) {
+        forge x: T = l[i];
+        forge p: Array<U> = f(x);
+        forge j: stone = 0;
+        while (j < ofs_array_len(p)) { forge y: U = p[j]; ofs_array_push(r, y); j = j + 1; }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Combina duas listas item a item, ate o fim da menor.
+vein fn_combina<A, B, C>(a: Array<A>, b: Array<B>, f: vein(A, B) -> C) -> Array<C> {
+    forge r: Array<C> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(a) && i < ofs_array_len(b)) { forge x: A = a[i]; forge y: B = b[i]; ofs_array_push(r, f(x, y)); i = i + 1; }
+    return r;
+}
+
+// Primeiro item em que `f` devolve true. Sem nenhum: ok=false e indice -1.
+vein fn_acha<T>(l: Array<T>, f: vein(T) -> bool) -> FnAchado<T> {
+    forge r: FnAchado<T>;
+    r.ok = false; r.indice = -1;
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { forge x: T = l[i]; if (f(x)) { r.ok = true; r.indice = i; r.valor = x; return r; } i = i + 1; }
+    return r;
+}
+
+// Algum item atende? Lista vazia: false.
+vein fn_algum<T>(l: Array<T>, f: vein(T) -> bool) -> bool { return fn_acha<T>(l, f).ok; }
+
+// Todos atendem? Lista vazia: true.
+vein fn_todos<T>(l: Array<T>, f: vein(T) -> bool) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { forge x: T = l[i]; if (!f(x)) { return false; } i = i + 1; }
+    return true;
+}
+
+// Quantos atendem.
+vein fn_conta<T>(l: Array<T>, f: vein(T) -> bool) -> stone { return ofs_array_len(fn_filtra<T>(l, f)); }
+
+// Trecho de `de` ate antes de `ate`, ajustado aos limites da lista.
+vein fn_trecho<T>(l: Array<T>, de: stone, ate: stone) -> Array<T> {
+    forge r: Array<T> = [];
+    if (de < 0) { de = 0; }
+    while (de < ate && de < ofs_array_len(l)) { forge x: T = l[de]; ofs_array_push(r, x); de = de + 1; }
+    return r;
+}
+
+// Itens do comeco enquanto `f` devolver true.
+vein fn_enquanto<T>(l: Array<T>, f: vein(T) -> bool) -> Array<T> {
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) { forge x: T = l[i]; if (!f(x)) { break; } i = i + 1; }
+    return fn_trecho<T>(l, 0, i);
+}
+
+// Lista ao contrario.
+vein fn_inverte<T>(l: Array<T>) -> Array<T> {
+    forge r: Array<T> = [];
+    forge i: stone = ofs_array_len(l) - 1;
+    while (i >= 0) { forge x: T = l[i]; ofs_array_push(r, x); i = i - 1; }
+    return r;
+}
+
+// Agrupa pela chave que `f` devolve. As chaves e os itens ficam na ordem em que apareceram.
+vein fn_agrupa<T>(l: Array<T>, f: vein(T) -> obsidian) -> FnGrupos<T> {
+    forge r: FnGrupos<T>;
+    r.chaves = []; r.grupos = [];
+    forge onde: Map<obsidian, stone> = map.new<obsidian, stone>();
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) {
+        forge x: T = l[i];
+        forge k: obsidian = f(x);
+        forge g: stone = onde.get(k, -1);
+        if (g < 0) {
+            g = ofs_array_len(r.chaves);
+            onde.set(k, g);
+            forge novo: Array<T> = [];
+            ofs_array_push(r.chaves, k); ofs_array_push(r.grupos, novo);
+        }
+        forge d: Array<T> = r.grupos[g];
+        ofs_array_push(d, x);
+        i = i + 1;
+    }
+    return r;
+}
+
+// Tira repetidos pela chave que `f` devolve. Fica o primeiro de cada.
+vein fn_unicos<T>(l: Array<T>, f: vein(T) -> obsidian) -> Array<T> {
+    forge r: Array<T> = [];
+    forge visto: Map<obsidian, bool> = map.new<obsidian, bool>();
+    forge i: stone = 0;
+    while (i < ofs_array_len(l)) {
+        forge x: T = l[i];
+        forge k: obsidian = f(x);
+        if (!visto.has(k)) { visto.set(k, true); ofs_array_push(r, x); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Inteiros de `de` ate antes de `ate`.
+vein fn_intervalo(de: stone, ate: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    while (de < ate) { ofs_array_push(r, de); de = de + 1; }
+    return r;
+}
+
+// Nova funcao: primeiro `f`, depois `g`.
+vein fn_compoe<A, B, C>(f: vein(A) -> B, g: vein(B) -> C) -> vein(A) -> C {
+    return geode (x: A) -> C { return g(f(x)); };
+}
+
+// Fixa o primeiro argumento de uma funcao de dois.
+vein fn_parcial<A, B, C>(f: vein(A, B) -> C, a: A) -> vein(B) -> C {
+    return geode (b: B) -> C { return f(a, b); };
+}
+
+// Troca a ordem dos dois argumentos.
+vein fn_troca<A, B, C>(f: vein(A, B) -> C) -> vein(B, A) -> C {
+    return geode (b: B, a: A) -> C { return f(a, b); };
+}
+
+// Condicao contraria.
+vein fn_nega<T>(f: vein(T) -> bool) -> vein(T) -> bool {
+    return geode (x: T) -> bool { return !f(x); };
+}
+
+// Guarda o resultado por chave: a funcao so roda uma vez para cada texto. Sem limite de itens.
+vein fn_memo<T>(f: vein(obsidian) -> T) -> vein(obsidian) -> T {
+    forge m: Map<obsidian, stone> = map.new<obsidian, stone>();
+    forge vals: Array<T> = [];
+    return geode (k: obsidian) -> T {
+        forge i: stone = m.get(k, -1);
+        if (i < 0) {
+            forge v: T = f(k);
+            i = ofs_array_len(vals);
+            ofs_array_push(vals, v);
+            m.set(k, i);
+        }
+        forge r: T = vals[i];
+        return r;
+    };
+}

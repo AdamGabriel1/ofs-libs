@@ -1,0 +1,8 @@
+attach {F:../lib/id_curto.ofs}
+
+core main() {
+    echo(ofs_str_len(idc_novo()));          // 21
+    echo(ofs_str_len(idc_legivel(8)));      // 8
+    echo(idc_codifica(123456789));          // 8M0kX
+    echo(idc_decodifica("8M0kX"));          // 123456789
+}

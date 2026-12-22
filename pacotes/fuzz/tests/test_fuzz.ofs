@@ -1,0 +1,31 @@
+// Testes do fuzz.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/fuzz.ofs}
+
+vein sem_xy(s: obsidian) -> bool { return !(ofs_str_contains(s, "{") && ofs_str_contains(s, "%")); }
+vein explode(s: obsidian) -> bool { if (ofs_str_contains(s, "\xc3")) { quake "byte solto"; } return true; }
+vein boa(s: obsidian) -> bool { return ofs_str_len(s) >= 0; }
+vein curta(s: obsidian) -> bool { return ofs_str_len(s) <= 50; }
+core main() {
+    ofstest_iniciar();
+    forge r: FuzzRes = fuzz_texto(3000, 1, ["a=1", "b=2"], boa);
+    ofstest_check("funcao boa passa", r.ok && r.rodadas == 3003 && r.entrada == "");
+    r = fuzz_texto(20000, 7, ["abc"], sem_xy);
+    ofstest_check("acha a falha", !r.ok && r.erro == "devolveu false");
+    ofstest_check("encolhe para dois caracteres: " + fuzz_mostra(r.menor), r.menor == "{%" || r.menor == "%{");
+    forge r2: FuzzRes = fuzz_texto(20000, 7, ["abc"], sem_xy);
+    ofstest_check("mesma semente, mesma busca", r2.entrada == r.entrada && r2.rodadas == r.rodadas);
+    r = fuzz_texto(20000, 3, ["abc"], explode);
+    ofstest_igual("erro lancado conta como falha", fuzz_mostra(r.menor), "\\xc3");
+    ofstest_check("mensagem do erro", ofs_str_contains(r.erro, "byte solto"));
+    r = fuzz_texto(500, 1, ["x{y%z"], sem_xy);
+    ofstest_check("exemplo ruim e achado antes das mudancas", !r.ok && r.rodadas == 2 && r.menor == "{%");
+    r = fuzz_texto(3000, 5, ["abcdefghij"], curta, 50);
+    ofstest_check("respeita o tamanho maximo", r.ok);
+    r = fuzz_texto(3000, 5, ["abcdefghij"], curta, 200);
+    ofstest_igual_num("encolhe ate o limite exato", ofs_str_len(r.menor), 51);
+    ofstest_igual("mostra", fuzz_mostra("a\"\\\n\xff"), "a\\\"\\\\\\x0a\\xff");
+    ofstest_igual("vazio nao encolhe mais", fuzz_encolhe(geode (s: obsidian) -> bool { return false; }, "abc"), "");
+    ofstest_check("checa", fuzz_checa("texto qualquer nao quebra", 500, 1, ["a"], boa));
+    ofstest_resumo();
+}

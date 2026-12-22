@@ -1,0 +1,54 @@
+// Testes do html-sanitizar.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/html_sanitizar.ofs}
+
+vein san(s: obsidian) -> obsidian { return html_sanitiza(s, html_politica()); }
+vein tem_perigo(h: obsidian) -> bool {
+    // a saida so pode ter '<' de tags da lista; procura os restos classicos fora de escape
+    forge l: obsidian = ofs_str_lower(h);
+    return ofs_str_contains(l, "<script") || ofs_str_contains(l, "<svg") || ofs_str_contains(l, "<iframe") || ofs_str_contains(l, "<style") || ofs_str_contains(l, " on") || ofs_str_contains(l, "\"javascript:") || ofs_str_contains(l, "\"data:");
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("texto formatado", san("<p>Olá <b>mundo</b> &amp; cia</p>"), "<p>Olá <b>mundo</b> &amp; cia</p>");
+    ofstest_igual("script some com o conteudo", san("a<script>alert(1)</script>b"), "ab");
+    ofstest_igual("script em caixa mista", san("a<ScRiPt >x</sCrIpT\n>b"), "ab");
+    ofstest_igual("script sem fim", san("a<script>alert(1)"), "a");
+    ofstest_igual("tag desconhecida mantem o texto", san("<foo>a</foo>"), "a");
+    ofstest_igual("on* sai", san("<img src=\"a.png\" onerror=\"alert(1)\">"), "<img src=\"a.png\">");
+    ofstest_igual("barra no lugar de espaco", san("<img/src=\"a.png\"/onerror=alert(1)>"), "<img src=\"a.png\">");
+    ofstest_igual("link", san("<a href='https://x.com/?a=1&b=2' target=_blank>x</a>"), "<a href=\"https://x.com/?a=1&amp;b=2\" rel=\"nofollow noopener noreferrer\">x</a>");
+    ofstest_igual("link relativo", san("<a href=/a:b>x</a>"), "<a href=\"/a:b\" rel=\"nofollow noopener noreferrer\">x</a>");
+    forge limpo: obsidian = "<a rel=\"nofollow noopener noreferrer\">x</a>";
+    forge ruins: Array<obsidian> = ["javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:x", "java\nscript:x", "java\tscript:x", "&#106;avascript:x", "&#x6A;avascript:x", "&#0000106avascript:x", "javascript&colon;x", "java&Tab;script:x", "java&NewLine;script:x", "data:text/html,x", "vbscript:x", "\x01javascript:x", "file:///etc/passwd"];
+    cycle (u in ruins) { ofstest_igual("url recusada " + u, san("<a href=\"" + u + "\">x</a>"), limpo); }
+    ofstest_igual("atributo com aspas trocadas", san("<img alt='\"><script>x</script>' src=a>"), "<img alt=\"&quot;&gt;&lt;script&gt;x&lt;/script&gt;\" src=\"a\">");
+    ofstest_igual("atributo repetido vale o primeiro", san("<a href=/a href=javascript:x>x</a>"), "<a href=\"/a\" rel=\"nofollow noopener noreferrer\">x</a>");
+    ofstest_igual("fecha o que ficou aberto", san("<p><b>x"), "<p><b>x</b></p>");
+    ofstest_igual("aninhamento trocado", san("<b><i>x</b></i>"), "<b><i>x</i></b>");
+    ofstest_igual("fechamento sem abertura", san("x</div></p>"), "x");
+    ofstest_igual("comentario", san("a<!-- <b>x</b> -->b"), "ab");
+    ofstest_igual("comentario curto", san("a<!--><b>x</b>"), "a<b>x</b>");
+    ofstest_igual("comentario sem fim", san("a<!-- x"), "a");
+    ofstest_igual("doctype", san("<!DOCTYPE html><p>x</p>"), "<p>x</p>");
+    ofstest_igual("tag cortada", san("x<img src=\"a"), "x");
+    ofstest_igual("menor solto", san("1 < 2 e 3 > 2"), "1 &lt; 2 e 3 &gt; 2");
+    ofstest_igual("e comercial", san("A&B &copy; &#169; &x"), "A&amp;B &copy; &#169; &amp;x");
+    ofstest_igual("svg some", san("<svg><a href=javascript:x>y</a></svg>z"), "z");
+    ofstest_igual("style some", san("<style>p{}</style><p style=\"x\" class=c id=i>a</p>"), "<p>a</p>");
+    ofstest_igual("byte invalido", san("a\xff<b>b</b>"), "a\xef\xbf\xbd<b>b</b>");
+    ofstest_igual("so texto", html_so_texto("<p>a <b>b</b><script>c</script> &lt;"), "a b &lt;");
+    ofstest_igual("escapa", html_escapa("<a href=\"x\">'&amp;"), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;amp;");
+    forge p: HtmlPolitica = html_politica();
+    ofs_array_push(p.tags, "script"); ofs_array_push(p.atributos, "*.onclick"); ofs_array_push(p.esquemas, "javascript"); ofs_array_push(p.atributos, "*.style");
+    ofstest_igual("politica nao libera o proibido", html_sanitiza("<b onclick=x style=y>a</b><script>x</script><a href=javascript:x>b</a>", p), "<b>a</b><a rel=\"nofollow noopener noreferrer\">b</a>");
+    p.nofollow = false;
+    ofstest_igual("sem nofollow", html_sanitiza("<a href=/x>b</a>", p), "<a href=\"/x\">b</a>");
+    forge mix: Array<obsidian> = ["<<script>alert(1)//<</script>", "<img \"\"\"><script>x</script>\">", "<scr<script>ipt>x</script>", "<a href=\"x\" <img src=y onerror=z>", "<math><mi//xlink:href=\"data:x,<script>y</script>\">", "<noscript><p title=\"</noscript><img src=x onerror=y>\">", "<textarea></textarea><img src=x onerror=y>", "<!--!><img src=x onerror=y>-->", "<b/onclick=x>", "<img src=`x` onerror=y>", "<!-- --!><img src=x onerror=y>"];
+    cycle (m in mix) {
+        forge h: obsidian = san(m);
+        ofstest_check("sem perigo: " + m, !tem_perigo(h));
+        ofstest_igual("estavel: " + m, san(h), h);
+    }
+    ofstest_resumo();
+}

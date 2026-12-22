@@ -1,0 +1,69 @@
+// sitemap: gera sitemap.xml e indices de sitemap (protocolo sitemaps.org), validando URLs, datas e limites.
+attach {F:../../xml/lib/xml.ofs}
+attach {F:../../datas/lib/datas.ofs}
+
+monolith SitemapUrl { url: obsidian  modificado: obsidian  frequencia: obsidian  prioridade: stone }
+monolith SitemapRes { ok: bool  erro: obsidian  xml: obsidian }
+
+// Entrada so com a URL. Preencha os outros campos se quiser: `modificado` (data ISO), `frequencia` (daily, weekly...) e `prioridade` (0 a 10, em decimos; -1 = nao escreve).
+vein sitemap_url(url: obsidian) -> SitemapUrl {
+    forge u: SitemapUrl;
+    u.url = url; u.modificado = ""; u.frequencia = ""; u.prioridade = -1;
+    return u;
+}
+
+vein _smap_ruim(erro: obsidian) -> SitemapRes {
+    forge r: SitemapRes;
+    r.ok = false; r.erro = erro; r.xml = "";
+    return r;
+}
+
+vein _smap_erro(u: SitemapUrl) -> obsidian {
+    forge n: stone = ofs_str_len(u.url);
+    if (!(n > 8 && (ofs_str_substr(u.url, 0, 7) == "http://" || ofs_str_substr(u.url, 0, 8) == "https://"))) { return "url precisa ser absoluta: " + u.url; }
+    if (n >= 2048) { return "url com 2048 caracteres ou mais"; }
+    forge i: stone = 0;
+    while (i < n) { if (ofs_str_char_at(u.url, i) <= 32 || ofs_str_char_at(u.url, i) > 126) { return "url com caractere que precisa de %XX: " + u.url; } i = i + 1; }
+    if (u.modificado != "" && !datas_parse(u.modificado).ok) { return "data invalida: " + u.modificado; }
+    if (u.frequencia != "" && !ofs_str_contains(" always hourly daily weekly monthly yearly never ", " " + u.frequencia + " ")) { return "frequencia invalida: " + u.frequencia; }
+    if (u.prioridade < -1 || u.prioridade > 10) { return "prioridade fora de 0..10"; }
+    return "";
+}
+
+vein _smap_filho(d: Xml, pai: stone, nome: obsidian, v: obsidian) -> void { if (v != "") { xml_texto(d, xml_elemento(d, pai, nome), v); } }
+
+vein _smap_gera(urls: Array<SitemapUrl>, raiz: obsidian, item: obsidian) -> SitemapRes {
+    if (ofs_array_len(urls) == 0) { return _smap_ruim("nenhuma url"); }
+    if (ofs_array_len(urls) > 50000) { return _smap_ruim("mais de 50000 urls: divida e use sitemap_indice"); }
+    // um documento por item: xml_escreve e O(n^2) no numero de nos
+    forge partes: Array<obsidian> = [];
+    forge total: stone = 200;
+    forge i_u1: stone = 0; while (i_u1 < ofs_array_len(urls)) { forge u = urls[i_u1]; i_u1 = i_u1 + 1;
+        forge e: obsidian = _smap_erro(u);
+        if (e != "") { return _smap_ruim(e); }
+        forge d: Xml = xml_nova();
+        forge r: stone = xml_elemento(d, -1, item);
+        _smap_filho(d, r, "loc", u.url);
+        _smap_filho(d, r, "lastmod", u.modificado);
+        if (item == "url") {
+            _smap_filho(d, r, "changefreq", u.frequencia);
+            if (u.prioridade >= 0) { _smap_filho(d, r, "priority", "" + (u.prioridade / 10) + "." + (u.prioridade % 10)); }
+        }
+        forge x: obsidian = xml_escreve(d);
+        total = total + ofs_str_len(x) + 1;
+        ofs_array_push(partes, x);
+    }
+    if (total > 52428800) { return _smap_ruim("arquivo passaria de 50 MB: divida e use sitemap_indice"); }
+    forge r: SitemapRes = _smap_ruim("");
+    forge s: obsidian = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<" + raiz + " xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+    cycle (p in partes) { s = s + p + "\n"; }
+    r.ok = true;
+    r.xml = s + "</" + raiz + ">\n";
+    return r;
+}
+
+// Conteudo de um sitemap.xml com as URLs dadas. ok=false se alguma for invalida, ou se passar de 50000 URLs ou 50 MB.
+vein sitemap_gera(urls: Array<SitemapUrl>) -> SitemapRes { return _smap_gera(urls, "urlset", "url"); }
+
+// Indice que aponta para varios sitemaps. Usa so `url` e `modificado` de cada entrada.
+vein sitemap_indice(sitemaps: Array<SitemapUrl>) -> SitemapRes { return _smap_gera(sitemaps, "sitemapindex", "sitemap"); }

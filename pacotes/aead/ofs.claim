@@ -1,0 +1,9 @@
+name = aead
+version = 0.1.0
+description = Cifra autenticada ChaCha20-Poly1305 e AES-256-GCM sobre o OpenSSL do sistema, com nonce sorteado
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/aead.ofs
+channel = beta
+tags = aead, criptografia, chacha20-poly1305, aes-gcm
+include = lib

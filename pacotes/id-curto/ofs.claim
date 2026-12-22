@@ -1,0 +1,9 @@
+name = id-curto
+version = 0.1.0
+description = Identificadores curtos para URL, aleatorios sem vies ou a partir de inteiros em Base62
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/id_curto.ofs
+channel = beta
+tags = id, nanoid, base62, url
+include = lib

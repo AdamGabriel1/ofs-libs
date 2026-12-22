@@ -1,0 +1,57 @@
+// Testes do declarativo-regras.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/declarativo_regras.ofs}
+
+vein ap(regras: obsidian, f: Map<obsidian, RegValor>) -> obsidian {
+    forge g: Regras = regras_le(regras);
+    if (!g.ok) { return "leitura: " + g.erro; }
+    forge r: RegRes = regras_aplica(g, f);
+    if (!r.ok) { return "erro: " + r.erro; }
+    forge s: obsidian = "";
+    cycle (x in r.aplicadas) { s = s + x + ";"; }
+    return s;
+}
+// valor de x depois de "se sim entao x = EXPR"
+vein val(e: obsidian) -> obsidian {
+    forge f: Map<obsidian, RegValor> = regras_fatos();
+    f.set("n", regras_num(5.0)); f.set("t", regras_txt("abc")); f.set("b", regras_sim(false));
+    forge a: obsidian = ap("regra \"r\": se sim entao x = " + e, f);
+    if (a != "r;") { return a; }
+    return regras_fato(f, "x");
+}
+core main() {
+    ofstest_iniciar();
+    forge txt: obsidian = "# pedidos\nregra \"cliente bom\" prioridade 10: se compras > 5 ou vip = sim entao nivel = \"ouro\"\nregra \"desconto\": se nivel = \"ouro\" e total >= 100 entao desconto = total * 0.1, aviso = \"ganhou\"\nregra \"final\" prioridade -1:\n  se existe total entao pagar = total - desconto\nregra \"sem desconto\" prioridade 1: se nao existe desconto entao desconto = 0\n";
+    forge f: Map<obsidian, RegValor> = regras_fatos();
+    f.set("compras", regras_num(8.0)); f.set("total", regras_num(250.0));
+    ofstest_igual("encadeia por prioridade", ap(txt, f), "cliente bom;sem desconto;desconto;final;");
+    ofstest_check("resultado", regras_fato(f, "desconto") == "25" && regras_fato(f, "pagar") == "225" && regras_fato(f, "nivel") == "ouro");
+    f = regras_fatos();
+    f.set("compras", regras_num(1.0)); f.set("total", regras_num(50.0));
+    ofstest_check("fato ausente nao dispara", ap(txt, f) == "sem desconto;final;" && regras_fato(f, "pagar") == "50");
+    f = regras_fatos();
+    f.set("vip", regras_sim(true));
+    ofstest_igual("sim ou ausente", ap(txt, f), "cliente bom;sem desconto;");
+    forge r: RegRes = regras_aplica(regras_le("regra \"troca\": se a < b entao a = b, b = a"), _ab());
+    ofstest_check("calcula antes de mudar", r.trilha[0] == "troca: a = 2" && r.trilha[1] == "troca: b = 1");
+    ofstest_igual("precedencia", val("1 + 2 * 3 - 4 / 2"), "5");
+    ofstest_igual("parenteses e sinal", val("-(1 + 2) * 1.5"), "-4.5");
+    ofstest_igual("e antes de ou", val("sim ou sim e nao"), "sim");
+    ofstest_igual("nao", val("nao b e nao (n > 9)"), "sim");
+    ofstest_igual("valor nao", val("nao"), "nao");
+    ofstest_igual("compara com nao", val("b = nao"), "sim");
+    ofstest_igual("em", val("n em (1, 2 + 3)") + val("t em (\"x\")"), "simnao");
+    ofstest_igual("contem e texto", val("t contem \"bc\"") + val("t + \"d\"") + val("t < \"abd\""), "simabcdsim");
+    ofstest_igual("tipos diferentes nao sao iguais", val("t = 5") + val("t != 5"), "naosim");
+    ofstest_igual("compara tipos", val("t > 5"), "erro: regra 'r' (linha 1): nao da para comparar 'abc' com '5'");
+    ofstest_igual("divisao por zero", val("n / 0"), "erro: regra 'r' (linha 1): divisao por zero");
+    ofstest_igual("valor ausente", val("nada + 1"), "erro: regra 'r' (linha 1): valor de 'x' usa um fato que nao existe");
+    ofstest_igual("condicao que nao e logica", ap("regra \"q\": se 5 entao x = 1", regras_fatos()), "erro: regra 'q' (linha 1): esperava sim ou nao, veio '5'");
+    ofstest_igual("erro com linha", regras_le("regra \"a\": se sim entao x = 1\nregra \"b\": se entao x = 1").erro, "linha 2: esperava um valor, veio 'entao'");
+    ofstest_igual("regra repetida", regras_le("regra \"a\": se sim entao x = 1\nregra \"a\": se sim entao x = 1").erro, "linha 2: regra repetida: a");
+    forge ruins: Array<obsidian> = ["regra", "regra a: se sim entao x = 1", "regra \"a\" se sim entao x = 1", "regra \"a\": sim entao x = 1", "regra \"a\": se sim", "regra \"a\": se sim entao", "regra \"a\": se sim entao x", "regra \"a\": se (sim entao x = 1", "regra \"a\": se sim entao se = 1", "regra \"a", "regra \"a\": se x em 1 entao x = 1", "regra \"a\": se sim entao x = 1 2", "regra \"a\": se @ entao x = 1", "regra \"a\" prioridade alta: se sim entao x = 1"];
+    cycle (x in ruins) { ofstest_check("recusa: " + x, !regras_le(x).ok); }
+    ofstest_check("vazio e valido", regras_le(" # nada\n").ok);
+    ofstest_resumo();
+}
+vein _ab() -> Map<obsidian, RegValor> { forge f: Map<obsidian, RegValor> = regras_fatos(); f.set("a", regras_num(1.0)); f.set("b", regras_num(2.0)); return f; }

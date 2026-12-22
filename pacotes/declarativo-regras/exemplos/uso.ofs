@@ -1,0 +1,11 @@
+attach {F:../lib/declarativo_regras.ofs}
+
+core main() {
+    forge g: Regras = regras_le("regra \"cliente ouro\" prioridade 10: se compras > 5 entao nivel = \"ouro\"\nregra \"desconto\": se nivel = \"ouro\" e total >= 100 entao desconto = total * 0.1\n");
+    if (!g.ok) { echo(g.erro); return; }
+    forge f: Map<obsidian, RegValor> = regras_fatos();
+    f.set("compras", regras_num(8.0));
+    f.set("total", regras_num(250.0));
+    forge r: RegRes = regras_aplica(g, f);
+    cycle (linha in r.trilha) { echo(linha); }     // cliente ouro: nivel = ouro / desconto: desconto = 25
+}

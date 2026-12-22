@@ -1,0 +1,136 @@
+// complexos: numeros complexos em ponto flutuante (crystal), em forma retangular, com conversao polar.
+// Usa as funcoes da libm do sistema (hypot, atan2, sin, cos, exp, log, sqrt).
+claim rift
+
+extern vein hypot(x: crystal, y: crystal) -> crystal
+extern vein atan2(y: crystal, x: crystal) -> crystal
+extern vein sin(x: crystal) -> crystal
+extern vein cos(x: crystal) -> crystal
+extern vein exp(x: crystal) -> crystal
+extern vein log(x: crystal) -> crystal
+extern vein sqrt(x: crystal) -> crystal
+
+monolith Complexo { re: crystal  im: crystal }
+monolith CpxRes { ok: bool  valor: Complexo }
+monolith CpxRaizes { reais: bool  a: Complexo  b: Complexo }
+
+// re + im*i
+vein cpx(re: crystal, im: crystal) -> Complexo {
+    forge r: Complexo;
+    r.re = re; r.im = im;
+    return r;
+}
+
+// Forma polar: r * e^(i*angulo), com o angulo em radianos.
+vein cpx_polar(r: crystal, angulo: crystal) -> Complexo { return cpx(r * cos(angulo), r * sin(angulo)); }
+
+// a + b
+vein cpx_soma(a: Complexo, b: Complexo) -> Complexo { return cpx(a.re + b.re, a.im + b.im); }
+
+// a - b
+vein cpx_sub(a: Complexo, b: Complexo) -> Complexo { return cpx(a.re - b.re, a.im - b.im); }
+
+// a * b
+vein cpx_mul(a: Complexo, b: Complexo) -> Complexo { return cpx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re); }
+
+// a / b pelo metodo de Smith (evita estouro intermediario). ok=false se b = 0.
+vein cpx_div(a: Complexo, b: Complexo) -> CpxRes {
+    forge r: CpxRes;
+    r.ok = false;
+    r.valor = cpx(0.0, 0.0);
+    if (b.re == 0.0 && b.im == 0.0) { return r; }
+    r.ok = true;
+    forge x: crystal = b.re; if (x < 0.0) { x = -x; }
+    forge y: crystal = b.im; if (y < 0.0) { y = -y; }
+    if (x >= y) {
+        forge k: crystal = b.im / b.re;
+        forge d: crystal = b.re + b.im * k;
+        r.valor = cpx((a.re + a.im * k) / d, (a.im - a.re * k) / d);
+    } else {
+        forge k2: crystal = b.re / b.im;
+        forge d2: crystal = b.re * k2 + b.im;
+        r.valor = cpx((a.re * k2 + a.im) / d2, (a.im * k2 - a.re) / d2);
+    }
+    return r;
+}
+
+// Conjugado.
+vein cpx_conj(a: Complexo) -> Complexo { return cpx(a.re, -a.im); }
+
+// Modulo |a|.
+vein cpx_mod(a: Complexo) -> crystal { return hypot(a.re, a.im); }
+
+// Argumento em radianos, em (-pi, pi].
+vein cpx_arg(a: Complexo) -> crystal { return atan2(a.im, a.re); }
+
+// e^a
+vein cpx_exp(a: Complexo) -> Complexo { return cpx_polar(exp(a.re), a.im); }
+
+// Logaritmo natural, ramo principal. ok=false para zero.
+vein cpx_ln(a: Complexo) -> CpxRes {
+    forge r: CpxRes;
+    r.ok = a.re != 0.0 || a.im != 0.0;
+    r.valor = cpx(0.0, 0.0);
+    if (r.ok) { r.valor = cpx(log(cpx_mod(a)), cpx_arg(a)); }
+    return r;
+}
+
+// Raiz quadrada principal (parte real >= 0).
+vein cpx_raiz(a: Complexo) -> Complexo {
+    if (a.re == 0.0 && a.im == 0.0) { return cpx(0.0, 0.0); }
+    forge m: crystal = cpx_mod(a);
+    forge x: crystal = a.re; if (x < 0.0) { x = -x; }
+    // t vem da soma sem cancelamento; a outra parte sai de im = 2*re*im
+    forge t: crystal = sqrt((m + x) / 2.0);
+    if (a.re >= 0.0) { return cpx(t, a.im / (2.0 * t)); }
+    forge y: crystal = a.im; if (y < 0.0) { y = -y; t = -t; }
+    forge tt: crystal = t; if (tt < 0.0) { tt = -tt; }
+    return cpx(y / (2.0 * tt), t);
+}
+
+// a^n com n inteiro. ok=false para zero elevado a expoente negativo.
+vein cpx_pot(a: Complexo, n: stone) -> CpxRes {
+    forge r: CpxRes;
+    r.ok = true;
+    r.valor = cpx(1.0, 0.0);
+    forge k: stone = n;
+    if (k < 0) { k = -k; }
+    forge b: Complexo = cpx(a.re, a.im);
+    while (k > 0) {
+        if (k % 2 == 1) { r.valor = cpx_mul(r.valor, b); }
+        b = cpx_mul(b, b);
+        k = k / 2;
+    }
+    if (n < 0) { return cpx_div(cpx(1.0, 0.0), r.valor); }
+    return r;
+}
+
+// Raizes de a*x^2 + b*x + c = 0, com coeficientes reais e a != 0. `reais` diz se as duas sao reais.
+vein cpx_bhaskara(a: crystal, b: crystal, c: crystal) -> CpxRaizes {
+    if (a == 0.0) { quake "complexos: coeficiente a nao pode ser zero"; }
+    forge r: CpxRaizes;
+    forge delta: crystal = b * b - 4.0 * a * c;
+    r.reais = delta >= 0.0;
+    if (r.reais) {
+        // calcula primeiro a raiz sem cancelamento
+        forge q: crystal = sqrt(delta);
+        if (b < 0.0) { q = -q; }
+        q = -0.5 * (b + q);
+        r.a = cpx(q / a, 0.0);
+        if (q == 0.0) { r.b = cpx(0.0, 0.0); } else { r.b = cpx(c / q, 0.0); }
+    } else {
+        forge s: crystal = sqrt(-delta) / (2.0 * a);
+        r.a = cpx(-b / (2.0 * a), s);
+        r.b = cpx(-b / (2.0 * a), -s);
+    }
+    return r;
+}
+
+// Diferenca |a - b| <= tol?
+vein cpx_perto(a: Complexo, b: Complexo, tol: crystal) -> bool { return cpx_mod(cpx_sub(a, b)) <= tol; }
+
+// Texto "3.0+4.0i" / "3.0-4.0i".
+vein cpx_texto(a: Complexo) -> obsidian {
+    if (a.im < 0.0) { return "" + a.re + "-" + (-a.im) + "i"; }
+    return "" + a.re + "+" + a.im + "i";
+}

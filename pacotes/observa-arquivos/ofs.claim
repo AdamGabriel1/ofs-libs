@@ -1,0 +1,9 @@
+name = observa-arquivos
+version = 0.1.0
+description = Data de modificacao, tamanho e tipo de arquivos, e aviso de criados, mudados e apagados numa pasta
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/observa_arquivos.ofs
+channel = beta
+tags = arquivo, mtime, stat, watch
+include = lib

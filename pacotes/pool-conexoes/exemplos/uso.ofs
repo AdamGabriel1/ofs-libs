@@ -1,0 +1,19 @@
+attach {F:../lib/pool_conexoes.ofs}
+
+monolith Conexao { id: stone }
+
+forge proxima: stone = 0;
+vein abre() -> Conexao { proxima = proxima + 1; forge c: Conexao; c.id = proxima; return c; }
+vein viva(c: Conexao) -> bool { return c.id > 0; }
+vein encerra(c: Conexao) -> void { echo("fecha " + c.id); }
+
+core main() {
+    forge p: Pool<Conexao> = pool_novo<Conexao>(5, 60000, abre, viva, encerra);
+    forge i: stone = 0;
+    while (i < 3) {
+        // pega, usa e devolve, mesmo se der erro no meio
+        pool_usa<Conexao>(p, 1000, geode (c: Conexao) -> bool { echo("usando " + c.id); return true; });
+        i = i + 1;
+    }
+    pool_fecha<Conexao>(p);
+}

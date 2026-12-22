@@ -1,0 +1,162 @@
+// sequencia-hash: hash rolante (Rabin-Karp) para buscar varios padroes de uma vez, achar trechos repetidos e o maior trecho comum.
+// Posicoes e tamanhos em bytes. Toda coincidencia de hash e conferida byte a byte, entao o resultado e exato.
+attach {map}
+
+monolith SeqAchado { padrao: stone  pos: stone }
+monolith SeqTrecho { pos_a: stone  pos_b: stone  tam: stone }
+
+const SEQ_P: stone = 2147483647;
+const SEQ_B: stone = 911382323;
+
+// Hash dos `tam` bytes de s a partir de `pos` (0 a 2^31-2). -1 se o trecho sair do texto.
+vein seq_hash(s: obsidian, pos: stone, tam: stone) -> stone {
+    if (pos < 0 || tam < 0 || pos + tam > ofs_str_len(s)) { return -1; }
+    forge h: stone = 0;
+    forge i: stone = 0;
+    while (i < tam) { h = (h * SEQ_B + ofs_str_char_at(s, pos + i) + 1) % SEQ_P; i = i + 1; }
+    return h;
+}
+
+// Passa a janela de `tam` bytes para a posicao seguinte: recebe o hash em `pos`, devolve o de `pos + 1`. `pot` vem de seq_potencia(tam).
+vein seq_rola(s: obsidian, h: stone, pos: stone, tam: stone, pot: stone) -> stone {
+    forge x: stone = (h - (ofs_str_char_at(s, pos) + 1) * pot % SEQ_P + SEQ_P) % SEQ_P;
+    return (x * SEQ_B + ofs_str_char_at(s, pos + tam) + 1) % SEQ_P;
+}
+
+// Potencia usada por `seq_rola` para janelas de `tam` bytes.
+vein seq_potencia(tam: stone) -> stone {
+    forge p: stone = 1;
+    while (tam > 1) { p = p * SEQ_B % SEQ_P; tam = tam - 1; }
+    return p;
+}
+
+vein _seq_igual(a: obsidian, pa: stone, b: obsidian, pb: stone, tam: stone) -> bool {
+    forge i: stone = 0;
+    while (i < tam) {
+        if (ofs_str_char_at(a, pa + i) != ofs_str_char_at(b, pb + i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Todas as ocorrencias (inclusive sobrepostas) de cada padrao em `s`, em ordem de posicao dentro de cada tamanho de padrao. Padrao vazio e ignorado.
+vein seq_busca(s: obsidian, padroes: Array<obsidian>) -> Array<SeqAchado> {
+    forge r: Array<SeqAchado> = [];
+    forge n: stone = ofs_str_len(s);
+    forge np: stone = ofs_array_len(padroes);
+    forge feito: Array<bool> = [];
+    cycle (p in padroes) { ofs_array_push(feito, ofs_str_len(p) == 0 || ofs_str_len(p) > n); }
+    forge k: stone = 0;
+    while (k < np) {
+        if (feito[k]) { k = k + 1; continue; }
+        // uma passada por tamanho distinto; por hash, encadeia os padroes daquele tamanho
+        forge tam: stone = ofs_str_len(padroes[k]);
+        forge cab: Map<stone, stone> = map.new<stone, stone>();
+        forge prox: Array<stone> = [];
+        forge j: stone = 0;
+        while (j < np) { ofs_array_push(prox, -1); j = j + 1; }
+        j = np - 1;
+        while (j >= k) {
+            if (!feito[j] && ofs_str_len(padroes[j]) == tam) {
+                forge hp: stone = seq_hash(padroes[j], 0, tam);
+                prox[j] = cab.get(hp, -1);
+                cab.set(hp, j);
+                feito[j] = true;
+            }
+            j = j - 1;
+        }
+        forge pot: stone = seq_potencia(tam);
+        forge h: stone = seq_hash(s, 0, tam);
+        forge i: stone = 0;
+        while (i + tam <= n) {
+            forge c: stone = cab.get(h, -1);
+            while (c >= 0) {
+                if (_seq_igual(s, i, padroes[c], 0, tam)) {
+                    forge a: SeqAchado;
+                    a.padrao = c; a.pos = i;
+                    ofs_array_push(r, a);
+                }
+                c = prox[c];
+            }
+            if (i + tam < n) { h = seq_rola(s, h, i, tam, pot); }
+            i = i + 1;
+        }
+        k = k + 1;
+    }
+    return r;
+}
+
+// Posicao da primeira ocorrencia de `p` em `s`, ou -1. Padrao vazio da 0.
+vein seq_primeiro(s: obsidian, p: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    forge m: stone = ofs_str_len(p);
+    if (m == 0) { return 0; }
+    if (m > n) { return -1; }
+    forge alvo: stone = seq_hash(p, 0, m);
+    forge pot: stone = seq_potencia(m);
+    forge h: stone = seq_hash(s, 0, m);
+    forge i: stone = 0;
+    while (true) {
+        if (h == alvo && _seq_igual(s, i, p, 0, m)) { return i; }
+        if (i + m >= n) { return -1; }
+        h = seq_rola(s, h, i, m, pot);
+        i = i + 1;
+    }
+    return -1;
+}
+
+// Trecho de `tam` bytes comum: b[pb..] igual a a[pa..]. Se `mesmo`, a e b sao o mesmo texto e pa < pb.
+vein _seq_comum(a: obsidian, b: obsidian, tam: stone, mesmo: bool) -> SeqTrecho {
+    forge r: SeqTrecho;
+    r.pos_a = -1; r.pos_b = -1; r.tam = 0;
+    forge na: stone = ofs_str_len(a);
+    forge nb: stone = ofs_str_len(b);
+    if (tam < 1 || tam > na || tam > nb) { return r; }
+    forge cab: Map<stone, stone> = map.new<stone, stone>();
+    forge prox: Array<stone> = [];
+    forge pot: stone = seq_potencia(tam);
+    forge ha: stone = seq_hash(a, 0, tam);
+    forge i: stone = 0;
+    if (!mesmo) {
+        while (i + tam <= na) {
+            ofs_array_push(prox, cab.get(ha, -1));
+            cab.set(ha, i);
+            if (i + tam < na) { ha = seq_rola(a, ha, i, tam, pot); }
+            i = i + 1;
+        }
+    }
+    forge hb: stone = seq_hash(b, 0, tam);
+    i = 0;
+    while (i + tam <= nb) {
+        forge c: stone = cab.get(hb, -1);
+        while (c >= 0) {
+            if (_seq_igual(a, c, b, i, tam)) { r.pos_a = c; r.pos_b = i; r.tam = tam; return r; }
+            c = prox[c];
+        }
+        if (mesmo) { ofs_array_push(prox, cab.get(hb, -1)); cab.set(hb, i); }
+        if (i + tam < nb) { hb = seq_rola(b, hb, i, tam, pot); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _seq_maior(a: obsidian, b: obsidian, mesmo: bool) -> SeqTrecho {
+    forge r: SeqTrecho;
+    r.pos_a = -1; r.pos_b = -1; r.tam = 0;
+    forge lo: stone = 1;
+    forge hi: stone = ofs_str_len(a);
+    if (ofs_str_len(b) < hi) { hi = ofs_str_len(b); }
+    // se existe trecho comum de tamanho t, existe de t - 1: cabe busca binaria no tamanho
+    while (lo <= hi) {
+        forge t: stone = (lo + hi) / 2;
+        forge x: SeqTrecho = _seq_comum(a, b, t, mesmo);
+        if (x.tam > 0) { r.pos_a = x.pos_a; r.pos_b = x.pos_b; r.tam = t; lo = t + 1; } else { hi = t - 1; }
+    }
+    return r;
+}
+
+// Maior trecho que aparece nos dois textos. tam=0 e posicoes -1 se nao houver nenhum.
+vein seq_maior_comum(a: obsidian, b: obsidian) -> SeqTrecho { return _seq_maior(a, b, false); }
+
+// Maior trecho que aparece duas vezes no mesmo texto (as ocorrencias podem se sobrepor; pos_a < pos_b).
+vein seq_maior_repetido(s: obsidian) -> SeqTrecho { return _seq_maior(s, s, true); }

@@ -1,0 +1,47 @@
+// Testes do circuit-breaker.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/circuit_breaker.ofs}
+
+forge chamadas: stone = 0;
+forge responde: bool = false;
+vein servico() -> bool { chamadas = chamadas + 1; return responde; }
+vein explode() -> bool { quake "caiu"; return true; }
+core main() {
+    ofstest_iniciar();
+    forge d: Disjuntor = disj_novo(3, 1000, 2);
+    disj_falha_em(d, 0); disj_falha_em(d, 0);
+    disj_sucesso(d);
+    disj_falha_em(d, 0); disj_falha_em(d, 0);
+    ofstest_igual("sucesso zera a conta", d.estado, "fechado");
+    disj_falha_em(d, 100);
+    ofstest_igual("abre na terceira seguida", d.estado, "aberto");
+    ofstest_check("recusa enquanto espera", !disj_permite_em(d, 1099));
+    disj_falha_em(d, 900);
+    ofstest_check("falha atrasada nao estende a espera", disj_permite_em(d, 1100));
+    ofstest_igual("meio-aberto", d.estado, "meio-aberto");
+    ofstest_check("segundo teste passa, terceiro nao", disj_permite_em(d, 1100) && !disj_permite_em(d, 1100));
+    disj_sucesso(d);
+    ofstest_igual("um sucesso nao basta", d.estado, "meio-aberto");
+    disj_sucesso(d);
+    ofstest_igual("fecha", d.estado, "fechado");
+    disj_falha_em(d, 0); disj_falha_em(d, 0); disj_falha_em(d, 0);
+    ofstest_check("reabre", disj_permite_em(d, 5000));
+    disj_falha_em(d, 5000);
+    ofstest_check("falha no teste abre de novo", d.estado == "aberto" && !disj_permite_em(d, 5999));
+
+    forge e: Disjuntor = disj_novo(2, 60000);
+    disj_executa(e, servico); disj_executa(e, servico);
+    forge r: DisjRes = disj_executa(e, servico);
+    ofstest_check("aberto nao chama", r.recusado && !r.ok && chamadas == 2);
+    responde = true;
+    forge f: Disjuntor = disj_novo(1, 0);
+    ofstest_check("executa com sucesso", disj_executa(f, servico).ok && f.estado == "fechado");
+    forge pegou: obsidian = "";
+    tremor { disj_executa(f, explode); } catch (x) { pegou = "" + x; }
+    ofstest_check("quake conta como falha e segue", ofs_str_contains(pegou, "caiu") && f.estado == "aberto");
+    ofstest_check("espera zero testa logo", disj_executa(f, servico).ok && f.estado == "fechado");
+    responde = false; chamadas = 0;
+    forge g: Disjuntor = disj_novo(2, 60000);
+    ofstest_check("retry dentro do disjuntor", !disj_executa_retry(g, 3, 0, 0, servico).ok && chamadas == 3 && g.estado == "fechado" && g.falhas == 1);
+    ofstest_resumo();
+}

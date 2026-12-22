@@ -1,0 +1,11 @@
+attach {F:../lib/imutavel.ofs}
+
+core main() {
+    forge v1: ImLista<obsidian> = im_de<obsidian>(["leite", "pao"]);
+    forge v2: ImLista<obsidian> = im_poe<obsidian>(v1, "cafe");
+    echo(im_tamanho<obsidian>(v1));      // 2: a versao antiga nao mudou
+    echo(im_tamanho<obsidian>(v2));      // 3
+    forge m1: ImMapa<stone> = im_mapa_poe<stone>(im_mapa<stone>(), "ana", 10);
+    forge m2: ImMapa<stone> = im_mapa_poe<stone>(m1, "ana", 20);
+    echo(im_mapa_pega<stone>(m1, "ana", 0) + im_mapa_pega<stone>(m2, "ana", 0));   // 30
+}

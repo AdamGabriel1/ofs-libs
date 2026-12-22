@@ -1,0 +1,14 @@
+attach {F:../lib/circuit_breaker.ofs}
+
+vein chama_api() -> bool { return false; }        // aqui entraria o pedido HTTP
+
+core main() {
+    forge d: Disjuntor = disj_novo(2, 30000);      // abre com 2 falhas, espera 30 s
+    forge i: stone = 0;
+    while (i < 3) {
+        forge r: DisjRes = disj_executa(d, chama_api);
+        if (r.recusado) { echo("servico fora, nem tentei"); } else { echo("falhou"); }
+        i = i + 1;
+    }
+    echo(d.estado);                                // aberto
+}

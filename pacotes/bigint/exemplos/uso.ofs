@@ -1,0 +1,10 @@
+attach {F:../lib/bigint.ofs}
+
+core main() {
+    forge a: BigLido = big_ler("123456789012345678901234567890");
+    if (!a.ok) { echo("numero invalido"); return; }
+    echo(big_texto(big_mul(a.valor, big_de(1000))));
+    echo(big_texto(big_pot(big_de(2), 128)));
+    forge d: BigDiv = big_divmod(a.valor, big_de(97));
+    echo(big_texto(d.quociente) + " resto " + big_texto(d.resto));
+}

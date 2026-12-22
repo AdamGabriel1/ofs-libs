@@ -1,0 +1,220 @@
+// ofx: leitor de extratos OFX (versoes 1.x em SGML, com tags sem fechamento, e 2.x em XML).
+// Le contas bancarias e de cartao, saldos e lancamentos. Valores viram centavos inteiros, sem ponto flutuante.
+attach {strbuf}
+attach {utf8}
+
+extern vein ofs_str_upper(s: obsidian) -> obsidian
+
+monolith OfxLanc { tipo: obsidian  data: obsidian  centavos: stone  id: obsidian  nome: obsidian  memo: obsidian  documento: obsidian }
+monolith OfxConta { banco: obsidian  agencia: obsidian  conta: obsidian  tipo: obsidian  moeda: obsidian  tem_saldo: bool  saldo: stone  saldo_data: obsidian  lancamentos: Array<OfxLanc> }
+monolith OfxRes { ok: bool  erro: obsidian  contas: Array<OfxConta> }
+monolith OfxValor { ok: bool  centavos: stone }
+
+vein _ofx_acha(s: obsidian, pat: obsidian, de: stone) -> stone {
+    forge m: stone = ofs_str_len(pat);
+    forge c0: stone = ofs_str_char_at(pat, 0);
+    forge i: stone = de;
+    while (i + m <= ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) == c0 && ofs_str_substr(s, i, m) == pat) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+vein _ofx_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0;
+    forge b: stone = ofs_str_len(s);
+    while (a < b && ofs_str_char_at(s, a) <= 32) { a = a + 1; }
+    while (b > a && ofs_str_char_at(s, b - 1) <= 32) { b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+vein _ofx_entidades(s: obsidian) -> obsidian {
+    if (!ofs_str_contains(s, "&")) { return s; }
+    forge nomes: Array<obsidian> = ["&lt;", "&gt;", "&quot;", "&apos;", "&nbsp;", "&amp;"];
+    forge vals: Array<obsidian> = ["<", ">", "\"", "'", " ", "&"];
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge achou: bool = false;
+        if (ofs_str_char_at(s, i) == 38) {
+            forge k: stone = 0;
+            while (k < 6 && !achou) {
+                forge m: stone = ofs_str_len(nomes[k]);
+                if (i + m <= ofs_str_len(s) && ofs_str_substr(s, i, m) == nomes[k]) { r = r + vals[k]; i = i + m; achou = true; }
+                k = k + 1;
+            }
+        }
+        if (!achou) { r = r + ofs_str_substr(s, i, 1); i = i + 1; }
+    }
+    return r;
+}
+
+// Converte texto Windows-1252 para UTF-8. Texto que ja e UTF-8 valido volta igual. O `ofx_ler` ja faz isso.
+vein ofx_utf8(s: obsidian) -> obsidian {
+    if (utf8.valid(s)) { return s; }
+    // 0x80..0x9F do Windows-1252; 0 = posicao sem caractere
+    forge t: Array<stone> = [8364, 0, 8218, 402, 8222, 8230, 8224, 8225, 710, 8240, 352, 8249, 338, 0, 381, 0, 0, 8216, 8217, 8220, 8221, 8226, 8211, 8212, 732, 8482, 353, 8250, 339, 0, 382, 376];
+    forge b: StrBuf = strbuf.create(ofs_str_len(s) + 16);
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 128) { strbuf.append_char(b, c); }
+        else {
+            if (c < 160) { c = t[c - 128]; if (c == 0) { c = 65533; } }
+            strbuf.append(b, utf8.encode(c));
+        }
+        i = i + 1;
+    }
+    forge r: obsidian = "" + strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Le um valor OFX ("-1234.56", "10,5", "+3") em centavos. ok=false com outro formato ou mais de duas casas significativas.
+vein ofx_valor(s: obsidian) -> OfxValor {
+    forge r: OfxValor;
+    r.ok = false; r.centavos = 0;
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(s);
+    forge neg: bool = false;
+    if (n > 0 && (ofs_str_char_at(s, 0) == 45 || ofs_str_char_at(s, 0) == 43)) { neg = ofs_str_char_at(s, 0) == 45; i = 1; }
+    forge v: stone = 0;
+    forge casas: stone = -1;
+    forge dig: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if ((c == 46 || c == 44) && casas < 0) { casas = 0; }
+        else if (c >= 48 && c <= 57) {
+            dig = dig + 1;
+            if (casas >= 2) { if (c != 48) { return r; } }
+            else {
+                if (v > 92233720368547757) { return r; }
+                v = v * 10 + c - 48;
+                if (casas >= 0) { casas = casas + 1; }
+            }
+        } else { return r; }
+        i = i + 1;
+    }
+    if (dig == 0) { return r; }
+    if (casas < 1) { v = v * 100; } else if (casas == 1) { v = v * 10; }
+    if (neg) { v = -v; }
+    r.ok = true;
+    r.centavos = v;
+    return r;
+}
+
+// Data OFX ("20260131", "20260131120000[-3:BRT]") como "2026-01-31". Vazio se nao comecar com 8 digitos de data.
+vein ofx_data(s: obsidian) -> obsidian {
+    if (ofs_str_len(s) < 8) { return ""; }
+    forge i: stone = 0;
+    while (i < 8) {
+        if (ofs_str_char_at(s, i) < 48 || ofs_str_char_at(s, i) > 57) { return ""; }
+        i = i + 1;
+    }
+    forge m: stone = ofs_obsidian_to_stone(ofs_str_substr(s, 4, 2));
+    forge d: stone = ofs_obsidian_to_stone(ofs_str_substr(s, 6, 2));
+    if (m < 1 || m > 12 || d < 1 || d > 31) { return ""; }
+    return ofs_str_substr(s, 0, 4) + "-" + ofs_str_substr(s, 4, 2) + "-" + ofs_str_substr(s, 6, 2);
+}
+
+vein _ofx_lanc() -> OfxLanc {
+    forge l: OfxLanc;
+    l.tipo = ""; l.data = ""; l.centavos = 0; l.id = ""; l.nome = ""; l.memo = ""; l.documento = "";
+    return l;
+}
+
+vein _ofx_conta() -> OfxConta {
+    forge c: OfxConta;
+    c.banco = ""; c.agencia = ""; c.conta = ""; c.tipo = ""; c.moeda = ""; c.tem_saldo = false; c.saldo = 0; c.saldo_data = "";
+    c.lancamentos = [];
+    return c;
+}
+
+// Le o extrato inteiro. ok=false (com erro) se nao houver <OFX>, nenhuma conta, ou se um valor ou data de lancamento for invalido.
+vein ofx_ler(texto: obsidian) -> OfxRes {
+    forge r: OfxRes;
+    r.ok = false; r.erro = ""; r.contas = [];
+    forge s: obsidian = ofx_utf8(texto);
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = _ofx_acha(s, "<OFX>", 0);
+    if (i < 0) { r.erro = "sem elemento <OFX>"; return r; }
+    forge conta: OfxConta = _ofx_conta();
+    forge lanc: OfxLanc = _ofx_lanc();
+    forge em_conta: bool = false;
+    forge em_lanc: bool = false;
+    forge em_saldo: bool = false;
+    forge tem_valor: bool = false;
+    while (i < n) {
+        if (ofs_str_char_at(s, i) != 60) { i = i + 1; continue; }
+        forge f: stone = _ofx_acha(s, ">", i);
+        if (f < 0) { r.erro = "tag sem '>' no byte " + i; return r; }
+        forge tag: obsidian = ofs_str_upper(_ofx_apara(ofs_str_substr(s, i + 1, f - i - 1)));
+        i = f + 1;
+        forge fim: stone = i;
+        while (fim < n && ofs_str_char_at(s, fim) != 60) { fim = fim + 1; }
+        forge v: obsidian = _ofx_entidades(_ofx_apara(ofs_str_substr(s, i, fim - i)));
+        i = fim;
+        if (tag == "STMTRS" || tag == "CCSTMTRS") {
+            conta = _ofx_conta();
+            if (tag == "CCSTMTRS") { conta.tipo = "CREDITCARD"; }
+            em_conta = true;
+        } else if (tag == "/STMTRS" || tag == "/CCSTMTRS") {
+            if (em_conta) {
+                // copia: `conta = ...` reescreve o mesmo objeto, e o push guarda a referencia
+                forge pronta: OfxConta = conta;
+                ofs_array_push(r.contas, pronta);
+                em_conta = false;
+            }
+        } else if (tag == "STMTTRN") {
+            lanc = _ofx_lanc();
+            em_lanc = true; tem_valor = false;
+        } else if (tag == "/STMTTRN") {
+            if (em_lanc && em_conta) {
+                if (!tem_valor || lanc.data == "") { r.erro = "lancamento " + (ofs_array_len(conta.lancamentos) + 1) + " sem valor ou data"; return r; }
+                forge copia: OfxLanc = lanc;
+                ofs_array_push(conta.lancamentos, copia);
+            }
+            em_lanc = false;
+        } else if (tag == "LEDGERBAL") { em_saldo = true; }
+        else if (tag == "/LEDGERBAL" || tag == "AVAILBAL") { em_saldo = false; }
+        else if (v != "" && em_lanc) {
+            if (tag == "TRNTYPE") { lanc.tipo = v; }
+            else if (tag == "DTPOSTED") {
+                lanc.data = ofx_data(v);
+                if (lanc.data == "") { r.erro = "data invalida: " + v; return r; }
+            } else if (tag == "TRNAMT") {
+                forge q: OfxValor = ofx_valor(v);
+                if (!q.ok) { r.erro = "valor invalido: " + v; return r; }
+                lanc.centavos = q.centavos;
+                tem_valor = true;
+            } else if (tag == "FITID") { lanc.id = v; }
+            else if (tag == "NAME") { lanc.nome = v; }
+            else if (tag == "MEMO") { lanc.memo = v; }
+            else if (tag == "CHECKNUM") { lanc.documento = v; }
+        } else if (v != "" && em_conta) {
+            if (tag == "CURDEF") { conta.moeda = v; }
+            else if (tag == "BANKID") { conta.banco = v; }
+            else if (tag == "BRANCHID") { conta.agencia = v; }
+            else if (tag == "ACCTID") { conta.conta = v; }
+            else if (tag == "ACCTTYPE") { conta.tipo = v; }
+            else if (tag == "BALAMT" && em_saldo) {
+                forge b: OfxValor = ofx_valor(v);
+                if (!b.ok) { r.erro = "saldo invalido: " + v; return r; }
+                conta.saldo = b.centavos;
+                conta.tem_saldo = true;
+            } else if (tag == "DTASOF" && em_saldo) { conta.saldo_data = ofx_data(v); }
+        }
+    }
+    if (em_conta || em_lanc) { r.erro = "arquivo truncado: extrato sem fechamento"; return r; }
+    if (ofs_array_len(r.contas) == 0) { r.erro = "nenhum extrato encontrado"; return r; }
+    r.ok = true;
+    return r;
+}
+
+// Soma dos lancamentos da conta, em centavos.
+vein ofx_total(c: OfxConta) -> stone {
+    forge t: stone = 0;
+    forge i_l1: stone = 0; while (i_l1 < ofs_array_len(c.lancamentos)) { forge l = c.lancamentos[i_l1]; i_l1 = i_l1 + 1; t = t + l.centavos; }
+    return t;
+}

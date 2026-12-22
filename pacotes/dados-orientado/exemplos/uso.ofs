@@ -1,0 +1,25 @@
+attach {F:../lib/dados_orientado.ofs}
+
+monolith Posicao { x: crystal  y: crystal }
+
+vein posicao(x: crystal, y: crystal) -> Posicao { forge p: Posicao; p.x = x; p.y = y; return p; }
+
+core main() {
+    forge m: EcsMundo = ecs_mundo();
+    forge pos: EcsColuna<Posicao> = ecs_coluna<Posicao>();
+    forge vida: EcsColuna<stone> = ecs_coluna<stone>();
+
+    forge jogador: stone = ecs_cria(m);
+    ecs_poe<Posicao>(m, pos, jogador, posicao(0.0, 0.0));
+    ecs_poe<stone>(m, vida, jogador, 100);
+    forge arvore: stone = ecs_cria(m);
+    ecs_poe<Posicao>(m, pos, arvore, posicao(5.0, 2.0));
+
+    // sistema: anda quem tem posicao e vida
+    cycle (e in ecs_e<stone>(ecs_com<Posicao>(m, pos), vida)) {
+        forge p: Posicao = ecs_pega<Posicao>(pos, e);
+        ecs_poe<Posicao>(m, pos, e, posicao(p.x + 1.0, p.y));
+    }
+    echo(ecs_pega<Posicao>(pos, jogador).x);      // 1.0
+    echo(ecs_pega<Posicao>(pos, arvore).x);       // 5.0
+}

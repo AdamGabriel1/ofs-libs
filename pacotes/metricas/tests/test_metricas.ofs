@@ -1,0 +1,37 @@
+// Testes do metricas.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/metricas.ofs}
+
+vein lanca(f: vein() -> void) -> bool { tremor { f(); } catch (e) { return true; } return false; }
+core main() {
+    ofstest_iniciar();
+    forge reg: Metricas = metricas_novo();
+    forge nada: Array<obsidian> = [];
+    forge c: Metrica = metricas_contador(reg, "http_pedidos_total", "Pedidos \\ por\nmetodo", ["metodo", "codigo"]);
+    forge g: Metrica = metricas_medidor(reg, "fila", "", nada);
+    forge h: Metrica = metricas_histograma(reg, "tempo_s", "Tempo", ["rota"], [0.1, 0.5, 1.0]);
+    ofstest_igual("vazio", metricas_texto(reg), "# HELP http_pedidos_total Pedidos \\\\ por\\nmetodo\n# TYPE http_pedidos_total counter\n# TYPE fila gauge\nfila 0\n# HELP tempo_s Tempo\n# TYPE tempo_s histogram\n");
+    metricas_soma(reg, c, ["GET", "200"]);
+    metricas_soma(reg, c, ["GET", "200"], 2.0);
+    metricas_soma(reg, c, ["PO\"ST\n", "500"]);
+    metricas_fixa(reg, g, nada, 7.0);
+    metricas_soma(reg, g, nada, -2.5);
+    metricas_observa(reg, h, ["/"], 0.1);
+    metricas_observa(reg, h, ["/"], 0.25);
+    metricas_observa(reg, h, ["/"], 3.0);
+    forge t: obsidian = metricas_texto(reg);
+    ofstest_check("contador", ofs_str_contains(t, "http_pedidos_total{metodo=\"GET\",codigo=\"200\"} 3\n"));
+    ofstest_check("escape de rotulo", ofs_str_contains(t, "{metodo=\"PO\\\"ST\\n\",codigo=\"500\"} 1\n"));
+    ofstest_check("medidor", ofs_str_contains(t, "\nfila 4.5\n"));
+    ofstest_check("histograma acumulado", ofs_str_contains(t, "tempo_s_bucket{rota=\"/\",le=\"0.1\"} 1\ntempo_s_bucket{rota=\"/\",le=\"0.5\"} 2\ntempo_s_bucket{rota=\"/\",le=\"1\"} 2\ntempo_s_bucket{rota=\"/\",le=\"+Inf\"} 3\ntempo_s_sum{rota=\"/\"} 3.35\ntempo_s_count{rota=\"/\"} 3\n"));
+    forge x: Metrica = c;
+    ofstest_check("contador nao diminui", lanca(geode () -> void { metricas_soma(reg, x, ["GET", "200"], -1.0); }));
+    ofstest_check("numero de rotulos", lanca(geode () -> void { metricas_soma(reg, x, ["GET"]); }));
+    ofstest_check("nao trava depois do erro", ofs_str_len(metricas_texto(reg)) > 0);
+    ofstest_check("contador nao e fixado", lanca(geode () -> void { metricas_fixa(reg, x, ["a", "b"], 1.0); }));
+    ofstest_check("nome repetido", lanca(geode () -> void { forge n: Array<obsidian> = []; metricas_medidor(reg, "fila", "", n); }));
+    ofstest_check("nome invalido", lanca(geode () -> void { forge n: Array<obsidian> = []; metricas_medidor(reg, "1x", "", n); }));
+    ofstest_check("rotulo reservado", lanca(geode () -> void { metricas_medidor(reg, "y", "", ["le"]); }));
+    ofstest_check("faixas fora de ordem", lanca(geode () -> void { forge n: Array<obsidian> = []; metricas_histograma(reg, "z", "", n, [1.0, 1.0]); }));
+    ofstest_resumo();
+}

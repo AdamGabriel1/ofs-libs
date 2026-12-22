@@ -1,0 +1,12 @@
+name = circuit-breaker
+version = 0.1.0
+description = Disjuntor para chamadas a servicos que falham, com estados fechado, aberto e meio-aberto
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/circuit_breaker.ofs
+channel = beta
+tags = circuit-breaker, disjuntor, resiliencia, retry
+include = lib
+
+[deps]
+retry = ^0.1.1

@@ -1,0 +1,59 @@
+// Testes do chacha20.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/chacha20.ofs}
+
+vein hx(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge a: stone = ofs_str_char_at(s, i) - 48; if (a > 9) { a = a - 39; }
+        forge b: stone = ofs_str_char_at(s, i + 1) - 48; if (b > 9) { b = b - 39; }
+        ofs_array_push(r, a * 16 + b);
+        i = i + 2;
+    }
+    return r;
+}
+vein xh(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); }
+    return r;
+}
+vein tx(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { ofs_array_push(r, ofs_str_char_at(s, i)); i = i + 1; }
+    return r;
+}
+vein zeros(n: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    while (n > 0) { ofs_array_push(r, 0); n = n - 1; }
+    return r;
+}
+core main() {
+    ofstest_iniciar();
+    forge k: Array<stone> = hx("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
+    // RFC 8439 2.3.2: bloco com contador 1
+    ofstest_igual("RFC 8439 2.3.2 bloco", xh(chacha20(k, hx("000000090000004a00000000"), 1, zeros(64)).bytes), "10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e");
+    // RFC 8439 A.1, vetor 1: chave e nonce zero, contador 0
+    ofstest_igual("RFC 8439 A.1 #1", xh(chacha20(zeros(32), zeros(12), 0, zeros(64)).bytes), "76b8e0ada0f13d90405d6ae55386bd28bdd219b8a08ded1aa836efcc8b770dc7da41597c5157488d7724e03fb8d84a376a43b8f41518a11cc387b669b2ee6586");
+    // A.1, vetor 2: contador 1
+    ofstest_igual("RFC 8439 A.1 #2", xh(chacha20(zeros(32), zeros(12), 1, zeros(64)).bytes), "9f07e7be5551387a98ba977c732d080dcb0f29a048e3656912c6533e32ee7aed29b721769ce64e43d57133b074d839d531ed1f28510afb45ace10a1f4b794d6f");
+    forge msg: Array<stone> = tx("mensagem com mais de um bloco: 0123456789012345678901234567890123456789012345678901234567890123456789");
+    forge c: ChachaRes = chacha20(k, zeros(12), 7, msg);
+    ofstest_igual("decifrar e cifrar de novo", xh(chacha20(k, zeros(12), 7, c.bytes).bytes), xh(msg));
+    ofstest_check("vazio", chacha20(k, zeros(12), 0, zeros(0)).ok);
+    ofstest_check("ultimo bloco possivel", chacha20(k, zeros(12), 4294967295, zeros(64)).ok);
+    ofstest_igual("contador estoura", chacha20(k, zeros(12), 4294967295, zeros(65)).erro, "contador estoura com esse tamanho");
+    ofstest_igual("contador negativo", chacha20(k, zeros(12), -1, zeros(1)).erro, "contador fora de 0..2^32-1");
+    ofstest_igual("chave curta", chacha20(zeros(31), zeros(12), 0, zeros(1)).erro, "chave invalida: precisa de 32 bytes");
+    ofstest_igual("nonce curto", chacha20(k, zeros(8), 0, zeros(1)).erro, "nonce invalido: precisa de 12 bytes");
+    ofstest_igual("byte invalido", chacha20(k, zeros(12), 0, [256]).erro, "byte fora de 0..255");
+    // RFC 8439 2.5.2
+    forge t: ChachaRes = poly1305(hx("85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b"), tx("Cryptographic Forum Research Group"));
+    ofstest_igual("RFC 8439 2.5.2 poly1305", xh(t.bytes), "a8061dc1305136c6c22b8baf0c0127a9");
+    ofstest_igual("poly1305 chave zero", xh(poly1305(zeros(32), msg).bytes), "00000000000000000000000000000000");
+    ofstest_check("poly1305 de vazio", poly1305(k, zeros(0)).ok);
+    ofstest_check("poly1305 chave curta", !poly1305(zeros(16), msg).ok);
+    ofstest_check("igual", poly1305_igual(t.bytes, t.bytes) && !poly1305_igual(t.bytes, zeros(16)) && !poly1305_igual(t.bytes, zeros(0)));
+    ofstest_resumo();
+}

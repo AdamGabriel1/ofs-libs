@@ -1,0 +1,9 @@
+name = chacha20
+version = 0.1.0
+description = Cifra de fluxo ChaCha20 e autenticador Poly1305 (RFC 8439) isolados, sobre o OpenSSL do sistema
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/chacha20.ofs
+channel = beta
+tags = chacha20, poly1305, criptografia, rfc8439
+include = lib

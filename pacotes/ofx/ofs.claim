@@ -1,0 +1,9 @@
+name = ofx
+version = 0.1.0
+description = Leitor de extratos bancarios OFX (1.x SGML e 2.x XML) com contas, saldos e lancamentos em centavos
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ofx.ofs
+channel = beta
+tags = ofx, banco, extrato, financas
+include = lib

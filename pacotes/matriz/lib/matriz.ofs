@@ -1,0 +1,212 @@
+// matriz: algebra linear densa em ponto flutuante (crystal), guardada por linhas.
+// Dimensao incompativel ou matriz singular devolve ok=false, sem encerrar o programa.
+
+monolith Matriz { ok: bool  lin: stone  col: stone  d: Array<crystal> }
+monolith MatNumero { ok: bool  valor: crystal }
+
+vein _mat_ruim() -> Matriz {
+    forge r: Matriz;
+    r.ok = false; r.lin = 0; r.col = 0; r.d = [];
+    return r;
+}
+
+vein _mat_abs(x: crystal) -> crystal { if (x < 0.0) { return -x; } return x; }
+
+// Matriz lin x col de zeros. ok=false se alguma dimensao for menor que 1.
+vein mat_nova(lin: stone, col: stone) -> Matriz {
+    if (lin < 1 || col < 1) { return _mat_ruim(); }
+    forge r: Matriz;
+    r.ok = true; r.lin = lin; r.col = col; r.d = [];
+    forge i: stone = 0;
+    while (i < lin * col) { ofs_array_push(r.d, 0.0); i = i + 1; }
+    return r;
+}
+
+// Matriz a partir dos elementos em ordem de linhas. ok=false se a quantidade nao for lin*col.
+vein mat_de(lin: stone, col: stone, dados: Array<crystal>) -> Matriz {
+    if (ofs_array_len(dados) != lin * col) { return _mat_ruim(); }
+    forge r: Matriz = mat_nova(lin, col);
+    if (!r.ok) { return r; }
+    forge i: stone = 0;
+    while (i < lin * col) { r.d[i] = dados[i]; i = i + 1; }
+    return r;
+}
+
+// Identidade n x n.
+vein mat_identidade(n: stone) -> Matriz {
+    forge r: Matriz = mat_nova(n, n);
+    forge i: stone = 0;
+    while (i < r.lin) { r.d[i * n + i] = 1.0; i = i + 1; }
+    return r;
+}
+
+// Elemento (l, c), base zero. Fora da matriz encerra com quake.
+vein mat_get(m: Matriz, l: stone, c: stone) -> crystal {
+    if (l < 0 || c < 0 || l >= m.lin || c >= m.col) { quake "matriz: indice fora da matriz"; }
+    return m.d[l * m.col + c];
+}
+
+// Grava o elemento (l, c), base zero. Fora da matriz encerra com quake.
+vein mat_set(m: Matriz, l: stone, c: stone, v: crystal) -> void {
+    if (l < 0 || c < 0 || l >= m.lin || c >= m.col) { quake "matriz: indice fora da matriz"; }
+    m.d[l * m.col + c] = v;
+}
+
+vein _mat_combina(a: Matriz, b: Matriz, k: crystal) -> Matriz {
+    if (!a.ok || !b.ok || a.lin != b.lin || a.col != b.col) { return _mat_ruim(); }
+    forge r: Matriz = mat_nova(a.lin, a.col);
+    forge i: stone = 0;
+    while (i < a.lin * a.col) { r.d[i] = a.d[i] + k * b.d[i]; i = i + 1; }
+    return r;
+}
+
+// a + b
+vein mat_soma(a: Matriz, b: Matriz) -> Matriz { return _mat_combina(a, b, 1.0); }
+
+// a - b
+vein mat_sub(a: Matriz, b: Matriz) -> Matriz { return _mat_combina(a, b, -1.0); }
+
+// k * a
+vein mat_escala(a: Matriz, k: crystal) -> Matriz {
+    if (!a.ok) { return _mat_ruim(); }
+    forge r: Matriz = mat_nova(a.lin, a.col);
+    forge i: stone = 0;
+    while (i < a.lin * a.col) { r.d[i] = a.d[i] * k; i = i + 1; }
+    return r;
+}
+
+// Produto a * b. ok=false se as colunas de a nao baterem com as linhas de b.
+vein mat_mul(a: Matriz, b: Matriz) -> Matriz {
+    if (!a.ok || !b.ok || a.col != b.lin) { return _mat_ruim(); }
+    forge r: Matriz = mat_nova(a.lin, b.col);
+    forge i: stone = 0;
+    while (i < a.lin) {
+        forge k: stone = 0;
+        while (k < a.col) {
+            forge x: crystal = a.d[i * a.col + k];
+            forge j: stone = 0;
+            while (j < b.col) {
+                r.d[i * b.col + j] = r.d[i * b.col + j] + x * b.d[k * b.col + j];
+                j = j + 1;
+            }
+            k = k + 1;
+        }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Transposta.
+vein mat_transposta(a: Matriz) -> Matriz {
+    if (!a.ok) { return _mat_ruim(); }
+    forge r: Matriz = mat_nova(a.col, a.lin);
+    forge i: stone = 0;
+    while (i < a.lin * a.col) { r.d[(i % a.col) * a.lin + i / a.col] = a.d[i]; i = i + 1; }
+    return r;
+}
+
+// Eliminacao de Gauss-Jordan com pivo parcial em m; as mesmas operacoes vao para b. Devolve o determinante (0 = singular).
+vein _mat_elimina(m: Matriz, b: Matriz) -> crystal {
+    forge n: stone = m.lin;
+    forge det: crystal = 1.0;
+    forge maior: crystal = 0.0;
+    forge i: stone = 0;
+    while (i < n * n) { if (_mat_abs(m.d[i]) > maior) { maior = _mat_abs(m.d[i]); } i = i + 1; }
+    forge tol: crystal = maior * (n as crystal) * 0.0000000000000002220446049250313;
+    forge c: stone = 0;
+    while (c < n) {
+        forge p: stone = c;
+        i = c + 1;
+        while (i < n) {
+            if (_mat_abs(m.d[i * n + c]) > _mat_abs(m.d[p * n + c])) { p = i; }
+            i = i + 1;
+        }
+        forge piv: crystal = m.d[p * n + c];
+        if (_mat_abs(piv) <= tol) { return 0.0; }
+        if (p != c) {
+            det = -det;
+            _mat_troca(m, p, c);
+            _mat_troca(b, p, c);
+        }
+        det = det * piv;
+        _mat_soma_linha(m, c, c, 1.0 / piv - 1.0);
+        _mat_soma_linha(b, c, c, 1.0 / piv - 1.0);
+        m.d[c * n + c] = 1.0;
+        i = 0;
+        while (i < n) {
+            if (i != c) {
+                forge f: crystal = m.d[i * n + c];
+                if (f != 0.0) {
+                    _mat_soma_linha(m, i, c, -f);
+                    _mat_soma_linha(b, i, c, -f);
+                    m.d[i * n + c] = 0.0;
+                }
+            }
+            i = i + 1;
+        }
+        c = c + 1;
+    }
+    return det;
+}
+
+vein _mat_troca(m: Matriz, a: stone, b: stone) -> void {
+    forge j: stone = 0;
+    while (j < m.col) {
+        forge t: crystal = m.d[a * m.col + j];
+        m.d[a * m.col + j] = m.d[b * m.col + j];
+        m.d[b * m.col + j] = t;
+        j = j + 1;
+    }
+}
+
+vein _mat_soma_linha(m: Matriz, destino: stone, origem: stone, k: crystal) -> void {
+    forge j: stone = 0;
+    while (j < m.col) {
+        m.d[destino * m.col + j] = m.d[destino * m.col + j] + k * m.d[origem * m.col + j];
+        j = j + 1;
+    }
+}
+
+// Determinante. ok=false se a matriz nao for quadrada; singular da 0.
+vein mat_det(a: Matriz) -> MatNumero {
+    forge r: MatNumero;
+    r.ok = false; r.valor = 0.0;
+    if (!a.ok || a.lin != a.col) { return r; }
+    r.ok = true;
+    r.valor = _mat_elimina(mat_de(a.lin, a.col, a.d), mat_identidade(a.lin));
+    return r;
+}
+
+// Resolve a * x = b (b pode ter varias colunas). ok=false se a for singular ou as dimensoes nao baterem.
+vein mat_resolve(a: Matriz, b: Matriz) -> Matriz {
+    if (!a.ok || !b.ok || a.lin != a.col || a.lin != b.lin) { return _mat_ruim(); }
+    forge x: Matriz = mat_de(b.lin, b.col, b.d);
+    if (_mat_elimina(mat_de(a.lin, a.col, a.d), x) == 0.0) { return _mat_ruim(); }
+    return x;
+}
+
+// Inversa. ok=false se a matriz nao for quadrada ou for singular.
+vein mat_inversa(a: Matriz) -> Matriz { return mat_resolve(a, mat_identidade(a.lin)); }
+
+// As duas matrizes tem a mesma dimensao e diferem no maximo tol em cada elemento?
+vein mat_perto(a: Matriz, b: Matriz, tol: crystal) -> bool {
+    if (!a.ok || !b.ok || a.lin != b.lin || a.col != b.col) { return false; }
+    forge i: stone = 0;
+    while (i < a.lin * a.col) {
+        if (!(_mat_abs(a.d[i] - b.d[i]) <= tol)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Texto com uma linha por linha da matriz e colunas separadas por espaco.
+vein mat_texto(a: Matriz) -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < a.lin * a.col) {
+        if (i > 0) { if (i % a.col == 0) { s = s + "\n"; } else { s = s + " "; } }
+        s = s + a.d[i];
+        i = i + 1;
+    }
+    return s;
+}

@@ -1,0 +1,9 @@
+name = numero-extenso
+version = 0.1.0
+description = Numeros por extenso em portugues: cardinais, ordinais e valores em reais
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/numero_extenso.ofs
+channel = beta
+tags = extenso, portugues, numero
+include = lib

@@ -1,0 +1,12 @@
+attach {F:../lib/fuzz.ofs}
+
+// Um leitor com defeito: esquece de conferir se ha algo depois do sinal.
+vein le_numero(s: obsidian) -> bool {
+    if (s != "" && ofs_str_char_at(s, 0) == 45 && ofs_str_len(s) == 1) { quake "sinal sem numero"; }
+    return true;
+}
+
+core main() {
+    forge r: FuzzRes = fuzz_texto(5000, 1, ["12", "-7"], le_numero);
+    if (!r.ok) { echo("quebra com \"" + fuzz_mostra(r.menor) + "\": " + r.erro); }
+}

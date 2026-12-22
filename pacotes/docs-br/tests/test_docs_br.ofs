@@ -1,0 +1,33 @@
+// Testes do docs-br.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/docs_br.ofs}
+
+core main() {
+    ofstest_iniciar();
+    ofstest_check("cpf com mascara", cpf_valido("529.982.247-25"));
+    ofstest_check("cpf sem mascara", cpf_valido("52998224725"));
+    ofstest_check("cpf com dv zero", cpf_valido("111.444.777-35"));
+    ofstest_check("cpf dv errado", !cpf_valido("529.982.247-26"));
+    ofstest_check("cpf repetido", !cpf_valido("111.111.111-11"));
+    ofstest_check("cpf curto", !cpf_valido("5299822472"));
+    ofstest_check("cpf letra", !cpf_valido("5299822472a"));
+    ofstest_check("cpf vazio", !cpf_valido(""));
+    ofstest_igual("cpf dv", cpf_dv("111444777"), "35");
+    ofstest_igual("cpf formata", cpf_formata("52998224725"), "529.982.247-25");
+    ofstest_igual("cpf formata invalido", cpf_formata("123"), "");
+    ofstest_igual("cpf mascara", cpf_mascara("52998224725"), "***.982.247-**");
+    ofstest_check("cnpj numerico", cnpj_valido("11.222.333/0001-81"));
+    ofstest_check("cnpj dv errado", !cnpj_valido("11.222.333/0001-80"));
+    ofstest_check("cnpj repetido", !cnpj_valido("00000000000000"));
+    ofstest_check("cnpj alfanumerico", cnpj_valido("12.ABC.345/01DE-35"));
+    ofstest_check("cnpj alfanumerico minusculo", cnpj_valido("12abc34501de35"));
+    ofstest_check("cnpj letra no dv", !cnpj_valido("12ABC34501DE3A"));
+    ofstest_check("cnpj simbolo", !cnpj_valido("12ABC34501D_35"));
+    ofstest_igual("cnpj dv", cnpj_dv("12ABC34501DE"), "35");
+    ofstest_igual("cnpj formata", cnpj_formata("11222333000181"), "11.222.333/0001-81");
+    ofstest_check("cep", cep_valido("01310-100"));
+    ofstest_check("cep zeros", !cep_valido("00000-000"));
+    ofstest_check("cep curto", !cep_valido("1310-100"));
+    ofstest_igual("cep formata", cep_formata("01310100"), "01310-100");
+    ofstest_resumo();
+}

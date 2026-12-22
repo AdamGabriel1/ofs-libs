@@ -1,0 +1,9 @@
+name = complexos
+version = 0.1.0
+description = Numeros complexos: aritmetica, modulo, argumento, exponencial, raiz, potencia e equacao do segundo grau
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/complexos.ofs
+channel = beta
+tags = complexo, matematica
+include = lib

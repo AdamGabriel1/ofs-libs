@@ -1,0 +1,49 @@
+// numeros-romanos: conversao entre inteiros (1 a 3999) e algarismos romanos na forma canonica.
+
+extern vein ofs_str_upper(s: obsidian) -> obsidian
+
+// Inteiro para romano, em maiusculas: 1994 -> "MCMXCIV". Vazio fora de 1..3999.
+vein romano_de(n: stone) -> obsidian {
+    if (n < 1 || n > 3999) { return ""; }
+    forge v: Array<stone> = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+    forge t: Array<obsidian> = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"];
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (n > 0) {
+        while (n >= v[i]) { s = s + t[i]; n = n - v[i]; }
+        i = i + 1;
+    }
+    return s;
+}
+
+vein _romano_valor(c: stone) -> stone {
+    if (c == 73) { return 1; }
+    if (c == 86) { return 5; }
+    if (c == 88) { return 10; }
+    if (c == 76) { return 50; }
+    if (c == 67) { return 100; }
+    if (c == 68) { return 500; }
+    if (c == 77) { return 1000; }
+    return 0;
+}
+
+// Romano (maiusculas ou minusculas) para inteiro. 0 se o texto nao for a forma canonica ("IIII", "IC" e "" dao 0).
+vein romano_para(s: obsidian) -> stone {
+    forge u: obsidian = ofs_str_upper(s);
+    forge n: stone = ofs_str_len(u);
+    if (n > 15) { return 0; }
+    forge total: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge v: stone = _romano_valor(ofs_str_char_at(u, i));
+        if (v == 0) { return 0; }
+        if (i + 1 < n && _romano_valor(ofs_str_char_at(u, i + 1)) > v) { total = total - v; } else { total = total + v; }
+        i = i + 1;
+    }
+    // so a forma canonica volta igual
+    if (romano_de(total) != u) { return 0; }
+    return total;
+}
+
+// O texto e um numero romano canonico entre I e MMMCMXCIX?
+vein romano_valido(s: obsidian) -> bool { return romano_para(s) > 0; }

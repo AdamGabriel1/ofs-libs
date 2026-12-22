@@ -1,0 +1,14 @@
+name = automacao-cli
+version = 0.1.0
+description = Executor de tarefas em TOML com dependencias, tempo limite e execucao so do que mudou
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/automacao_cli.ofs
+channel = beta
+tags = cli, tarefas, build, automacao
+include = lib
+
+[deps]
+observa-arquivos = ^0.1.0
+processo = ^0.1.0
+toml = ^0.1.0

@@ -1,0 +1,24 @@
+// Testes do numeros-romanos.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/numeros_romanos.ofs}
+
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("1994", romano_de(1994), "MCMXCIV");
+    ofstest_igual("3999", romano_de(3999), "MMMCMXCIX");
+    ofstest_igual("4", romano_de(4), "IV");
+    ofstest_igual("zero", romano_de(0), "");
+    ofstest_igual("4000", romano_de(4000), "");
+    ofstest_igual("negativo", romano_de(-1), "");
+    ofstest_igual_num("maior texto", romano_para("MMMDCCCLXXXVIII"), 3888);
+    ofstest_igual_num("minusculas", romano_para("xlii"), 42);
+    forge lista1: Array<obsidian> = ["", "IIII", "IC", "VX", "IIX", "A", "MMMM", "I V", "VV", "IVI", "MMMMMMMMMMMMMMMMMMMM"];
+    cycle (r in lista1) {
+        ofstest_check("recusa '" + r + "'", !romano_valido(r));
+    }
+    forge ok: bool = true;
+    forge i: stone = 1;
+    while (i < 4000) { if (romano_para(romano_de(i)) != i) { ok = false; } i = i + 1; }
+    ofstest_check("ida e volta de 1 a 3999", ok);
+    ofstest_resumo();
+}

@@ -1,0 +1,9 @@
+name = ical
+version = 0.1.0
+description = Leitura e escrita de iCalendar (RFC 5545) com eventos, alarmes e expansao de recorrencias RRULE
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ical.ofs
+channel = beta
+tags = ical, calendario, rrule, rfc5545
+include = lib

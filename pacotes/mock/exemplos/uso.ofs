@@ -1,0 +1,11 @@
+attach {F:../lib/mock.ofs}
+
+// O codigo testado recebe a dependencia como parametro.
+vein saudacao(id: obsidian, busca_nome: vein(obsidian) -> obsidian) -> obsidian { return "Ola, " + busca_nome(id); }
+
+core main() {
+    forge m: Mock = mock_novo("busca_nome");
+    mock_quando(m, ["7"], "Ana");
+    echo(saudacao("7", geode (id: obsidian) -> obsidian { return mock_chama(m, [id]); }));   // Ola, Ana
+    echo(mock_confere(m, ["7"]) == "");                                                       // true: chamado uma vez
+}

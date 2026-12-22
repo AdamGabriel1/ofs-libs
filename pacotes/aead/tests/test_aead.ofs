@@ -1,0 +1,69 @@
+// Testes do aead.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/aead.ofs}
+
+vein hx(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge a: stone = ofs_str_char_at(s, i) - 48; if (a > 9) { a = a - 39; }
+        forge b: stone = ofs_str_char_at(s, i + 1) - 48; if (b > 9) { b = b - 39; }
+        ofs_array_push(r, a * 16 + b);
+        i = i + 2;
+    }
+    return r;
+}
+vein xh(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); }
+    return r;
+}
+core main() {
+    ofstest_iniciar();
+    // RFC 8439, secao 2.8.2
+    forge k: Array<stone> = hx("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f");
+    forge n: Array<stone> = hx("070000004041424344454647");
+    forge aad: Array<stone> = hx("50515253c0c1c2c3c4c5c6c7");
+    forge claro: obsidian = "4c616469657320616e642047656e746c656d656e206f662074686520636c617373206f66202739393a204966204920636f756c64206f6666657220796f75206f6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73637265656e20776f756c642062652069742e";
+    forge esp: obsidian = "d31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d63dbea45e8ca9671282fafb69da92728b1a71de0a9e060b2905d6a5b67ecd3b3692ddbd7f2d778b8c9803aee328091b58fab324e4fad675945585808b4831d7bc3ff4def08e4b7a9de576d26586cec64b61161ae10b594f09e26a7e902ecbd0600691";
+    forge c: AeadRes = aead_cifrar("chacha20-poly1305", k, n, hx(claro), aad);
+    ofstest_igual("RFC 8439 2.8.2 cifra", xh(c.bytes), esp);
+    ofstest_igual("RFC 8439 2.8.2 decifra", xh(aead_decifrar("chacha20-poly1305", k, n, c.bytes, aad).bytes), claro);
+    // casos 13, 14 e 16 da especificacao do GCM (McGrew e Viega)
+    forge z: Array<stone> = hx("0000000000000000000000000000000000000000000000000000000000000000");
+    forge zn: Array<stone> = hx("000000000000000000000000");
+    ofstest_igual("GCM caso 13 (vazio)", xh(aead_cifrar("aes-256-gcm", z, zn, hx(""), hx("")).bytes), "530f8afbc74536b9a963b4f1c4cb738b");
+    ofstest_igual("GCM caso 14", xh(aead_cifrar("aes-256-gcm", z, zn, hx("00000000000000000000000000000000"), hx("")).bytes), "cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919");
+    forge g: AeadRes = aead_cifrar("aes-256-gcm", hx("feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308"), hx("cafebabefacedbaddecaf888"), hx("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39"), hx("feedfacedeadbeeffeedfacedeadbeefabaddad2"));
+    ofstest_igual("GCM caso 16", xh(g.bytes), "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f66276fc6ece0f4e1768cddf8853bb2d551b");
+
+    forge algs: Array<obsidian> = ["chacha20-poly1305", "aes-256-gcm"];
+    cycle (a in algs) {
+        forge ch: Array<stone> = aead_chave();
+        forge s: AeadRes = aead_selar(a, ch, [1, 2, 3, 0, 255], [7]);
+        ofstest_igual_num(a + " tamanho selado", ofs_array_len(s.bytes), 33);
+        ofstest_igual(a + " ida e volta", xh(aead_deselar(a, ch, s.bytes, [7]).bytes), "01020300ff");
+        ofstest_check(a + " aad diferente", !aead_deselar(a, ch, s.bytes, [8]).ok);
+        ofstest_check(a + " chave diferente", !aead_deselar(a, aead_chave(), s.bytes, [7]).ok);
+        forge todos: bool = true;
+        forge i: stone = 0;
+        while (i < 33) {
+            s.bytes[i] = s.bytes[i] ^ 1;
+            forge r: AeadRes = aead_deselar(a, ch, s.bytes, [7]);
+            if (r.ok || ofs_array_len(r.bytes) != 0 || r.erro != "autenticacao falhou") { todos = false; }
+            s.bytes[i] = s.bytes[i] ^ 1;
+            i = i + 1;
+        }
+        ofstest_check(a + " um bit trocado em qualquer byte", todos);
+        forge vazio: Array<stone> = [];
+        forge sv: AeadRes = aead_selar(a, ch, vazio, vazio);
+        ofstest_check(a + " vazio", aead_deselar(a, ch, sv.bytes, vazio).ok && ofs_array_len(sv.bytes) == 28);
+        ofstest_check(a + " nonce novo a cada vez", xh(aead_selar(a, ch, vazio, vazio).bytes) != xh(sv.bytes));
+    }
+    ofstest_igual("curto demais", aead_deselar("aes-256-gcm", k, [1, 2], aad).erro, "autenticacao falhou");
+    ofstest_igual("algoritmo", aead_selar("rot13", k, [1], aad).erro, "algoritmo desconhecido: rot13");
+    ofstest_igual("chave curta", aead_selar("aes-256-gcm", [1], [1], aad).erro, "chave invalida: precisa de 32 bytes");
+    ofstest_igual("nonce curto", aead_cifrar("aes-256-gcm", k, [1], [1], aad).erro, "nonce invalido: precisa de 12 bytes");
+    ofstest_igual("byte invalido", aead_selar("aes-256-gcm", k, [256], aad).erro, "byte fora de 0..255");
+    ofstest_resumo();
+}

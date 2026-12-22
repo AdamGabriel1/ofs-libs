@@ -1,0 +1,169 @@
+// fracoes: racionais exatos sobre stone (i64), sempre reduzidos e com denominador positivo.
+// Estouro, denominador zero e divisao por zero viram ok=false; o erro se propaga pelas contas seguintes.
+
+monolith Fracao { ok: bool  num: stone  den: stone }
+
+vein _fra_ruim() -> Fracao {
+    forge r: Fracao;
+    r.ok = false; r.num = 0; r.den = 1;
+    return r;
+}
+
+vein _fra_mdc(a: stone, b: stone) -> stone {
+    while (b != 0) { forge t: stone = a % b; a = b; b = t; }
+    if (a < 0) { return -a; }
+    return a;
+}
+
+vein _fra_mul_estoura(a: stone, b: stone) -> bool {
+    if (a == 0 || b == 0) { return false; }
+    forge p: stone = a * b;
+    return p / b != a || p == -9223372036854775807 - 1;
+}
+
+vein _fra_soma_estoura(a: stone, b: stone) -> bool {
+    forge s: stone = a + b;
+    return (a > 0 && b > 0 && s < 0) || (a < 0 && b < 0 && s >= 0) || s == -9223372036854775807 - 1;
+}
+
+// num/den reduzida. ok=false com den = 0 ou com o menor i64 (que nao tem oposto).
+vein fra_nova(num: stone, den: stone) -> Fracao {
+    forge menor: stone = -9223372036854775807 - 1;
+    if (den == 0 || num == menor || den == menor) { return _fra_ruim(); }
+    forge g: stone = _fra_mdc(num, den);
+    forge r: Fracao;
+    r.ok = true;
+    r.num = num / g;
+    r.den = den / g;
+    if (r.den < 0) { r.num = -r.num; r.den = -r.den; }
+    return r;
+}
+
+vein _fra_int(s: obsidian, sinal: bool) -> Fracao {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    forge neg: bool = false;
+    if (sinal && n > 0 && (ofs_str_char_at(s, 0) == 45 || ofs_str_char_at(s, 0) == 43)) { neg = ofs_str_char_at(s, 0) == 45; i = 1; }
+    if (i >= n) { return _fra_ruim(); }
+    forge v: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57 || v > (9223372036854775807 - (c - 48)) / 10) { return _fra_ruim(); }
+        v = v * 10 + (c - 48);
+        i = i + 1;
+    }
+    if (neg) { v = -v; }
+    return fra_nova(v, 1);
+}
+
+// Le "3/4", "-3/4", "5" ou decimal finito "0.125". ok=false para outro formato.
+vein fra_ler(s: obsidian) -> Fracao {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 47) {
+            forge a: Fracao = _fra_int(ofs_str_substr(s, 0, i), true);
+            forge b: Fracao = _fra_int(ofs_str_substr(s, i + 1, n - i - 1), false);
+            if (!a.ok || !b.ok) { return _fra_ruim(); }
+            return fra_nova(a.num, b.num);
+        }
+        if (c == 46) {
+            forge casas: stone = n - i - 1;
+            if (casas < 1 || casas > 18) { return _fra_ruim(); }
+            forge t: Fracao = _fra_int(ofs_str_substr(s, 0, i) + ofs_str_substr(s, i + 1, casas), true);
+            if (!t.ok) { return t; }
+            forge den: stone = 1;
+            while (casas > 0) { den = den * 10; casas = casas - 1; }
+            return fra_nova(t.num, den);
+        }
+        i = i + 1;
+    }
+    return _fra_int(s, true);
+}
+
+// "num/den", ou so "num" quando o denominador e 1. Vazio se ok=false.
+vein fra_texto(f: Fracao) -> obsidian {
+    if (!f.ok) { return ""; }
+    if (f.den == 1) { return "" + f.num; }
+    return "" + f.num + "/" + f.den;
+}
+
+// a + b
+vein fra_soma(a: Fracao, b: Fracao) -> Fracao {
+    if (!a.ok || !b.ok) { return _fra_ruim(); }
+    // usa o mmc dos denominadores para adiar o estouro
+    forge g: stone = _fra_mdc(a.den, b.den);
+    forge ka: stone = b.den / g;
+    forge kb: stone = a.den / g;
+    if (_fra_mul_estoura(a.num, ka) || _fra_mul_estoura(b.num, kb) || _fra_mul_estoura(a.den, ka)) { return _fra_ruim(); }
+    if (_fra_soma_estoura(a.num * ka, b.num * kb)) { return _fra_ruim(); }
+    return fra_nova(a.num * ka + b.num * kb, a.den * ka);
+}
+
+// a - b
+vein fra_sub(a: Fracao, b: Fracao) -> Fracao {
+    if (!b.ok) { return _fra_ruim(); }
+    return fra_soma(a, fra_nova(-b.num, b.den));
+}
+
+// a * b
+vein fra_mul(a: Fracao, b: Fracao) -> Fracao {
+    if (!a.ok || !b.ok) { return _fra_ruim(); }
+    // reduz em cruz antes de multiplicar
+    forge g: stone = _fra_mdc(a.num, b.den);
+    forge h: stone = _fra_mdc(b.num, a.den);
+    forge an: stone = a.num / g;
+    forge bd: stone = b.den / g;
+    forge bn: stone = b.num / h;
+    forge ad: stone = a.den / h;
+    if (_fra_mul_estoura(an, bn) || _fra_mul_estoura(ad, bd)) { return _fra_ruim(); }
+    return fra_nova(an * bn, ad * bd);
+}
+
+// a / b. ok=false se b = 0.
+vein fra_div(a: Fracao, b: Fracao) -> Fracao {
+    if (!b.ok || b.num == 0) { return _fra_ruim(); }
+    return fra_mul(a, fra_nova(b.den, b.num));
+}
+
+// a^e, com expoente negativo aceito para a != 0.
+vein fra_pot(a: Fracao, e: stone) -> Fracao {
+    if (!a.ok || (e < 0 && a.num == 0)) { return _fra_ruim(); }
+    forge b: Fracao = a;
+    if (e < 0) { b = fra_nova(a.den, a.num); e = -e; }
+    forge r: Fracao = fra_nova(1, 1);
+    while (e > 0 && r.ok) {
+        if (e % 2 == 1) { r = fra_mul(r, b); }
+        e = e / 2;
+        if (e > 0) { b = fra_mul(b, b); }
+    }
+    return r;
+}
+
+// Compara -1, 0 ou 1 sem multiplicar (nao estoura). Os dois precisam ter ok=true; senao encerra com quake.
+vein fra_cmp(a: Fracao, b: Fracao) -> stone {
+    if (!a.ok || !b.ok) { quake "fracoes: comparacao com fracao invalida"; }
+    forge an: stone = a.num; forge ad: stone = a.den;
+    forge bn: stone = b.num; forge bd: stone = b.den;
+    forge s: stone = 1;
+    while (true) {
+        // parte inteira com piso; depois compara os restos invertidos (fracao continua)
+        forge qa: stone = an / ad; forge ra: stone = an % ad;
+        if (ra < 0) { qa = qa - 1; ra = ra + ad; }
+        forge qb: stone = bn / bd; forge rb: stone = bn % bd;
+        if (rb < 0) { qb = qb - 1; rb = rb + bd; }
+        if (qa < qb) { return -s; }
+        if (qa > qb) { return s; }
+        if (ra == 0 && rb == 0) { return 0; }
+        if (ra == 0) { return -s; }
+        if (rb == 0) { return s; }
+        an = ad; ad = ra;
+        bn = bd; bd = rb;
+        s = -s;
+    }
+    return 0;
+}
+
+// Valor aproximado em ponto flutuante.
+vein fra_crystal(f: Fracao) -> crystal { return (f.num as crystal) / (f.den as crystal); }

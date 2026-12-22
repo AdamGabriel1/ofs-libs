@@ -1,0 +1,78 @@
+// Testes do ordenacao.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ordenacao.ofs}
+
+monolith Item { k: stone  n: stone }
+
+vein gera(n: stone, mod: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge x: stone = 7 + n;
+    while (ofs_array_len(r) < n) { x = (x * 1103515245 + 12345) % 2147483648; ofs_array_push(r, (x / 65536) % mod - mod / 2); }
+    return r;
+}
+vein soma(a: Array<stone>) -> stone {
+    forge s: stone = 0;
+    cycle (x in a) { s = s + x * x * x + x; }
+    return s;
+}
+vein aplica(alg: stone, a: Array<stone>) -> void {
+    if (alg == 0) { ord_insercao<stone>(a, ord_cmp_stone); }
+    if (alg == 1) { ord_mesclagem<stone>(a, ord_cmp_stone); }
+    if (alg == 2) { ord_rapida<stone>(a, ord_cmp_stone); }
+    if (alg == 3) { ord_heap<stone>(a, ord_cmp_stone); }
+}
+
+core main() {
+    ofstest_iniciar();
+    forge nomes: Array<obsidian> = ["insercao", "mesclagem", "rapida", "heap"];
+    forge alg: stone = 0;
+    while (alg < 4) {
+        forge ok: bool = true;
+        cycle (n in [0, 1, 2, 3, 8, 9, 13, 16, 17, 100, 257]) {
+            cycle (mod in [1, 3, 1000]) {
+                forge a: Array<stone> = gera(n, mod);
+                forge s: stone = soma(a);
+                aplica(alg, a);
+                if (!ord_ordenada<stone>(a, ord_cmp_stone) || soma(a) != s || ofs_array_len(a) != n) { ok = false; }
+                aplica(alg, a);
+                if (!ord_ordenada<stone>(a, ord_cmp_stone)) { ok = false; }
+            }
+        }
+        ofstest_check(nomes[alg] + " ordena e preserva os elementos", ok);
+        forge inv: Array<stone> = [];
+        forge i: stone = 0;
+        while (i < 200) { ofs_array_push(inv, 200 - i); i = i + 1; }
+        aplica(alg, inv);
+        ofstest_check(nomes[alg] + " lista invertida", inv[0] == 1 && inv[199] == 200 && ord_ordenada<stone>(inv, ord_cmp_stone));
+        alg = alg + 1;
+    }
+    // profundidade zero forca o caminho do heap dentro da rapida
+    forge h: Array<stone> = gera(100, 50);
+    ord_rapida_faixa<stone>(h, 0, 100, 0, ord_cmp_stone);
+    ofstest_check("rapida cai para heap", ord_ordenada<stone>(h, ord_cmp_stone));
+    // estabilidade
+    alg = 0;
+    while (alg < 2) {
+        forge v: Array<Item> = [];
+        forge j: stone = 0;
+        while (j < 60) { forge it: Item; it.k = (j * 7) % 5; it.n = j; ofs_array_push(v, it); j = j + 1; }
+        forge cmp: vein(Item, Item) -> stone = geode (a: Item, b: Item) -> stone { return a.k - b.k; };
+        if (alg == 0) { ord_insercao<Item>(v, cmp); } else { ord_mesclagem<Item>(v, cmp); }
+        forge est: bool = true;
+        j = 1;
+        while (j < 60) {
+            if (v[j - 1].k > v[j].k || (v[j - 1].k == v[j].k && v[j - 1].n > v[j].n)) { est = false; }
+            j = j + 1;
+        }
+        ofstest_check(nomes[alg] + " estavel", est);
+        alg = alg + 1;
+    }
+    forge t: Array<obsidian> = ["banana", "abacate", "", "aba", "caju"];
+    ord_mesclagem<obsidian>(t, ord_cmp_texto);
+    ofstest_igual("texto", t[0] + "|" + t[1] + "|" + t[2] + "|" + t[3] + "|" + t[4], "|aba|abacate|banana|caju");
+    forge c: Array<crystal> = [2.5, -1.0, 0.0];
+    ord_rapida<crystal>(c, geode (a: crystal, b: crystal) -> stone { return -ord_cmp_crystal(a, b); });
+    ofstest_check("crystal decrescente", c[0] == 2.5 && c[2] == -1.0);
+    ofstest_check("ordenada detecta desordem", !ord_ordenada<stone>([1, 3, 2], ord_cmp_stone));
+    ofstest_resumo();
+}

@@ -1,0 +1,15 @@
+attach {F:../lib/observa_arquivos.ofs}
+
+attach {fs}
+
+core main() {
+    forge d: obsidian = fs.temp_dir("exemplo");
+    forge o: Observador = obs_novo(d, geode (caminho: obsidian) -> bool { return caminho != ".git"; });
+    fs.write(fs.join(d, "nota.txt"), "oi");
+    // num programa de verdade, num laco: obs_espera(o, 60000)
+    forge m: Array<ObsMudanca> = obs_espera(o, 1000);
+    forge i: stone = 0;
+    while (i < ofs_array_len(m)) { echo(m[i].tipo + " " + m[i].caminho); i = i + 1; }     // criado nota.txt
+    echo(obs_info(fs.join(d, "nota.txt")).tamanho);                                      // 2
+    fs.remove_all(d);
+}

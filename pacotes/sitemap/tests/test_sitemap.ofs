@@ -1,0 +1,27 @@
+// Testes do sitemap.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/sitemap.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge a: SitemapUrl = sitemap_url("https://x.com/?a=1&b=2");
+    a.modificado = "2026-01-31"; a.frequencia = "weekly"; a.prioridade = 8;
+    forge b: SitemapUrl = sitemap_url("https://x.com/b");
+    b.prioridade = 10;
+    forge r: SitemapRes = sitemap_gera([a, b]);
+    ofstest_igual("conteudo", r.xml, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url><loc>https://x.com/?a=1&amp;b=2</loc><lastmod>2026-01-31</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>\n<url><loc>https://x.com/b</loc><priority>1.0</priority></url>\n</urlset>\n");
+    ofstest_check("xml bem formado", xml_parse(r.xml).ok);
+    ofstest_igual("indice", sitemap_indice([a]).xml, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<sitemap><loc>https://x.com/?a=1&amp;b=2</loc><lastmod>2026-01-31</lastmod></sitemap>\n</sitemapindex>\n");
+    forge nada: Array<SitemapUrl> = [];
+    ofstest_igual("vazio", sitemap_gera(nada).erro, "nenhuma url");
+    ofstest_igual("relativa", sitemap_gera([sitemap_url("/a")]).erro, "url precisa ser absoluta: /a");
+    ofstest_check("espaco na url", !sitemap_gera([sitemap_url("https://x.com/a b")]).ok);
+    ofstest_check("acento na url", !sitemap_gera([sitemap_url("https://x.com/é")]).ok);
+    b.modificado = "2026-02-30";
+    ofstest_igual("data", sitemap_gera([b]).erro, "data invalida: 2026-02-30");
+    b.modificado = ""; b.frequencia = "sempre";
+    ofstest_igual("frequencia", sitemap_gera([b]).erro, "frequencia invalida: sempre");
+    b.frequencia = ""; b.prioridade = 11;
+    ofstest_igual("prioridade", sitemap_gera([b]).erro, "prioridade fora de 0..10");
+    ofstest_resumo();
+}

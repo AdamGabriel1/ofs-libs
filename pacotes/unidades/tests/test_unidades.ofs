@@ -1,0 +1,39 @@
+// Testes do unidades.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/unidades.ofs}
+
+vein perto(nome: obsidian, v: crystal, de: obsidian, para: obsidian, e: crystal) -> void {
+    forge r: UniRes = uni_converte(v, de, para);
+    forge d: crystal = r.valor - e;
+    if (d < 0.0) { d = -d; }
+    forge m: crystal = e;
+    if (m < 0.0) { m = -m; }
+    ofstest_check(nome, r.ok && d <= 0.000000001 * (m + 1.0));
+}
+core main() {
+    ofstest_iniciar();
+    perto("km para mi", 42.195, "km", "mi", 26.21875745);
+    perto("pol para cm", 1.0, "pol", "cm", 2.54);
+    perto("lb para kg", 10.0, "lb", "kg", 4.5359237);
+    perto("arroba", 2.0, "arroba", "kg", 30.0);
+    perto("C para F", 100.0, "C", "F", 212.0);
+    perto("F para C", -40.0, "F", "C", -40.0);
+    perto("K para C", 0.0, "K", "C", -273.15);
+    perto("alqueire paulista", 1.0, "alqueire-sp", "ha", 2.42);
+    perto("galao", 1.0, "gal", "L", 3.785411784);
+    perto("km/h", 36.0, "km/h", "m/s", 10.0);
+    perto("nos", 10.0, "no", "km/h", 18.52);
+    perto("GiB", 1.0, "GiB", "MiB", 1024.0);
+    perto("Mb para MB", 100.0, "Mb", "MB", 12.5);
+    perto("kWh", 1.0, "kWh", "MJ", 3.6);
+    perto("cv", 100.0, "cv", "kW", 73.549875);
+    perto("atm", 1.0, "atm", "mmHg", 759.9998917256112);
+    perto("grau", 180.0, "grau", "rad", 3.141592653589793);
+    perto("semana", 1.0, "semana", "h", 168.0);
+    ofstest_check("mesma unidade e exata", uni_converte(0.1, "C", "C").valor == 0.1);
+    ofstest_igual("desconhecida", uni_converte(1.0, "xyz", "m").erro, "unidade desconhecida: xyz");
+    ofstest_igual("dimensoes", uni_converte(1.0, "kg", "m").erro, "kg mede massa e m mede comprimento");
+    ofstest_check("abaixo do zero absoluto", !uni_converte(-300.0, "C", "K").ok);
+    ofstest_check("vazia", !uni_converte(1.0, "", "m").ok);
+    ofstest_resumo();
+}

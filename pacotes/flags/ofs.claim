@@ -1,0 +1,9 @@
+name = flags
+version = 0.1.0
+description = Feature flags por nome, com porcentagem estavel de chaves, listas de excecao e leitura de arquivo texto
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/flags.ofs
+channel = beta
+tags = feature-flag, flags, configuracao
+include = lib

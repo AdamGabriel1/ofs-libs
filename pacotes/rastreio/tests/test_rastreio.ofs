@@ -1,0 +1,29 @@
+// Testes do rastreio.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/rastreio.ofs}
+
+core main() {
+    ofstest_iniciar();
+    // exemplo da especificacao W3C Trace Context
+    forge ex: obsidian = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+    forge r: Rastreio = rastreio_ler(ex);
+    ofstest_check("le o exemplo", r.ok && r.trace == "4bf92f3577b34da6a3ce929d0e0e4736" && r.span == "00f067aa0ba902b7" && r.amostrado);
+    ofstest_igual("escreve igual", rastreio_cabecalho(r), ex);
+    forge f: Rastreio = rastreio_filho(r);
+    ofstest_check("filho", f.ok && f.trace == r.trace && f.span != r.span && f.amostrado);
+    ofstest_check("nao amostrado", !rastreio_ler("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00").amostrado);
+    forge ruins: Array<obsidian> = ["", "x", "ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", "00-00000000000000000000000000000000-00f067aa0ba902b7-01", "00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01", "00-4BF92F3577B34DA6A3CE929D0E0E4736-00f067aa0ba902b7-01", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-x", "00_4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01x"];
+    cycle (x in ruins) { ofstest_check("recusa '" + x + "'", !rastreio_ler(x).ok); }
+    ofstest_check("versao futura", rastreio_ler("01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-mais").ok);
+    forge n: Rastreio = rastreio_novo(false);
+    ofstest_check("novo e valido", rastreio_ler(rastreio_cabecalho(n)).ok && !n.amostrado);
+    ofstest_check("filho de invalido comeca outro", rastreio_filho(rastreio_ler("x")).ok);
+    ofstest_igual("cabecalho de invalido", rastreio_cabecalho(rastreio_ler("x")), "");
+    ofstest_igual("estado le", rastreio_estado("a=1, b=2=3", "b"), "2=3");
+    ofstest_igual("estado ausente", rastreio_estado("a=1", "z"), "");
+    ofstest_igual("estado poe na frente", rastreio_estado_poe("a=1,b=2", "b", "9"), "b=9,a=1");
+    ofstest_igual("estado vazio", rastreio_estado_poe("", "ofs", "x"), "ofs=x");
+    ofstest_igual("estado valor invalido", rastreio_estado_poe("a=1", "b", "x,y"), "a=1");
+    ofstest_igual("estado chave invalida", rastreio_estado_poe("a=1", "B", "x"), "a=1");
+    ofstest_resumo();
+}

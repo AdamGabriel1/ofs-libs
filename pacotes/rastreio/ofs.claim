@@ -1,0 +1,9 @@
+name = rastreio
+version = 0.1.0
+description = Cabecalhos traceparent e tracestate (W3C Trace Context) para rastreamento distribuido
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/rastreio.ofs
+channel = beta
+tags = traceparent, rastreamento, w3c, observabilidade
+include = lib

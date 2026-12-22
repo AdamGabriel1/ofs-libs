@@ -1,0 +1,47 @@
+// Testes do vcard.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/vcard.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge c: Contato = vcard_novo("Ana de Souza, Dra.");
+    c.prenome = "Ana"; c.sobrenome = "de Souza"; c.organizacao = "Clínica; Norte"; c.cargo = "Médica"; c.aniversario = "1990-05-20";
+    c.nota = "Linha 1\nLinha 2, com vírgula \\ barra";
+    vcard_poe(c.emails, "work", "ana@exemplo.com"); vcard_poe(c.emails, "", "a@b.com");
+    vcard_poe(c.telefones, "cell", "+55 11 90000-0000");
+    vcard_poe(c.enderecos, "home", ";;Rua A, 10;São Paulo;SP;01310-100;Brasil");
+    vcard_poe(c.urls, "", "https://x.com/?a=1,2;b");
+    forge t: obsidian = vcard_escreve([c, vcard_novo("Zé")]);
+    forge r: VcardRes = vcard_ler(t);
+    ofstest_igual("volta sem erro", r.erro, "");
+    ofstest_igual_num("dois contatos", ofs_array_len(r.contatos), 2);
+    forge d: Contato = r.contatos[0];
+    ofstest_igual("nome", d.nome + "|" + d.prenome + "|" + d.sobrenome, "Ana de Souza, Dra.|Ana|de Souza");
+    ofstest_igual("organizacao e cargo", d.organizacao + "|" + d.cargo, "Clínica; Norte|Médica");
+    ofstest_igual("nota", d.nota, c.nota);
+    ofstest_igual("email", d.emails[0].tipo + ":" + d.emails[0].valor + "," + d.emails[1].valor, "work:ana@exemplo.com,a@b.com");
+    ofstest_igual("telefone", d.telefones[0].tipo + d.telefones[0].valor, "cell+55 11 90000-0000");
+    ofstest_igual("endereco", d.enderecos[0].valor, c.enderecos[0].valor);
+    ofstest_igual("url", d.urls[0].valor, "https://x.com/?a=1,2;b");
+    ofstest_igual("aniversario", d.aniversario, "1990-05-20");
+    ofstest_check("segundo nao herda nada", ofs_array_len(r.contatos[1].emails) == 0 && r.contatos[1].prenome == "Zé");
+    ofstest_check("estavel", vcard_escreve(r.contatos) == t);
+    forge longo: Contato = vcard_novo("ção ção ção ção ção ção ção ção ção ção ção ção ção ção ção ção ção ção ção ção");
+    t = vcard_escreve([longo]);
+    forge max: stone = 0;
+    forge na: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) { if (ofs_str_char_at(t, i) == 13) { if (na > max) { max = na; } na = -1; } else if (ofs_str_char_at(t, i) != 10) { na = na + 1; } i = i + 1; }
+    ofstest_check("linhas de ate 75 bytes (" + max + ")", max <= 75 && max > 70);
+    ofstest_igual("linha dobrada volta", vcard_ler(t).contatos[0].nome, longo.nome);
+    r = vcard_ler("BEGIN:VCARD\nVERSION:4.0\nN:Lima;Bia;;;\nitem1.EMAIL;TYPE=\"work,home\";PREF=1:b@x.com\nTEL;VALUE=uri;TYPE=cell:tel:+5511\nX-SKYPE:bia\\,x\nEND:VCARD\n");
+    ofstest_igual("vcard 4", r.erro + r.contatos[0].nome + "|" + r.contatos[0].emails[0].tipo + "|" + r.contatos[0].telefones[0].valor, "Bia Lima|work,home|+5511");
+    ofstest_igual("outros", r.contatos[0].outros[0].nome + "=" + r.contatos[0].outros[0].valor, "X-SKYPE=bia\\,x");
+    ofstest_igual("sem END", vcard_ler("BEGIN:VCARD\nFN:x\n").erro, "cartao sem END:VCARD");
+    ofstest_igual("sem dois pontos", vcard_ler("BEGIN:VCARD\nabc\nEND:VCARD").erro, "linha sem ':': abc");
+    ofstest_check("fora do cartao", !vcard_ler("FN:x").ok);
+    ofstest_check("vazio", vcard_ler("").ok);
+    c = vcard_novo("x"); vcard_poe(c.telefones, "a:b\r\nEVIL", "1\r\nX:2");
+    ofstest_igual_num("valor nao injeta linha", ofs_array_len(vcard_ler(vcard_escreve([c])).contatos[0].outros), 0);
+    ofstest_resumo();
+}

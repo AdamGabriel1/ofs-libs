@@ -1,0 +1,9 @@
+attach {F:../lib/bloom.ofs}
+
+core main() {
+    forge vistos: Bloom = bloom_novo(10000, 0.01);
+    bloom_insere(vistos, "https://exemplo.com/a");
+    echo(bloom_talvez(vistos, "https://exemplo.com/a"));   // true
+    echo(bloom_talvez(vistos, "https://exemplo.com/b"));   // false
+    echo(vistos.bits / 8);                                  // bytes usados: 11981
+}

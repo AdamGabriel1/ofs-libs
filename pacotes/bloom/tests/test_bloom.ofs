@@ -1,0 +1,36 @@
+// Testes do bloom.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/bloom.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge b: Bloom = bloom_novo(1000, 0.01);
+    ofstest_igual_num("bits para 1000 itens a 1%", b.bits, 9586);
+    ofstest_igual_num("funcoes", b.funcoes, 7);
+    ofstest_check("vazio nao contem", !bloom_talvez(b, "a") && !bloom_talvez(b, ""));
+    forge i: stone = 0;
+    while (i < 1000) { bloom_insere(b, "item" + i); i = i + 1; }
+    forge ok: bool = true;
+    i = 0;
+    while (i < 1000) { if (!bloom_talvez(b, "item" + i)) { ok = false; } i = i + 1; }
+    ofstest_check("nenhum falso negativo", ok);
+    forge fp: stone = 0;
+    i = 0;
+    while (i < 5000) { if (bloom_talvez(b, "outro" + i)) { fp = fp + 1; } i = i + 1; }
+    ofstest_check("falso positivo perto de 1% (" + fp + " em 5000)", fp > 5 && fp < 125);
+    ofstest_check("ocupacao perto de metade", bloom_ocupacao(b) > 0.45 && bloom_ocupacao(b) < 0.55);
+    ofstest_check("inserir repetido nao muda", !bloom_insere(b, "item1"));
+    ofstest_check("contagem", b.inseridos > 970 && b.inseridos <= 1000);
+    forge t: obsidian = bloom_exporta(b);
+    forge c: Bloom = bloom_importa(t);
+    ofstest_check("importa", c.ok && bloom_exporta(c) == t && bloom_talvez(c, "item999"));
+    ofstest_check("importa truncado", !bloom_importa(ofs_str_substr(t, 0, ofs_str_len(t) - 1)).ok);
+    ofstest_check("importa lixo", !bloom_importa("bloom1:64:1:0:000000000000000g").ok && !bloom_importa("x").ok && !bloom_importa("bloom1:64").ok);
+    forge x: Bloom = bloom_novo(10, 0.1);
+    forge y: Bloom = bloom_novo(10, 0.1);
+    bloom_insere(x, "a"); bloom_insere(y, "b");
+    ofstest_check("une", bloom_une(x, y) && bloom_talvez(x, "a") && bloom_talvez(x, "b") && !bloom_talvez(y, "a"));
+    ofstest_check("une tamanhos diferentes", !bloom_une(x, b));
+    ofstest_check("parametros invalidos", !bloom_novo(0, 0.1).ok && !bloom_novo(5, 0.0).ok && !bloom_novo(5, 1.0).ok);
+    ofstest_resumo();
+}

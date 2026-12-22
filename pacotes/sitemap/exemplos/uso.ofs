@@ -1,0 +1,9 @@
+attach {F:../lib/sitemap.ofs}
+
+core main() {
+    forge inicio: SitemapUrl = sitemap_url("https://exemplo.com/");
+    inicio.modificado = "2026-01-31";
+    inicio.prioridade = 10;
+    forge r: SitemapRes = sitemap_gera([inicio, sitemap_url("https://exemplo.com/sobre")]);
+    if (r.ok) { echo(r.xml); } else { echo(r.erro); }
+}

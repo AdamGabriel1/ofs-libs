@@ -1,0 +1,9 @@
+name = atores
+version = 0.1.0
+description = Atores com estado proprio, caixa de mensagens, resposta e reinicio apos falha
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/atores.ofs
+channel = beta
+tags = atores, mensagens, concorrencia
+include = lib

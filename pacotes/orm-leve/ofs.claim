@@ -1,0 +1,13 @@
+name = orm-leve
+version = 0.1.0
+description = Modelos, gravacao, busca, referencias e transacoes sobre SQLite, sem escrever SQL
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/orm_leve.ofs
+channel = beta
+tags = orm, sqlite, modelo, banco
+include = lib
+
+[deps]
+sql-construtor = ^0.1.0
+sqlite = ^0.1.0

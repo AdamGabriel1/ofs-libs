@@ -1,0 +1,439 @@
+// logica: programacao em logica com fatos, regras e consultas, em sintaxe parecida com a do Prolog.
+// avo(X, Z) :- pai(X, Y), pai(Y, Z).   Variavel comeca com maiuscula ou "_". Tem listas, contas (is), comparacoes, negacao (nao) e corte (!).
+attach {map}
+
+// Termos numa tabela: tipo 0 variavel, 1 atomo ou estrutura, 2 inteiro. args lista os termos filhos.
+monolith Logica { tipo: Array<stone>  nome: Array<obsidian>  num: Array<stone>  args: Array<Array<stone>>  liga: Array<stone>  cab: Array<stone>  corpo: Array<Array<stone>>  nvars: Array<stone>  porpred: Map<obsidian, stone>  clausulas: Array<Array<stone>>  trilha: Array<stone> }
+monolith LogRes { ok: bool  erro: obsidian  solucoes: Array<Map<obsidian, obsidian>>  cortado: bool }
+monolith _LogLe { s: obsidian  p: stone  erro: obsidian  vars: Map<obsidian, stone>  nomes: Array<obsidian>  ids: Array<stone> }
+
+// Programa vazio.
+vein logica_nova() -> Logica {
+    forge l: Logica;
+    l.tipo = []; l.nome = []; l.num = []; l.args = []; l.liga = [];
+    l.cab = []; l.corpo = []; l.nvars = []; l.clausulas = []; l.trilha = [];
+    l.porpred = map.new<obsidian, stone>();
+    return l;
+}
+
+vein _log_termo(l: Logica, tipo: stone, nome: obsidian, num: stone, args: Array<stone>) -> stone {
+    ofs_array_push(l.tipo, tipo); ofs_array_push(l.nome, nome); ofs_array_push(l.num, num);
+    ofs_array_push(l.args, args); ofs_array_push(l.liga, -1);
+    return ofs_array_len(l.tipo) - 1;
+}
+
+vein _log_corta_termos(l: Logica, n: stone) -> void {
+    while (ofs_array_len(l.tipo) > n) { ofs_array_pop(l.tipo); ofs_array_pop(l.nome); ofs_array_pop(l.num); ofs_array_pop(l.args); ofs_array_pop(l.liga); }
+}
+
+vein _log_ve(l: Logica, t: stone) -> stone {
+    while (l.tipo[t] == 0 && l.liga[t] >= 0) { t = l.liga[t]; }
+    return t;
+}
+
+vein _log_une(l: Logica, a: stone, b: stone, prof: stone = 0) -> bool {
+    a = _log_ve(l, a); b = _log_ve(l, b);
+    if (a == b) { return true; }
+    if (l.tipo[a] == 0) { l.liga[a] = b; ofs_array_push(l.trilha, a); return true; }
+    if (l.tipo[b] == 0) { l.liga[b] = a; ofs_array_push(l.trilha, b); return true; }
+    if (l.tipo[a] != l.tipo[b]) { return false; }
+    if (l.tipo[a] == 2) { return l.num[a] == l.num[b]; }
+    forge x: Array<stone> = l.args[a];
+    forge y: Array<stone> = l.args[b];
+    if (l.nome[a] != l.nome[b] || ofs_array_len(x) != ofs_array_len(y)) { return false; }
+    if (prof > 5000) { quake "termo fundo demais"; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(x)) { if (!_log_une(l, x[i], y[i], prof + 1)) { return false; } i = i + 1; }
+    return true;
+}
+
+vein _log_desfaz(l: Logica, n: stone) -> void { while (ofs_array_len(l.trilha) > n) { l.liga[ofs_array_pop(l.trilha)] = -1; } }
+
+// ---- leitura ----
+vein _log_ch(r: _LogLe) -> stone { if (r.p >= ofs_str_len(r.s)) { return 0; } return ofs_str_char_at(r.s, r.p); }
+
+vein _log_ws(r: _LogLe) -> void {
+    while (r.p < ofs_str_len(r.s)) {
+        forge c: stone = _log_ch(r);
+        if (c == 37) { while (r.p < ofs_str_len(r.s) && _log_ch(r) != 10) { r.p = r.p + 1; } }
+        else if (c <= 32) { r.p = r.p + 1; }
+        else { return; }
+    }
+}
+
+vein _log_tem(r: _LogLe, t: obsidian) -> bool {
+    _log_ws(r);
+    forge n: stone = ofs_str_len(t);
+    if (r.p + n > ofs_str_len(r.s)) { return false; }
+    if (ofs_str_substr(r.s, r.p, n) != t) { return false; }
+    r.p = r.p + n;
+    return true;
+}
+
+vein _log_falha(r: _LogLe, m: obsidian) -> stone {
+    if (r.erro == "") {
+        forge linha: stone = 1;
+        forge i: stone = 0;
+        while (i < r.p && i < ofs_str_len(r.s)) { if (ofs_str_char_at(r.s, i) == 10) { linha = linha + 1; } i = i + 1; }
+        r.erro = "linha " + linha + ": " + m;
+    }
+    return 0;
+}
+
+vein _log_letra(c: stone) -> bool { return (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95 || (c >= 48 && c <= 57) || c >= 128; }
+
+vein _log_palavra(r: _LogLe) -> obsidian {
+    forge i: stone = r.p;
+    while (_log_letra(_log_ch(r))) { r.p = r.p + 1; }
+    return ofs_str_substr(r.s, i, r.p - i);
+}
+
+vein _log_lista(l: Logica, itens: Array<stone>, cauda: stone) -> stone {
+    forge i: stone = ofs_array_len(itens) - 1;
+    while (i >= 0) { cauda = _log_termo(l, 1, ".", 0, [itens[i], cauda]); i = i - 1; }
+    return cauda;
+}
+
+vein _log_nada(l: Logica) -> stone { forge v: Array<stone> = []; return _log_termo(l, 1, "[]", 0, v); }
+
+vein _log_primario(l: Logica, r: _LogLe, prof: stone) -> stone {
+    _log_ws(r);
+    if (prof > 200) { return _log_falha(r, "expressao funda demais"); }
+    forge c: stone = _log_ch(r);
+    forge nada: Array<stone> = [];
+    if (c >= 48 && c <= 57) {
+        forge v: stone = 0;
+        forge i: stone = r.p;
+        while (_log_ch(r) >= 48 && _log_ch(r) <= 57) { v = v * 10 + _log_ch(r) - 48; r.p = r.p + 1; }
+        if (r.p - i > 18) { return _log_falha(r, "numero grande demais"); }
+        return _log_termo(l, 2, "", v, nada);
+    }
+    if (c == 40) {
+        r.p = r.p + 1;
+        forge t: stone = _log_expr(l, r, 0, prof + 1);
+        if (r.erro == "" && !_log_tem(r, ")")) { return _log_falha(r, "falta )"); }
+        return t;
+    }
+    if (c == 45) {
+        r.p = r.p + 1;
+        forge t: stone = _log_primario(l, r, prof + 1);
+        if (r.erro != "") { return 0; }
+        if (l.tipo[t] == 2) { return _log_termo(l, 2, "", -l.num[t], nada); }
+        return _log_termo(l, 1, "-", 0, [_log_termo(l, 2, "", 0, nada), t]);
+    }
+    if (c == 91) {
+        r.p = r.p + 1;
+        if (_log_tem(r, "]")) { return _log_nada(l); }
+        forge it: Array<stone> = [];
+        forge mais: bool = true;
+        while (mais && r.erro == "") { ofs_array_push(it, _log_expr(l, r, 0, prof + 1)); mais = _log_tem(r, ","); }
+        forge cauda: stone = 0;
+        if (_log_tem(r, "|")) { cauda = _log_expr(l, r, 0, prof + 1); } else { cauda = _log_nada(l); }
+        if (r.erro == "" && !_log_tem(r, "]")) { return _log_falha(r, "falta ]"); }
+        return _log_lista(l, it, cauda);
+    }
+    if (c == 33) { r.p = r.p + 1; return _log_termo(l, 1, "!", 0, nada); }
+    forge nome: obsidian = "";
+    if (c == 39) {
+        forge i: stone = r.p + 1;
+        r.p = i;
+        while (_log_ch(r) != 39 && _log_ch(r) != 0) { r.p = r.p + 1; }
+        if (_log_ch(r) == 0) { return _log_falha(r, "aspas sem fim"); }
+        nome = ofs_str_substr(r.s, i, r.p - i);
+        r.p = r.p + 1;
+    } else {
+        if (!_log_letra(c)) { return _log_falha(r, "esperava um termo"); }
+        nome = _log_palavra(r);
+        if (c == 95 || (c >= 65 && c <= 90)) {
+            if (nome == "_") { return _log_termo(l, 0, "_", 0, nada); }
+            if (r.vars.has(nome)) { return r.vars.get(nome, 0); }
+            forge v: stone = _log_termo(l, 0, nome, 0, nada);
+            r.vars.set(nome, v);
+            ofs_array_push(r.nomes, nome); ofs_array_push(r.ids, v);
+            return v;
+        }
+    }
+    if (_log_ch(r) != 40) { return _log_termo(l, 1, nome, 0, nada); }
+    r.p = r.p + 1;
+    forge a: Array<stone> = [];
+    forge mais: bool = true;
+    while (mais && r.erro == "") { ofs_array_push(a, _log_expr(l, r, 0, prof + 1)); mais = _log_tem(r, ","); }
+    if (r.erro == "" && !_log_tem(r, ")")) { return _log_falha(r, "falta ) em " + nome); }
+    return _log_termo(l, 1, nome, 0, a);
+}
+
+// nivel 0: comparacoes; 1: + e -; 2: * / mod
+vein _log_expr(l: Logica, r: _LogLe, nivel: stone, prof: stone) -> stone {
+    if (nivel == 3) { return _log_primario(l, r, prof); }
+    forge ops: Array<obsidian> = ["=<", ">=", "=:=", "=\\=", "\\=", "=", "<", ">", "is "];
+    if (nivel == 1) { ops = ["+", "-"]; }
+    if (nivel == 2) { ops = ["*", "/", "mod "]; }
+    forge a: stone = _log_expr(l, r, nivel + 1, prof);
+    while (r.erro == "") {
+        forge op: obsidian = "";
+        cycle (o in ops) { if (op == "") { if (_log_tem(r, o)) { op = o; } } }
+        if (op == "") { return a; }
+        if (op == "is ") { op = "is"; }
+        if (op == "mod ") { op = "mod"; }
+        forge b: stone = _log_expr(l, r, nivel + 1, prof);
+        a = _log_termo(l, 1, op, 0, [a, b]);
+        if (nivel == 0) { return a; }
+    }
+    return a;
+}
+
+vein _log_le(s: obsidian) -> _LogLe {
+    forge r: _LogLe;
+    r.s = s; r.p = 0; r.erro = ""; r.vars = map.new<obsidian, stone>(); r.nomes = []; r.ids = [];
+    return r;
+}
+
+vein _log_chave(l: Logica, t: stone) -> obsidian { return l.nome[t] + "/" + ofs_array_len(l.args[t]); }
+
+vein _log_metas(l: Logica, r: _LogLe) -> Array<stone> {
+    forge m: Array<stone> = [];
+    forge mais: bool = true;
+    while (mais && r.erro == "") {
+        forge neg: bool = false;
+        forge i: stone = r.p;
+        // "nao meta" e "nao(meta)" sao a mesma coisa
+        if (_log_tem(r, "nao ")) { neg = true; } else { r.p = i; }
+        forge t: stone = _log_expr(l, r, 0, 0);
+        if (r.erro == "" && l.tipo[t] == 2) { _log_falha(r, "numero nao e uma meta"); }
+        if (neg) { t = _log_termo(l, 1, "nao", 0, [t]); }
+        ofs_array_push(m, t);
+        mais = _log_tem(r, ",");
+    }
+    return m;
+}
+
+vein _log_interno(k: obsidian) -> bool {
+    forge ks: Array<obsidian> = ["!/0", "nao/1", "=/2", "\\=/2", "is/2", "</2", ">/2", "=</2", ">=/2", "=:=/2", "=\\=/2", "verdade/0", "falha/0"];
+    cycle (x in ks) { if (x == k) { return true; } }
+    return false;
+}
+
+// Le fatos e regras, cada um terminado por ponto, e acrescenta ao programa. "%" comeca comentario. Devolve "" ou o erro com a linha; com erro, nada e acrescentado.
+vein logica_le(l: Logica, texto: obsidian) -> obsidian {
+    forge r: _LogLe = _log_le(texto);
+    forge base: stone = ofs_array_len(l.tipo);
+    forge nc: stone = ofs_array_len(l.cab);
+    _log_ws(r);
+    while (r.p < ofs_str_len(texto) && r.erro == "") {
+        r.vars = map.new<obsidian, stone>(); r.nomes = []; r.ids = [];
+        forge h: stone = _log_primario(l, r, 0);
+        if (r.erro == "") {
+            if (l.tipo[h] != 1) { _log_falha(r, "a cabeca precisa ser um predicado"); }
+            else if (_log_interno(_log_chave(l, h))) { _log_falha(r, "predicado reservado: " + _log_chave(l, h)); }
+        }
+        forge metas: Array<stone> = [];
+        if (r.erro == "" && _log_tem(r, ":-")) { metas = _log_metas(l, r); }
+        if (r.erro == "" && !_log_tem(r, ".")) { _log_falha(r, "falta o ponto final"); }
+        ofs_array_push(l.cab, h); ofs_array_push(l.corpo, metas);
+        _log_ws(r);
+    }
+    if (r.erro != "") {
+        while (ofs_array_len(l.cab) > nc) { ofs_array_pop(l.cab); ofs_array_pop(l.corpo); }
+        _log_corta_termos(l, base);
+        return r.erro;
+    }
+    while (nc < ofs_array_len(l.cab)) {
+        forge k: obsidian = _log_chave(l, l.cab[nc]);
+        if (!l.porpred.has(k)) {
+            forge v: Array<stone> = [];
+            l.porpred.set(k, ofs_array_len(l.clausulas));
+            ofs_array_push(l.clausulas, v);
+        }
+        ofs_array_push(l.clausulas[l.porpred.get(k, 0)], nc);
+        nc = nc + 1;
+    }
+    return "";
+}
+
+// ---- execucao ----
+vein _log_copia(l: Logica, t: stone, m: Map<stone, stone>) -> stone {
+    if (l.tipo[t] == 2) { return t; }
+    if (l.tipo[t] == 0) {
+        if (m.has(t)) { return m.get(t, 0); }
+        forge nada: Array<stone> = [];
+        forge v: stone = _log_termo(l, 0, l.nome[t], 0, nada);
+        m.set(t, v);
+        return v;
+    }
+    forge a: Array<stone> = l.args[t];
+    if (ofs_array_len(a) == 0) { return t; }
+    forge b: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { ofs_array_push(b, _log_copia(l, a[i], m)); i = i + 1; }
+    return _log_termo(l, 1, l.nome[t], 0, b);
+}
+
+vein _log_conta(l: Logica, t: stone) -> stone {
+    t = _log_ve(l, t);
+    if (l.tipo[t] == 2) { return l.num[t]; }
+    if (l.tipo[t] == 0) { quake "conta com variavel sem valor: " + l.nome[t]; }
+    forge a: Array<stone> = l.args[t];
+    if (ofs_array_len(a) == 2) {
+        forge x: stone = _log_conta(l, a[0]);
+        forge y: stone = _log_conta(l, a[1]);
+        forge o: obsidian = l.nome[t];
+        if (o == "+") { return x + y; }
+        if (o == "-") { return x - y; }
+        if (o == "*") { return x * y; }
+        if ((o == "/" || o == "mod") && y == 0) { quake "divisao por zero"; }
+        if (o == "/") { return x / y; }
+        if (o == "mod") { return ((x % y) + y) % y; }
+    }
+    quake "nao e uma conta: " + logica_texto(l, t);
+    return 0;
+}
+
+// Texto de um termo, com listas entre colchetes.
+vein logica_texto(l: Logica, t: stone) -> obsidian {
+    t = _log_ve(l, t);
+    if (l.tipo[t] == 2) { return "" + l.num[t]; }
+    if (l.tipo[t] == 0) { if (l.nome[t] == "_") { return "_" + t; } return l.nome[t]; }
+    forge a: Array<stone> = l.args[t];
+    if (l.nome[t] == "." && ofs_array_len(a) == 2) {
+        forge s: obsidian = "[" + logica_texto(l, a[0]);
+        forge c: stone = _log_ve(l, a[1]);
+        while (l.tipo[c] == 1 && l.nome[c] == "." && ofs_array_len(l.args[c]) == 2) {
+            forge b: Array<stone> = l.args[c];
+            s = s + ", " + logica_texto(l, b[0]);
+            c = _log_ve(l, b[1]);
+        }
+        if (l.tipo[c] != 1 || l.nome[c] != "[]") { s = s + "|" + logica_texto(l, c); }
+        return s + "]";
+    }
+    if (ofs_array_len(a) == 0) { return l.nome[t]; }
+    forge s: obsidian = l.nome[t] + "(";
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { if (i > 0) { s = s + ", "; } s = s + logica_texto(l, a[i]); i = i + 1; }
+    return s + ")";
+}
+
+// Metas numa lista encadeada: gt termo, gp proxima, gc altura da pilha de escolhas para o corte.
+vein _log_resolve(l: Logica, metas: Array<stone>, max: stone, passos: Array<stone>, achou: vein() -> void, prof: stone) -> stone {
+    if (prof > 50) { quake "negacao funda demais"; }
+    forge gt: Array<stone> = [];
+    forge gp: Array<stone> = [];
+    forge gc: Array<stone> = [];
+    forge atual: stone = -1;
+    forge i: stone = ofs_array_len(metas) - 1;
+    while (i >= 0) { ofs_array_push(gt, metas[i]); ofs_array_push(gp, atual); ofs_array_push(gc, 0); atual = ofs_array_len(gt) - 1; i = i - 1; }
+    // escolhas em blocos de 5: meta, proxima clausula, trilha, termos, metas
+    forge esc: Array<stone> = [];
+    forge n: stone = 0;
+    forge volta: bool = false;
+    forge desde: stone = 0;
+    while (true) {
+        if (volta) {
+            if (ofs_array_len(esc) == 0) { return n; }
+            forge ng: stone = ofs_array_pop(esc);
+            forge nt: stone = ofs_array_pop(esc);
+            _log_desfaz(l, ofs_array_pop(esc));
+            desde = ofs_array_pop(esc);
+            atual = ofs_array_pop(esc);
+            _log_corta_termos(l, nt);
+            while (ofs_array_len(gt) > ng) { ofs_array_pop(gt); ofs_array_pop(gp); ofs_array_pop(gc); }
+            volta = false;
+        }
+        if (atual < 0) {
+            n = n + 1;
+            achou();
+            if (n >= max) { return n; }
+            volta = true;
+            continue;
+        }
+        passos[0] = passos[0] - 1;
+        if (passos[0] < 0) { quake "limite de passos"; }
+        forge g: stone = _log_ve(l, gt[atual]);
+        if (l.tipo[g] != 1) { quake "meta sem predicado: " + logica_texto(l, g); }
+        forge a: Array<stone> = l.args[g];
+        forge k: obsidian = _log_chave(l, g);
+        if (_log_interno(k)) {
+            forge ok: bool = true;
+            if (k == "!/0") { while (ofs_array_len(esc) > gc[atual]) { ofs_array_pop(esc); } }
+            else if (k == "falha/0") { ok = false; }
+            else if (k == "=/2") { ok = _log_une(l, a[0], a[1]); }
+            else if (k == "nao/1" || k == "\\=/2") {
+                forge tr: stone = ofs_array_len(l.trilha);
+                forge nt: stone = ofs_array_len(l.tipo);
+                if (k == "nao/1") { ok = _log_resolve(l, [a[0]], 1, passos, geode () -> void { }, prof + 1) == 0; }
+                else { ok = !_log_une(l, a[0], a[1]); }
+                _log_desfaz(l, tr);
+                _log_corta_termos(l, nt);
+            }
+            else if (k == "is/2") { forge nada: Array<stone> = []; ok = _log_une(l, a[0], _log_termo(l, 2, "", _log_conta(l, a[1]), nada)); }
+            else if (k != "verdade/0") {
+                forge x: stone = _log_conta(l, a[0]);
+                forge y: stone = _log_conta(l, a[1]);
+                forge o: obsidian = l.nome[g];
+                if (o == "<") { ok = x < y; } else if (o == ">") { ok = x > y; } else if (o == "=<") { ok = x <= y; } else if (o == ">=") { ok = x >= y; } else if (o == "=:=") { ok = x == y; } else { ok = x != y; }
+            }
+            if (ok) { atual = gp[atual]; } else { volta = true; }
+            desde = 0;
+            continue;
+        }
+        forge pr: stone = l.porpred.get(k, -1);
+        if (pr < 0) { quake "predicado desconhecido: " + k; }
+        forge cs: Array<stone> = l.clausulas[pr];
+        forge entrou: bool = false;
+        while (desde < ofs_array_len(cs) && !entrou) {
+            forge c: stone = cs[desde];
+            desde = desde + 1;
+            forge tr: stone = ofs_array_len(l.trilha);
+            forge nt: stone = ofs_array_len(l.tipo);
+            forge ng: stone = ofs_array_len(gt);
+            forge m: Map<stone, stone> = map.new<stone, stone>();
+            if (_log_une(l, g, _log_copia(l, l.cab[c], m))) {
+                entrou = true;
+                forge corte: stone = ofs_array_len(esc);
+                if (desde < ofs_array_len(cs)) { ofs_array_push(esc, atual); ofs_array_push(esc, desde); ofs_array_push(esc, tr); ofs_array_push(esc, nt); ofs_array_push(esc, ng); }
+                forge prox: stone = gp[atual];
+                forge b: Array<stone> = l.corpo[c];
+                forge j: stone = ofs_array_len(b) - 1;
+                while (j >= 0) { ofs_array_push(gt, _log_copia(l, b[j], m)); ofs_array_push(gp, prox); ofs_array_push(gc, corte); prox = ofs_array_len(gt) - 1; j = j - 1; }
+                atual = prox;
+            } else { _log_desfaz(l, tr); _log_corta_termos(l, nt); }
+        }
+        if (!entrou) { volta = true; }
+        desde = 0;
+    }
+    return n;
+}
+
+// Consulta, como "avo(X, Y), nao pai(Y, _)". Cada solucao e um mapa de variavel para texto; sem variaveis, uma solucao vazia quer dizer "sim". Para em `max` solucoes (`cortado` avisa) ou com erro em `max_passos` passos.
+vein logica_consulta(l: Logica, consulta: obsidian, max: stone = 1000, max_passos: stone = 1000000) -> LogRes {
+    forge res: LogRes;
+    res.ok = false; res.erro = ""; res.solucoes = []; res.cortado = false;
+    forge base: stone = ofs_array_len(l.tipo);
+    forge r: _LogLe = _log_le(consulta);
+    forge metas: Array<stone> = _log_metas(l, r);
+    if (r.erro == "") { _log_tem(r, "."); _log_ws(r); if (r.p < ofs_str_len(consulta)) { _log_falha(r, "sobrou texto depois da consulta"); } }
+    if (r.erro != "") { _log_corta_termos(l, base); res.erro = r.erro; return res; }
+    forge sols: Array<Map<obsidian, obsidian>> = res.solucoes;
+    forge nomes: Array<obsidian> = r.nomes;
+    forge ids: Array<stone> = r.ids;
+    if (max < 1) { max = 1; }
+    tremor {
+        forge n: stone = _log_resolve(l, metas, max, [max_passos], geode () -> void {
+            forge m: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+            forge i: stone = 0;
+            while (i < ofs_array_len(ids)) { m.set(nomes[i], logica_texto(l, ids[i])); i = i + 1; }
+            ofs_array_push(sols, m);
+        }, 0);
+        res.ok = true;
+        res.cortado = n >= max;
+    } catch (e) { res.erro = "" + e; }
+    _log_desfaz(l, 0);
+    _log_corta_termos(l, base);
+    return res;
+}
+
+// A consulta tem ao menos uma solucao? Erro na consulta e lancado (quake).
+vein logica_vale(l: Logica, consulta: obsidian) -> bool {
+    forge r: LogRes = logica_consulta(l, consulta, 1);
+    if (!r.ok) { quake "logica: " + r.erro; }
+    return ofs_array_len(r.solucoes) > 0;
+}

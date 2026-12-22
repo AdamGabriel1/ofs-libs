@@ -1,0 +1,108 @@
+// plural-pt: plural e singular de substantivos e adjetivos do portugues, por regra e lista de excecoes, e contagem com a forma certa.
+// Preserva a palavra em minusculas ou com inicial maiuscula. Entrada em UTF-8.
+attach {utf8}
+
+vein _plu_fim(s: obsidian, suf: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    forge m: stone = ofs_str_len(suf);
+    return n >= m && ofs_str_substr(s, n - m, m) == suf;
+}
+
+vein _plu_troca(s: obsidian, n: stone, por: obsidian) -> obsidian { return ofs_str_substr(s, 0, ofs_str_len(s) - n) + por; }
+
+// Excecoes: singular e plural lado a lado.
+vein _plu_excecoes() -> Array<obsidian> {
+    forge e: Array<obsidian> = [
+        "mão", "mãos", "irmão", "irmãos", "cidadão", "cidadãos", "cristão", "cristãos", "grão", "grãos", "órgão", "órgãos", "órfão", "órfãos",
+        "bênção", "bênçãos", "sótão", "sótãos", "chão", "chãos", "vão", "vãos", "pagão", "pagãos", "artesão", "artesãos", "corrimão", "corrimãos",
+        "são", "sãos", "acórdão", "acórdãos", "ancião", "anciãos", "aldeão", "aldeãos", "concidadão", "concidadãos",
+        "pão", "pães", "cão", "cães", "alemão", "alemães", "capitão", "capitães", "catalão", "catalães", "charlatão", "charlatães",
+        "escrivão", "escrivães", "guardião", "guardiães", "tabelião", "tabeliães", "sacristão", "sacristães", "capelão", "capelães",
+        "mal", "males", "cônsul", "cônsules", "mel", "méis", "fel", "féis", "caráter", "caracteres", "júnior", "juniores", "sênior", "seniores",
+        "deus", "deuses", "gás", "gases", "mês", "meses", "rês", "reses", "ás", "ases", "cós", "coses", "cais", "cais", "xis", "xis", "pires", "pires",
+        "réptil", "répteis", "projétil", "projéteis", "hífen", "hifens", "abdômen", "abdomens", "cânon", "cânones", "item", "itens", "qualquer", "quaisquer",
+        "adeus", "adeuses", "país", "países", "raiz", "raízes", "juiz", "juízes", "simples", "simples", "campus", "campi"];
+    return e;
+}
+
+vein _plu_acentuada(s: obsidian) -> bool {
+    cycle (c in utf8.chars(s)) { if (ofs_str_contains("áéíóúâêô", c)) { return true; } }
+    return false;
+}
+
+vein _plu_maiuscula(s: obsidian, original: obsidian) -> obsidian {
+    forge t: stone = utf8.seq_len(original, 0);
+    forge c: obsidian = ofs_str_substr(original, 0, t);
+    if (utf8.lower(c) == c) { return s; }
+    if (ofs_str_len(original) > t && utf8.upper(original) == original) { return utf8.upper(s); }
+    forge u: stone = utf8.seq_len(s, 0);
+    return utf8.upper(ofs_str_substr(s, 0, u)) + ofs_str_substr(s, u, ofs_str_len(s) - u);
+}
+
+vein _plu_regra(p: obsidian) -> obsidian {
+    if (_plu_fim(p, "ão")) { return _plu_troca(p, 3, "ões"); }
+    if (_plu_fim(p, "al")) { return _plu_troca(p, 1, "is"); }
+    if (_plu_fim(p, "ul")) { return _plu_troca(p, 1, "is"); }
+    // oxitona ganha acento (papel, papéis; lençol, lençóis); paroxitona ja tem acento (nível, níveis)
+    if (_plu_fim(p, "el")) { if (_plu_acentuada(p)) { return _plu_troca(p, 1, "is"); } return _plu_troca(p, 2, "éis"); }
+    if (_plu_fim(p, "ol")) { if (_plu_acentuada(p)) { return _plu_troca(p, 1, "is"); } return _plu_troca(p, 2, "óis"); }
+    if (_plu_fim(p, "il")) { if (_plu_acentuada(p)) { return _plu_troca(p, 2, "eis"); } return _plu_troca(p, 1, "s"); }
+    if (_plu_fim(p, "m")) { return _plu_troca(p, 1, "ns"); }
+    if (_plu_fim(p, "ês")) { return _plu_troca(p, 3, "eses"); }
+    if (_plu_fim(p, "s") || _plu_fim(p, "x")) { return p; }
+    if (_plu_fim(p, "r") || _plu_fim(p, "z")) { return p + "es"; }
+    return p + "s";
+}
+
+// Plural de uma palavra no singular: "pão" -> "pães", "papel" -> "papéis". Em nome composto com hifen ou espaco, so o ultimo elemento varia.
+vein plural_pt(palavra: obsidian) -> obsidian {
+    if (palavra == "") { return ""; }
+    forge i: stone = ofs_str_len(palavra) - 1;
+    while (i >= 0 && ofs_str_char_at(palavra, i) != 45 && ofs_str_char_at(palavra, i) != 32) { i = i - 1; }
+    forge antes: obsidian = ofs_str_substr(palavra, 0, i + 1);
+    forge ult: obsidian = ofs_str_substr(palavra, i + 1, ofs_str_len(palavra) - i - 1);
+    if (ult == "") { return palavra; }
+    forge p: obsidian = utf8.lower(ult);
+    forge e: Array<obsidian> = _plu_excecoes();
+    forge k: stone = 0;
+    while (k < ofs_array_len(e)) { if (e[k] == p) { return antes + _plu_maiuscula(e[k + 1], ult); } k = k + 2; }
+    return antes + _plu_maiuscula(_plu_regra(p), ult);
+}
+
+// Singular de uma palavra no plural, por aproximacao: "papéis" -> "papel", "flores" -> "flor". O portugues e ambiguo aqui; veja os limites.
+vein singular_pt(palavra: obsidian) -> obsidian {
+    forge p: obsidian = utf8.lower(palavra);
+    forge e: Array<obsidian> = _plu_excecoes();
+    forge k: stone = 1;
+    while (k < ofs_array_len(e)) { if (e[k] == p) { return _plu_maiuscula(e[k - 1], palavra); } k = k + 2; }
+    forge r: obsidian = p;
+    forge n: stone = ofs_str_len(p);
+    if (n < 3 || !_plu_fim(p, "s")) { return palavra; }
+    if (_plu_fim(p, "ões") || _plu_fim(p, "ães")) { r = _plu_troca(p, 4, "ão"); }
+    else if (_plu_fim(p, "éis")) { r = _plu_troca(p, 4, "el"); }
+    else if (_plu_fim(p, "óis")) { r = _plu_troca(p, 4, "ol"); }
+    else if (_plu_fim(p, "ais")) { r = _plu_troca(p, 2, "l"); }
+    else if (_plu_fim(p, "uis")) { r = _plu_troca(p, 2, "l"); }
+    // "níveis" -> "nível", "fáceis" -> "fácil": sem dicionario, -vel e o caso comum
+    else if (_plu_fim(p, "veis")) { r = _plu_troca(p, 2, "l"); }
+    else if (_plu_fim(p, "eis") && _plu_acentuada(p)) { r = _plu_troca(p, 3, "il"); }
+    else if (_plu_fim(p, "ns")) { r = _plu_troca(p, 2, "m"); }
+    else if (_plu_fim(p, "eses")) { r = _plu_troca(p, 4, "ês"); }
+    else if (_plu_fim(p, "res") || _plu_fim(p, "zes")) {
+        // -es depois de vogal + r/z: "flores", "luzes"; "torres" e "padres" ficam com o e
+        forge c: obsidian = ofs_str_substr(p, 0, n - 3);
+        if (_plu_fim(c, "a") || _plu_fim(c, "e") || _plu_fim(c, "i") || _plu_fim(c, "o") || _plu_fim(c, "u") || _plu_fim(c, "í")) { r = _plu_troca(p, 2, ""); } else { r = _plu_troca(p, 1, ""); }
+    }
+    // "barris", "funis": sem acento e oxitona em -il; com acento ("lápis") e invariavel
+    else if (_plu_fim(p, "is") && !_plu_acentuada(p)) { r = _plu_troca(p, 1, "l"); }
+    else if (_plu_fim(p, "is") || _plu_fim(p, "us") || _plu_fim(p, "ês") || _plu_fim(p, "ás") || _plu_fim(p, "ós")) { return palavra; }
+    else { r = _plu_troca(p, 1, ""); }
+    return _plu_maiuscula(r, palavra);
+}
+
+// Numero com a palavra na forma certa: "1 item", "3 itens", "0 itens". Passe `plural` quando a regra nao servir.
+vein plural_conta(n: stone, singular: obsidian, plural: obsidian = "") -> obsidian {
+    if (n == 1 || n == -1) { return "" + n + " " + singular; }
+    if (plural != "") { return "" + n + " " + plural; }
+    return "" + n + " " + plural_pt(singular);
+}

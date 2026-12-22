@@ -1,0 +1,144 @@
+// busca-texto: indice invertido em memoria com ordenacao por relevancia BM25, para textos em portugues.
+// Termos passam por minusculas, sem acento, sem palavras vazias e, se pedido, por radical.
+claim rift
+attach {map}
+attach {F:../../tokenizador/lib/tokenizador.ofs}
+attach {F:../../radical-pt/lib/radical_pt.ofs}
+
+extern vein log(x: crystal) -> crystal
+
+monolith BuscaIndice { radical: bool  ids: Array<obsidian>  ativo: Array<bool>  tamanhos: Array<stone>  total: stone  vivos: stone  pos: Map<obsidian, stone>  termos: Map<obsidian, stone>  docs: Array<Array<stone>>  freqs: Array<Array<stone>> }
+monolith BuscaAchado { id: obsidian  nota: crystal }
+
+// Indice vazio. Com `radical`, "cidades" encontra "cidade".
+vein busca_novo(radical: bool = true) -> BuscaIndice {
+    forge i: BuscaIndice;
+    i.radical = radical; i.total = 0; i.vivos = 0;
+    i.ids = []; i.ativo = []; i.tamanhos = []; i.docs = []; i.freqs = [];
+    i.pos = map.new<obsidian, stone>();
+    i.termos = map.new<obsidian, stone>();
+    return i;
+}
+
+// Radicais do texto; em `exatos` vai a forma sem acento de cada um, com "=" na frente.
+vein _busca_termos(i: BuscaIndice, s: obsidian, exatos: Array<obsidian>) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge l_t1 = tkz_tokens(s); forge i_t1: stone = 0; while (i_t1 < ofs_array_len(l_t1)) { forge t = l_t1[i_t1]; i_t1 = i_t1 + 1;
+        if (t.tipo == "pontuacao") { continue; }
+        forge n: obsidian = tkz_normaliza(t.texto);
+        if (tkz_vazia(n)) { continue; }
+        ofs_array_push(exatos, "=" + n);
+        if (i.radical && t.tipo == "palavra") { n = tkz_normaliza(radical_pt(t.texto)); }
+        ofs_array_push(r, n);
+    }
+    return r;
+}
+
+// Inclui um documento. Se o id ja existir, substitui o texto.
+vein busca_inclui(i: BuscaIndice, id: obsidian, texto: obsidian) -> void {
+    busca_remove(i, id);
+    forge d: stone = ofs_array_len(i.ids);
+    forge exatos: Array<obsidian> = [];
+    forge ts: Array<obsidian> = _busca_termos(i, texto, exatos);
+    forge n: stone = ofs_array_len(ts);
+    if (i.radical) { cycle (x in exatos) { ofs_array_push(ts, x); } }
+    ofs_array_push(i.ids, id); ofs_array_push(i.ativo, true); ofs_array_push(i.tamanhos, n);
+    i.pos.set(id, d);
+    i.total = i.total + n;
+    i.vivos = i.vivos + 1;
+    cycle (t in ts) {
+        forge k: stone = i.termos.get(t, -1);
+        if (k < 0) {
+            k = ofs_array_len(i.docs);
+            i.termos.set(t, k);
+            forge a: Array<stone> = [];
+            forge b: Array<stone> = [];
+            ofs_array_push(i.docs, a); ofs_array_push(i.freqs, b);
+        }
+        forge ds: Array<stone> = i.docs[k];
+        forge fs: Array<stone> = i.freqs[k];
+        forge u: stone = ofs_array_len(ds) - 1;
+        if (u >= 0 && ds[u] == d) { fs[u] = fs[u] + 1; } else { ofs_array_push(ds, d); ofs_array_push(fs, 1); }
+    }
+}
+
+// Tira um documento da busca. false se o id nao existir. O espaco das listas so volta com um indice novo.
+vein busca_remove(i: BuscaIndice, id: obsidian) -> bool {
+    forge d: stone = i.pos.get(id, -1);
+    if (d < 0) { return false; }
+    i.pos.remove(id);
+    i.ativo[d] = false;
+    i.total = i.total - i.tamanhos[d];
+    i.vivos = i.vivos - 1;
+    return true;
+}
+
+// Quantos documentos ha no indice.
+vein busca_tamanho(i: BuscaIndice) -> stone { return i.vivos; }
+
+// Documentos com pelo menos um termo da consulta (ou todos, com `todos`), do mais relevante para o menos, ate `max`. Empate fica na ordem de inclusao.
+vein busca(i: BuscaIndice, consulta: obsidian, max: stone = 10, todos: bool = false) -> Array<BuscaAchado> {
+    forge r: Array<BuscaAchado> = [];
+    if (i.vivos == 0 || max < 1) { return r; }
+    forge media: crystal = (i.total as crystal) / (i.vivos as crystal);
+    forge usados: Map<obsidian, bool> = map.new<obsidian, bool>();
+    forge ind: Map<stone, stone> = map.new<stone, stone>();
+    forge cand: Array<stone> = [];
+    forge nota: Array<crystal> = [];
+    forge bate: Array<stone> = [];
+    forge pedidos: stone = 0;
+    forge exatos: Array<obsidian> = [];
+    forge pos: stone = -1;
+    forge ts: Array<obsidian> = _busca_termos(i, consulta, exatos);
+    cycle (radical in ts) {
+        pos = pos + 1;
+        forge t: obsidian = radical;
+        // quem digita sem acento ("pao") nao chega ao radical de "pão": tenta a forma exata
+        if (!i.termos.has(t)) { t = exatos[pos]; }
+        if (usados.has(t)) { continue; }
+        usados.set(t, true);
+        pedidos = pedidos + 1;
+        forge k: stone = i.termos.get(t, -1);
+        if (k < 0) { continue; }
+        forge ds: Array<stone> = i.docs[k];
+        forge fs: Array<stone> = i.freqs[k];
+        forge df: stone = 0;
+        cycle (d in ds) { if (i.ativo[d]) { df = df + 1; } }
+        if (df == 0) { continue; }
+        // BM25 com k1 = 1.2 e b = 0.75; o 1 + deixa o idf sempre positivo
+        forge idf: crystal = log(1.0 + ((i.vivos - df) as crystal + 0.5) / ((df as crystal) + 0.5));
+        forge j: stone = 0;
+        while (j < ofs_array_len(ds)) {
+            forge d: stone = ds[j];
+            if (i.ativo[d]) {
+                forge f: crystal = fs[j] as crystal;
+                // variavel propria: no binario nativo do ofs 3.0.27, `m.campo[i] as crystal` da valor errado
+                forge tam: stone = i.tamanhos[d];
+                forge p: crystal = idf * f * 2.2 / (f + 1.2 * (0.25 + 0.75 * (tam as crystal) / media));
+                forge c: stone = ind.get(d, -1);
+                if (c < 0) { ind.set(d, ofs_array_len(cand)); ofs_array_push(cand, d); ofs_array_push(nota, p); ofs_array_push(bate, 1); }
+                else { nota[c] = nota[c] + p; bate[c] = bate[c] + 1; }
+            }
+            j = j + 1;
+        }
+    }
+    // shortcut: selecao dos `max` melhores em O(max * candidatos); trocar por heap se `max` passar de algumas centenas
+    forge saiu: Array<bool> = [];
+    cycle (c in cand) { ofs_array_push(saiu, false); }
+    while (ofs_array_len(r) < max) {
+        forge m: stone = -1;
+        forge j: stone = 0;
+        while (j < ofs_array_len(cand)) {
+            if (!saiu[j] && (!todos || bate[j] == pedidos)) {
+                if (m < 0 || nota[j] > nota[m] || (nota[j] == nota[m] && cand[j] < cand[m])) { m = j; }
+            }
+            j = j + 1;
+        }
+        if (m < 0) { break; }
+        saiu[m] = true;
+        forge a: BuscaAchado;
+        a.id = i.ids[cand[m]]; a.nota = nota[m];
+        ofs_array_push(r, a);
+    }
+    return r;
+}

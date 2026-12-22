@@ -1,0 +1,55 @@
+// Testes do logica.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/logica.ofs}
+
+attach {map}
+vein todas(l: Logica, q: obsidian, v: obsidian) -> obsidian {
+    forge r: LogRes = logica_consulta(l, q);
+    if (!r.ok) { return "erro: " + r.erro; }
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.solucoes)) { forge m: Map<obsidian, obsidian> = r.solucoes[i]; s = s + m.get(v, "?") + ";"; i = i + 1; }
+    return s;
+}
+core main() {
+    ofstest_iniciar();
+    forge l: Logica = logica_nova();
+    forge p: obsidian = "% familia\npai(joao, maria). pai(joao, pedro).\npai(maria, ana). pai(pedro, luis).\navo(X, Z) :- pai(X, Y), pai(Y, Z).\nancestral(X, Y) :- pai(X, Y).\nancestral(X, Z) :- pai(X, Y), ancestral(Y, Z).\n";
+    ofstest_igual("le", logica_le(l, p), "");
+    ofstest_igual("fatos", todas(l, "pai(joao, X)", "X"), "maria;pedro;");
+    ofstest_igual("regra", todas(l, "avo(joao, N)", "N"), "ana;luis;");
+    ofstest_igual("recursao", todas(l, "ancestral(joao, N).", "N"), "maria;pedro;ana;luis;");
+    ofstest_igual("para tras", todas(l, "avo(A, luis)", "A"), "joao;");
+    ofstest_check("sim e nao", logica_vale(l, "pai(joao, maria)") && !logica_vale(l, "pai(maria, joao)"));
+    ofstest_igual("negacao", todas(l, "pai(_, X), nao pai(X, _)", "X"), "ana;luis;");
+    ofstest_igual("listas", logica_le(l, "junta([], L, L). junta([H|T], L, [H|R]) :- junta(T, L, R).\nmembro(X, [X|_]). membro(X, [_|T]) :- membro(X, T).\nperm([], []). perm(L, [H|T]) :- tira(H, L, R), perm(R, T).\ntira(X, [X|T], T). tira(X, [H|T], [H|R]) :- tira(X, T, R).\n"), "");
+    ofstest_igual("junta", todas(l, "junta([1, 2], [3], X)", "X"), "[1, 2, 3];");
+    ofstest_igual("junta de tras para frente", todas(l, "junta(X, Y, [a, b])", "X"), "[];[a];[a, b];");
+    ofstest_igual("permutacoes", todas(l, "perm([1, 2, 3], P)", "P"), "[1, 2, 3];[1, 3, 2];[2, 1, 3];[2, 3, 1];[3, 1, 2];[3, 2, 1];");
+    ofstest_igual("cauda aberta", todas(l, "X = [a, b|T]", "X"), "[a, b|T];");
+    ofstest_igual("contas", logica_le(l, "fat(0, 1) :- !. fat(N, F) :- N > 0, M is N - 1, fat(M, G), F is N * G.\nmax(X, Y, X) :- X >= Y, !. max(_, Y, Y).\n"), "");
+    ofstest_igual("fatorial", todas(l, "fat(10, F)", "F"), "3628800;");
+    ofstest_igual("corte", todas(l, "max(5, 3, M)", "M") + todas(l, "max(2, 3, M)", "M"), "5;3;");
+    ofstest_igual("precedencia", todas(l, "X is 2 + 3 * 4 - (1 + 1) * 2 mod 3", "X"), "13;");
+    ofstest_igual("mod e negativo", todas(l, "X is -7 mod 3", "X"), "2;");
+    ofstest_check("comparacoes", logica_vale(l, "1 =< 1, 2 >= 1, 1 < 2, 3 =:= 1 + 2, 1 =\\= 2, a \\= b") && !logica_vale(l, "a \\= a"));
+    // 5 rainhas: 10 solucoes, valor conhecido
+    logica_le(l, "seg(_, _, []). seg(Q, D, [R|Rs]) :- Q =\\= R + D, Q =\\= R - D, E is D + 1, seg(Q, E, Rs).\nrainhas(L, []) :- L = []. rainhas(L, [Q|Qs]) :- tira(Q, L, R), rainhas(R, Qs), seg(Q, 1, Qs).\n");
+    ofstest_igual_num("5 rainhas tem 10 solucoes", ofs_array_len(logica_consulta(l, "rainhas([1, 2, 3, 4, 5], Q)").solucoes), 10);
+    ofstest_igual("aspas", logica_le(l, "cidade('Sao Paulo', sp). cidade('Rio', rj)."), "");
+    ofstest_igual("atomo com espaco", todas(l, "cidade(C, sp)", "C"), "Sao Paulo;");
+    forge r: LogRes = logica_consulta(l, "membro(X, [1, 2, 3, 4])", 2);
+    ofstest_check("limite de solucoes", r.ok && r.cortado && ofs_array_len(r.solucoes) == 2);
+    logica_le(l, "sem_fim(X) :- sem_fim(X).");
+    ofstest_igual("laco sem fim", logica_consulta(l, "sem_fim(1)", 1, 5000).erro, "limite de passos");
+    forge n: stone = ofs_array_len(l.tipo);
+    todas(l, "perm([1, 2, 3], P)", "P"); logica_consulta(l, "sem_fim(1)", 1, 500);
+    ofstest_igual_num("consulta nao deixa resto na memoria", ofs_array_len(l.tipo), n);
+    ofstest_igual("desconhecido", logica_consulta(l, "nada(X)").erro, "predicado desconhecido: nada/1");
+    ofstest_igual("conta sem valor", logica_consulta(l, "X is Y + 1").erro, "conta com variavel sem valor: Y");
+    ofstest_igual("divisao por zero", logica_consulta(l, "X is 1 / 0").erro, "divisao por zero");
+    ofstest_igual("erro com linha", logica_le(l, "a(1).\nb(2)\nc(3)."), "linha 3: falta o ponto final");
+    ofstest_igual("programa com erro nao entra", logica_consulta(l, "a(X)").erro, "predicado desconhecido: a/1");
+    ofstest_check("mais erros", logica_le(l, "a(.") != "" && logica_le(l, "X :- a.") != "" && logica_le(l, "a('x") != "" && logica_le(l, "a([1).") != "" && logica_le(l, "falha.") != "" && !logica_consulta(l, "").ok && !logica_consulta(l, "pai(X, Y) pai").ok);
+    ofstest_resumo();
+}

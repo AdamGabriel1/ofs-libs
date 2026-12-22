@@ -1,0 +1,10 @@
+attach {F:../lib/complexos.ofs}
+
+core main() {
+    forge a: Complexo = cpx(3.0, 4.0);
+    echo(cpx_mod(a));                                  // 5.0
+    echo(cpx_texto(cpx_mul(a, cpx(0.0, 1.0))));        // -4.0+3.0i
+    echo(cpx_texto(cpx_raiz(cpx(-4.0, 0.0))));         // 0.0+2.0i
+    forge r: CpxRaizes = cpx_bhaskara(1.0, 2.0, 5.0);
+    echo(cpx_texto(r.a) + " e " + cpx_texto(r.b));     // -1.0+2.0i e -1.0-2.0i
+}

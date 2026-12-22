@@ -1,0 +1,9 @@
+name = base58
+version = 0.1.0
+description = Codificacao Base58 (alfabeto do Bitcoin) e Base58Check com soma SHA-256 dupla
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/base58.ofs
+channel = beta
+tags = base58, encoding, bitcoin
+include = lib

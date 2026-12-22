@@ -1,0 +1,203 @@
+// imutavel: lista e mapa que nunca mudam. Cada alteracao devolve uma versao nova, que divide com a antiga quase toda a memoria.
+// As duas sao arvores AVL: leitura, troca, insercao e remocao custam O(log n), e as versoes antigas continuam validas.
+
+monolith ImNo<T> { chave: obsidian  valor: T  alt: stone  tam: stone  esq: ImNo<T>  dir: ImNo<T> }
+monolith ImLista<T> { raiz: ImNo<T> }
+monolith ImMapa<T> { raiz: ImNo<T> }
+
+vein _im_alt<T>(n: ImNo<T>) -> stone { if (n == null) { return 0; } return n.alt; }
+vein _im_tam<T>(n: ImNo<T>) -> stone { if (n == null) { return 0; } return n.tam; }
+
+vein _im_no<T>(chave: obsidian, valor: T, esq: ImNo<T>, dir: ImNo<T>) -> ImNo<T> {
+    forge n: ImNo<T>;
+    n.chave = chave; n.valor = valor; n.esq = esq; n.dir = dir;
+    n.tam = _im_tam<T>(esq) + _im_tam<T>(dir) + 1;
+    n.alt = _im_alt<T>(esq) + 1;
+    if (_im_alt<T>(dir) >= n.alt) { n.alt = _im_alt<T>(dir) + 1; }
+    return n;
+}
+
+// No novo, com rotacao se os lados diferirem em 2.
+vein _im_equilibra<T>(k: obsidian, v: T, e: ImNo<T>, d: ImNo<T>) -> ImNo<T> {
+    if (_im_alt<T>(e) > _im_alt<T>(d) + 1) {
+        if (_im_alt<T>(e.esq) >= _im_alt<T>(e.dir)) { return _im_no<T>(e.chave, e.valor, e.esq, _im_no<T>(k, v, e.dir, d)); }
+        forge m: ImNo<T> = e.dir;
+        return _im_no<T>(m.chave, m.valor, _im_no<T>(e.chave, e.valor, e.esq, m.esq), _im_no<T>(k, v, m.dir, d));
+    }
+    if (_im_alt<T>(d) > _im_alt<T>(e) + 1) {
+        if (_im_alt<T>(d.dir) >= _im_alt<T>(d.esq)) { return _im_no<T>(d.chave, d.valor, _im_no<T>(k, v, e, d.esq), d.dir); }
+        forge m: ImNo<T> = d.esq;
+        return _im_no<T>(m.chave, m.valor, _im_no<T>(k, v, e, m.esq), _im_no<T>(d.chave, d.valor, m.dir, d.dir));
+    }
+    return _im_no<T>(k, v, e, d);
+}
+
+vein _im_primeiro<T>(n: ImNo<T>) -> ImNo<T> { if (n.esq == null) { return n; } return _im_primeiro<T>(n.esq); }
+
+// Junta os dois lados de um no removido.
+vein _im_funde<T>(e: ImNo<T>, d: ImNo<T>) -> ImNo<T> {
+    if (e == null) { return d; }
+    if (d == null) { return e; }
+    forge p: ImNo<T> = _im_primeiro<T>(d);
+    return _im_equilibra<T>(p.chave, p.valor, e, _im_tira<T>(d, 0));
+}
+
+vein _im_pega<T>(n: ImNo<T>, i: stone) -> ImNo<T> {
+    forge e: stone = _im_tam<T>(n.esq);
+    if (i < e) { return _im_pega<T>(n.esq, i); }
+    if (i > e) { return _im_pega<T>(n.dir, i - e - 1); }
+    return n;
+}
+
+vein _im_insere<T>(n: ImNo<T>, i: stone, v: T) -> ImNo<T> {
+    if (n == null) { return _im_no<T>("", v, null, null); }
+    forge e: stone = _im_tam<T>(n.esq);
+    if (i <= e) { return _im_equilibra<T>(n.chave, n.valor, _im_insere<T>(n.esq, i, v), n.dir); }
+    return _im_equilibra<T>(n.chave, n.valor, n.esq, _im_insere<T>(n.dir, i - e - 1, v));
+}
+
+vein _im_troca<T>(n: ImNo<T>, i: stone, v: T) -> ImNo<T> {
+    forge e: stone = _im_tam<T>(n.esq);
+    if (i < e) { return _im_no<T>(n.chave, n.valor, _im_troca<T>(n.esq, i, v), n.dir); }
+    if (i > e) { return _im_no<T>(n.chave, n.valor, n.esq, _im_troca<T>(n.dir, i - e - 1, v)); }
+    return _im_no<T>(n.chave, v, n.esq, n.dir);
+}
+
+vein _im_tira<T>(n: ImNo<T>, i: stone) -> ImNo<T> {
+    forge e: stone = _im_tam<T>(n.esq);
+    if (i < e) { return _im_equilibra<T>(n.chave, n.valor, _im_tira<T>(n.esq, i), n.dir); }
+    if (i > e) { return _im_equilibra<T>(n.chave, n.valor, n.esq, _im_tira<T>(n.dir, i - e - 1)); }
+    return _im_funde<T>(n.esq, n.dir);
+}
+
+vein _im_faixa(i: stone, n: stone) -> void { if (i < 0 || i >= n) { quake "imutavel: indice " + i + " fora de 0.." + (n - 1); } }
+
+vein _im_lista<T>(r: ImNo<T>) -> ImLista<T> { forge l: ImLista<T>; l.raiz = r; return l; }
+
+// Lista vazia.
+vein im_lista<T>() -> ImLista<T> { return _im_lista<T>(null); }
+
+// Lista com os itens de um Array.
+vein im_de<T>(a: Array<T>) -> ImLista<T> { return _im_lista<T>(_im_monta<T>(a, 0, ofs_array_len(a))); }
+
+vein _im_monta<T>(a: Array<T>, de: stone, ate: stone) -> ImNo<T> {
+    if (de >= ate) { return null; }
+    forge m: stone = (de + ate) / 2;
+    forge v: T = a[m];
+    return _im_no<T>("", v, _im_monta<T>(a, de, m), _im_monta<T>(a, m + 1, ate));
+}
+
+// Numero de itens.
+vein im_tamanho<T>(l: ImLista<T>) -> stone { return _im_tam<T>(l.raiz); }
+
+// Item na posicao `i`. Fora da faixa e erro (quake), aqui e nas funcoes abaixo.
+vein im_pega<T>(l: ImLista<T>, i: stone) -> T {
+    _im_faixa(i, _im_tam<T>(l.raiz));
+    return _im_pega<T>(l.raiz, i).valor;
+}
+
+// Nova lista com o item no fim.
+vein im_poe<T>(l: ImLista<T>, v: T) -> ImLista<T> { return _im_lista<T>(_im_insere<T>(l.raiz, _im_tam<T>(l.raiz), v)); }
+
+// Nova lista com o item antes da posicao `i` (igual ao tamanho = no fim).
+vein im_insere<T>(l: ImLista<T>, i: stone, v: T) -> ImLista<T> {
+    _im_faixa(i, _im_tam<T>(l.raiz) + 1);
+    return _im_lista<T>(_im_insere<T>(l.raiz, i, v));
+}
+
+// Nova lista com o item `i` trocado.
+vein im_troca<T>(l: ImLista<T>, i: stone, v: T) -> ImLista<T> {
+    _im_faixa(i, _im_tam<T>(l.raiz));
+    return _im_lista<T>(_im_troca<T>(l.raiz, i, v));
+}
+
+// Nova lista sem o item `i`.
+vein im_tira<T>(l: ImLista<T>, i: stone) -> ImLista<T> {
+    _im_faixa(i, _im_tam<T>(l.raiz));
+    return _im_lista<T>(_im_tira<T>(l.raiz, i));
+}
+
+vein _im_visita<T>(n: ImNo<T>, vals: Array<T>, chaves: Array<obsidian>) -> void {
+    if (n == null) { return; }
+    _im_visita<T>(n.esq, vals, chaves);
+    forge v: T = n.valor;
+    ofs_array_push(vals, v); ofs_array_push(chaves, n.chave);
+    _im_visita<T>(n.dir, vals, chaves);
+}
+
+// Copia para um Array comum.
+vein im_array<T>(l: ImLista<T>) -> Array<T> {
+    forge r: Array<T> = [];
+    forge k: Array<obsidian> = [];
+    _im_visita<T>(l.raiz, r, k);
+    return r;
+}
+
+// Compara byte a byte: -1, 0 ou 1.
+vein _im_cmp(a: obsidian, b: obsidian) -> stone {
+    if (a == b) { return 0; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(a) && i < ofs_str_len(b)) {
+        forge x: stone = ofs_str_char_at(a, i);
+        forge y: stone = ofs_str_char_at(b, i);
+        if (x < y) { return -1; }
+        if (x > y) { return 1; }
+        i = i + 1;
+    }
+    if (ofs_str_len(a) < ofs_str_len(b)) { return -1; }
+    return 1;
+}
+
+vein _im_mapa<T>(r: ImNo<T>) -> ImMapa<T> { forge m: ImMapa<T>; m.raiz = r; return m; }
+
+// Mapa vazio, com chaves de texto.
+vein im_mapa<T>() -> ImMapa<T> { return _im_mapa<T>(null); }
+
+// Posicao da chave na ordem, ou -1.
+// recursao, e nao laco: no binario nativo do ofs 3.0.27 uma variavel local de monolith nunca e null (parametro e campo sao)
+vein _im_onde<T>(n: ImNo<T>, k: obsidian, base: stone) -> stone {
+    if (n == null) { return -1; }
+    forge c: stone = _im_cmp(k, n.chave);
+    if (c == 0) { return base + _im_tam<T>(n.esq); }
+    if (c < 0) { return _im_onde<T>(n.esq, k, base); }
+    return _im_onde<T>(n.dir, k, base + _im_tam<T>(n.esq) + 1);
+}
+
+vein _im_mapa_poe<T>(n: ImNo<T>, k: obsidian, v: T) -> ImNo<T> {
+    if (n == null) { return _im_no<T>(k, v, null, null); }
+    forge c: stone = _im_cmp(k, n.chave);
+    if (c == 0) { return _im_no<T>(k, v, n.esq, n.dir); }
+    if (c < 0) { return _im_equilibra<T>(n.chave, n.valor, _im_mapa_poe<T>(n.esq, k, v), n.dir); }
+    return _im_equilibra<T>(n.chave, n.valor, n.esq, _im_mapa_poe<T>(n.dir, k, v));
+}
+
+// Quantas chaves.
+vein im_mapa_tamanho<T>(m: ImMapa<T>) -> stone { return _im_tam<T>(m.raiz); }
+
+// A chave existe?
+vein im_mapa_tem<T>(m: ImMapa<T>, chave: obsidian) -> bool { return _im_onde<T>(m.raiz, chave, 0) >= 0; }
+
+// Valor da chave, ou `padrao`.
+vein im_mapa_pega<T>(m: ImMapa<T>, chave: obsidian, padrao: T) -> T {
+    forge i: stone = _im_onde<T>(m.raiz, chave, 0);
+    if (i < 0) { return padrao; }
+    return _im_pega<T>(m.raiz, i).valor;
+}
+
+// Novo mapa com a chave incluida ou trocada.
+vein im_mapa_poe<T>(m: ImMapa<T>, chave: obsidian, v: T) -> ImMapa<T> { return _im_mapa<T>(_im_mapa_poe<T>(m.raiz, chave, v)); }
+
+// Novo mapa sem a chave. Chave ausente devolve um mapa igual.
+vein im_mapa_tira<T>(m: ImMapa<T>, chave: obsidian) -> ImMapa<T> {
+    forge i: stone = _im_onde<T>(m.raiz, chave, 0);
+    if (i < 0) { return m; }
+    return _im_mapa<T>(_im_tira<T>(m.raiz, i));
+}
+
+// Chaves em ordem de bytes.
+vein im_mapa_chaves<T>(m: ImMapa<T>) -> Array<obsidian> {
+    forge v: Array<T> = [];
+    forge k: Array<obsidian> = [];
+    _im_visita<T>(m.raiz, v, k);
+    return k;
+}

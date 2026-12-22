@@ -1,0 +1,7 @@
+attach {F:../lib/iban.ofs}
+
+core main() {
+    echo(iban_valido("BR15 0000 0000 0000 1093 2840 814P 2"));   // true
+    echo(iban_erro("DE89 3704 0044 0532 0130 01"));              // digitos verificadores nao conferem
+    echo(iban_formata(iban_monta("PT", "000201231234567890154"))); // PT50 0002 0123 1234 5678 9015 4
+}
