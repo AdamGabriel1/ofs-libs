@@ -4325,6 +4325,33 @@
           "size": 6887
         }
       }
+    },
+    {
+      "name": "sitemap",
+      "description": "Gera sitemap.xml e indice de sitemaps com validacao de URL, data e limites do protocolo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sitemap",
+        "xml",
+        "seo",
+        "web"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/sitemap.ofs",
+          "file": "sitemap-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sitemap-0.1.0/sitemap-0.1.0.tar.gz",
+          "sha256": "db1c0925fd20a2541bdba63ecf4face0e6e76915c4a5bcbbc2fec67ea7041818",
+          "size": 6265
+        }
+      }
     }
   ]
 }
