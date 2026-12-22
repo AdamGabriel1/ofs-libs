@@ -1,0 +1,158 @@
+// migra-cli: aplica as migracoes SQL de uma pasta num banco SQLite, sobre o pacote migra.
+// Cada arquivo se chama 001_cria_clientes.sql, com numeros seguidos. O conteudo de cada um e conferido: mudar uma migracao ja aplicada e erro.
+attach {fs}
+attach {sqlite}
+attach {sha256}
+attach {F:../../migra/lib/migra.ofs}
+attach {F:../../slug/lib/slug.ofs}
+
+monolith MigArquivo { versao: stone  nome: obsidian  caminho: obsidian }
+monolith MigPasta { ok: bool  erro: obsidian  arquivos: Array<MigArquivo> }
+monolith MigEstado { ok: bool  erro: obsidian  atual: stone  total: stone }
+
+// Arquivos de migracao da pasta, em ordem. ok=false com numero repetido, faltando ou nome fora do padrao. Arquivo que nao termina em .sql e ignorado.
+vein migcli_pasta(pasta: obsidian) -> MigPasta {
+    forge r: MigPasta;
+    r.ok = false; r.erro = ""; r.arquivos = [];
+    if (!fs.is_dir(pasta)) { r.erro = "pasta nao existe: " + pasta; return r; }
+    forge nomes: Array<obsidian> = fs.list(pasta);
+    forge achados: Array<obsidian> = [];
+    cycle (n in nomes) {
+        forge t: stone = ofs_str_len(n);
+        if (t < 5) { continue; }
+        if (ofs_str_substr(n, t - 4, 4) != ".sql") { continue; }
+        forge v: stone = _mig_numero(n);
+        if (v < 1) { r.erro = "nome fora do padrao 001_nome.sql: " + n; return r; }
+        while (ofs_array_len(achados) < v && v <= 100000) { ofs_array_push(achados, ""); }
+        if (v > 100000) { r.erro = "numero grande demais: " + n; return r; }
+        if (achados[v - 1] != "") { r.erro = "numero repetido: " + achados[v - 1] + " e " + n; return r; }
+        achados[v - 1] = n;
+    }
+    forge i: stone = 0;
+    while (i < ofs_array_len(achados)) {
+        if (achados[i] == "") { r.erro = "falta a migracao " + (i + 1); return r; }
+        forge a: MigArquivo;
+        a.versao = i + 1; a.nome = achados[i]; a.caminho = fs.join(pasta, achados[i]);
+        ofs_array_push(r.arquivos, a);
+        i = i + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+// Numero no comeco de "001_nome.sql", ou -1.
+vein _mig_numero(n: obsidian) -> stone {
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(n) && ofs_str_char_at(n, i) >= 48 && ofs_str_char_at(n, i) <= 57) { v = v * 10 + ofs_str_char_at(n, i) - 48; i = i + 1; }
+    if (i == 0 || i > 9 || ofs_str_len(n) < i + 6) { return -1; }
+    if (ofs_str_char_at(n, i) != 95) { return -1; }
+    return v;
+}
+
+// Compara o banco com a pasta: versao atual, total de arquivos e se alguma migracao aplicada mudou ou sumiu.
+vein migcli_estado(db: *stone, p: MigPasta) -> MigEstado {
+    forge e: MigEstado;
+    e.ok = false; e.erro = p.erro; e.total = ofs_array_len(p.arquivos); e.atual = 0;
+    if (!p.ok) { return e; }
+    e.atual = migra_atual(db);
+    if (e.atual < 0) { e.erro = "historico de migracoes invalido ou ilegivel"; return e; }
+    if (e.atual > e.total) { e.erro = "o banco esta na versao " + e.atual + ", mas a pasta so vai ate " + e.total; return e; }
+    if (!sqlite.exec(db, "CREATE TABLE IF NOT EXISTS migra_cli_arquivos (versao INTEGER PRIMARY KEY, nome TEXT NOT NULL, sha256 TEXT NOT NULL)")) { e.erro = sqlite.errmsg(db); return e; }
+    forge st: *stone = sqlite.prepare(db, "SELECT versao, sha256 FROM migra_cli_arquivos ORDER BY versao");
+    if (st == null) { e.erro = sqlite.errmsg(db); return e; }
+    while (e.erro == "" && sqlite.step(st) == 100) {
+        forge v: stone = sqlite.col_int(st, 0);
+        // registro sem historico: aplicacao interrompida antes do COMMIT da migracao
+        if (v < 1 || v > e.atual) { continue; }
+        if (("" + sqlite.col_text(st, 1)) != sha256.file(p.arquivos[v - 1].caminho)) { e.erro = "a migracao " + p.arquivos[v - 1].nome + " mudou depois de aplicada; crie uma nova"; }
+    }
+    sqlite.finalize(st);
+    e.ok = e.erro == "";
+    return e;
+}
+
+vein _mig_registra(db: *stone, a: MigArquivo) -> bool {
+    forge st: *stone = sqlite.prepare(db, "INSERT OR REPLACE INTO migra_cli_arquivos (versao, nome, sha256) VALUES (?, ?, ?)");
+    if (st == null) { return false; }
+    forge h: obsidian = sha256.file(a.caminho);
+    sqlite.bind_int(st, 1, a.versao);
+    sqlite.bind_text(st, 2, a.nome);
+    sqlite.bind_text(st, 3, h);
+    forge ok: bool = sqlite.step(st) == 101;
+    sqlite.finalize(st);
+    return ok;
+}
+
+// Aplica o que falta, ate a versao `ate` (0 = todas). Cada migracao roda numa transacao; para na primeira que falhar.
+vein migcli_aplica(db: *stone, pasta: obsidian, ate: stone = 0) -> MigraRes {
+    forge r: MigraRes;
+    r.ok = false; r.aplicadas = 0; r.erro = "";
+    forge p: MigPasta = migcli_pasta(pasta);
+    forge e: MigEstado = migcli_estado(db, p);
+    if (!e.ok) { r.erro = e.erro; return r; }
+    if (ate <= 0) { ate = e.total; }
+    if (ate > e.total) { r.erro = "a pasta so vai ate a versao " + e.total; return r; }
+    forge sqls: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < ate) {
+        // a soma do arquivo e gravada antes: se a migracao falhar, a linha e ignorada e trocada na proxima vez
+        if (i >= e.atual) { if (!_mig_registra(db, p.arquivos[i])) { r.erro = sqlite.errmsg(db); return r; } }
+        ofs_array_push(sqls, fs.read(p.arquivos[i].caminho));
+        i = i + 1;
+    }
+    return migra_aplica(db, sqls);
+}
+
+// Cria o proximo arquivo de migracao, vazio e numerado. Devolve o caminho, ou "" se a pasta tiver erro ou o nome nao servir.
+vein migcli_nova(pasta: obsidian, nome: obsidian) -> obsidian {
+    if (!fs.is_dir(pasta)) { if (!fs.mkdir_all(pasta)) { return ""; } }
+    forge p: MigPasta = migcli_pasta(pasta);
+    forge s: obsidian = slug(nome);
+    if (!p.ok || s == "") { return ""; }
+    forge n: obsidian = "" + (ofs_array_len(p.arquivos) + 1);
+    while (ofs_str_len(n) < 3) { n = "0" + n; }
+    forge c: obsidian = fs.join(pasta, n + "_" + s + ".sql");
+    if (!fs.write(c, "-- " + nome + "\n")) { return ""; }
+    return c;
+}
+
+vein _mig_uso() -> stone {
+    echo("uso: migra-cli estado <banco> <pasta>\n     migra-cli aplica <banco> <pasta> [versao]\n     migra-cli nova <pasta> <nome>");
+    return 2;
+}
+
+// Programa inteiro: recebe os argumentos e devolve o codigo de saida (0 certo, 1 erro, 2 uso errado). `estado` sai com 1 se houver erro, nao se houver pendencia.
+vein migcli_principal(args: Array<obsidian>) -> stone {
+    forge n: stone = ofs_array_len(args);
+    if (n == 0) { return _mig_uso(); }
+    if (args[0] == "nova" && n == 3) {
+        forge c: obsidian = migcli_nova(args[1], args[2]);
+        if (c == "") { echo("ERRO nao criei a migracao: " + migcli_pasta(args[1]).erro); return 1; }
+        echo(c);
+        return 0;
+    }
+    if (!((args[0] == "estado" && n == 3) || (args[0] == "aplica" && (n == 3 || n == 4)))) { return _mig_uso(); }
+    forge ate: stone = 0;
+    if (n == 4) { ate = ofs_obsidian_to_stone(args[3]); if (ate < 1 || "" + ate != args[3]) { return _mig_uso(); } }
+    // confere a pasta antes: abrir o banco cria o arquivo
+    forge p: MigPasta = migcli_pasta(args[2]);
+    if (!p.ok) { echo("ERRO " + p.erro); return 1; }
+    if (args[0] == "estado" && !fs.exists(args[1])) { echo("versao 0 de " + ofs_array_len(p.arquivos) + " (o banco ainda nao existe)"); return 0; }
+    if (!sqlite.available()) { echo("ERRO SQLite nao encontrado no sistema"); return 1; }
+    forge db: *stone = sqlite.open(args[1]);
+    if (db == null) { echo("ERRO nao abri o banco: " + args[1]); return 1; }
+    forge rc: stone = 0;
+    if (args[0] == "aplica") {
+        forge r: MigraRes = migcli_aplica(db, args[2], ate);
+        echo("aplicadas: " + r.aplicadas);
+        if (!r.ok) { echo("ERRO " + r.erro); rc = 1; }
+    }
+    forge e: MigEstado = migcli_estado(db, p);
+    if (rc == 0 && !e.ok) { echo("ERRO " + e.erro); rc = 1; }
+    echo("versao " + e.atual + " de " + e.total);
+    forge i: stone = e.atual;
+    while (e.ok && i < e.total) { echo("  pendente: " + p.arquivos[i].nome); i = i + 1; }
+    sqlite.close(db);
+    return rc;
+}
