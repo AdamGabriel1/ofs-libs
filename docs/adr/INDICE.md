@@ -4,6 +4,8 @@ Decisões de desenho de cada pacote. Cada ADR fica na pasta `docs/adr/` do próp
 
 | Pacote | ADR | Assunto |
 |---|---|---|
+| `dados-orientado` | [0005-paradigma-dados-orientado](0005-paradigma-dados-orientado.md) | Prova, com `ofs build`, de que a linguagem suporta orientação a dados (ECS) |
+| `dados-orientado` | [0001-desenho](../../pacotes/dados-orientado/docs/adr/0001-desenho.md) | Desenho do pacote dados-orientado |
 | `genericos` | [0004-paradigma-genericos](0004-paradigma-genericos.md) | Prova, com `ofs build`, de que a linguagem suporta genéricos |
 | `genericos` | [0001-desenho](../../pacotes/genericos/docs/adr/0001-desenho.md) | Desenho do pacote genericos |
 | `reativo` | [0003-paradigma-reativo](0003-paradigma-reativo.md) | Prova, com `ofs build`, de que a linguagem suporta reativo |
