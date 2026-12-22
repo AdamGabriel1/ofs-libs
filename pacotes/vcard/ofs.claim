@@ -1,0 +1,9 @@
+name = vcard
+version = 0.1.0
+description = Leitura e escrita de contatos vCard 3.0 e 4.0
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/vcard.ofs
+channel = beta
+tags = vcard, contato, agenda
+include = lib

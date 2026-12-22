@@ -1,0 +1,217 @@
+// vcard: leitura e escrita de contatos vCard 3.0 e 4.0 (RFC 2426 e RFC 6350).
+attach {strbuf}
+attach {utf8}
+extern vein ofs_str_upper(s: obsidian) -> obsidian
+extern vein ofs_str_lower(s: obsidian) -> obsidian
+
+monolith VcProp { nome: obsidian  tipo: obsidian  valor: obsidian }
+monolith Contato { nome: obsidian  sobrenome: obsidian  prenome: obsidian  organizacao: obsidian  cargo: obsidian  aniversario: obsidian  nota: obsidian  emails: Array<VcProp>  telefones: Array<VcProp>  enderecos: Array<VcProp>  urls: Array<VcProp>  outros: Array<VcProp> }
+monolith VcardRes { ok: bool  erro: obsidian  contatos: Array<Contato> }
+
+// Contato vazio com o nome de exibicao. Preencha os outros campos e use vcard_poe para e-mails, telefones, enderecos e URLs.
+vein vcard_novo(nome: obsidian) -> Contato {
+    forge c: Contato;
+    c.nome = nome; c.sobrenome = ""; c.prenome = ""; c.organizacao = ""; c.cargo = ""; c.aniversario = ""; c.nota = "";
+    c.emails = []; c.telefones = []; c.enderecos = []; c.urls = []; c.outros = [];
+    return c;
+}
+
+// Acrescenta um valor a uma das listas do contato. `tipo` e "home", "work", "cell"... ou "". Endereco usa ";" entre caixa postal, complemento, rua, cidade, estado, CEP e pais.
+vein vcard_poe(lista: Array<VcProp>, tipo: obsidian, valor: obsidian) -> void {
+    forge p: VcProp;
+    p.nome = ""; p.tipo = tipo; p.valor = valor;
+    ofs_array_push(lista, p);
+}
+
+vein _vc_escapa(s: obsidian, ponto_virgula: bool) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 92) { r = r + "\\\\"; } else if (c == 10) { r = r + "\\n"; } else if (c == 44) { r = r + "\\,"; }
+        else if (c == 59 && ponto_virgula) { r = r + "\\;"; } else if (c != 13) { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _vc_limpa(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 92 && i + 1 < ofs_str_len(s)) {
+            i = i + 1;
+            c = ofs_str_char_at(s, i);
+            if (c == 110 || c == 78) { r = r + "\n"; } else { r = r + ofs_str_substr(s, i, 1); }
+        } else { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Parte k de um valor separado por ";" (respeita "\;"), ainda com escapes.
+vein _vc_parte(s: obsidian, k: stone) -> obsidian {
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= ofs_str_len(s)) {
+        if (i == ofs_str_len(s) || ofs_str_char_at(s, i) == 59) {
+            if (k == 0) { return ofs_str_substr(s, ini, i - ini); }
+            k = k - 1; ini = i + 1;
+        } else if (ofs_str_char_at(s, i) == 92) { i = i + 1; }
+        i = i + 1;
+    }
+    return "";
+}
+
+// Quebra em linhas de ate 75 bytes sem cortar caractere, como pede a RFC.
+vein _vc_linha(b: StrBuf, l: obsidian) -> void {
+    forge n: stone = ofs_str_len(l);
+    forge i: stone = 0;
+    forge na: stone = 0;
+    while (i < n) {
+        forge t: stone = utf8.seq_len_n(l, i, n);
+        if (na + t > 75) { strbuf.append(b, "\r\n "); na = 1; }
+        strbuf.append(b, ofs_str_substr(l, i, t));
+        na = na + t; i = i + t;
+    }
+    strbuf.append(b, "\r\n");
+}
+
+vein _vc_tipo_ok(t: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) {
+        forge c: stone = ofs_str_char_at(t, i);
+        if (!((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 45 || c == 44)) { return false; }
+        i = i + 1;
+    }
+    return t != "";
+}
+
+vein _vc_lista(b: StrBuf, nome: obsidian, l: Array<VcProp>) -> void {
+    forge i_p1: stone = 0; while (i_p1 < ofs_array_len(l)) { forge p = l[i_p1]; i_p1 = i_p1 + 1;
+        forge t: obsidian = "";
+        if (_vc_tipo_ok(p.tipo)) { t = ";TYPE=" + p.tipo; }
+        // URL nao usa escape de texto; so nao pode quebrar a linha
+        if (nome == "URL") { _vc_linha(b, "URL" + t + ":" + _vc_uma_linha(p.valor)); }
+        else { _vc_linha(b, nome + t + ":" + _vc_escapa(p.valor, nome != "ADR")); }
+    }
+}
+
+vein _vc_uma_linha(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { if (ofs_str_char_at(s, i) >= 32) { r = r + ofs_str_substr(s, i, 1); } i = i + 1; }
+    return r;
+}
+
+// Escreve os contatos em vCard 3.0, o mais aceito por celulares e agendas (UTF-8, CRLF).
+vein vcard_escreve(contatos: Array<Contato>) -> obsidian {
+    forge b: StrBuf = strbuf.create(1024);
+    forge i_c2: stone = 0; while (i_c2 < ofs_array_len(contatos)) { forge c = contatos[i_c2]; i_c2 = i_c2 + 1;
+        strbuf.append(b, "BEGIN:VCARD\r\nVERSION:3.0\r\n");
+        _vc_linha(b, "FN:" + _vc_escapa(c.nome, true));
+        forge pren: obsidian = c.prenome;
+        if (pren == "" && c.sobrenome == "") { pren = c.nome; }
+        _vc_linha(b, "N:" + _vc_escapa(c.sobrenome, true) + ";" + _vc_escapa(pren, true) + ";;;");
+        if (c.organizacao != "") { _vc_linha(b, "ORG:" + _vc_escapa(c.organizacao, true)); }
+        if (c.cargo != "") { _vc_linha(b, "TITLE:" + _vc_escapa(c.cargo, true)); }
+        _vc_lista(b, "EMAIL", c.emails);
+        _vc_lista(b, "TEL", c.telefones);
+        _vc_lista(b, "ADR", c.enderecos);
+        _vc_lista(b, "URL", c.urls);
+        if (c.aniversario != "") { _vc_linha(b, "BDAY:" + _vc_uma_linha(c.aniversario)); }
+        if (c.nota != "") { _vc_linha(b, "NOTE:" + _vc_escapa(c.nota, true)); }
+        forge i_o3: stone = 0; while (i_o3 < ofs_array_len(c.outros)) { forge o = c.outros[i_o3]; i_o3 = i_o3 + 1;
+            forge t: obsidian = "";
+            if (_vc_tipo_ok(o.tipo)) { t = ";TYPE=" + o.tipo; }
+            if (_vc_tipo_ok(o.nome)) { _vc_linha(b, ofs_str_upper(o.nome) + t + ":" + _vc_uma_linha(o.valor)); }
+        }
+        strbuf.append(b, "END:VCARD\r\n");
+    }
+    forge r: obsidian = "" + strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Le um ou mais contatos (2.1 sem quoted-printable, 3.0 e 4.0). Propriedades que nao tem campo vao para `outros`, com o valor original. ok=false com linha malformada ou cartao sem fim.
+vein vcard_ler(texto: obsidian) -> VcardRes {
+    forge r: VcardRes;
+    r.ok = false; r.erro = ""; r.contatos = [];
+    forge linhas: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    if (n >= 3 && ofs_str_substr(texto, 0, 3) == "\xef\xbb\xbf") { i = 3; }
+    while (i < n) {
+        forge ini: stone = i;
+        while (i < n && ofs_str_char_at(texto, i) != 10) { i = i + 1; }
+        forge fim: stone = i;
+        if (fim > ini && ofs_str_char_at(texto, fim - 1) == 13) { fim = fim - 1; }
+        i = i + 1;
+        forge u: stone = ofs_array_len(linhas) - 1;
+        // linha que comeca com espaco continua a anterior
+        if (fim > ini && u >= 0 && (ofs_str_char_at(texto, ini) == 32 || ofs_str_char_at(texto, ini) == 9)) { linhas[u] = linhas[u] + ofs_str_substr(texto, ini + 1, fim - ini - 1); }
+        else if (fim > ini) { ofs_array_push(linhas, ofs_str_substr(texto, ini, fim - ini)); }
+    }
+    forge c: Contato = vcard_novo("");
+    forge dentro: bool = false;
+    cycle (l in linhas) {
+        forge d: stone = 0;
+        forge aspas: bool = false;
+        while (d < ofs_str_len(l) && (aspas || ofs_str_char_at(l, d) != 58)) { if (ofs_str_char_at(l, d) == 34) { aspas = !aspas; } d = d + 1; }
+        if (d == 0 || d >= ofs_str_len(l)) { r.erro = "linha sem ':': " + l; return r; }
+        forge cab: obsidian = ofs_str_substr(l, 0, d);
+        forge v: obsidian = ofs_str_substr(l, d + 1, ofs_str_len(l) - d - 1);
+        forge nome: obsidian = ofs_str_upper(_vc_parte(cab, 0));
+        // "item1.EMAIL": tira o grupo
+        forge g: stone = 0;
+        while (g < ofs_str_len(nome)) { if (ofs_str_char_at(nome, g) == 46) { nome = ofs_str_substr(nome, g + 1, ofs_str_len(nome) - g - 1); g = -1; } g = g + 1; }
+        if (nome == "BEGIN") { if (dentro) { r.erro = "BEGIN dentro de outro cartao"; return r; } c = vcard_novo(""); dentro = true; continue; }
+        if (!dentro) { r.erro = "linha fora de um cartao: " + l; return r; }
+        if (nome == "END") {
+            forge pronto: Contato = c;
+            if (pronto.nome == "") { pronto.nome = _vc_junta(pronto.prenome, pronto.sobrenome); }
+            ofs_array_push(r.contatos, pronto);
+            dentro = false;
+            continue;
+        }
+        if (nome == "VERSION") { continue; }
+        forge tipo: obsidian = "";
+        forge k: stone = 1;
+        while (true) {
+            forge p: obsidian = _vc_parte(cab, k);
+            if (p == "") { break; }
+            forge pl: obsidian = ofs_str_lower(p);
+            if (ofs_str_len(pl) > 5 && ofs_str_substr(pl, 0, 5) == "type=") { pl = ofs_str_substr(pl, 5, ofs_str_len(pl) - 5); }
+            else if (ofs_str_contains(pl, "=")) { if (pl == "encoding=quoted-printable") { r.erro = "quoted-printable nao e aceito"; return r; } pl = ""; }
+            forge limpo: obsidian = "";
+            forge q: stone = 0;
+            while (q < ofs_str_len(pl)) { if (ofs_str_char_at(pl, q) != 34) { limpo = limpo + ofs_str_substr(pl, q, 1); } q = q + 1; }
+            if (limpo != "" && limpo != "pref") { if (tipo != "") { tipo = tipo + ","; } tipo = tipo + limpo; }
+            k = k + 1;
+        }
+        if (nome == "FN") { c.nome = _vc_limpa(v); }
+        else if (nome == "N") { c.sobrenome = _vc_limpa(_vc_parte(v, 0)); c.prenome = _vc_limpa(_vc_parte(v, 1)); }
+        else if (nome == "ORG") { c.organizacao = _vc_limpa(_vc_parte(v, 0)); }
+        else if (nome == "TITLE") { c.cargo = _vc_limpa(v); }
+        else if (nome == "BDAY") { c.aniversario = v; }
+        else if (nome == "NOTE") { c.nota = _vc_limpa(v); }
+        else if (nome == "EMAIL") { vcard_poe(c.emails, tipo, _vc_limpa(v)); }
+        else if (nome == "TEL") {
+            // vCard 4 usa "tel:+55..."
+            if (ofs_str_len(v) > 4 && ofs_str_lower(ofs_str_substr(v, 0, 4)) == "tel:") { v = ofs_str_substr(v, 4, ofs_str_len(v) - 4); }
+            vcard_poe(c.telefones, tipo, _vc_limpa(v));
+        }
+        else if (nome == "ADR") { vcard_poe(c.enderecos, tipo, _vc_limpa(v)); }
+        else if (nome == "URL") { vcard_poe(c.urls, tipo, v); }
+        else { vcard_poe(c.outros, tipo, v); c.outros[ofs_array_len(c.outros) - 1].nome = nome; }
+    }
+    if (dentro) { r.erro = "cartao sem END:VCARD"; return r; }
+    r.ok = true;
+    return r;
+}
+
+vein _vc_junta(a: obsidian, b: obsidian) -> obsidian {
+    if (a == "" || b == "") { return a + b; }
+    return a + " " + b;
+}
