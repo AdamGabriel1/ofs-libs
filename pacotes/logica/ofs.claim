@@ -1,0 +1,9 @@
+name = logica
+version = 0.1.0
+description = Programacao em logica: fatos, regras, consultas, listas, contas, negacao e corte
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/logica.ofs
+channel = beta
+tags = logica, prolog, regras, unificacao
+include = lib

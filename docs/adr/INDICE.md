@@ -4,6 +4,8 @@ Decisões de desenho de cada pacote. Cada ADR fica na pasta `docs/adr/` do próp
 
 | Pacote | ADR | Assunto |
 |---|---|---|
+| `reativo` | [0003-paradigma-reativo](0003-paradigma-reativo.md) | Prova, com `ofs build`, de que a linguagem suporta reativo |
+| `reativo` | [0001-desenho](../../pacotes/reativo/docs/adr/0001-desenho.md) | Desenho do pacote reativo |
 | `compressao` | [0001-desenho-compressao](../../pacotes/compressao/docs/adr/0001-desenho-compressao.md) | Desenho de DEFLATE, zlib, gzip, Adler-32 e CRC-32 (código portado do MOON, licença Apache 2.0 autorizada pelo autor na PR #1) |
 | `pcombinator` | [0001-desenho-pcombinator](../../pacotes/pcombinator/docs/adr/0001-desenho-pcombinator.md) | Desenho dos parser combinators |
 | `redis` | [0001-desenho-redis](../../pacotes/redis/docs/adr/0001-desenho-redis.md) | Cliente RESP2 e servidor falso dos testes |
@@ -27,7 +29,7 @@ Decisões de desenho de cada pacote. Cada ADR fica na pasta `docs/adr/` do próp
 | `http-cliente` | [0001-escopo](../../pacotes/http-cliente/docs/adr/0001-escopo.md) | Escopo do cliente HTTP |
 | `cor-terminal` | [0001-escopo](../../pacotes/cor-terminal/docs/adr/0001-escopo.md) | Escopo da biblioteca cor-terminal |
 | `json` | [0001-escopo](../../pacotes/json/docs/adr/0001-escopo.md) | Escopo do pacote json |
-| `reativo` | [0003-paradigma-reativo](0003-paradigma-reativo.md) | Prova, com `ofs build`, de que a linguagem suporta reativo |
-| `reativo` | [0001-desenho](../../pacotes/reativo/docs/adr/0001-desenho.md) | Desenho do pacote reativo |
+| `logica` | [0001-paradigma-logica](0001-paradigma-logica.md) | Prova, com `ofs build`, de que a linguagem suporta programação em lógica |
+| `logica` | [0001-desenho](../../pacotes/logica/docs/adr/0001-desenho.md) | Desenho do pacote logica |
 
 Para uma decisão nova, crie `pacotes/<nome>/docs/adr/NNNN-titulo.md` e acrescente a linha aqui.
