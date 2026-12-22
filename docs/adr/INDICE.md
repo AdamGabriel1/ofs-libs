@@ -4,6 +4,8 @@ Decisões de desenho de cada pacote. Cada ADR fica na pasta `docs/adr/` do próp
 
 | Pacote | ADR | Assunto |
 |---|---|---|
+| `atores` | [0002-paradigma-atores](0002-paradigma-atores.md) | Prova, com `ofs build`, de que a linguagem suporta atores |
+| `atores` | [0001-desenho](../../pacotes/atores/docs/adr/0001-desenho.md) | Desenho do pacote atores |
 | `compressao` | [0001-desenho-compressao](../../pacotes/compressao/docs/adr/0001-desenho-compressao.md) | Desenho de DEFLATE, zlib, gzip, Adler-32 e CRC-32 (código portado do MOON, licença Apache 2.0 autorizada pelo autor na PR #1) |
 | `pcombinator` | [0001-desenho-pcombinator](../../pacotes/pcombinator/docs/adr/0001-desenho-pcombinator.md) | Desenho dos parser combinators |
 | `redis` | [0001-desenho-redis](../../pacotes/redis/docs/adr/0001-desenho-redis.md) | Cliente RESP2 e servidor falso dos testes |
