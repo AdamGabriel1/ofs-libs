@@ -1,0 +1,8 @@
+attach {F:../lib/sequencia_hash.ofs}
+
+core main() {
+    forge texto: obsidian = "o rato roeu a roupa do rei";
+    forge l_a1 = seq_busca(texto, ["ro", "rei"]); forge i_a1: stone = 0; while (i_a1 < ofs_array_len(l_a1)) { forge a = l_a1[i_a1]; i_a1 = i_a1 + 1; echo("padrao " + a.padrao + " na posicao " + a.pos); }
+    forge t: SeqTrecho = seq_maior_comum("processamento", "processador");
+    echo(ofs_str_substr("processamento", t.pos_a, t.tam));     // processa
+}

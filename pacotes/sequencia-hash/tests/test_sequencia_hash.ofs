@@ -1,0 +1,47 @@
+// Testes do sequencia-hash.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/sequencia_hash.ofs}
+
+vein lista(r: Array<SeqAchado>) -> obsidian {
+    forge s: obsidian = "";
+    forge i_a1: stone = 0; while (i_a1 < ofs_array_len(r)) { forge a = r[i_a1]; i_a1 = i_a1 + 1; s = s + a.padrao + "@" + a.pos + " "; }
+    return s;
+}
+vein trecho(s: obsidian, t: SeqTrecho) -> obsidian {
+    if (t.tam == 0) { return "-"; }
+    return ofs_str_substr(s, t.pos_a, t.tam);
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("varios padroes", lista(seq_busca("abracadabra", ["abra", "cad", "a", "xyz", ""])), "0@0 0@7 1@4 2@0 2@3 2@5 2@7 2@10 ");
+    ofstest_igual("sobrepostos", lista(seq_busca("aaaa", ["aa"])), "0@0 0@1 0@2 ");
+    ofstest_igual("padrao repetido na lista", lista(seq_busca("ab", ["b", "b"])), "0@1 1@1 ");
+    ofstest_igual("padrao maior que o texto", lista(seq_busca("ab", ["abc"])), "");
+    ofstest_igual("texto vazio", lista(seq_busca("", ["a"])), "");
+    ofstest_igual_num("primeiro", seq_primeiro("o rato roeu a roupa", "ro"), 7);
+    ofstest_igual_num("primeiro no fim", seq_primeiro("abcdef", "ef"), 4);
+    ofstest_igual_num("primeiro ausente", seq_primeiro("abcdef", "x"), -1);
+    ofstest_igual_num("primeiro igual ao texto", seq_primeiro("abc", "abc"), 0);
+    ofstest_igual_num("primeiro vazio", seq_primeiro("abc", ""), 0);
+    ofstest_igual_num("primeiro maior", seq_primeiro("a", "abc"), -1);
+    forge s: obsidian = "bananas e bandanas";
+    forge ok: bool = true;
+    forge h: stone = seq_hash(s, 0, 5);
+    forge i: stone = 0;
+    while (i + 5 < ofs_str_len(s)) {
+        h = seq_rola(s, h, i, 5, seq_potencia(5));
+        if (h != seq_hash(s, i + 1, 5)) { ok = false; }
+        i = i + 1;
+    }
+    ofstest_check("rolar igual a recalcular", ok);
+    ofstest_igual_num("hash fora", seq_hash("abc", 2, 2), -1);
+    ofstest_igual("maior repetido", trecho("banana", seq_maior_repetido("banana")), "ana");
+    ofstest_igual("maior repetido sobreposto", trecho("aaaa", seq_maior_repetido("aaaa")), "aaa");
+    ofstest_igual("sem repetido", trecho("abc", seq_maior_repetido("abc")), "-");
+    forge t: SeqTrecho = seq_maior_comum("o gato preto pulou", "um gato pretinho");
+    ofstest_igual("maior comum", trecho("o gato preto pulou", t), " gato pret");
+    ofstest_igual("posicoes", "" + t.pos_a + "/" + t.pos_b, "1/2");
+    ofstest_igual("nada em comum", trecho("abc", seq_maior_comum("abc", "xyz")), "-");
+    ofstest_igual("vazio", trecho("", seq_maior_comum("", "xyz")), "-");
+    ofstest_resumo();
+}
