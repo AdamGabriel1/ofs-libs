@@ -1,0 +1,66 @@
+// unidades: conversao entre unidades de medida de mesma dimensao.
+// Cada unidade tem um fator para a base da dimensao; temperatura tem fator e deslocamento.
+// Os simbolos diferenciam maiusculas de minusculas (mW nao existe; MB e Mb sao diferentes).
+
+monolith UniRes { ok: bool  erro: obsidian  valor: crystal }
+monolith UniDef { ok: bool  dim: obsidian  fator: crystal  desloca: crystal }
+
+vein _uni_def(dim: obsidian, fator: crystal, desloca: crystal) -> UniDef {
+    forge d: UniDef;
+    d.ok = dim != ""; d.dim = dim; d.fator = fator; d.desloca = desloca;
+    return d;
+}
+
+vein _uni_busca(u: obsidian, dim: obsidian, nomes: Array<obsidian>, fatores: Array<crystal>) -> UniDef {
+    forge i: stone = 0;
+    while (i < ofs_array_len(nomes)) {
+        if (nomes[i] == u) { return _uni_def(dim, fatores[i], 0.0); }
+        i = i + 1;
+    }
+    return _uni_def("", 0.0, 0.0);
+}
+
+// Definicao da unidade: dimensao, fator para a base e deslocamento (base = (valor + desloca) * fator). ok=false se desconhecida.
+vein uni_def(u: obsidian) -> UniDef {
+    if (u == "K") { return _uni_def("temperatura", 1.0, 0.0); }
+    if (u == "C") { return _uni_def("temperatura", 1.0, 273.15); }
+    if (u == "F") { return _uni_def("temperatura", 5.0 / 9.0, 459.67); }
+    forge d: UniDef = _uni_busca(u, "comprimento", ["m", "km", "cm", "mm", "um", "nm", "pol", "pe", "jarda", "mi", "nmi"], [1.0, 1000.0, 0.01, 0.001, 0.000001, 0.000000001, 0.0254, 0.3048, 0.9144, 1609.344, 1852.0]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "massa", ["kg", "g", "mg", "ug", "t", "lb", "oz", "arroba"], [1.0, 0.001, 0.000001, 0.000000001, 1000.0, 0.45359237, 0.028349523125, 15.0]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "tempo", ["s", "ms", "us", "ns", "min", "h", "dia", "semana"], [1.0, 0.001, 0.000001, 0.000000001, 60.0, 3600.0, 86400.0, 604800.0]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "area", ["m2", "km2", "cm2", "mm2", "ha", "acre", "pe2", "alqueire-sp", "alqueire-mg"], [1.0, 1000000.0, 0.0001, 0.000001, 10000.0, 4046.8564224, 0.09290304, 24200.0, 48400.0]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "volume", ["m3", "L", "mL", "cm3", "pe3", "gal", "gal-uk", "xicara-us"], [1.0, 0.001, 0.000001, 0.000001, 0.028316846592, 0.003785411784, 0.00454609, 0.0002365882365]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "velocidade", ["m/s", "km/h", "mi/h", "no"], [1.0, 1.0 / 3.6, 0.44704, 1852.0 / 3600.0]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "dados", ["b", "B", "kb", "Mb", "Gb", "kB", "MB", "GB", "TB", "KiB", "MiB", "GiB", "TiB"], [0.125, 1.0, 125.0, 125000.0, 125000000.0, 1000.0, 1000000.0, 1000000000.0, 1000000000000.0, 1024.0, 1048576.0, 1073741824.0, 1099511627776.0]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "energia", ["J", "kJ", "MJ", "cal", "kcal", "Wh", "kWh", "BTU"], [1.0, 1000.0, 1000000.0, 4.184, 4184.0, 3600.0, 3600000.0, 1055.05585262]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "potencia", ["W", "kW", "MW", "cv", "hp"], [1.0, 1000.0, 1000000.0, 735.49875, 745.6998715822702]);
+    if (d.ok) { return d; }
+    d = _uni_busca(u, "pressao", ["Pa", "kPa", "MPa", "bar", "mbar", "atm", "mmHg", "psi"], [1.0, 1000.0, 1000000.0, 100000.0, 100.0, 101325.0, 133.322387415, 6894.757293168]);
+    if (d.ok) { return d; }
+    return _uni_busca(u, "angulo", ["rad", "grau", "volta"], [1.0, 0.017453292519943295, 6.283185307179586]);
+}
+
+// Converte `valor` de uma unidade para outra. ok=false com unidade desconhecida, dimensoes diferentes ou temperatura abaixo do zero absoluto.
+vein uni_converte(valor: crystal, de: obsidian, para: obsidian) -> UniRes {
+    forge r: UniRes;
+    r.ok = false; r.erro = ""; r.valor = 0.0;
+    forge a: UniDef = uni_def(de);
+    forge b: UniDef = uni_def(para);
+    if (!a.ok) { r.erro = "unidade desconhecida: " + de; return r; }
+    if (!b.ok) { r.erro = "unidade desconhecida: " + para; return r; }
+    if (a.dim != b.dim) { r.erro = de + " mede " + a.dim + " e " + para + " mede " + b.dim; return r; }
+    r.ok = true;
+    if (de == para) { r.valor = valor; return r; }
+    forge base: crystal = (valor + a.desloca) * a.fator;
+    if (a.dim == "temperatura" && base < 0.0) { r.ok = false; r.erro = "abaixo do zero absoluto"; return r; }
+    r.valor = base / b.fator - b.desloca;
+    return r;
+}
