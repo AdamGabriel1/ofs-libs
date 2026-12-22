@@ -3518,6 +3518,34 @@
           "size": 6755
         }
       }
+    },
+    {
+      "name": "funcional",
+      "description": "Funcoes de ordem superior genericas: mapa, filtra, reduz, agrupa, compoe, parcial e memo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "funcional",
+        "map",
+        "filter",
+        "reduce",
+        "generico"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/funcional.ofs",
+          "file": "funcional-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-funcional-0.1.0/funcional-0.1.0.tar.gz",
+          "sha256": "208e8ba4bf35cff1203b9b9bc1d1550eb772c268c81da5d7c6e590cc9896a4fb",
+          "size": 6845
+        }
+      }
     }
   ]
 }
