@@ -1,0 +1,7 @@
+attach {F:../lib/tokenizador.ofs}
+
+core main() {
+    forge l_t1 = tkz_tokens("Pague R$ 1.234,56 até sexta."); forge i_t1: stone = 0; while (i_t1 < ofs_array_len(l_t1)) { forge t = l_t1[i_t1]; i_t1 = i_t1 + 1; echo(t.tipo + ": " + t.texto); }
+    cycle (p in tkz_termos("A Ação começou")) { if (!tkz_vazia(p)) { echo(p); } }     // acao, comecou
+    echo(ofs_array_len(tkz_frases("O Sr. Souza veio. Ficou pouco.")));                // 2
+}
