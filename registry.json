@@ -3142,6 +3142,33 @@
           "size": 5797
         }
       }
+    },
+    {
+      "name": "caminho-minimo",
+      "description": "Dijkstra com fila de prioridade e A* sobre o Grafo do pacote grafo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "grafo",
+        "dijkstra",
+        "a-estrela",
+        "caminho"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/caminho_minimo.ofs",
+          "file": "caminho-minimo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-minimo-0.1.0/caminho-minimo-0.1.0.tar.gz",
+          "sha256": "5e81dfe7a6373765a0ce2759c221845d3f8e2a16ac87f4dbfff9ae133df1b6b9",
+          "size": 6906
+        }
+      }
     }
   ]
 }
