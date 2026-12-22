@@ -3303,6 +3303,34 @@
           "size": 7085
         }
       }
+    },
+    {
+      "name": "data-hora-fuso",
+      "description": "Conversao entre UTC e hora local por fuso IANA, com horario de verao e historico (TZif, RFC 8536)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "fuso",
+        "timezone",
+        "data",
+        "hora",
+        "tzdata"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/data_hora_fuso.ofs",
+          "file": "data-hora-fuso-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-data-hora-fuso-0.1.0/data-hora-fuso-0.1.0.tar.gz",
+          "sha256": "7e557620c35bfacad512806c3fca30de512aadf4f2824478f700fea32248c765",
+          "size": 9856
+        }
+      }
     }
   ]
 }
