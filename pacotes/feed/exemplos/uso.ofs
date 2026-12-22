@@ -1,0 +1,9 @@
+attach {F:../lib/feed.ofs}
+
+core main() {
+    forge f: Feed = feed_novo("Meu blog", "https://exemplo.com/", "Textos sobre OFS");
+    ofs_array_push(f.itens, feed_item("Primeiro texto", "https://exemplo.com/1", 1700000000));
+    forge lido: Feed = feed_ler(feed_atom(f));
+    if (!lido.ok) { echo(lido.erro); return; }
+    forge i_i1: stone = 0; while (i_i1 < ofs_array_len(lido.itens)) { forge i = lido.itens[i_i1]; i_i1 = i_i1 + 1; echo(i.titulo + " " + i.link + " " + i.data); }
+}
