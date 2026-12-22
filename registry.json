@@ -3196,6 +3196,33 @@
           "size": 6885
         }
       }
+    },
+    {
+      "name": "circuit-breaker",
+      "description": "Disjuntor para chamadas a servicos que falham, com estados fechado, aberto e meio-aberto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "circuit-breaker",
+        "disjuntor",
+        "resiliencia",
+        "retry"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/circuit_breaker.ofs",
+          "file": "circuit-breaker-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-circuit-breaker-0.1.0/circuit-breaker-0.1.0.tar.gz",
+          "sha256": "f69b26800d0833c4a1666ee6c62c30a1a33a7fe0676af137dd0fb93518d4aded",
+          "size": 6158
+        }
+      }
     }
   ]
 }
