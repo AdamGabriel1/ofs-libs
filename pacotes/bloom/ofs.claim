@@ -1,0 +1,9 @@
+name = bloom
+version = 0.1.0
+description = Filtro de Bloom para textos, dimensionado por quantidade e taxa de falso positivo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/bloom.ofs
+channel = beta
+tags = bloom, filtro, estrutura
+include = lib

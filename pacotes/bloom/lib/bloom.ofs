@@ -1,0 +1,151 @@
+// bloom: filtro de Bloom para textos. Responde "com certeza nao esta" ou "talvez esteja", em pouca memoria.
+// Usa duas funcoes de hash derivadas de FNV-1a de 64 bits (Kirsch e Mitzenmacher).
+claim rift
+
+extern vein log(x: crystal) -> crystal
+
+monolith Bloom { ok: bool  bits: stone  funcoes: stone  inseridos: stone  palavras: Array<stone> }
+
+vein _bloom_vazio() -> Bloom {
+    forge b: Bloom;
+    b.ok = false; b.bits = 0; b.funcoes = 0; b.inseridos = 0; b.palavras = [];
+    return b;
+}
+
+vein _bloom_cria(bits: stone, funcoes: stone) -> Bloom {
+    forge b: Bloom = _bloom_vazio();
+    b.bits = bits; b.funcoes = funcoes;
+    forge i: stone = 0;
+    while (i < (bits + 63) / 64) { ofs_array_push(b.palavras, 0); i = i + 1; }
+    b.ok = true;
+    return b;
+}
+
+// Filtro dimensionado para `itens` elementos com a taxa de falso positivo dada (ex.: 0.01). ok=false com itens < 1, taxa fora de (0, 1) ou filtro acima de 2^33 bits.
+vein bloom_novo(itens: stone, taxa: crystal) -> Bloom {
+    if (itens < 1 || !(taxa > 0.0 && taxa < 1.0)) { return _bloom_vazio(); }
+    forge ln2: crystal = 0.6931471805599453;
+    forge m: crystal = 0.0 - (itens as crystal) * log(taxa) / (ln2 * ln2);
+    if (m > 8589934592.0) { return _bloom_vazio(); }
+    forge bits: stone = (m as stone) + 1;
+    if (bits < 64) { bits = 64; }
+    forge k: stone = ((bits as crystal) / (itens as crystal) * ln2 + 0.5) as stone;
+    if (k < 1) { k = 1; }
+    if (k > 30) { k = 30; }
+    return _bloom_cria(bits, k);
+}
+
+vein _bloom_hash(s: obsidian) -> stone {
+    forge h: stone = -3750763034362895579;
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(s);
+    while (i < n) { h = (h ^ ofs_str_char_at(s, i)) * 1099511628211; i = i + 1; }
+    return h;
+}
+
+// finalizador do splitmix64: espalha os bits que o FNV deixa parecidos em textos curtos
+vein _bloom_mistura(h: stone) -> stone {
+    forge x: u64 = h as u64;
+    x = (x ^ (x >> 30)) * (0xbf58476d1ce4e5b9 as u64);
+    x = (x ^ (x >> 27)) * (0x94d049bb133111eb as u64);
+    x = x ^ (x >> 31);
+    return x as stone;
+}
+
+vein _bloom_pos(b: Bloom, h1: stone, h2: stone, i: stone) -> stone {
+    return ((h1 + i * h2) & 9223372036854775807) % b.bits;
+}
+
+// Insere o texto. Devolve true se algum bit mudou, isto e, se com certeza ele nao estava.
+vein bloom_insere(b: Bloom, s: obsidian) -> bool {
+    forge h1: stone = _bloom_mistura(_bloom_hash(s));
+    forge h2: stone = _bloom_mistura(h1) | 1;
+    forge novo: bool = false;
+    forge i: stone = 0;
+    while (i < b.funcoes) {
+        forge p: stone = _bloom_pos(b, h1, h2, i);
+        forge m: stone = 1 << (p % 64);
+        if ((b.palavras[p / 64] & m) == 0) { b.palavras[p / 64] = b.palavras[p / 64] | m; novo = true; }
+        i = i + 1;
+    }
+    if (novo) { b.inseridos = b.inseridos + 1; }
+    return novo;
+}
+
+// false = com certeza nao foi inserido; true = talvez.
+vein bloom_talvez(b: Bloom, s: obsidian) -> bool {
+    forge h1: stone = _bloom_mistura(_bloom_hash(s));
+    forge h2: stone = _bloom_mistura(h1) | 1;
+    forge i: stone = 0;
+    while (i < b.funcoes) {
+        forge p: stone = _bloom_pos(b, h1, h2, i);
+        if ((b.palavras[p / 64] & (1 << (p % 64))) == 0) { return false; }
+        i = i + 1;
+    }
+    return b.funcoes > 0;
+}
+
+// Une `b` em `a`. false (sem alterar) se os dois nao tiverem os mesmos bits e funcoes. `a.inseridos` vira a soma, que pode contar repetidos.
+vein bloom_une(a: Bloom, b: Bloom) -> bool {
+    if (!a.ok || !b.ok || a.bits != b.bits || a.funcoes != b.funcoes) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a.palavras)) { a.palavras[i] = a.palavras[i] | b.palavras[i]; i = i + 1; }
+    a.inseridos = a.inseridos + b.inseridos;
+    return true;
+}
+
+// Fracao de bits ligados (0 a 1). Acima de 0.5 a taxa de falso positivo passa da planejada.
+vein bloom_ocupacao(b: Bloom) -> crystal {
+    if (b.bits < 1) { return 0.0; }
+    forge n: stone = 0;
+    cycle (w in b.palavras) {
+        // Kernighan: w & (w - 1) apaga o bit mais baixo, tambem com sinal
+        while (w != 0) { w = w & (w - 1); n = n + 1; }
+    }
+    return (n as crystal) / (b.bits as crystal);
+}
+
+// Filtro em texto: "bloom1:bits:funcoes:inseridos:hex".
+vein bloom_exporta(b: Bloom) -> obsidian {
+    forge s: obsidian = "bloom1:" + b.bits + ":" + b.funcoes + ":" + b.inseridos + ":";
+    cycle (w in b.palavras) {
+        forge d: stone = 60;
+        while (d >= 0) { s = s + ofs_str_substr("0123456789abcdef", (w >> d) & 15, 1); d = d - 4; }
+    }
+    return s;
+}
+
+// Le o que `bloom_exporta` gerou. ok=false se o texto estiver corrompido ou com tamanho que nao bate.
+vein bloom_importa(s: obsidian) -> Bloom {
+    forge ruim: Bloom = _bloom_vazio();
+    forge n: stone = ofs_str_len(s);
+    if (n < 7 || ofs_str_substr(s, 0, 7) != "bloom1:") { return ruim; }
+    forge v: Array<stone> = [0, 0, 0];
+    forge i: stone = 7;
+    forge k: stone = 0;
+    while (k < 3) {
+        forge ini: stone = i;
+        while (i < n && ofs_str_char_at(s, i) != 58) {
+            forge c: stone = ofs_str_char_at(s, i) - 48;
+            if (c < 0 || c > 9 || i - ini > 17) { return ruim; }
+            v[k] = v[k] * 10 + c;
+            i = i + 1;
+        }
+        if (i == ini || i >= n) { return ruim; }
+        i = i + 1;
+        k = k + 1;
+    }
+    if (v[0] < 1 || v[0] > 8589934592 || v[1] < 1 || v[1] > 30 || n - i != (v[0] + 63) / 64 * 16) { return ruim; }
+    forge b: Bloom = _bloom_cria(v[0], v[1]);
+    b.inseridos = v[2];
+    forge p: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i) - 48;
+        if (c > 9) { c = c - 39; if (c < 10) { return ruim; } }
+        if (c < 0 || c > 15) { return ruim; }
+        b.palavras[p / 16] = (b.palavras[p / 16] << 4) | c;
+        p = p + 1;
+        i = i + 1;
+    }
+    return b;
+}
