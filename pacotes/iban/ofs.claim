@@ -1,0 +1,9 @@
+name = iban
+version = 0.1.0
+description = Validacao, montagem e formatacao de IBAN com tamanho por pais e mod 97
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/iban.ofs
+channel = beta
+tags = iban, banco, validacao
+include = lib

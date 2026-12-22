@@ -1,0 +1,93 @@
+// iban: validacao, digitos verificadores e formatacao de IBAN (ISO 13616), com tamanho por pais e mod 97.
+// Confere estrutura, nao a existencia da conta.
+
+extern vein ofs_str_upper(s: obsidian) -> obsidian
+
+// Remove espacos e passa para maiusculas.
+vein iban_limpa(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        if (ofs_str_char_at(s, i) != 32) { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return ofs_str_upper(r);
+}
+
+// Tamanho do IBAN no pais (codigo ISO de duas letras maiusculas), ou 0 se o pais nao estiver na tabela.
+vein iban_tamanho(pais: obsidian) -> stone {
+    if (ofs_str_len(pais) != 2) { return 0; }
+    forge t: obsidian = "AD24AE23AL28AT20AZ28BA20BE16BG22BH22BI27BR29BY28CH21CR22CY28CZ24DE22DJ27DK18DO28EE20EG29ES24FI18FK18FO18FR27GB22GE22GI23GL18GR27GT28HR21HU28IE22IL23IQ23IS26IT27JO30KW30KZ20LB28LC32LI21LT20LU20LV21LY25MC27MD24ME22MK19MN20MR27MT31MU30NI28NL18NO15OM23PK24PL28PS29PT25QA29RO24RS22RU33SA24SC31SD18SE24SI19SK24SM27SO23ST25SV28TL23TN24TR26UA29VA22VG24XK20YE30";
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) {
+        if (ofs_str_substr(t, i, 2) == pais) { return ofs_obsidian_to_stone(ofs_str_substr(t, i + 2, 2)); }
+        i = i + 4;
+    }
+    return 0;
+}
+
+// Resto por 97 do texto alfanumerico (A=10 ... Z=35), ou -1 com caractere invalido.
+vein _iban_mod97(s: obsidian) -> stone {
+    forge r: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 48 && c <= 57) { r = (r * 10 + c - 48) % 97; }
+        else if (c >= 65 && c <= 90) { r = (r * 100 + c - 55) % 97; }
+        else { return -1; }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Motivo da recusa, ou "" se o IBAN for valido (com ou sem espacos).
+vein iban_erro(s: obsidian) -> obsidian {
+    forge t: obsidian = iban_limpa(s);
+    forge n: stone = ofs_str_len(t);
+    if (n < 5) { return "curto demais"; }
+    forge tam: stone = iban_tamanho(ofs_str_substr(t, 0, 2));
+    if (tam == 0) { return "pais desconhecido: " + ofs_str_substr(t, 0, 2); }
+    if (n != tam) { return "tamanho " + n + ", esperado " + tam; }
+    forge a: stone = ofs_str_char_at(t, 2);
+    forge b: stone = ofs_str_char_at(t, 3);
+    if (a < 48 || a > 57 || b < 48 || b > 57) { return "digitos verificadores invalidos"; }
+    forge m: stone = _iban_mod97(ofs_str_substr(t, 4, n - 4) + ofs_str_substr(t, 0, 4));
+    if (m < 0) { return "caractere invalido"; }
+    if (m != 1) { return "digitos verificadores nao conferem"; }
+    // 00, 01 e 99 passariam no mod 97, mas nunca sao gerados pela norma (faixa 02..98)
+    forge dv: stone = (a - 48) * 10 + b - 48;
+    if (dv < 2 || dv > 98) { return "digitos verificadores fora de 02..98"; }
+    return "";
+}
+
+// IBAN valido?
+vein iban_valido(s: obsidian) -> bool { return iban_erro(s) == ""; }
+
+// Monta o IBAN a partir do pais e do BBAN, calculando os digitos. Vazio se o pais, o tamanho ou um caractere for invalido.
+vein iban_monta(pais: obsidian, bban: obsidian) -> obsidian {
+    forge p: obsidian = ofs_str_upper(pais);
+    forge b: obsidian = iban_limpa(bban);
+    forge tam: stone = iban_tamanho(p);
+    if (tam == 0 || ofs_str_len(b) != tam - 4) { return ""; }
+    forge m: stone = _iban_mod97(b + p + "00");
+    if (m < 0) { return ""; }
+    forge dv: obsidian = "" + (98 - m);
+    if (ofs_str_len(dv) < 2) { dv = "0" + dv; }
+    return p + dv + b;
+}
+
+// IBAN em grupos de quatro, como se imprime. Vazio se invalido.
+vein iban_formata(s: obsidian) -> obsidian {
+    if (!iban_valido(s)) { return ""; }
+    forge t: obsidian = iban_limpa(s);
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) {
+        if (i > 0) { r = r + " "; }
+        forge k: stone = 4;
+        if (ofs_str_len(t) - i < 4) { k = ofs_str_len(t) - i; }
+        r = r + ofs_str_substr(t, i, k);
+        i = i + 4;
+    }
+    return r;
+}
