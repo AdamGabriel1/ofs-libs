@@ -3011,6 +3011,32 @@
           "size": 7268
         }
       }
+    },
+    {
+      "name": "base58",
+      "description": "Codificacao Base58 (alfabeto do Bitcoin) e Base58Check com soma SHA-256 dupla",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "base58",
+        "encoding",
+        "bitcoin"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/base58.ofs",
+          "file": "base58-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-base58-0.1.0/base58-0.1.0.tar.gz",
+          "sha256": "69d39f8fac5c94ff3a32ddc75714f89e99519ff034ac8658b40d693399828974",
+          "size": 6211
+        }
+      }
     }
   ]
 }
