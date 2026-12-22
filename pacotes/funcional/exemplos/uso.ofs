@@ -1,0 +1,7 @@
+attach {F:../lib/funcional.ofs}
+
+core main() {
+    forge pares: Array<stone> = fn_filtra<stone>(fn_intervalo(1, 11), geode (x: stone) -> bool { return x % 2 == 0; });
+    forge quad: Array<stone> = fn_mapa<stone, stone>(pares, geode (x: stone) -> stone { return x * x; });
+    echo(fn_reduz<stone, stone>(quad, 0, geode (a: stone, x: stone) -> stone { return a + x; }));   // 220
+}
