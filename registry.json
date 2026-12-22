@@ -4244,6 +4244,33 @@
           "size": 6465
         }
       }
+    },
+    {
+      "name": "reativo",
+      "description": "Valores derivados que se recalculam sozinhos quando as fontes mudam, com lotes e observadores",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "reativo",
+        "sinais",
+        "observador",
+        "planilha"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/reativo.ofs",
+          "file": "reativo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-reativo-0.1.0/reativo-0.1.0.tar.gz",
+          "sha256": "2491cec8af1238026268ae3895921081bed45ee07617c13cc0b7bb207b7584fb",
+          "size": 7423
+        }
+      }
     }
   ]
 }
