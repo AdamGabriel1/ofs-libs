@@ -1,0 +1,22 @@
+attach {F:../lib/orm_leve.ofs}
+
+core main() {
+    forge tarefa: OrmModelo = orm_modelo("tarefas");
+    orm_campo(tarefa, "titulo", "texto", true);
+    orm_campo(tarefa, "feita", "logico");
+
+    forge db: *stone = orm_abre(":memory:");
+    if (db == null) { echo("SQLite nao encontrado"); return; }
+    orm_cria(db, tarefa);
+
+    forge t: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+    t.set("titulo", "escrever o README");
+    t.set("feita", "0");
+    orm_salva(db, tarefa, t);
+    echo(t.get("id", ""));                      // 1
+
+    forge q: Sql = orm_todos(tarefa);
+    sql_onde(q, "feita", "=", "0");
+    echo(ofs_array_len(orm_busca(db, q).linhas));   // 1
+    sqlite_fecha(db);
+}
