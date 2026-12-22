@@ -2985,6 +2985,32 @@
           "size": 6360
         }
       }
+    },
+    {
+      "name": "atores",
+      "description": "Atores com estado proprio, caixa de mensagens, resposta e reinicio apos falha",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "atores",
+        "mensagens",
+        "concorrencia"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/atores.ofs",
+          "file": "atores-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-atores-0.1.0/atores-0.1.0.tar.gz",
+          "sha256": "066e98d3fe1d45b449765d94d048f80abcf230389d572aeb4fd9da98374b8fa4",
+          "size": 7268
+        }
+      }
     }
   ]
 }
