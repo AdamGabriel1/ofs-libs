@@ -3358,6 +3358,33 @@
           "size": 10222
         }
       }
+    },
+    {
+      "name": "diff-binario",
+      "description": "Remendo binario compacto entre duas sequencias de bytes, com CRC-32 das duas pontas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "diff",
+        "patch",
+        "binario",
+        "delta"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/diff_binario.ofs",
+          "file": "diff-binario-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-binario-0.1.0/diff-binario-0.1.0.tar.gz",
+          "sha256": "e6dbe2e85b895536f8f0c84079913641766f9b44dbef5e1310c8a66ef1f9edd2",
+          "size": 7443
+        }
+      }
     }
   ]
 }
