@@ -1,0 +1,145 @@
+// reativo: valores que se recalculam sozinhos, como numa planilha. Fontes mudam; derivados dependem de fontes ou de outros derivados; observadores sao avisados do resultado.
+// Cada derivado recalcula no maximo uma vez por mudanca, depois de todos de que depende, e so avisa se o valor mudou de fato.
+// Os avisos saem pelo pacote eventos: o topico e o numero do no e o assinante e o numero do observador.
+attach {F:../../eventos/lib/eventos.ofs}
+
+monolith ReNo<T> { valor: Array<T>  deps: Array<stone>  calcula: vein(Array<T>) -> T  derivado: bool }
+monolith ReObs<T> { no: stone  avisa: vein(T) -> void  ativo: Array<bool> }
+monolith Reativo<T> { nos: Array<ReNo<T>>  obs: Array<ReObs<T>>  igual: vein(T, T) -> bool  sujo: Array<bool>  st: Array<stone>  bus: Barramento }
+
+// Grafo vazio. `igual` diz quando um valor novo e o mesmo de antes.
+vein re_novo<T>(igual: vein(T, T) -> bool) -> Reativo<T> {
+    forge r: Reativo<T>;
+    r.nos = []; r.obs = []; r.igual = igual; r.sujo = [];
+    // [lotes abertos, propagando]
+    r.st = [0, 0];
+    r.bus = evento_novo();
+    return r;
+}
+
+vein _re_confere<T>(r: Reativo<T>, no: stone) -> void { if (no < 0 || no >= ofs_array_len(r.nos)) { quake "reativo: no inexistente: " + no; } }
+
+vein _re_poe_no<T>(r: Reativo<T>, v: T, deps: Array<stone>, f: vein(Array<T>) -> T, derivado: bool) -> stone {
+    forge n: ReNo<T>;
+    n.valor = [v]; n.deps = deps; n.calcula = f; n.derivado = derivado;
+    ofs_array_push(r.nos, n);
+    ofs_array_push(r.sujo, false);
+    return ofs_array_len(r.nos) - 1;
+}
+
+// Cria uma fonte com valor inicial. Devolve o numero dela.
+vein re_fonte<T>(r: Reativo<T>, v: T) -> stone {
+    forge nada: Array<stone> = [];
+    return _re_poe_no<T>(r, v, nada, geode (x: Array<T>) -> T { return x[0]; }, false);
+}
+
+vein _re_args<T>(r: Reativo<T>, deps: Array<stone>) -> Array<T> {
+    forge a: Array<T> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(deps)) { ofs_array_push(a, r.nos[deps[i]].valor[0]); i = i + 1; }
+    return a;
+}
+
+// Cria um derivado: `f` recebe os valores de `deps`, na ordem. So pode depender de nos ja criados, por isso nao ha ciclo. Devolve o numero dele.
+vein re_deriva<T>(r: Reativo<T>, deps: Array<stone>, f: vein(Array<T>) -> T) -> stone {
+    forge i: stone = 0;
+    while (i < ofs_array_len(deps)) { if (deps[i] < 0 || deps[i] >= ofs_array_len(r.nos)) { quake "reativo: dependencia inexistente: " + deps[i]; } i = i + 1; }
+    return _re_poe_no<T>(r, f(_re_args<T>(r, deps)), deps, f, true);
+}
+
+// Valor atual. Dentro de um lote, o derivado ainda mostra o valor de antes. No inexistente e erro (quake).
+vein re_le<T>(r: Reativo<T>, no: stone) -> T { _re_confere<T>(r, no); return r.nos[no].valor[0]; }
+
+// Chama `f` com o valor novo sempre que o no mudar. Devolve o numero do observador.
+vein re_observa<T>(r: Reativo<T>, no: stone, f: vein(T) -> void) -> stone {
+    _re_confere<T>(r, no);
+    forge o: ReObs<T>;
+    o.no = no; o.avisa = f; o.ativo = [true];
+    ofs_array_push(r.obs, o);
+    evento_assina(r.bus, "" + no, "" + (ofs_array_len(r.obs) - 1));
+    return ofs_array_len(r.obs) - 1;
+}
+
+// Desliga um observador. Pode ser chamada de dentro de um observador. Numero inexistente e erro (quake).
+// So marca: evento_cancela durante a entrega embaralharia os avisos em curso.
+vein re_para<T>(r: Reativo<T>, obs: stone) -> void {
+    if (obs < 0 || obs >= ofs_array_len(r.obs)) { quake "reativo: observador inexistente: " + obs; }
+    r.obs[obs].ativo[0] = false;
+}
+
+// Muda uma fonte e atualiza o que depende dela. Chamada por um observador, a mudanca entra na proxima rodada.
+vein re_poe<T>(r: Reativo<T>, fonte: stone, v: T) -> void {
+    _re_confere<T>(r, fonte);
+    if (r.nos[fonte].derivado) { quake "reativo: " + fonte + " e derivado, nao aceita valor"; }
+    forge igual: vein(T, T) -> bool = r.igual;
+    if (igual(r.nos[fonte].valor[0], v)) { return; }
+    r.nos[fonte].valor[0] = v;
+    r.sujo[fonte] = true;
+    if (r.st[0] == 0 && r.st[1] == 0) { _re_propaga<T>(r); }
+}
+
+// Faz varias mudancas em `f` com uma atualizacao so no fim. Se `f` lancar erro, o que ja mudou e propagado e o erro segue.
+vein re_lote<T>(r: Reativo<T>, f: vein() -> void) -> void {
+    r.st[0] = r.st[0] + 1;
+    // presume a falha: no ofs 3.0.27, com a compilacao automatica do `ofs run`, o corpo do catch pode nao rodar
+    forge erro: obsidian = "reativo: erro sem mensagem";
+    forge falhou: bool = true;
+    tremor { f(); falhou = false; } catch (e) { erro = "" + e; }
+    r.st[0] = r.st[0] - 1;
+    if (r.st[0] == 0 && r.st[1] == 0) { _re_propaga<T>(r); }
+    // "" + erro: no binario do ofs 3.0.27, a mensagem de um quake sobre variavel local chega vazia
+    if (falhou) { quake "" + erro; }
+}
+
+vein _re_propaga<T>(r: Reativo<T>) -> void {
+    r.st[1] = 1;
+    forge fim: bool = false;
+    tremor {
+        forge rodada: stone = 0;
+        while (_re_rodada<T>(r)) {
+            rodada = rodada + 1;
+            if (rodada > 1000) { quake "reativo: observadores mudam fontes sem parar"; }
+        }
+        fim = true;
+    } catch (e) { r.st[1] = 0; quake e; }
+    r.st[1] = 0;
+    if (!fim) { quake "reativo: erro sem mensagem"; }
+}
+
+// Uma passada em ordem de criacao, que ja e ordem de dependencia. Devolve false se nao havia nada a fazer.
+vein _re_rodada<T>(r: Reativo<T>) -> bool {
+    forge igual: vein(T, T) -> bool = r.igual;
+    forge mudou: Array<bool> = [];
+    forge algum: bool = false;
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.nos)) {
+        forge m: bool = r.sujo[i];
+        r.sujo[i] = false;
+        if (r.nos[i].derivado) {
+            forge refaz: bool = m;
+            forge k: stone = 0;
+            while (k < ofs_array_len(r.nos[i].deps)) { if (mudou[r.nos[i].deps[k]]) { refaz = true; } k = k + 1; }
+            m = false;
+            if (refaz) {
+                // se `calcula` lancar erro, o no fica marcado para a proxima vez
+                r.sujo[i] = true;
+                forge f: vein(Array<T>) -> T = r.nos[i].calcula;
+                forge v: T = f(_re_args<T>(r, r.nos[i].deps));
+                r.sujo[i] = false;
+                if (!igual(r.nos[i].valor[0], v)) { r.nos[i].valor[0] = v; m = true; }
+            }
+        }
+        ofs_array_push(mudou, m);
+        if (m) { algum = true; }
+        i = i + 1;
+    }
+    i = 0;
+    forge n: stone = ofs_array_len(r.obs);
+    // observador criado durante os avisos (k >= n) so vale a partir da proxima mudanca
+    forge entrega: vein(obsidian, obsidian) -> void = geode (quem: obsidian, msg: obsidian) -> void {
+        forge k: stone = ofs_obsidian_to_stone(quem);
+        if (k < n && r.obs[k].ativo[0]) { forge a: vein(T) -> void = r.obs[k].avisa; a(r.nos[r.obs[k].no].valor[0]); }
+    };
+    while (i < ofs_array_len(mudou)) { if (mudou[i]) { evento_emite(r.bus, "" + i, "", entrega); } i = i + 1; }
+    return algum;
+}
