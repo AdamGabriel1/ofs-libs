@@ -3546,6 +3546,33 @@
           "size": 6845
         }
       }
+    },
+    {
+      "name": "fuzz",
+      "description": "Busca de entradas que quebram uma funcao, por mutacao de exemplos, com encolhimento da falha",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "fuzz",
+        "aleatorio",
+        "propriedade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/fuzz.ofs",
+          "file": "fuzz-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fuzz-0.1.0/fuzz-0.1.0.tar.gz",
+          "sha256": "6c4ccdfe89adb0f8bb48aff2cd14db22cb5d4b1b5e701e6906fa69d3d0afc4dd",
+          "size": 7221
+        }
+      }
     }
   ]
 }
