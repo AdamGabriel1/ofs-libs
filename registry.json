@@ -4542,6 +4542,32 @@
           "size": 7115
         }
       }
+    },
+    {
+      "name": "ulid",
+      "description": "Identificadores ULID ordenaveis por data, com gerador monotonico",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ulid",
+        "id",
+        "identificador"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ulid.ofs",
+          "file": "ulid-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ulid-0.1.0/ulid-0.1.0.tar.gz",
+          "sha256": "dc1293e171cc5579bba7f3c3507a682ebdb3d982cfdab99f70f6d2dc0f7aacf3",
+          "size": 6179
+        }
+      }
     }
   ]
 }
