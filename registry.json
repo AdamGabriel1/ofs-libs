@@ -4271,6 +4271,33 @@
           "size": 7423
         }
       }
+    },
+    {
+      "name": "robots",
+      "description": "Leitor de robots.txt (RFC 9309) com grupos por agente, curingas, sitemaps e Crawl-delay",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "robots",
+        "crawler",
+        "web",
+        "rfc9309"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/robots.ofs",
+          "file": "robots-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-robots-0.1.0/robots-0.1.0.tar.gz",
+          "sha256": "3ffb5a7cf9db762e8260a1872465ac8504b9f549b3352e9c9787cf22a0c49ac1",
+          "size": 7234
+        }
+      }
     }
   ]
 }
