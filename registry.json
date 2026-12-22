@@ -3843,6 +3843,32 @@
           "size": 6931
         }
       }
+    },
+    {
+      "name": "metricas",
+      "description": "Contadores, medidores e histogramas com rotulos no formato texto do Prometheus",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "metricas",
+        "prometheus",
+        "observabilidade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/metricas.ofs",
+          "file": "metricas-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-metricas-0.1.0/metricas-0.1.0.tar.gz",
+          "sha256": "7dec1712850ca8ac64924190f1808bc76ce04ff00fb0d54aa66fa516e3f81444",
+          "size": 7247
+        }
+      }
     }
   ]
 }
