@@ -3412,6 +3412,33 @@
           "size": 6191
         }
       }
+    },
+    {
+      "name": "feed",
+      "description": "Leitura e escrita de RSS 2.0 e Atom 1.0 em um formato comum",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rss",
+        "atom",
+        "feed",
+        "xml"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/feed.ofs",
+          "file": "feed-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feed-0.1.0/feed-0.1.0.tar.gz",
+          "sha256": "a78741829b5cb4a433245ed111f888fd347bec2e54b50df5cdcb594365716e09",
+          "size": 8799
+        }
+      }
     }
   ]
 }
