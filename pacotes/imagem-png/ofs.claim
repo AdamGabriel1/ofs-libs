@@ -1,0 +1,13 @@
+name = imagem-png
+version = 0.1.0
+description = Leitura e escrita de PNG: todos os tipos de cor, 1 a 16 bits, transparencia e Adam7
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/imagem_png.ofs
+channel = beta
+tags = png, imagem, zlib
+include = lib
+
+[deps]
+compressao = ^0.1.0
+crc = ^0.1.0
