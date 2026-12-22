@@ -1,0 +1,9 @@
+name = x25519
+version = 0.1.0
+description = Troca de chaves Diffie-Hellman X25519 (RFC 7748) sobre o OpenSSL do sistema
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/x25519.ofs
+channel = beta
+tags = x25519, diffie-hellman, criptografia, rfc7748
+include = lib
