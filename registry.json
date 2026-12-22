@@ -3735,6 +3735,34 @@
           "size": 9602
         }
       }
+    },
+    {
+      "name": "imutavel",
+      "description": "Lista e mapa imutaveis genericos, com versoes que compartilham memoria (arvore AVL persistente)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "imutavel",
+        "persistente",
+        "lista",
+        "mapa",
+        "avl"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/imutavel.ofs",
+          "file": "imutavel-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imutavel-0.1.0/imutavel-0.1.0.tar.gz",
+          "sha256": "7afa395b690c2f5ced5fbe1143ff277a705fee5bdda6e42e24643aeaa452db90",
+          "size": 7172
+        }
+      }
     }
   ]
 }
