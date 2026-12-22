@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-20",
+  "updated": "2026-12-22",
   "packages": [
     {
       "name": "regex",
@@ -2929,6 +2929,33 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-lumina-0.1.0/lumina-0.1.0.tar.gz",
           "sha256": "ef4a696bb928c296ce93764adf4da0c12e18ba346ac30b4137b268685c61f3bf",
           "size": 15646
+        }
+      }
+    },
+    {
+      "name": "aead",
+      "description": "Cifra autenticada ChaCha20-Poly1305 e AES-256-GCM sobre o OpenSSL do sistema, com nonce sorteado",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "aead",
+        "criptografia",
+        "chacha20-poly1305",
+        "aes-gcm"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/aead.ofs",
+          "file": "aead-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-aead-0.1.0/aead-0.1.0.tar.gz",
+          "sha256": "2f5f837b9549864dbb0300d115a2e6cc057d51402563cd2f9a4571d2c0a3871a",
+          "size": 7428
         }
       }
     }
