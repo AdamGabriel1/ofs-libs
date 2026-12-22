@@ -3896,6 +3896,33 @@
           "size": 7640
         }
       }
+    },
+    {
+      "name": "mock",
+      "description": "Dubles de teste: respostas combinadas, sequencias, erros e conferencia das chamadas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "teste",
+        "mock",
+        "stub",
+        "espiao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/mock.ofs",
+          "file": "mock-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mock-0.1.0/mock-0.1.0.tar.gz",
+          "sha256": "f1ae1e8fa5653dbde1fb31dbed1ef4ccca0c27d0b1ce47dda3d1a17e2776627f",
+          "size": 6668
+        }
+      }
     }
   ]
 }
