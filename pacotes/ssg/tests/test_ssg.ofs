@@ -1,0 +1,55 @@
+// Testes do ssg.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ssg.ofs}
+
+vein pos(s: obsidian, t: obsidian) -> stone { forge i: stone = 0; while (i + ofs_str_len(t) <= ofs_str_len(s)) { if (ofs_str_substr(s, i, ofs_str_len(t)) == t) { return i; } i = i + 1; } return -1; }
+core main() {
+    ofstest_iniciar();
+    forge d: obsidian = fs.temp_dir("ssg");
+    forge o: obsidian = d + "/site";
+    forge s: obsidian = d + "/saida";
+    fs.mkdir_all(o + "/conteudo/blog"); fs.mkdir_all(o + "/modelos"); fs.mkdir_all(o + "/estatico/img");
+    fs.write(o + "/estatico/img/a.txt", "estatico");
+    fs.write(o + "/conteudo/sobre.md", "---\ntitulo: Sobre <nos>\n---\nOla **mundo** {{titulo}}\n");
+    fs.write(o + "/conteudo/blog/Primeiro Texto.md", "---\ntitulo: Primeiro\ndata: 2024-01-05\ntags: OFS, Programação\ndescricao: o comeco\n---\n# Oi\n");
+    fs.write(o + "/conteudo/blog/segundo.md", "---\ntitulo: Segundo\ndata: 2024-03-01\ntags: ofs\n---\ntexto\n");
+    fs.write(o + "/conteudo/blog/rascunho.md", "---\ntitulo: Nao pronto\nrascunho: sim\n---\nx\n");
+    fs.write(o + "/conteudo/_nota.md", "fora do site");
+    forge r: SsgRes = ssg_gera(o, s, ssg_config("Meu Site", "https://exemplo.com/b/", "descricao geral"));
+    ofstest_igual("gera", r.erro, "");
+    ofstest_check("paginas e arquivos", r.ok && ofs_array_len(r.paginas) == 3 && r.escritos == 8);
+    forge h: obsidian = fs.read(s + "/sobre/index.html");
+    ofstest_check("titulo escapado e markdown", ofs_str_contains(h, "<h1>Sobre &lt;nos&gt;</h1>") && ofs_str_contains(h, "<strong>mundo</strong>"));
+    ofstest_check("texto da pagina nao e modelo", ofs_str_contains(h, "{{titulo}}"));
+    ofstest_check("descricao padrao", ofs_str_contains(h, "content=\"descricao geral\""));
+    forge ini: obsidian = fs.read(s + "/index.html");
+    ofstest_check("inicio: mais novo primeiro", pos(ini, "Segundo") > 0 && pos(ini, "Segundo") < pos(ini, "Primeiro"));
+    ofstest_check("endereco com a pasta da url", ofs_str_contains(ini, "href=\"/b/blog/primeiro-texto/\""));
+    ofstest_check("etiquetas juntam maiusculas", ofs_str_contains(fs.read(s + "/tags/ofs/index.html"), "Segundo") && ofs_str_contains(fs.read(s + "/tags/ofs/index.html"), "Primeiro") && fs.exists(s + "/tags/programacao/index.html"));
+    ofstest_check("estatico copiado", fs.read(s + "/img/a.txt") == "estatico");
+    ofstest_check("rascunho e nota de fora", !fs.exists(s + "/blog/rascunho/index.html") && !fs.exists(s + "/nota/index.html"));
+    ofstest_check("sitemap", ofs_str_contains(fs.read(s + "/sitemap.xml"), "https://exemplo.com/b/blog/segundo/") && ofs_str_contains(fs.read(s + "/sitemap.xml"), "2024-03-01"));
+    forge f: Feed = feed_ler(fs.read(s + "/feed.xml"));
+    ofstest_check("feed", f.ok && ofs_array_len(f.itens) == 2 && f.itens[0].titulo == "Segundo" && f.itens[1].resumo == "o comeco");
+    ofstest_igual_num("com rascunhos", ofs_array_len(ssg_gera(o, s, ssg_config("x", "", "", true)).paginas), 4);
+    fs.write(o + "/modelos/pagina.html", "<b>{{titulo}}</b>|{{data}}|{{conteudo}}");
+    fs.write(o + "/conteudo/index.md", "---\ntitulo: Casa\n---\noi\n");
+    ssg_gera(o, d + "/s2", ssg_config("x"));
+    ofstest_check("modelo proprio e pagina inicial", ofs_str_contains(fs.read(d + "/s2/index.html"), "<b>Casa</b>||<p>oi</p>") && !fs.exists(d + "/s2/feed.xml"));
+    fs.write(o + "/conteudo/blog/x.md", "---\ntitulo: X\nmodelo: nada\n---\n");
+    ofstest_check("modelo ausente", ofs_str_contains(ssg_gera(o, s, ssg_config("x")).erro, "blog/x.md: modelo nao encontrado"));
+    fs.write(o + "/conteudo/blog/x.md", "---\ntitulo: X\nmodelo: ../../segredo\n---\n");
+    ofstest_check("modelo fora da pasta", ofs_str_contains(ssg_gera(o, s, ssg_config("x")).erro, "nome de modelo invalido"));
+    fs.write(o + "/conteudo/blog/x.md", "---\ntitulo: X\ndata: 2024-13-01\n---\n");
+    ofstest_igual("data invalida", ssg_gera(o, s, ssg_config("x")).erro, "blog/x.md: data invalida: 2024-13-01");
+    fs.write(o + "/conteudo/blog/x.md", "sem metadados");
+    ofstest_igual("sem titulo", ssg_gera(o, s, ssg_config("x")).erro, "blog/x.md: falta o titulo");
+    fs.write(o + "/conteudo/blog/x.md", "---\ntitulo: X\n");
+    ofstest_igual("metadados sem fim", ssg_gera(o, s, ssg_config("x")).erro, "blog/x.md: metadados invalidos");
+    fs.remove(o + "/conteudo/blog/x.md");
+    fs.write(o + "/conteudo/Sobre.MD.md", "---\ntitulo: a\n---\n"); fs.write(o + "/conteudo/sobre md.md", "---\ntitulo: a\n---\n");
+    ofstest_check("mesmo endereco", ofs_str_contains(ssg_gera(o, s, ssg_config("x")).erro, "mesmo endereco"));
+    ofstest_check("origem ausente", ofs_str_contains(ssg_gera(d + "/nada", s, ssg_config("x")).erro, "pasta nao encontrada"));
+    fs.remove_all(d);
+    ofstest_resumo();
+}
