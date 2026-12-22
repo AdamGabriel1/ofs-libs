@@ -1,0 +1,123 @@
+// observa-arquivos: data, tamanho e tipo de um arquivo, e aviso do que foi criado, mudado ou apagado numa pasta.
+// Le os dados com a chamada statx do Linux, cuja estrutura e igual em todas as arquiteturas. A observacao compara fotos da pasta, sem inotify.
+claim rift
+attach {fs}
+attach {map}
+attach {chrono}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein statx(pasta: i32, caminho: obsidian, flags: i32, mascara: u32, buf: *stone) -> i32
+
+// mtime_ns: ultima mudanca de conteudo, em nanossegundos desde 1970. tipo: "arquivo", "pasta", "link" ou "outro".
+monolith ObsInfo { ok: bool  tipo: obsidian  tamanho: stone  mtime_ns: stone  ctime_ns: stone  inode: stone  modo: stone }
+monolith ObsMudanca { tipo: obsidian  caminho: obsidian }
+monolith Observador { raiz: obsidian  filtro: vein(obsidian) -> bool  foto: Array<Map<obsidian, obsidian>>  max: stone }
+
+fracture vein _obs_n(p: *stone, pos: stone, bytes_: stone) -> stone {
+    forge v: stone = 0;
+    forge i: stone = bytes_ - 1;
+    while (i >= 0) { v = (v << 8) | ((*(((p as stone) + pos + i) as *u8)) as stone); i = i - 1; }
+    return v;
+}
+
+// Dados do arquivo, sem seguir link. ok=false se nao existe ou nao ha permissao.
+fracture vein obs_info(caminho: obsidian) -> ObsInfo {
+    forge r: ObsInfo;
+    r.ok = false; r.tipo = ""; r.tamanho = 0; r.mtime_ns = 0; r.ctime_ns = 0; r.inode = 0; r.modo = 0;
+    forge b: *stone = ofs_alloc(264);
+    // -100 = pasta atual; 256 = nao segue link; 2047 = campos basicos
+    if (statx(-100, caminho, 256, 2047, b) == 0) {
+        r.ok = true;
+        forge m: stone = _obs_n(b, 28, 2);
+        forge t: stone = m & 61440;
+        r.tipo = "outro";
+        if (t == 32768) { r.tipo = "arquivo"; } else if (t == 16384) { r.tipo = "pasta"; } else if (t == 40960) { r.tipo = "link"; }
+        r.modo = m & 4095;
+        r.inode = _obs_n(b, 32, 8);
+        r.tamanho = _obs_n(b, 40, 8);
+        r.ctime_ns = _obs_n(b, 96, 8) * 1000000000 + _obs_n(b, 104, 4);
+        r.mtime_ns = _obs_n(b, 112, 8) * 1000000000 + _obs_n(b, 120, 4);
+    }
+    ofs_free(b);
+    return r;
+}
+
+// Alguma saida falta ou e mais velha que alguma entrada? Serve para refazer so o necessario. Entrada ausente conta como desatualizada; sem saidas, sempre true.
+vein obs_desatualizado(entradas: Array<obsidian>, saidas: Array<obsidian>) -> bool {
+    if (ofs_array_len(saidas) == 0) { return true; }
+    forge velha: stone = 9223372036854775807;
+    cycle (s in saidas) { forge i: ObsInfo = obs_info(s); if (!i.ok) { return true; } if (i.mtime_ns < velha) { velha = i.mtime_ns; } }
+    cycle (e in entradas) { forge i: ObsInfo = obs_info(e); if (!i.ok) { return true; } if (i.mtime_ns > velha) { return true; } }
+    return false;
+}
+
+vein _obs_visita(o: Observador, abs_: obsidian, rel: obsidian, m: Map<obsidian, obsidian>, prof: stone) -> void {
+    if (prof > 64) { return; }
+    forge nomes: Array<obsidian> = fs.list(abs_);
+    cycle (n in nomes) {
+        if (n == "." || n == ".." || m.len() >= o.max) { continue; }
+        forge r: obsidian = n;
+        if (rel != "") { r = rel + "/" + n; }
+        forge f: vein(obsidian) -> bool = o.filtro;
+        if (!f(r)) { continue; }
+        forge c: obsidian = abs_ + "/" + n;
+        forge i: ObsInfo = obs_info(c);
+        // sumiu entre a lista e a consulta
+        if (!i.ok) { continue; }
+        if (i.tipo == "pasta") { m.set(r, "pasta"); _obs_visita(o, c, r, m, prof + 1); }
+        else { m.set(r, "" + i.mtime_ns + " " + i.ctime_ns + " " + i.tamanho + " " + i.inode); }
+    }
+}
+
+vein _obs_foto(o: Observador) -> Map<obsidian, obsidian> {
+    forge m: Map<obsidian, obsidian> = map.new<obsidian, obsidian>();
+    forge i: ObsInfo = obs_info(o.raiz);
+    if (!i.ok) { return m; }
+    if (i.tipo == "pasta") { _obs_visita(o, o.raiz, "", m, 0); }
+    else { m.set("", "" + i.mtime_ns + " " + i.ctime_ns + " " + i.tamanho + " " + i.inode); }
+    return m;
+}
+
+// Comeca a observar um arquivo ou uma pasta e suas subpastas. `filtro` recebe o caminho relativo a raiz e devolve false para ignorar (uma pasta ignorada nao e percorrida). `max` limita os itens vigiados.
+vein obs_novo(raiz: obsidian, filtro: vein(obsidian) -> bool, max: stone = 100000) -> Observador {
+    forge o: Observador;
+    o.raiz = raiz; o.filtro = filtro; o.max = max; o.foto = [];
+    ofs_array_push(o.foto, _obs_foto(o));
+    return o;
+}
+
+// O que mudou desde a ultima chamada: "criado", "mudado" ou "apagado". O caminho e relativo a raiz ("" quando a raiz e um arquivo). Renomear aparece como apagado e criado.
+vein obs_mudancas(o: Observador) -> Array<ObsMudanca> {
+    forge r: Array<ObsMudanca> = [];
+    forge antes: Map<obsidian, obsidian> = o.foto[0];
+    forge agora: Map<obsidian, obsidian> = _obs_foto(o);
+    forge ks: Array<obsidian> = agora.keys();
+    cycle (k in ks) {
+        if (!antes.has(k)) { _obs_poe(r, "criado", k); }
+        else if (antes.get(k, "") != agora.get(k, "")) { _obs_poe(r, "mudado", k); }
+    }
+    forge ka: Array<obsidian> = antes.keys();
+    cycle (k in ka) { if (!agora.has(k)) { _obs_poe(r, "apagado", k); } }
+    o.foto[0] = agora;
+    return r;
+}
+
+vein _obs_poe(r: Array<ObsMudanca>, tipo: obsidian, caminho: obsidian) -> void {
+    forge m: ObsMudanca;
+    m.tipo = tipo; m.caminho = caminho;
+    ofs_array_push(r, m);
+}
+
+// Espera ate algo mudar ou passar `limite_ms`, olhando a cada `intervalo_ms`. Lista vazia = o tempo acabou.
+vein obs_espera(o: Observador, limite_ms: stone, intervalo_ms: stone = 200) -> Array<ObsMudanca> {
+    forge ini: stone = chrono.mono_ms();
+    if (intervalo_ms < 1) { intervalo_ms = 1; }
+    while (true) {
+        forge r: Array<ObsMudanca> = obs_mudancas(o);
+        if (ofs_array_len(r) > 0 || chrono.mono_ms() - ini >= limite_ms) { return r; }
+        chrono.sleep_ms(intervalo_ms);
+    }
+    forge nada: Array<ObsMudanca> = [];
+    return nada;
+}
