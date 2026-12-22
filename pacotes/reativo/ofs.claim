@@ -1,0 +1,12 @@
+name = reativo
+version = 0.1.0
+description = Valores derivados que se recalculam sozinhos quando as fontes mudam, com lotes e observadores
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/reativo.ofs
+channel = beta
+tags = reativo, sinais, observador, planilha
+include = lib
+
+[deps]
+eventos = ^0.1.0
