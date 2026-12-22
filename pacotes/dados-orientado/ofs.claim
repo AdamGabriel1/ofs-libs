@@ -1,0 +1,9 @@
+name = dados-orientado
+version = 0.1.0
+description = ECS: entidades, componentes em colunas e consultas, com numeros de entidade que nao se confundem
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/dados_orientado.ofs
+channel = beta
+tags = ecs, entidade, componente, jogo, dados
+include = lib
