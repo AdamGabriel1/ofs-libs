@@ -1,9 +1,5 @@
 [
   {
-    "name": "vcard",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "x25519",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   }
