@@ -1,0 +1,38 @@
+// Testes do blake2.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/blake2.ofs}
+
+// Valores esperados: exemplos da RFC 7693 (apendices A e B) e hashlib do Python para tamanhos nas bordas de bloco.
+vein seq(n: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(r, i % 251); i = i + 1; }
+    return r;
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("RFC 7693 A: BLAKE2b abc", blake2b_texto("abc"), "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923");
+    ofstest_igual("RFC 7693 B: BLAKE2s abc", blake2s_texto("abc"), "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982");
+    ofstest_igual("blake2b n=0 saida=64 chave=0", blake2_hex(blake2b(seq(0), 64, seq(0)).bytes), "786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce");
+    ofstest_igual("blake2b n=1 saida=64 chave=64", blake2_hex(blake2b(seq(1), 64, seq(64)).bytes), "961f6dd1e4dd30f63901690c512e78e4b45e4742ed197c3c5e45c549fd25f2e4187b0bc9fe30492b16b0d0bc4ef9b0f34c7003fac09a5ef1532e69430234cebd");
+    ofstest_igual("blake2b n=64 saida=20 chave=0", blake2_hex(blake2b(seq(64), 20, seq(0)).bytes), "11cc6661e922b0e407e0a57249c38d4ff76d8ec8");
+    ofstest_igual("blake2b n=65 saida=64 chave=5", blake2_hex(blake2b(seq(65), 64, seq(5)).bytes), "62262e1cd6e85131a9fadca84f451af87124f2109bb4ed46f8987ac6e4dc02437bb7ddd82e12f2cb88dc01799f41f20cc088c5d9b306b66136f7edadf8d69797");
+    ofstest_igual("blake2b n=128 saida=64 chave=0", blake2_hex(blake2b(seq(128), 64, seq(0)).bytes), "2319e3789c47e2daa5fe807f61bec2a1a6537fa03f19ff32e87eecbfd64b7e0e8ccff439ac333b040f19b0c4ddd11a61e24ac1fe0f10a039806c5dcc0da3d115");
+    ofstest_igual("blake2b n=129 saida=1 chave=64", blake2_hex(blake2b(seq(129), 1, seq(64)).bytes), "fd");
+    ofstest_igual("blake2b n=256 saida=64 chave=0", blake2_hex(blake2b(seq(256), 64, seq(0)).bytes), "93463ac058b6163eb43be3f5bb32b28541498f4e3366f1effe253ad44e1e076e41c3616046027c82a7124f8f4746668ad10b12e8e25a95ac8f3151df01cd5a93");
+    ofstest_igual("blake2b n=300 saida=64 chave=64", blake2_hex(blake2b(seq(300), 64, seq(64)).bytes), "4ccfba7aad3d1ca30697e34fb32bbfaece64b6136d94a98c3e5f2225c0a46cc96c793b1ba922fa6c4c3a30561f7aab2381217d9fd1268bcd34381d32e2b698e5");
+    ofstest_igual("blake2s n=0 saida=32 chave=0", blake2_hex(blake2s(seq(0), 32, seq(0)).bytes), "69217a3079908094e11121d042354a7c1f55b6482ca1a51e1b250dfd1ed0eef9");
+    ofstest_igual("blake2s n=1 saida=32 chave=32", blake2_hex(blake2s(seq(1), 32, seq(32)).bytes), "40d15fee7c328830166ac3f918650f807e7e01e177258cdc0a39b11f598066f1");
+    ofstest_igual("blake2s n=64 saida=20 chave=0", blake2_hex(blake2s(seq(64), 20, seq(0)).bytes), "68c18b80dd398444aa9fd4272ecfa8e71b31ee8a");
+    ofstest_igual("blake2s n=65 saida=32 chave=5", blake2_hex(blake2s(seq(65), 32, seq(5)).bytes), "3936e633d92416d1adf60486c3868fb62233b0c9cf94e44530c6a3cf56a9ef5d");
+    ofstest_igual("blake2s n=128 saida=32 chave=0", blake2_hex(blake2s(seq(128), 32, seq(0)).bytes), "1fa877de67259d19863a2a34bcc6962a2b25fcbf5cbecd7ede8f1fa36688a796");
+    ofstest_igual("blake2s n=129 saida=1 chave=32", blake2_hex(blake2s(seq(129), 1, seq(32)).bytes), "ad");
+    ofstest_igual("blake2s n=256 saida=32 chave=0", blake2_hex(blake2s(seq(256), 32, seq(0)).bytes), "6b58271b163ae846666204a78e4dc65ab390d510ab1091422cca43577252b016");
+    ofstest_igual("blake2s n=300 saida=32 chave=32", blake2_hex(blake2s(seq(300), 32, seq(32)).bytes), "dc125084fe1a9fcbe234e1c350f6a9efe99fbf16ca47d8488ae39c1c9434037e");
+    ofstest_igual("saida zero", blake2b(seq(1), 0, seq(0)).erro, "tamanho de saida fora de 1..64");
+    ofstest_igual("saida grande", blake2s(seq(1), 33, seq(0)).erro, "tamanho de saida fora de 1..32");
+    ofstest_igual("chave grande", blake2s(seq(1), 32, seq(33)).erro, "chave maior que 32 bytes");
+    ofstest_igual("byte invalido", blake2b([256], 32, seq(0)).erro, "byte fora de 0..255");
+    ofstest_check("igual", blake2_igual(seq(5), seq(5)) && !blake2_igual(seq(5), seq(6)) && !blake2_igual([1, 2], [1, 3]));
+    ofstest_resumo();
+}

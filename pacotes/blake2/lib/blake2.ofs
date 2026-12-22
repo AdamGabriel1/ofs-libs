@@ -1,0 +1,167 @@
+// blake2: funcoes de hash BLAKE2b (ate 64 bytes) e BLAKE2s (ate 32 bytes), RFC 7693, com chave opcional.
+// Bytes entram e saem como Array<stone> com valores 0..255. A chave transforma o hash em MAC.
+
+monolith Blake2Res { ok: bool  erro: obsidian  bytes: Array<stone> }
+
+vein _bl2_sigma() -> Array<stone> {
+    forge s: Array<stone> = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+        14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3,
+        11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4,
+        7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8,
+        9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13,
+        2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9,
+        12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11,
+        13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10,
+        6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5,
+        10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0];
+    return s;
+}
+
+vein _bl2_iv(b64: bool) -> Array<stone> {
+    forge a: Array<stone> = [0x6a09e667f3bcc908, 0xbb67ae8584caa73b, 0x3c6ef372fe94f82b, 0xa54ff53a5f1d36f1, 0x510e527fade682d1, 0x9b05688c2b3e6c1f, 0x1f83d9abfb41bd6b, 0x5be0cd19137e2179];
+    if (b64) { return a; }
+    forge r: Array<stone> = [];
+    cycle (x in a) { ofs_array_push(r, (x >> 32) & 4294967295); }
+    return r;
+}
+
+// rotacao a direita na largura da variante
+vein _bl2_rot(x: stone, n: stone, b64: bool) -> stone {
+    if (b64) { return fault_spin_right(x, n); }
+    return ((x >> n) | (x << (32 - n))) & 4294967295;
+}
+
+vein _bl2_g(v: Array<stone>, a: stone, b: stone, c: stone, d: stone, x: stone, y: stone, b64: bool, masc: stone) -> void {
+    forge va: stone = (v[a] + v[b] + x) & masc;
+    forge vd: stone = 0;
+    forge vc: stone = 0;
+    forge vb: stone = 0;
+    if (b64) {
+        vd = fault_spin_right(v[d] ^ va, 32);
+        vc = v[c] + vd;
+        vb = fault_spin_right(v[b] ^ vc, 24);
+        va = va + vb + y;
+        vd = fault_spin_right(vd ^ va, 16);
+        vc = vc + vd;
+        vb = fault_spin_right(vb ^ vc, 63);
+    } else {
+        vd = _bl2_rot(v[d] ^ va, 16, false);
+        vc = (v[c] + vd) & masc;
+        vb = _bl2_rot(v[b] ^ vc, 12, false);
+        va = (va + vb + y) & masc;
+        vd = _bl2_rot(vd ^ va, 8, false);
+        vc = (vc + vd) & masc;
+        vb = _bl2_rot(vb ^ vc, 7, false);
+    }
+    v[a] = va; v[b] = vb; v[c] = vc; v[d] = vd;
+}
+
+vein _bl2_bloco(h: Array<stone>, iv: Array<stone>, sg: Array<stone>, dados: Array<stone>, pos: stone, t: stone, fim: bool, b64: bool) -> void {
+    forge palavra: stone = 4;
+    forge rodadas: stone = 10;
+    forge masc: stone = 4294967295;
+    if (b64) { palavra = 8; rodadas = 12; masc = -1; }
+    forge m: Array<stone> = [];
+    forge n: stone = ofs_array_len(dados);
+    forge i: stone = 0;
+    while (i < 16) {
+        forge w: stone = 0;
+        forge k: stone = palavra - 1;
+        while (k >= 0) {
+            w = w << 8;
+            forge p: stone = pos + i * palavra + k;
+            if (p < n) { w = w | dados[p]; }
+            k = k - 1;
+        }
+        ofs_array_push(m, w);
+        i = i + 1;
+    }
+    forge v: Array<stone> = [];
+    i = 0;
+    while (i < 8) { ofs_array_push(v, h[i]); i = i + 1; }
+    i = 0;
+    while (i < 8) { ofs_array_push(v, iv[i]); i = i + 1; }
+    v[12] = v[12] ^ (t & masc);
+    if (!b64) { v[13] = v[13] ^ (t >> 32); }
+    if (fim) { v[14] = v[14] ^ masc; }
+    forge r: stone = 0;
+    while (r < rodadas) {
+        forge s: stone = (r % 10) * 16;
+        _bl2_g(v, 0, 4, 8, 12, m[sg[s]], m[sg[s + 1]], b64, masc);
+        _bl2_g(v, 1, 5, 9, 13, m[sg[s + 2]], m[sg[s + 3]], b64, masc);
+        _bl2_g(v, 2, 6, 10, 14, m[sg[s + 4]], m[sg[s + 5]], b64, masc);
+        _bl2_g(v, 3, 7, 11, 15, m[sg[s + 6]], m[sg[s + 7]], b64, masc);
+        _bl2_g(v, 0, 5, 10, 15, m[sg[s + 8]], m[sg[s + 9]], b64, masc);
+        _bl2_g(v, 1, 6, 11, 12, m[sg[s + 10]], m[sg[s + 11]], b64, masc);
+        _bl2_g(v, 2, 7, 8, 13, m[sg[s + 12]], m[sg[s + 13]], b64, masc);
+        _bl2_g(v, 3, 4, 9, 14, m[sg[s + 14]], m[sg[s + 15]], b64, masc);
+        r = r + 1;
+    }
+    i = 0;
+    while (i < 8) { h[i] = h[i] ^ v[i] ^ v[i + 8]; i = i + 1; }
+}
+
+vein _bl2_hash(dados: Array<stone>, tam: stone, chave: Array<stone>, b64: bool) -> Blake2Res {
+    forge r: Blake2Res;
+    r.ok = false; r.erro = ""; r.bytes = [];
+    forge max: stone = 32;
+    forge bloco: stone = 64;
+    forge palavra: stone = 4;
+    if (b64) { max = 64; bloco = 128; palavra = 8; }
+    forge nk: stone = ofs_array_len(chave);
+    if (tam < 1 || tam > max) { r.erro = "tamanho de saida fora de 1.." + max; return r; }
+    if (nk > max) { r.erro = "chave maior que " + max + " bytes"; return r; }
+    forge e: Array<stone> = [];
+    cycle (x in chave) { if (x < 0 || x > 255) { r.erro = "byte da chave fora de 0..255"; return r; } ofs_array_push(e, x); }
+    if (nk > 0) { while (ofs_array_len(e) < bloco) { ofs_array_push(e, 0); } }
+    cycle (y in dados) { if (y < 0 || y > 255) { r.erro = "byte fora de 0..255"; return r; } ofs_array_push(e, y); }
+    forge iv: Array<stone> = _bl2_iv(b64);
+    forge h: Array<stone> = _bl2_iv(b64);
+    h[0] = h[0] ^ 0x01010000 ^ (nk << 8) ^ tam;
+    forge sg: Array<stone> = _bl2_sigma();
+    forge n: stone = ofs_array_len(e);
+    forge p: stone = 0;
+    while (n - p > bloco) { _bl2_bloco(h, iv, sg, e, p, p + bloco, false, b64); p = p + bloco; }
+    _bl2_bloco(h, iv, sg, e, p, n, true, b64);
+    forge i: stone = 0;
+    while (i < tam) { ofs_array_push(r.bytes, (h[i / palavra] >> (8 * (i % palavra))) & 255); i = i + 1; }
+    r.ok = true;
+    return r;
+}
+
+// BLAKE2b: `tam` bytes de saida (1 a 64), chave de 0 a 64 bytes (lista vazia = sem chave).
+vein blake2b(dados: Array<stone>, tam: stone, chave: Array<stone>) -> Blake2Res { return _bl2_hash(dados, tam, chave, true); }
+
+// BLAKE2s: `tam` bytes de saida (1 a 32), chave de 0 a 32 bytes (lista vazia = sem chave).
+vein blake2s(dados: Array<stone>, tam: stone, chave: Array<stone>) -> Blake2Res { return _bl2_hash(dados, tam, chave, false); }
+
+vein _bl2_hex_texto(s: obsidian, tam: stone, b64: bool) -> obsidian {
+    forge b: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { ofs_array_push(b, ofs_str_char_at(s, i)); i = i + 1; }
+    forge nada: Array<stone> = [];
+    return blake2_hex(_bl2_hash(b, tam, nada, b64).bytes);
+}
+
+// BLAKE2b-512 de um texto, em hexadecimal minusculo.
+vein blake2b_texto(s: obsidian) -> obsidian { return _bl2_hex_texto(s, 64, true); }
+
+// BLAKE2s-256 de um texto, em hexadecimal minusculo.
+vein blake2s_texto(s: obsidian) -> obsidian { return _bl2_hex_texto(s, 32, false); }
+
+// Bytes em hexadecimal minusculo.
+vein blake2_hex(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", (x >> 4) & 15, 1) + ofs_str_substr("0123456789abcdef", x & 15, 1); }
+    return r;
+}
+
+// Compara dois MACs percorrendo todos os bytes, sem parar na primeira diferenca.
+vein blake2_igual(a: Array<stone>, b: Array<stone>) -> bool {
+    if (ofs_array_len(a) != ofs_array_len(b)) { return false; }
+    forge d: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_array_len(a)) { d = d | (a[i] ^ b[i]); i = i + 1; }
+    return d == 0;
+}
