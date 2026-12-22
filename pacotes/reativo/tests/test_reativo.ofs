@@ -1,0 +1,83 @@
+// Testes do reativo.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/reativo.ofs}
+
+vein ig(a: stone, b: stone) -> bool { return a == b; }
+vein soma(x: Array<stone>) -> stone { forge s: stone = 0; cycle (v in x) { s = s + v; } return s; }
+vein lanca(f: vein() -> void) -> obsidian { forge m: obsidian = ""; tremor { f(); } catch (e) { m = "" + e; } return m; }
+core main() {
+    ofstest_iniciar();
+    forge r: Reativo<stone> = re_novo<stone>(ig);
+    forge log: Array<obsidian> = [""];
+    forge contas: Array<stone> = [0];
+    forge a: stone = re_fonte<stone>(r, 1);
+    forge b: stone = re_fonte<stone>(r, 2);
+    forge s: stone = re_deriva<stone>(r, [a, b], soma);
+    forge d: stone = re_deriva<stone>(r, [a], geode (x: Array<stone>) -> stone { return x[0] * 10; });
+    // losango: depende de a por dois caminhos
+    forge t: stone = re_deriva<stone>(r, [s, d], geode (x: Array<stone>) -> stone { contas[0] = contas[0] + 1; return x[0] + x[1]; });
+    ofstest_check("calcula ao criar", re_le<stone>(r, s) == 3 && re_le<stone>(r, t) == 13);
+    forge ob: stone = re_observa<stone>(r, t, geode (v: stone) -> void { log[0] = log[0] + v + " "; });
+    contas[0] = 0;
+    re_poe<stone>(r, a, 5);
+    ofstest_check("propaga", re_le<stone>(r, s) == 7 && re_le<stone>(r, t) == 57);
+    ofstest_check("losango recalcula uma vez so", contas[0] == 1 && log[0] == "57 ");
+    re_poe<stone>(r, a, 5);
+    ofstest_check("mesmo valor nao propaga", contas[0] == 1);
+    re_lote<stone>(r, geode () -> void { re_poe<stone>(r, a, 1); re_poe<stone>(r, b, 9); re_poe<stone>(r, b, 3); });
+    ofstest_check("lote avisa uma vez", contas[0] == 2 && log[0] == "57 14 ");
+    forge par: stone = re_deriva<stone>(r, [a], geode (x: Array<stone>) -> stone { return x[0] % 2; });
+    forge n: Array<stone> = [0];
+    re_observa<stone>(r, par, geode (v: stone) -> void { n[0] = n[0] + 1; });
+    re_poe<stone>(r, a, 3);
+    ofstest_igual_num("derivado igual corta o aviso", n[0], 0);
+    re_para<stone>(r, ob);
+    log[0] = "";
+    re_poe<stone>(r, a, 4);
+    ofstest_check("observador desligado", log[0] == "" && n[0] == 1);
+    // observador que muda outra fonte: entra na rodada seguinte
+    re_observa<stone>(r, a, geode (v: stone) -> void { if (v > 100) { re_poe<stone>(r, b, 0); } });
+    re_poe<stone>(r, a, 101);
+    ofstest_check("mudanca dentro do observador", re_le<stone>(r, b) == 0 && re_le<stone>(r, s) == 101);
+    forge erro: obsidian = "";
+    tremor { re_poe<stone>(r, s, 1); } catch (e) { erro = "" + e; }
+    ofstest_check("derivado nao aceita valor", ofs_str_contains(erro, "derivado"));
+    erro = "";
+    tremor { re_deriva<stone>(r, [99], soma); } catch (e) { erro = "" + e; }
+    ofstest_check("dependencia inexistente", ofs_str_contains(erro, "inexistente"));
+    forge q: stone = re_fonte<stone>(r, 0);
+    forge inv: stone = re_deriva<stone>(r, [q], geode (x: Array<stone>) -> stone { if (x[0] == 1) { quake "ruim"; } return x[0] + 1; });
+    erro = "";
+    tremor { re_poe<stone>(r, q, 1); } catch (e) { erro = "" + e; }
+    re_poe<stone>(r, q, 2);
+    ofstest_check("erro no calculo nao trava o grafo", ofs_str_contains(erro, "ruim") && re_le<stone>(r, inv) == 3);
+    erro = "";
+    re_observa<stone>(r, q, geode (v: stone) -> void { re_poe<stone>(r, q, v + 1); });
+    tremor { re_poe<stone>(r, q, 10); } catch (e) { erro = "" + e; }
+    ofstest_check("laco sem fim e cortado", ofs_str_contains(erro, "sem parar"));
+    ofstest_igual("le no inexistente", lanca(geode () -> void { re_le<stone>(r, 999); }), "reativo: no inexistente: 999");
+    ofstest_igual("poe em no inexistente", lanca(geode () -> void { re_poe<stone>(r, -1, 1); }), "reativo: no inexistente: -1");
+    ofstest_igual("observa no inexistente", lanca(geode () -> void { re_observa<stone>(r, 999, geode (v: stone) -> void { }); }), "reativo: no inexistente: 999");
+    ofstest_igual("para observador inexistente", lanca(geode () -> void { re_para<stone>(r, 999); }), "reativo: observador inexistente: 999");
+    forge g: Reativo<stone> = re_novo<stone>(ig);
+    forge fa: stone = re_fonte<stone>(g, 0);
+    forge vistos: Array<stone> = [0, 0, 0];
+    forge ids: Array<stone> = [0];
+    re_observa<stone>(g, fa, geode (v: stone) -> void {
+        vistos[0] = vistos[0] + 1;
+        if (v == 1) { re_para<stone>(g, ids[0]); re_observa<stone>(g, fa, geode (w: stone) -> void { vistos[2] = vistos[2] + 1; }); }
+    });
+    ids[0] = re_observa<stone>(g, fa, geode (v: stone) -> void { vistos[1] = vistos[1] + 1; });
+    re_poe<stone>(g, fa, 1);
+    ofstest_check("para e cria observador durante o aviso", vistos[0] == 1 && vistos[1] == 0 && vistos[2] == 0);
+    re_poe<stone>(g, fa, 2);
+    ofstest_check("observador novo vale na mudanca seguinte", vistos[0] == 2 && vistos[1] == 0 && vistos[2] == 1);
+    ofstest_igual("lote repassa o erro", lanca(geode () -> void { re_lote<stone>(g, geode () -> void { re_poe<stone>(g, fa, 3); quake "no lote"; }); }), "no lote");
+    ofstest_igual_num("e propaga o que ja mudou", vistos[0], 3);
+    forge x: Reativo<obsidian> = re_novo<obsidian>(geode (p: obsidian, z: obsidian) -> bool { return p == z; });
+    forge nome: stone = re_fonte<obsidian>(x, "ana");
+    forge ola: stone = re_deriva<obsidian>(x, [nome], geode (v: Array<obsidian>) -> obsidian { return "ola " + v[0]; });
+    re_poe<obsidian>(x, nome, "bia");
+    ofstest_igual("com texto", re_le<obsidian>(x, ola), "ola bia");
+    ofstest_resumo();
+}
