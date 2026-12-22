@@ -1,0 +1,43 @@
+// Testes do flags.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/flags.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge f: Flags = flags_novo();
+    ofstest_check("inexistente usa o padrao", !flags_vale(f, "x") && flags_vale(f, "x", "a", true));
+    flags_liga(f, "x", true);
+    ofstest_check("ligada", flags_vale(f, "x") && flags_vale(f, "x", "ana"));
+    flags_chave(f, "x", "ana", false);
+    ofstest_check("chave negada", !flags_vale(f, "x", "ana") && flags_vale(f, "x", "bia"));
+    flags_liga(f, "x", false);
+    flags_chave(f, "x", "ana", true);
+    ofstest_check("chave liberada com a flag desligada", flags_vale(f, "x", "ana") && !flags_vale(f, "x", "bia"));
+    flags_percentual(f, "p", 2500);
+    forge n: stone = 0;
+    forge antes: Array<bool> = [];
+    forge i: stone = 0;
+    while (i < 4000) { forge v: bool = flags_vale(f, "p", "u" + i); ofs_array_push(antes, v); if (v) { n = n + 1; } i = i + 1; }
+    ofstest_check("25% das chaves (" + n + " de 4000)", n > 880 && n < 1120);
+    flags_percentual(f, "p", 5000);
+    forge ok: bool = true;
+    forge m: stone = 0;
+    i = 0;
+    while (i < 4000) { forge v: bool = flags_vale(f, "p", "u" + i); if (antes[i] && !v) { ok = false; } if (v) { m = m + 1; } i = i + 1; }
+    ofstest_check("aumentar so acrescenta", ok && m > 1880 && m < 2120);
+    flags_percentual(f, "p", 0);
+    ofstest_check("0% e ninguem", !flags_vale(f, "p", "u1"));
+    flags_percentual(f, "p", 99999);
+    ofstest_check("ajusta ao limite", flags_vale(f, "p", "qualquer"));
+    ofstest_check("flags diferentes, baldes diferentes", flags_balde("a", "u1") != flags_balde("b", "u1") || flags_balde("a", "u2") != flags_balde("b", "u2"));
+    forge r: FlagsRes = flags_ler("# teste\nnova-tela = sim\nbusca = 12.5% +ana -beto  # parcial\n\nvelha = nao +chefe\n");
+    ofstest_igual("le", r.erro, "");
+    ofstest_check("le valores", flags_vale(r.flags, "nova-tela", "z") && flags_vale(r.flags, "busca", "ana") && !flags_vale(r.flags, "busca", "beto") && flags_vale(r.flags, "velha", "chefe") && !flags_vale(r.flags, "velha", "z"));
+    forge v: Flag;
+    ofstest_igual_num("percentual com decimal", r.flags.itens.get("busca", v).percentual, 1250);
+    ofstest_igual_num("nomes em ordem", ofs_array_len(r.flags.nomes), 3);
+    ofstest_igual("linha errada", flags_ler("a = sim\nb = talvez").erro, "linha 2: b = talvez");
+    forge ruins: Array<obsidian> = ["a", "a =", "= sim", "a = 101%", "a = %", "a = 1.%", "a = sim ana", "a = sim +", "a = sim\na = nao", "a = 1.234%"];
+    cycle (x in ruins) { ofstest_check("recusa '" + x + "'", !flags_ler(x).ok); }
+    ofstest_resumo();
+}
