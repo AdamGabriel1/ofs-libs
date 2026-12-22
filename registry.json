@@ -3682,6 +3682,33 @@
           "size": 11517
         }
       }
+    },
+    {
+      "name": "id-curto",
+      "description": "Identificadores curtos para URL, aleatorios sem vies ou a partir de inteiros em Base62",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "id",
+        "nanoid",
+        "base62",
+        "url"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/id_curto.ofs",
+          "file": "id-curto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-id-curto-0.1.0/id-curto-0.1.0.tar.gz",
+          "sha256": "4623fbbd128b5b9a07de7e34a3274a0c7185186a5ee5c41fc12405892088a239",
+          "size": 6255
+        }
+      }
     }
   ]
 }
