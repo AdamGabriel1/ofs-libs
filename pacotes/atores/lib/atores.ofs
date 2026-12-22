@@ -1,0 +1,123 @@
+// atores: cada ator tem estado proprio e uma caixa de mensagens, e trata uma mensagem por vez. Atores so conversam por mensagens.
+// O escalonador roda numa thread so, em ordem de chegada: o resultado e sempre o mesmo. Outras plumes podem enviar mensagens com seguranca.
+attach {map}
+attach {conduit}
+
+monolith AtorMsg { de: stone  para: stone  tipo: obsidian  corpo: obsidian }
+monolith Ator { nome: obsidian  trata: vein(AtorCtx) -> void  inicia: vein(Map<obsidian, obsidian>) -> void  estado: Map<obsidian, obsidian>  st: Array<stone> }
+monolith Atores { lista: Array<Ator>  nomes: Map<obsidian, stone>  fila: Array<AtorMsg>  st: Array<stone>  trava: Clasp  mortas: Array<obsidian> }
+monolith AtorCtx { sis: Atores  eu: stone  de: stone  tipo: obsidian  corpo: obsidian  estado: Map<obsidian, obsidian> }
+
+// Sistema vazio.
+vein atores_novo() -> Atores {
+    forge s: Atores;
+    s.lista = []; s.nomes = map.new<obsidian, stone>(); s.fila = []; s.mortas = [];
+    // [comeco da fila]
+    s.st = [0];
+    s.trava = clasp.new();
+    return s;
+}
+
+// Cria um ator. `inicia` preenche o estado inicial; `trata` recebe cada mensagem. Se `trata` lancar erro, o ator recomeca com estado novo, ate `reinicios` vezes, e depois para. Nome repetido e erro (quake). Devolve o numero do ator.
+vein ator_cria(s: Atores, nome: obsidian, inicia: vein(Map<obsidian, obsidian>) -> void, trata: vein(AtorCtx) -> void, reinicios: stone = 3) -> stone {
+    if (s.nomes.has(nome)) { quake "atores: nome repetido: " + nome; }
+    forge a: Ator;
+    a.nome = nome; a.trata = trata; a.inicia = inicia;
+    a.estado = map.new<obsidian, obsidian>();
+    // [vivo, reinicios que restam]
+    a.st = [1, reinicios];
+    inicia(a.estado);
+    ofs_array_push(s.lista, a);
+    s.nomes.set(nome, ofs_array_len(s.lista) - 1);
+    return ofs_array_len(s.lista) - 1;
+}
+
+// Numero do ator pelo nome, ou -1.
+vein ator_acha(s: Atores, nome: obsidian) -> stone { return s.nomes.get(nome, -1); }
+
+// O ator ainda atende?
+vein ator_vivo(s: Atores, id: stone) -> bool {
+    if (id < 0 || id >= ofs_array_len(s.lista)) { return false; }
+    return s.lista[id].st[0] == 1;
+}
+
+// Envia uma mensagem de fora do sistema. Pode ser chamada de outra plume.
+vein ator_envia(s: Atores, para: stone, tipo: obsidian, corpo: obsidian, de: stone = -1) -> void {
+    forge m: AtorMsg;
+    m.de = de; m.para = para; m.tipo = tipo; m.corpo = corpo;
+    s.trava.lock();
+    ofs_array_push(s.fila, m);
+    s.trava.unlock();
+}
+
+// Dentro de `trata`: envia para outro ator em nome deste.
+vein ator_manda(c: AtorCtx, para: stone, tipo: obsidian, corpo: obsidian) -> void { ator_envia(c.sis, para, tipo, corpo, c.eu); }
+
+// Dentro de `trata`: responde a quem enviou. Mensagem de fora do sistema nao tem para quem responder, e nada acontece.
+vein ator_responde(c: AtorCtx, tipo: obsidian, corpo: obsidian) -> void { if (c.de >= 0) { ator_manda(c, c.de, tipo, corpo); } }
+
+// Dentro ou fora de `trata`: encerra um ator. As mensagens que faltavam vao para `mortas`.
+vein ator_para(s: Atores, id: stone) -> void { if (ator_vivo(s, id)) { s.lista[id].st[0] = 0; } }
+
+vein _ator_morta(s: Atores, m: AtorMsg, motivo: obsidian) -> void {
+    forge nome: obsidian = "" + m.para;
+    if (m.para >= 0 && m.para < ofs_array_len(s.lista)) { nome = s.lista[m.para].nome; }
+    ofs_array_push(s.mortas, nome + " " + m.tipo + ": " + motivo);
+}
+
+// Trata mensagens ate a fila esvaziar ou chegar a `max` (0 = sem limite). Devolve quantas tratou. Falhas e mensagens sem dono ficam em s.mortas.
+vein atores_roda(s: Atores, max: stone = 0) -> stone {
+    forge n: stone = 0;
+    while (max <= 0 || n < max) {
+        s.trava.lock();
+        forge p: stone = s.st[0];
+        if (p >= ofs_array_len(s.fila)) {
+            while (ofs_array_len(s.fila) > 0) { ofs_array_pop(s.fila); }
+            s.st[0] = 0;
+            s.trava.unlock();
+            return n;
+        }
+        forge m: AtorMsg = s.fila[p];
+        s.st[0] = p + 1;
+        if (p > 1024 && 2 * p > ofs_array_len(s.fila)) { _ator_compacta(s); }
+        s.trava.unlock();
+        n = n + 1;
+        if (!ator_vivo(s, m.para)) { _ator_morta(s, m, "ator parado ou inexistente"); continue; }
+        _ator_entrega(s, m, s.lista[m.para]);
+    }
+    return n;
+}
+
+// Joga fora o comeco ja tratado da fila.
+vein _ator_compacta(s: Atores) -> void {
+    forge i: stone = s.st[0];
+    forge k: stone = 0;
+    while (i < ofs_array_len(s.fila)) { s.fila[k] = s.fila[i]; k = k + 1; i = i + 1; }
+    while (ofs_array_len(s.fila) > k) { ofs_array_pop(s.fila); }
+    s.st[0] = 0;
+}
+
+vein _ator_entrega(s: Atores, m: AtorMsg, a: Ator) -> void {
+    forge c: AtorCtx;
+    c.sis = s; c.eu = m.para; c.de = m.de; c.tipo = m.tipo; c.corpo = m.corpo; c.estado = a.estado;
+    forge f: vein(AtorCtx) -> void = a.trata;
+    // presume a falha: no ofs 3.0.27, com a compilacao automatica do `ofs run`, o corpo do catch pode nao rodar
+    forge falha: obsidian = "erro sem mensagem";
+    tremor { f(c); falha = ""; } catch (e) { if (("" + e) != "") { falha = "" + e; } }
+    if (falha != "") {
+        _ator_morta(s, m, falha);
+        if (a.st[1] <= 0) { a.st[0] = 0; return; }
+        a.st[1] = a.st[1] - 1;
+        // estado novo: o que causou a falha pode estar nele
+        forge ks: Array<obsidian> = a.estado.keys();
+        cycle (k in ks) { a.estado.remove(k); }
+        forge ini: vein(Map<obsidian, obsidian>) -> void = a.inicia;
+        tremor { ini(a.estado); } catch (e2) { a.st[0] = 0; }
+    }
+}
+
+// Estado de um ator, para testes e depuracao.
+vein ator_estado(s: Atores, id: stone, chave: obsidian) -> obsidian {
+    if (id < 0 || id >= ofs_array_len(s.lista)) { return ""; }
+    return s.lista[id].estado.get(chave, "");
+}
