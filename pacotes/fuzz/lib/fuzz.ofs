@@ -1,0 +1,140 @@
+// fuzz: procura entradas que quebram uma funcao, mudando exemplos validos ao acaso, e encolhe a que falhar. Usa o gerador do pacote proptest.
+// A funcao testada recebe um texto e devolve false (ou lanca erro) quando se comporta mal.
+attach {F:../../proptest/lib/proptest.ofs}
+attach {strbuf}
+
+monolith FuzzRes { ok: bool  entrada: obsidian  menor: obsidian  erro: obsidian  rodadas: stone  semente: stone }
+
+vein _fuzz_byte(g: Gerador) -> obsidian {
+    // sem NUL: o texto da linguagem termina nele
+    return _fuzz_de(pt_inteiro(g, 1, 255));
+}
+
+vein _fuzz_de(b: stone) -> obsidian {
+    forge t: StrBuf = strbuf.create(8);
+    strbuf.append_char(t, b);
+    forge s: obsidian = "" + strbuf.to_obsidian(t);
+    strbuf.release(t);
+    return s;
+}
+
+// Uma mudanca ao acaso: apaga, repete, troca, vira um bit, insere um valor de risco ou cruza com `outra`. O resultado nunca passa de `max` bytes.
+vein fuzz_muda(g: Gerador, s: obsidian, outra: obsidian, max: stone = 4096) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    forge a: stone = pt_inteiro(g, 0, _fuzz_teto(n));
+    if (a > n) { a = n; }
+    forge t: stone = pt_inteiro(g, 1, 16);
+    if (a + t > n) { t = n - a; }
+    forge antes: obsidian = ofs_str_substr(s, 0, a);
+    forge meio: obsidian = ofs_str_substr(s, a, t);
+    forge fim: obsidian = ofs_str_substr(s, a + t, n - a - t);
+    forge r: obsidian = s;
+    forge q: stone = pt_inteiro(g, 0, 6);
+    if (q == 0) { r = antes + fim; }
+    else if (q == 1) { r = antes + meio + meio + fim; }
+    else if (q == 2) { r = antes + _fuzz_byte(g) + meio + fim; }
+    else if (q == 3 && a < n) {
+        forge c: stone = ofs_str_char_at(s, a) ^ (1 << pt_inteiro(g, 0, 7));
+        if (c != 0) { r = antes + _fuzz_de(c) + ofs_str_substr(s, a + 1, n - a - 1); }
+    }
+    else if (q == 4) {
+        forge risco: Array<obsidian> = ["0", "-1", "9223372036854775807", "-9223372036854775808", "99999999999999999999", "1e999", "NaN", "\"", "'", "\\", "\n", "\r\n", "\t", "{", "}", "[", "]", "<", ">", "&", "%", "%00", "../", "\xc3", "\xf0\x9f\x98\x80", "\xef\xbb\xbf", " "];
+        r = antes + risco[pt_inteiro(g, 0, ofs_array_len(risco) - 1)] + fim;
+    }
+    else if (q == 5) {
+        forge k: stone = pt_inteiro(g, 0, _fuzz_teto(ofs_str_len(outra)));
+        if (k <= ofs_str_len(outra)) { r = antes + ofs_str_substr(outra, k, ofs_str_len(outra) - k); }
+    }
+    else { r = antes + pt_texto(g, 12) + meio + fim; }
+    if (ofs_str_len(r) > max) { return ofs_str_substr(r, 0, max); }
+    return r;
+}
+
+// pt_inteiro cobre bem ate 32768 valores
+vein _fuzz_teto(n: stone) -> stone { if (n > 32000) { return 32000; } return n; }
+
+// Erro lancado por `alvo` com essa entrada, "devolveu false", ou "" se correu bem.
+vein fuzz_roda(alvo: vein(obsidian) -> bool, s: obsidian) -> obsidian {
+    // presume a falha: no ofs 3.0.27, com a compilacao automatica do `ofs run`, o corpo do catch pode nao rodar
+    forge r: obsidian = "erro sem mensagem";
+    tremor { if (alvo(s)) { r = ""; } else { r = "devolveu false"; } } catch (e) { if (("" + e) != "") { r = "" + e; } }
+    return r;
+}
+
+// Menor entrada que ainda falha, tirando pedacos de qualquer parte. O erro pode mudar no caminho.
+vein fuzz_encolhe(alvo: vein(obsidian) -> bool, s: obsidian) -> obsidian {
+    forge t: stone = ofs_str_len(s) / 2;
+    if (t < 1) { t = 1; }
+    while (ofs_str_len(s) > 0) {
+        forge mudou: bool = false;
+        forge a: stone = 0;
+        while (a < ofs_str_len(s)) {
+            forge fim: stone = a + t;
+            if (fim > ofs_str_len(s)) { fim = ofs_str_len(s); }
+            forge c: obsidian = ofs_str_substr(s, 0, a) + ofs_str_substr(s, fim, ofs_str_len(s) - fim);
+            if (fuzz_roda(alvo, c) != "") { s = c; mudou = true; } else { a = a + t; }
+        }
+        if (t == 1 && !mudou) { return s; }
+        if (t > 1) { t = t / 2; }
+    }
+    return s;
+}
+
+// Testa os exemplos e depois `vezes` entradas mudadas a partir deles. Para na primeira falha e a encolhe. A mesma `semente` repete a mesma busca; proptest_semente() da uma nova.
+vein fuzz_texto(vezes: stone, semente: stone, exemplos: Array<obsidian>, alvo: vein(obsidian) -> bool, max: stone = 4096) -> FuzzRes {
+    forge r: FuzzRes;
+    r.ok = true; r.entrada = ""; r.menor = ""; r.erro = ""; r.rodadas = 0; r.semente = semente;
+    forge corpo: Array<obsidian> = [""];
+    cycle (e in exemplos) { ofs_array_push(corpo, e); }
+    forge fixos: stone = ofs_array_len(corpo);
+    forge g: Gerador = pt_gerador(semente);
+    forge i: stone = 0;
+    while (i < fixos + vezes) {
+        forge s: obsidian = "";
+        if (i < fixos) { s = corpo[i]; }
+        else {
+            forge n: stone = ofs_array_len(corpo) - 1;
+            s = corpo[pt_inteiro(g, 0, n)];
+            forge m: stone = pt_inteiro(g, 1, 4);
+            while (m > 0) { s = fuzz_muda(g, s, corpo[pt_inteiro(g, 0, n)], max); m = m - 1; }
+            // shortcut: sem medir cobertura, guarda uma em 16 entradas para mudar de novo; trocar por cobertura se o runtime expuser
+            if (pt_inteiro(g, 0, 15) == 0) {
+                if (ofs_array_len(corpo) < fixos + 64) { ofs_array_push(corpo, s); }
+                else { corpo[fixos + pt_inteiro(g, 0, 63)] = s; }
+            }
+        }
+        r.rodadas = r.rodadas + 1;
+        r.erro = fuzz_roda(alvo, s);
+        if (r.erro != "") {
+            r.ok = false; r.entrada = s;
+            r.menor = fuzz_encolhe(alvo, s);
+            r.erro = fuzz_roda(alvo, r.menor);
+            return r;
+        }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Texto seguro para o terminal: bytes fora do ASCII visivel viram \xNN. O resultado pode ser colado num teste.
+vein fuzz_mostra(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge d: obsidian = "0123456789abcdef";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 34 || c == 92) { r = r + "\\" + ofs_str_substr(s, i, 1); }
+        else if (c >= 32 && c < 127) { r = r + ofs_str_substr(s, i, 1); }
+        else { r = r + "\\x" + ofs_str_substr(d, c / 16, 1) + ofs_str_substr(d, c % 16, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Para usar numa suite: imprime PASS, ou FAIL com a semente e a menor entrada. Devolve true se passou.
+vein fuzz_checa(nome: obsidian, vezes: stone, semente: stone, exemplos: Array<obsidian>, alvo: vein(obsidian) -> bool) -> bool {
+    forge r: FuzzRes = fuzz_texto(vezes, semente, exemplos, alvo);
+    if (r.ok) { echo("PASS " + nome + " (" + r.rodadas + " entradas, semente " + semente + ")"); }
+    else { echo("FAIL " + nome + " (semente " + semente + ", entrada \"" + fuzz_mostra(r.menor) + "\": " + r.erro + ")"); }
+    return r.ok;
+}
