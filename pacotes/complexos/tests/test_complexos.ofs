@@ -1,0 +1,39 @@
+// Testes do complexos.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/complexos.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge t: crystal = 0.000000000001;
+    forge pi: crystal = 3.141592653589793;
+    forge a: Complexo = cpx(3.0, 4.0);
+    forge b: Complexo = cpx(1.0, -2.0);
+    ofstest_igual("texto", cpx_texto(a), "3.0+4.0i");
+    ofstest_igual("texto negativo", cpx_texto(b), "1.0-2.0i");
+    ofstest_igual("soma", cpx_texto(cpx_soma(a, b)), "4.0+2.0i");
+    ofstest_igual("sub", cpx_texto(cpx_sub(a, b)), "2.0+6.0i");
+    ofstest_igual("mul", cpx_texto(cpx_mul(a, b)), "11.0-2.0i");
+    ofstest_igual("div", cpx_texto(cpx_div(a, b).valor), "-1.0+2.0i");
+    ofstest_check("div por zero", !cpx_div(a, cpx(0.0, 0.0)).ok);
+    ofstest_check("div sem estouro", cpx_perto(cpx_div(cpx(1e300, 1e300), cpx(1e300, 1e300)).valor, cpx(1.0, 0.0), t));
+    ofstest_check("modulo", cpx_mod(a) == 5.0);
+    ofstest_igual("conj", cpx_texto(cpx_conj(a)), "3.0-4.0i");
+    ofstest_check("polar ida e volta", cpx_perto(cpx_polar(cpx_mod(a), cpx_arg(a)), a, t));
+    ofstest_check("euler e^(i pi) = -1", cpx_perto(cpx_exp(cpx(0.0, pi)), cpx(-1.0, 0.0), t));
+    ofstest_check("ln desfaz exp", cpx_perto(cpx_exp(cpx_ln(b).valor), b, t));
+    ofstest_check("ln zero", !cpx_ln(cpx(0.0, 0.0)).ok);
+    ofstest_check("raiz de -4", cpx_perto(cpx_raiz(cpx(-4.0, 0.0)), cpx(0.0, 2.0), t));
+    ofstest_check("raiz de 3-4i", cpx_perto(cpx_raiz(cpx(3.0, -4.0)), cpx(2.0, -1.0), t));
+    ofstest_check("raiz de -3-4i", cpx_perto(cpx_raiz(cpx(-3.0, -4.0)), cpx(1.0, -2.0), t));
+    ofstest_check("raiz de zero", cpx_mod(cpx_raiz(cpx(0.0, 0.0))) == 0.0);
+    ofstest_igual("i^2", cpx_texto(cpx_pot(cpx(0.0, 1.0), 2).valor), "-1.0+0.0i");
+    ofstest_check("(1+i)^-2", cpx_perto(cpx_pot(cpx(1.0, 1.0), -2).valor, cpx(0.0, -0.5), t));
+    ofstest_check("0^-1", !cpx_pot(cpx(0.0, 0.0), -1).ok);
+    forge r: CpxRaizes = cpx_bhaskara(1.0, -3.0, 2.0);
+    ofstest_check("bhaskara reais", r.reais && r.a.re == 2.0 && r.b.re == 1.0);
+    r = cpx_bhaskara(1.0, 2.0, 5.0);
+    ofstest_check("bhaskara complexas", !r.reais && cpx_perto(r.a, cpx(-1.0, 2.0), t));
+    r = cpx_bhaskara(1.0, 0.0, 0.0);
+    ofstest_check("bhaskara raiz dupla zero", r.reais && r.a.re == 0.0 && r.b.re == 0.0);
+    ofstest_resumo();
+}
