@@ -1,0 +1,42 @@
+// Testes do id-curto.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/id_curto.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge a: obsidian = idc_novo();
+    ofstest_igual_num("tamanho padrao", ofs_str_len(a), 21);
+    ofstest_check("diferentes", a != idc_novo());
+    ofstest_igual_num("tamanho pedido", ofs_str_len(idc_novo(7)), 7);
+    ofstest_igual("tamanho zero", idc_novo(0), "");
+    ofstest_igual("alfabeto repetido", idc_de("aba", 5), "");
+    ofstest_igual("alfabeto de um", idc_de("a", 5), "");
+    ofstest_igual("alfabeto nao ASCII", idc_de("aé", 5), "");
+    // distribuicao: 3 simbolos, 6000 sorteios; esperado 2000 cada, desvio padrao ~36
+    forge t: obsidian = idc_de("abc", 6000);
+    forge c: Array<stone> = [0, 0, 0];
+    forge i: stone = 0;
+    while (i < 6000) { forge k: stone = ofs_str_char_at(t, i) - 97; c[k] = c[k] + 1; i = i + 1; }
+    ofstest_check("sem vies", c[0] > 1750 && c[0] < 2250 && c[1] > 1750 && c[1] < 2250 && c[2] > 1750 && c[2] < 2250);
+    forge l: obsidian = idc_legivel(400);
+    forge amb: bool = ofs_str_contains(l, "0") || ofs_str_contains(l, "1") || ofs_str_contains(l, "i") || ofs_str_contains(l, "l") || ofs_str_contains(l, "o");
+    ofstest_check("legivel sem ambiguos", !amb);
+    ofstest_igual_num("bits 64^21", idc_bits(64, 21), 126);
+    ofstest_igual_num("bits 31^8", idc_bits(31, 8), 39);
+    ofstest_igual_num("bits 62^22", idc_bits(62, 22), 130);
+    ofstest_igual("codifica 0", idc_codifica(0), "0");
+    ofstest_igual("codifica 61", idc_codifica(61), "z");
+    ofstest_igual("codifica 62", idc_codifica(62), "10");
+    ofstest_igual("codifica maior", idc_codifica(9223372036854775807), "AzL8n0Y58m7");
+    ofstest_igual("codifica negativo", idc_codifica(-1), "");
+    ofstest_igual_num("decodifica maior", idc_decodifica("AzL8n0Y58m7"), 9223372036854775807);
+    ofstest_igual_num("decodifica estouro", idc_decodifica("AzL8n0Y58m8"), -1);
+    ofstest_igual_num("decodifica zero a esquerda", idc_decodifica("01"), -1);
+    ofstest_igual_num("decodifica vazio", idc_decodifica(""), -1);
+    ofstest_igual_num("decodifica simbolo", idc_decodifica("a-b"), -1);
+    forge ok: bool = true;
+    i = 0;
+    while (i < 5000) { if (idc_decodifica(idc_codifica(i * 7919)) != i * 7919) { ok = false; } i = i + 1; }
+    ofstest_check("ida e volta", ok);
+    ofstest_resumo();
+}
