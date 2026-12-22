@@ -1,0 +1,151 @@
+// aead: cifra autenticada (RFC 5116) sobre o OpenSSL do sistema: ChaCha20-Poly1305 (RFC 8439) e AES-256-GCM.
+// Nada de criptografia escrita aqui: a cifra e a conferencia da etiqueta sao do EVP.
+// Bytes entram e saem como Array<stone> com valores 0..255. Cifrado = texto cifrado + etiqueta de 16 bytes.
+// CAUTION: nunca repita um nonce com a mesma chave. `aead_selar` sorteia o nonce e e a escolha segura.
+claim rift
+attach {random}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein EVP_CIPHER_CTX_new() -> *stone
+extern vein EVP_CIPHER_CTX_free(ctx: *stone) -> void
+extern vein EVP_chacha20_poly1305() -> *stone
+extern vein EVP_aes_256_gcm() -> *stone
+extern vein EVP_CipherInit_ex(ctx: *stone, cifra: *stone, motor: stone, chave: *stone, nonce: *stone, cifrar: i32) -> i32
+extern vein EVP_CipherUpdate(ctx: *stone, saida: stone, nsaida: *stone, entrada: *stone, n: i32) -> i32
+extern vein EVP_CipherFinal_ex(ctx: *stone, saida: stone, nsaida: *stone) -> i32
+extern vein EVP_CIPHER_CTX_ctrl(ctx: *stone, tipo: i32, arg: i32, ptr: *stone) -> i32
+
+monolith AeadRes { ok: bool  erro: obsidian  bytes: Array<stone> }
+
+const AEAD_CHAVE: stone = 32;
+const AEAD_NONCE: stone = 12;
+const AEAD_ETIQUETA: stone = 16;
+
+vein _aead_ruim(erro: obsidian) -> AeadRes {
+    forge r: AeadRes;
+    r.ok = false; r.erro = erro; r.bytes = [];
+    return r;
+}
+
+vein _aead_bytes(b: Array<stone>) -> bool {
+    cycle (x in b) { if (x < 0 || x > 255) { return false; } }
+    return true;
+}
+
+fracture vein _aead_buf(b: Array<stone>, de: stone, n: stone) -> *stone {
+    forge p: *stone = ofs_alloc(n + 16);
+    forge i: stone = 0;
+    while (i < n) { *(((p as stone) + i) as *u8) = b[de + i] as u8; i = i + 1; }
+    return p;
+}
+
+// zera antes de liberar: chave e texto claro nao ficam no heap
+fracture vein _aead_solta(p: *stone, n: stone) -> void {
+    forge i: stone = 0;
+    while (i < n) { *(((p as stone) + i) as *u8) = 0 as u8; i = i + 1; }
+    ofs_free(p);
+}
+
+fracture vein _aead_roda(alg: obsidian, chave: Array<stone>, nonce: Array<stone>, dados: Array<stone>, de: stone, aad: Array<stone>, cifrar: bool) -> AeadRes {
+    forge cifra: *stone = null;
+    if (alg == "chacha20-poly1305") { cifra = EVP_chacha20_poly1305(); }
+    else if (alg == "aes-256-gcm") { cifra = EVP_aes_256_gcm(); }
+    else { return _aead_ruim("algoritmo desconhecido: " + alg); }
+    if (ofs_array_len(chave) != AEAD_CHAVE || !_aead_bytes(chave)) { return _aead_ruim("chave invalida: precisa de 32 bytes"); }
+    if (ofs_array_len(nonce) != AEAD_NONCE || !_aead_bytes(nonce)) { return _aead_ruim("nonce invalido: precisa de 12 bytes"); }
+    if (!_aead_bytes(dados) || !_aead_bytes(aad)) { return _aead_ruim("byte fora de 0..255"); }
+    forge n: stone = ofs_array_len(dados) - de;
+    if (!cifrar) { n = n - AEAD_ETIQUETA; }
+    // mesma resposta de etiqueta errada: quem recebe nao distingue o motivo
+    if (n < 0) { return _aead_ruim("autenticacao falhou"); }
+    forge na: stone = ofs_array_len(aad);
+    // os tamanhos do EVP sao int de 32 bits
+    if (n > 1073741824 || na > 1073741824) { return _aead_ruim("dados maiores que 1 GiB"); }
+    forge ctx: *stone = EVP_CIPHER_CTX_new();
+    if (ctx == null) { return _aead_ruim("falha do OpenSSL"); }
+    forge modo: stone = 0;
+    if (cifrar) { modo = 1; }
+    forge bk: *stone = _aead_buf(chave, 0, AEAD_CHAVE);
+    forge bn: *stone = _aead_buf(nonce, 0, AEAD_NONCE);
+    forge ba: *stone = _aead_buf(aad, 0, na);
+    forge be: *stone = _aead_buf(dados, de, n);
+    forge bs: *stone = ofs_alloc(n + 32);
+    forge bt: *stone = ofs_alloc(32);
+    forge nn: *stone = ofs_alloc(16);
+    *nn = 0;
+    // GCM e ChaCha20-Poly1305 usam nonce de 12 bytes e etiqueta de 16 por padrao no EVP
+    forge ok: bool = EVP_CipherInit_ex(ctx, cifra, 0, bk, bn, modo as i32) == 1;
+    if (ok && na > 0) { ok = EVP_CipherUpdate(ctx, 0, nn, ba, na as i32) == 1; }
+    if (ok && n > 0) { ok = EVP_CipherUpdate(ctx, bs as stone, nn, be, n as i32) == 1; }
+    forge erro: obsidian = "falha do OpenSSL";
+    if (ok && !cifrar) {
+        forge tag: *stone = _aead_buf(dados, de + n, AEAD_ETIQUETA);
+        ok = EVP_CIPHER_CTX_ctrl(ctx, 17, 16, tag) == 1;
+        ofs_free(tag);
+        if (ok) { erro = "autenticacao falhou"; }
+    }
+    if (ok) { ok = EVP_CipherFinal_ex(ctx, (bs as stone) + n, nn) == 1; }
+    if (ok && cifrar) { ok = EVP_CIPHER_CTX_ctrl(ctx, 16, 16, bt) == 1; }
+    EVP_CIPHER_CTX_free(ctx);
+    forge r: AeadRes = _aead_ruim(erro);
+    if (ok) {
+        r.ok = true; r.erro = "";
+        forge i: stone = 0;
+        while (i < n) { ofs_array_push(r.bytes, (*(((bs as stone) + i) as *u8)) as stone); i = i + 1; }
+        i = 0;
+        while (cifrar && i < AEAD_ETIQUETA) { ofs_array_push(r.bytes, (*(((bt as stone) + i) as *u8)) as stone); i = i + 1; }
+    }
+    _aead_solta(bk, AEAD_CHAVE);
+    _aead_solta(be, n);
+    _aead_solta(bs, n);
+    ofs_free(bn); ofs_free(ba); ofs_free(bt); ofs_free(nn);
+    return r;
+}
+
+// Bytes aleatorios do sistema.
+vein _aead_sorteia(n: stone) -> Array<stone> {
+    forge h: obsidian = random.secure_bytes(n);
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < 2 * n) {
+        forge a: stone = ofs_str_char_at(h, i) - 48; if (a > 9) { a = a - 39; }
+        forge b: stone = ofs_str_char_at(h, i + 1) - 48; if (b > 9) { b = b - 39; }
+        ofs_array_push(r, a * 16 + b);
+        i = i + 2;
+    }
+    return r;
+}
+
+// Chave nova de 32 bytes, da fonte aleatoria do sistema.
+vein aead_chave() -> Array<stone> { return _aead_sorteia(AEAD_CHAVE); }
+
+// Cifra com nonce sorteado e devolve nonce (12) + cifrado + etiqueta (16). `alg`: "chacha20-poly1305" ou "aes-256-gcm". `aad` e autenticado mas nao cifrado (lista vazia se nao houver).
+vein aead_selar(alg: obsidian, chave: Array<stone>, dados: Array<stone>, aad: Array<stone>) -> AeadRes {
+    forge r: AeadRes = _aead_ruim("");
+    forge nonce: Array<stone> = _aead_sorteia(AEAD_NONCE);
+    forge c: AeadRes = _aead_roda(alg, chave, nonce, dados, 0, aad, true);
+    if (!c.ok) { return c; }
+    cycle (x in nonce) { ofs_array_push(r.bytes, x); }
+    cycle (y in c.bytes) { ofs_array_push(r.bytes, y); }
+    r.ok = true;
+    return r;
+}
+
+// Abre o que `aead_selar` devolveu. ok=false com "autenticacao falhou" se a chave, o aad ou qualquer byte for diferente; nesse caso nao devolve nada do texto.
+vein aead_deselar(alg: obsidian, chave: Array<stone>, selado: Array<stone>, aad: Array<stone>) -> AeadRes {
+    if (ofs_array_len(selado) < AEAD_NONCE + AEAD_ETIQUETA) { return _aead_ruim("autenticacao falhou"); }
+    forge nonce: Array<stone> = [];
+    while (ofs_array_len(nonce) < AEAD_NONCE) { ofs_array_push(nonce, selado[ofs_array_len(nonce)]); }
+    return _aead_roda(alg, chave, nonce, selado, AEAD_NONCE, aad, false);
+}
+
+// Cifra com o nonce dado (12 bytes) e devolve cifrado + etiqueta. So para protocolos que definem o nonce; repetir nonce com a mesma chave quebra a cifra.
+vein aead_cifrar(alg: obsidian, chave: Array<stone>, nonce: Array<stone>, dados: Array<stone>, aad: Array<stone>) -> AeadRes {
+    return _aead_roda(alg, chave, nonce, dados, 0, aad, true);
+}
+
+// Decifra o que `aead_cifrar` devolveu, conferindo a etiqueta.
+vein aead_decifrar(alg: obsidian, chave: Array<stone>, nonce: Array<stone>, cifrado: Array<stone>, aad: Array<stone>) -> AeadRes {
+    return _aead_roda(alg, chave, nonce, cifrado, 0, aad, false);
+}

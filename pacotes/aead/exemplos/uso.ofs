@@ -1,0 +1,13 @@
+attach {F:../lib/aead.ofs}
+
+core main() {
+    forge chave: Array<stone> = aead_chave();
+    forge contexto: Array<stone> = [1];                       // autenticado, mas nao cifrado
+    forge s: AeadRes = aead_selar("chacha20-poly1305", chave, [79, 108, 97], contexto);
+    if (!s.ok) { echo(s.erro); return; }
+    echo(ofs_array_len(s.bytes));                             // 31 = nonce 12 + 3 + etiqueta 16
+    forge a: AeadRes = aead_deselar("chacha20-poly1305", chave, s.bytes, contexto);
+    echo(a.ok);                                               // true
+    s.bytes[12] = s.bytes[12] ^ 1;
+    echo(aead_deselar("chacha20-poly1305", chave, s.bytes, contexto).erro);   // autenticacao falhou
+}
