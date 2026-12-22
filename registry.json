@@ -4406,6 +4406,34 @@
           "size": 8042
         }
       }
+    },
+    {
+      "name": "ssg",
+      "description": "Gerador de site estatico: Markdown com metadados, modelos HTML, etiquetas, feed e sitemap",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "site",
+        "estatico",
+        "markdown",
+        "blog",
+        "cli"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-22",
+          "channel": "beta",
+          "main": "lib/ssg.ofs",
+          "file": "ssg-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ssg-0.1.0/ssg-0.1.0.tar.gz",
+          "sha256": "e657e77f2328f9f7d2cecf47c3d396f4898bd15f2f97075afe5490399e024e3d",
+          "size": 9288
+        }
+      }
     }
   ]
 }
