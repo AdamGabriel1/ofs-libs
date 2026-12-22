@@ -45,5 +45,5 @@ As suítes daqui rodam com `OFS_CRYSTALLIZE=0` e **não veem** estes dois. `OFS_
 6. Inicializador de `forge` global que chama função não roda. Contorno: criar dentro de `core main`.
 7. `(a < 0) != (b < 0)` não compila.
 8. `ofs build` ignora `OFS_LINK_LIBS` quando o `llc` está instalado, e os pacotes que usam a `libcrypto` não ligam.
-9. **`quake` com parâmetro ou variável local chega sem mensagem no binário.** `tremor { joga(\"a\" + \"b\"); } catch (e) { echo(e); }` imprime vazio quando `joga` faz `quake s` com `s` um parâmetro, e também quando faz `quake t` com `t` local. Com `quake \"\" + s` ou com um texto literal, a mensagem chega. No `ofs run` padrão a mensagem chega nos dois casos.
-   Contorno usado nos pacotes: `quake \"\" + variavel`. O `reativo` usa esse contorno desde o PR #40, e o teste dele confere a mensagem nos dois modos.
+9. **`quake` com parâmetro ou variável local chega sem mensagem no binário.** `tremor { joga("a" + "b"); } catch (e) { echo(e); }` imprime vazio quando `joga` faz `quake s` com `s` um parâmetro, e também quando faz `quake t` com `t` local. Com `quake "" + s` ou com um texto literal, a mensagem chega. No `ofs run` padrão a mensagem chega nos dois casos.
+   Contorno usado nos pacotes: `quake "" + variavel`. O `reativo` usa esse contorno desde o PR #40, e o teste dele confere a mensagem nos dois modos.
