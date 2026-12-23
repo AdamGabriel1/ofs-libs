@@ -241,3 +241,14 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .doc-item p { overflow-wrap: anywhere; white-space: pre-line; }
 #sobre-resumo { white-space: pre-line; }
 .page-hero h1 { overflow-wrap: anywhere; }
+
+/* layout: abertura mais compacta, cartões arredondados e menu fixo */
+.site-header { position: sticky; top: 0; z-index: 20; }
+.hero { min-height: 430px; padding-block: 2.5rem 1rem; }
+.hero h1 { font-size: clamp(3rem, 6vw, 5.4rem); line-height: 1; letter-spacing: -.06em; }
+.catalog { padding-block: 3.5rem; scroll-margin-top: 76px; }
+.button { border-radius: 999px; padding-inline: 1.3rem; }
+.filters, .package-card, .unlisted-card, .error-state { border-radius: 16px; }
+.package-grid, .unlisted-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.package-card { min-height: 230px; }
+@media (max-width: 760px) { .site-header { position: static; } .hero { min-height: 0; } }
