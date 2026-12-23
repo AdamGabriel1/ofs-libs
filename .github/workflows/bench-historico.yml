@@ -35,8 +35,8 @@ jobs:
       - name: Checkout do ofsbench
         uses: actions/checkout@v4
         with:
-          repository: AdamGabriel1/ofsbench
-          path: ofsbench
+          repository: AdamGabriel1/ofs-workbench
+          path: workbench
 
       - name: Checkout do historico
         uses: actions/checkout@v4
