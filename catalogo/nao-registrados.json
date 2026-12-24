@@ -1,9 +1,5 @@
 [
   {
-    "name": "memcached",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "merkle",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
