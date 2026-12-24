@@ -6060,6 +6060,33 @@
           "size": 6249
         }
       }
+    },
+    {
+      "name": "imap",
+      "description": "Leitura de caixas de e-mail por IMAP com TLS",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "imap",
+        "email",
+        "caixa",
+        "tls"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/imap.ofs",
+          "file": "imap-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imap-0.1.0/imap-0.1.0.tar.gz",
+          "sha256": "a74f9b577f80ef99af1a1094cb45383e2076b747c41b80f66aacdc157a6c7800",
+          "size": 10035
+        }
+      }
     }
   ]
 }
