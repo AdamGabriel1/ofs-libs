@@ -6515,6 +6515,33 @@
           "size": 6347
         }
       }
+    },
+    {
+      "name": "rateio",
+      "description": "Divide valores em proporcao a pesos sem perder nem criar centavos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rateio",
+        "dinheiro",
+        "centavos",
+        "proporcao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/rateio.ofs",
+          "file": "rateio-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-rateio-0.1.0/rateio-0.1.0.tar.gz",
+          "sha256": "04f729245b80ff81cc9591704324ebb47922653d77ff92d022900eeaa1731e89",
+          "size": 5814
+        }
+      }
     }
   ]
 }
