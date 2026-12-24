@@ -6114,6 +6114,35 @@
           "size": 6935
         }
       }
+    },
+    {
+      "name": "juros",
+      "description": "Juros compostos, tabelas Price e SAC, valor presente liquido e taxa interna de retorno",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "juros",
+        "price",
+        "sac",
+        "tir",
+        "vpl",
+        "financas"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/juros.ofs",
+          "file": "juros-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-juros-0.1.0/juros-0.1.0.tar.gz",
+          "sha256": "098d4d682add6f580d2783f31f83ae80396d60af0080e5f69eec6d1d834996ad",
+          "size": 6281
+        }
+      }
     }
   ]
 }
