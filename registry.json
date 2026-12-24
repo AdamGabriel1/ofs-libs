@@ -5034,6 +5034,34 @@
           "size": 8229
         }
       }
+    },
+    {
+      "name": "json-pointer",
+      "description": "JSON Pointer (RFC 6901) e JSON Patch (RFC 6902) sobre os nos da stdlib json",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "json",
+        "pointer",
+        "patch",
+        "rfc6901",
+        "rfc6902"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/json_pointer.ofs",
+          "file": "json-pointer-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-pointer-0.1.0/json-pointer-0.1.0.tar.gz",
+          "sha256": "551f0127bb55469cb84ac7aa14875806aac899d99dd779e5b16580e3b1c6316e",
+          "size": 7468
+        }
+      }
     }
   ]
 }
