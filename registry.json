@@ -6569,6 +6569,33 @@
           "size": 6180
         }
       }
+    },
+    {
+      "name": "rope",
+      "description": "Texto grande com insercao e remocao rapidas no meio, com acesso por linha",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rope",
+        "texto",
+        "editor",
+        "estrutura de dados"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/rope.ofs",
+          "file": "rope-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-rope-0.1.0/rope-0.1.0.tar.gz",
+          "sha256": "a32db7926868eddfd98d9b93b5b6adc8a87f9ad0c879fde9c316ea33877d6b2d",
+          "size": 7350
+        }
+      }
     }
   ]
 }
