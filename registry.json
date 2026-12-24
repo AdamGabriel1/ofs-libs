@@ -6405,6 +6405,34 @@
           }
         }
       }
+    },
+    {
+      "name": "pis-titulo",
+      "description": "Validacao de PIS/PASEP/NIT e do titulo de eleitor",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "pis",
+        "nit",
+        "titulo de eleitor",
+        "brasil",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/pis_titulo.ofs",
+          "file": "pis-titulo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pis-titulo-0.1.0/pis-titulo-0.1.0.tar.gz",
+          "sha256": "674bf5e6ca68894dd50391aed78dd4f974dcb6a4444e6820a5fd5b573499a449",
+          "size": 5618
+        }
+      }
     }
   ]
 }
