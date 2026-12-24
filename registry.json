@@ -5432,6 +5432,33 @@
           }
         }
       }
+    },
+    {
+      "name": "bencode",
+      "description": "Leitura e escrita de bencode, o formato dos arquivos torrent",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bencode",
+        "torrent",
+        "bittorrent",
+        "formato"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/bencode.ofs",
+          "file": "bencode-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bencode-0.1.0/bencode-0.1.0.tar.gz",
+          "sha256": "dab258cf1c5547107073a3a3bf9b24734ee51acee80bf2a5e0a2c153c0bb9827",
+          "size": 7211
+        }
+      }
     }
   ]
 }
