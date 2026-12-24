@@ -6316,6 +6316,37 @@
           }
         }
       }
+    },
+    {
+      "name": "outbox",
+      "description": "Publicacao confiavel de eventos gravados na mesma transacao do dado (SQLite)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "outbox",
+        "eventos",
+        "sqlite",
+        "fila",
+        "transacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/outbox.ofs",
+          "file": "outbox-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-outbox-0.1.0/outbox-0.1.0.tar.gz",
+          "sha256": "9d8455b1fa3951ae977230a883cec00ee2d2ee4e98b12c8f8a9c0c7f0aff209f",
+          "size": 6856,
+          "deps": {
+            "sqlite": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
