@@ -5629,6 +5629,33 @@
           }
         }
       }
+    },
+    {
+      "name": "classificador",
+      "description": "Classificacao de textos por Bayes ingenuo: spam, assunto, sentimento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "classificador",
+        "bayes",
+        "texto",
+        "spam"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/classificador.ofs",
+          "file": "classificador-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-classificador-0.1.0/classificador-0.1.0.tar.gz",
+          "sha256": "98bb3aa1461d242bf3d3c14ad26d5c7b7459f28c7d54f08d5ceacb902d143f81",
+          "size": 6444
+        }
+      }
     }
   ]
 }
