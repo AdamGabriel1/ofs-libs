@@ -5684,6 +5684,33 @@
           "size": 10291
         }
       }
+    },
+    {
+      "name": "count-min",
+      "description": "Contagem aproximada de frequencias com memoria fixa (count-min sketch)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "count-min",
+        "frequencia",
+        "probabilistico",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/count_min.ofs",
+          "file": "count-min-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-count-min-0.1.0/count-min-0.1.0.tar.gz",
+          "sha256": "40325ebafa169341073c65dffa6c62b76b69c6bac7607a0eaaa91436583975dd",
+          "size": 5973
+        }
+      }
     }
   ]
 }
