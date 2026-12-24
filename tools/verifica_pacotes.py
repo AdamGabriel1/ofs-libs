@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from valida_registro import le_claim  # noqa: E402
+from valida_registro import le_claim, pendentes  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 CAMPOS_CLAIM = ("name", "version", "main", "license")
@@ -30,6 +30,7 @@ def verifica(raiz: Path = RAIZ) -> list[tuple[str, str, list[str]]]:
     pastas = sorted(d for d in (raiz / "pacotes").iterdir() if d.is_dir() and not d.name.startswith("."))
     nomes = {d.name for d in pastas}
     linhas = []
+    esperando = pendentes(raiz)
 
     for nome in sorted(set(no_registro) - nomes):
         linhas.append((nome, "erro", ["declarado em registry.json, mas pacotes/ não tem a pasta"]))
@@ -59,7 +60,8 @@ def verifica(raiz: Path = RAIZ) -> list[tuple[str, str, list[str]]]:
                     if campos.get(c) and campos[c] != p.get(c):
                         erros.append(f"{c} do ofs.claim ({campos.get(c)}) difere do registro ({p.get(c)})")
                 latest = p.get("channels", {}).get("latest")
-                if latest and campos.get("version") != latest:
+                pendente = esperando.get(nome, {}).get("versao") == campos.get("version")
+                if latest and campos.get("version") != latest and not pendente:
                     erros.append(f"version do ofs.claim ({campos.get('version')}) difere do canal latest ({latest})")
         if not (pasta / "README.md").is_file():
             erros.append("falta README.md")

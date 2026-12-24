@@ -35,4 +35,6 @@ A partir daqui, `tools/publica.sh <pacote>` faz os passos 3 a 5 (empacotar, assi
    - A CI roda o validador do registro e a suíte. O job `releases` roda toda semana e também sob demanda (`workflow_dispatch`).
    - Exigir a revisão do mantenedor (CODEOWNERS para `keys/`, `registry.json`, `registry.json.sig` e `tools/publica.sh`) depende de habilitar a proteção de branch no GitHub ("Require review from Code Owners"); essa configuração não foi feita aqui e precisa ser ativada pelo dono do repositório.
 
+Enquanto a versão nova não é publicada, declare-a em `catalogo/versoes-pendentes.json` (`name`, `versao`, `motivo`), para o validador aceitar o `ofs.claim` à frente do registro. Ao publicar, remova a entrada.
+
 Se algum passo falhar depois da release estar publicada, não apague a versão antiga. Publique uma versão corrigida e avise no `CHANGELOG.md`.
