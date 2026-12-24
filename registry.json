@@ -6650,6 +6650,34 @@
           "size": 5678
         }
       }
+    },
+    {
+      "name": "sped",
+      "description": "Leitura, escrita e conferencia de contagens de arquivos do SPED",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sped",
+        "efd",
+        "ecd",
+        "fiscal",
+        "brasil"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/sped.ofs",
+          "file": "sped-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sped-0.1.0/sped-0.1.0.tar.gz",
+          "sha256": "3dcd6db0d08adde00b4eff4e9767e5b4676c5357e3ec2ea1f6364786ebb39152",
+          "size": 7149
+        }
+      }
     }
   ]
 }
