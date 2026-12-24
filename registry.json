@@ -6596,6 +6596,33 @@
           "size": 7350
         }
       }
+    },
+    {
+      "name": "saga",
+      "description": "Passos com compensacao: se um falha, os anteriores sao desfeitos na ordem inversa",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "saga",
+        "compensacao",
+        "transacao",
+        "distribuido"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/saga.ofs",
+          "file": "saga-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-saga-0.1.0/saga-0.1.0.tar.gz",
+          "sha256": "765fdce09507b66b089c125bf7492fd07739fe6ff8e26cd6d1d3168f13b0b5be",
+          "size": 5773
+        }
+      }
     }
   ]
 }
