@@ -1,0 +1,23 @@
+// Testes do ntp.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/ntp.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+vein q() -> NtpRes { return ntp_consulta("127.0.0.1", ofs_obsidian_to_stone(ofs_getenv("NTP_PORTA")), 1); }
+vein perto(a: stone, b: stone, e: stone) -> bool { return a - b < e && b - a < e; }
+core main() {
+    ofstest_iniciar();
+    forge r: NtpRes = q();
+    ofstest_check("adiantado 1 hora, ignorando a forjada", r.ok && perto(r.desvio_ms, 3600000, 1000) && r.atraso_ms < 1000 && r.estrato == 2);
+    ofstest_check("hora corrigida", perto(ntp_agora_ms(r), chrono.now_ms() + 3600000, 1000));
+    r = q();
+    ofstest_check("atrasado", r.ok && perto(r.desvio_ms, -90500, 1000));
+    r = q();
+    ofstest_check("depois de 2036", r.ok && perto(ntp_agora_ms(r), 2208988800000, 2000));
+    ofstest_igual("recusa", q().erro, "o servidor recusou a consulta");
+    ofstest_igual("sem sincronia", q().erro, "o servidor nao esta sincronizado");
+    ofstest_igual("resposta forjada", q().erro, "o servidor nao respondeu");
+    ofstest_igual("resposta curta", q().erro, "o servidor nao respondeu");
+    ofstest_check("servidor invalido", !ntp_consulta("nao.existe.invalid", 123, 1).ok);
+    ofstest_resumo();
+}

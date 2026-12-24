@@ -1,0 +1,11 @@
+attach {F:../lib/bitset.ofs}
+
+core main() {
+    forge pares: Bitset = bitset_novo(10);
+    forge i: stone = 0;
+    while (i < 10) { bitset_liga(pares, i); i = i + 2; }
+    forge b: Bitset = bitset_novo(10);
+    bitset_liga(b, 4); bitset_liga(b, 5);
+    echo(bitset_conta(pares));                              // 5
+    echo(bitset_proximo(bitset_intersecao(pares, b), 0));   // 4
+}

@@ -1,0 +1,41 @@
+// Testes do quadtree.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/quadtree.ofs}
+attach {random}
+core main() {
+    ofstest_iniciar();
+    random.seed(11);
+    forge q: Quadtree = qt_nova(0.0, 0.0, 100.0);
+    ofstest_check("vazia", qt_proximo(q, 1.0, 1.0) == -1 && ofs_array_len(qt_retangulo(q, 0.0, 0.0, 100.0, 100.0)) == 0);
+    forge i: stone = 0;
+    while (i < 500) { qt_poe(q, random.float() * 100.0, random.float() * 100.0); i = i + 1; }
+    forge ok: bool = true; forge perto: bool = true;
+    forge v: stone = 0;
+    while (v < 60) {
+        forge x: crystal = random.float() * 140.0 - 20.0; forge y: crystal = random.float() * 140.0 - 20.0;
+        forge n: stone = 0; forge md: crystal = 1.0e18;
+        i = 0;
+        while (i < 500) {
+            forge a: crystal = q.px[i]; forge b: crystal = q.py[i];
+            if (a >= x && a <= x + 25.0 && b >= y && b <= y + 15.0) { n = n + 1; }
+            forge d: crystal = (a - x) * (a - x) + (b - y) * (b - y);
+            if (d < md) { md = d; }
+            i = i + 1;
+        }
+        if (ofs_array_len(qt_retangulo(q, x, y, x + 25.0, y + 15.0)) != n) { ok = false; }
+        forge p: stone = qt_proximo(q, x, y);
+        if ((q.px[p] - x) * (q.px[p] - x) + (q.py[p] - y) * (q.py[p] - y) != md) { perto = false; }
+        v = v + 1;
+    }
+    ofstest_check("retangulo igual a busca completa", ok);
+    ofstest_check("mais proximo igual a busca completa", perto);
+    ofstest_check("fora da area", qt_poe(q, 100.0, 5.0) == -1 && qt_poe(q, -0.1, 5.0) == -1 && qt_poe(q, 0.0 / 0.0, 5.0) == -1 && ofs_array_len(q.px) == 500);
+    forge r: Quadtree = qt_nova(-1.0, -1.0, 2.0);
+    i = 0;
+    while (i < 50) { qt_poe(r, 0.25, 0.25); i = i + 1; }
+    ofstest_igual_num("pontos repetidos", ofs_array_len(qt_retangulo(r, 0.25, 0.25, 0.25, 0.25)), 50);
+    forge erros: stone = 0;
+    tremor { qt_nova(0.0, 0.0, 0.0); } catch (e) { erros = 1; }
+    ofstest_igual_num("lado invalido", erros, 1);
+    ofstest_resumo();
+}

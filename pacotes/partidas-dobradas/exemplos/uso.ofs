@@ -1,0 +1,10 @@
+attach {F:../lib/partidas_dobradas.ofs}
+
+core main() {
+    forge r: Razao = pd_novo();
+    pd_conta(r, "1.1", "Caixa", true);
+    pd_conta(r, "3.1", "Vendas", false);
+    echo(pd_lanca(r, "2024-05-02", "Venda à vista", [pd_debito("1.1", 5000), pd_credito("3.1", 5000)]) == "");    // true
+    echo(pd_lanca(r, "2024-05-02", "Errado", [pd_debito("1.1", 5000), pd_credito("3.1", 4000)]));                 // nao fecha: ...
+    echo(pd_saldo(r, "1.1"));                                                                                     // 5000
+}

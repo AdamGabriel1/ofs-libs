@@ -1,0 +1,73 @@
+// Testes do mysql.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/mysql.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+extern vein setenv(nome: obsidian, valor: obsidian, troca: i32) -> i32
+// MYSQL_PORTA traz "porta certificado"
+vein parte(k: stone) -> obsidian {
+    forge s: obsidian = ofs_getenv("MYSQL_PORTA");
+    forge i: stone = 0;
+    while (ofs_str_char_at(s, i) != 32) { i = i + 1; }
+    if (k == 0) { return ofs_str_substr(s, 0, i); }
+    return ofs_str_substr(s, i + 1, ofs_str_len(s) - i - 1);
+}
+vein liga(usuario: obsidian, senha: obsidian = "sénha", cifrada: bool = false, banco: obsidian = "loja") -> Mysql { return mysql_conecta("localhost", ofs_obsidian_to_stone(parte(0)), banco, usuario, senha, cifrada, 5); }
+vein um(r: MysqlRes, col: obsidian) -> obsidian { if (ofs_array_len(r.linhas) == 0) { return "sem linhas: " + r.erro; } forge l: Map<obsidian, obsidian> = r.linhas[0]; return l.get(col, "NULL"); }
+core main() {
+    ofstest_iniciar();
+    // antes do primeiro uso do TLS
+    setenv("SSL_CERT_FILE", parte(1), 1 as i32);
+    forge c: Mysql = liga("ana");
+    ofstest_igual("caching_sha2_password", c.erro, "");
+    ofstest_igual("versao", c.versao, "8.0.99-falso");
+    ofstest_igual("mysql_native_password", liga("nativo").erro, "");
+    ofstest_check("sem senha e sem banco", liga("vazio", "").aberta && liga("ana", "sénha", false, "").aberta);
+    ofstest_check("senha errada", liga("ana", "x").erro == "1045 Access denied" && liga("nativo", "x").erro == "1045 Access denied" && liga("ana", "x").codigo == 1045);
+    ofstest_igual("banco que nao existe", liga("ana", "sénha", false, "zzz").erro, "1049 Unknown database");
+    ofstest_check("nao manda a senha aberta", ofs_str_contains(liga("frio").erro, "so vai por TLS") && ofs_str_contains(liga("claro").erro, "nao suportado"));
+    forge t: Mysql = liga("frio", "sénha", true);
+    ofstest_igual("senha inteira por TLS", t.erro, "");
+    ofstest_igual("consulta por TLS", um(mysql_consulta(t, "SELECT texto", []), "a"), "olá");
+    mysql_fecha(t);
+    ofstest_check("certificado de outro nome", ofs_str_contains(mysql_conecta("127.0.0.1", ofs_obsidian_to_stone(parte(0)), "", "ana", "sénha", true).erro, "TLS"));
+    forge r: MysqlRes = mysql_consulta(c, "SELECT texto", []);
+    forge l: Map<obsidian, obsidian> = r.linhas[1];
+    ofstest_check("linhas em texto", r.ok && ofs_array_len(r.linhas) == 2 && r.colunas[1] == "b" && um(r, "b") == "NULL" && l.get("b", "") == "7" && l.has("a") && l.get("a", "x") == "");
+    r = mysql_consulta(c, "SELECT 1 WHERE 0", []);
+    ofstest_check("nenhuma linha", r.ok && ofs_array_len(r.linhas) == 0 && ofs_array_len(r.colunas) == 1);
+    r = mysql_consulta(c, "UPDATE x", []);
+    ofstest_check("afetadas e ultimo id", r.ok && r.afetadas == 3 && r.ultimo_id == 8589934592);
+    r = mysql_consulta(c, "INSERT INTO t VALUES (?)", ["a"]);
+    ofstest_check("insere com parametro", r.ok && r.afetadas == 1 && r.ultimo_id == 42);
+    r = mysql_consulta(c, "todos ?", ["x"]);
+    forge q: obsidian = um(r, "ti") + " " + um(r, "tu") + " " + um(r, "si") + " " + um(r, "ano") + " " + um(r, "i") + " " + um(r, "m") + " " + um(r, "bi") + " " + um(r, "bu") + " " + um(r, "f") + " " + um(r, "d") + " " + um(r, "nulo") + " " + um(r, "dec");
+    ofstest_igual("numeros", q, "-5 251 -300 2024 -70000 8388607 -9223372036854775808 18446744073709551615 1.5 -0.1 NULL 12.50");
+    q = um(r, "da") + "|" + um(r, "dt") + "|" + um(r, "ts") + "|" + um(r, "d0") + "|" + um(r, "h") + "|" + um(r, "h0") + "|" + um(r, "tx");
+    ofstest_igual("datas e texto", q, "2024-03-05|2024-03-05 10:00:09|2024-03-05 10:00:09.001200|0000-00-00 00:00:00|-51:04:05|00:00:00|é'");
+    forge g: obsidian = "0123456789";
+    while (ofs_str_len(g) < 70000) { g = g + g; }
+    r = mysql_consulta_nulos(c, "eco ?,?,?,?,?,?,?,?,?", ["'; DROP", "x", "", "4", "5", g, "7", "8", "9"], [false, true, false, false, false, false, false, true, true]);
+    ofstest_check("parametros e nulos", um(r, "c0") == "'; DROP" && um(r, "c1") == "NULL" && um(r, "c2") == "" && um(r, "c5") == g && um(r, "c6") == "7" && um(r, "c8") == "NULL");
+    r = mysql_consulta(c, "repete ?", ["1"]);
+    ofstest_check("erro do servidor", !r.ok && r.codigo == 1062 && r.erro == "1062 Duplicate entry" && c.aberta);
+    ofstest_check("erro ao preparar e de sintaxe", mysql_consulta(c, "tabela_ruim ?", ["1"]).codigo == 1146 && mysql_consulta(c, "ERRO", []).codigo == 1064);
+    ofstest_check("valores a menos", ofs_str_contains(mysql_consulta(c, "x ? ?", ["1"]).erro, "2 parametros") && c.aberta);
+    ofstest_igual("comandos preparados sao soltos", um(mysql_consulta(c, "ABERTOS", []), "n"), "0");
+    r = mysql_consulta(c, "CALL p", []);
+    ofstest_check("varios resultados", um(r, "a") == "1" && ofs_array_len(r.linhas) == 1 && um(mysql_consulta(c, "SELECT texto", []), "a") == "olá");
+    ofstest_check("erro depois do primeiro resultado", mysql_consulta(c, "CALL ruim", []).codigo == 1690 && mysql_consulta(c, "MEIO", []).codigo == 1317 && c.aberta);
+    ofstest_igual_num("mais de 16 MB", ofs_str_len(um(mysql_consulta(c, "GRANDE", []), "g")), 17000000);
+    ofstest_check("transacao confirma", mysql_transacao(c, geode () -> bool { return mysql_consulta(c, "UPDATE x", []).ok; }));
+    ofstest_igual("na ordem", um(mysql_consulta(c, "LOG", []), "l"), "START TRANSACTION;UPDATE x;COMMIT");
+    forge erro: obsidian = "";
+    tremor { mysql_transacao(c, geode () -> bool { quake "caiu"; return true; }); } catch (e) { erro = "" + e; }
+    ofstest_check("transacao desfaz", ofs_str_contains(erro, "caiu") && !mysql_transacao(c, geode () -> bool { return false; }) && ofs_str_contains(um(mysql_consulta(c, "LOG", []), "l"), "START TRANSACTION;ROLLBACK"));
+    ofstest_check("pedido de arquivo local", ofs_str_contains(mysql_consulta(c, "ARQUIVO", []).erro, "arquivo local") && !c.aberta && !mysql_consulta(c, "SELECT texto", []).ok);
+    c = liga("ana");
+    ofstest_check("resposta malformada", !mysql_consulta(c, "MAL", []).ok && !c.aberta);
+    c = liga("ana");
+    mysql_fecha(c);
+    ofstest_check("fecha", !c.aberta && !mysql_conecta("127.0.0.1", 1, "", "a", "").aberta);
+    ofstest_resumo();
+}

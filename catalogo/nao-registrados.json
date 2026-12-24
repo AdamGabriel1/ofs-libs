@@ -1,1 +1,202 @@
-[]
+[
+  {
+    "name": "agrupamento",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "amostragem",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "bencode",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "bitset",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "bk-tree",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "cabecalhos-seguranca",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "chave-api",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "classificador",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "cnab",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "count-min",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "dinheiro-extrato",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "dns",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "docx",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "eml",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "epub",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "etag",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "geojson",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "gpx",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "graphql",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "gtin",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "http-range",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "idempotencia",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "imap",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "inscricao-estadual",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "juros",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "markov",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "memcached",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "merkle",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "mysql",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "ntp",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "opml",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "outbox",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "partidas-dobradas",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "paseto",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "pis-titulo",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "placa",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "po",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "quadtree",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "rateio",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "regressao",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "rope",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "saga",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "snowflake",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "sped",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "stomp",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "syslog",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "tabelas-fiscais",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "torrent",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "trava-distribuida",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "xlsx",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  }
+]

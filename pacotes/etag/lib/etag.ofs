@@ -1,0 +1,65 @@
+// etag: gera ETags no servidor e decide 304 e 412 a partir de If-None-Match e If-Match (RFC 9110, secao 13).
+// Para o lado do cliente (guardar e revalidar respostas), use o pacote cache-http.
+attach {sha256}
+
+// ETag forte de um conteudo em texto: muda se qualquer byte mudar.
+vein etag_de(conteudo: obsidian) -> obsidian {
+    forge h: obsidian = "";
+    fracture { h = sha256.bytes(conteudo as stone, ofs_str_len(conteudo)); }
+    return "\"" + ofs_str_substr(h, 0, 32) + "\"";
+}
+
+// ETag fraco a partir de uma versao ou data que voce ja tem, sem ler o conteudo. Aspas, espacos e caracteres de controle na versao sao erro de programa.
+vein etag_fraca(versao: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_str_len(versao)) { forge c: stone = ofs_str_char_at(versao, i); if (c <= 32 || c == 34 || c == 127) { quake "etag: versao com caractere invalido"; } i = i + 1; }
+    return "W/\"" + versao + "\"";
+}
+
+vein _etag_opaca(e: obsidian) -> obsidian { if (ofs_str_len(e) > 2) { if (ofs_str_substr(e, 0, 2) == "W/") { return ofs_str_substr(e, 2, ofs_str_len(e) - 2); } } return e; }
+
+// Procura `etag` na lista do cabecalho. Na comparacao forte, um ETag fraco nunca e igual a nada.
+vein _etag_na_lista(lista: obsidian, etag: obsidian, forte: bool) -> bool {
+    forge n: stone = ofs_str_len(lista);
+    forge i: stone = 0;
+    while (i < n) {
+        forge ini: stone = i;
+        if (i + 1 < n) { if (ofs_str_substr(lista, i, 2) == "W/") { i = i + 2; } }
+        if (i < n) {
+            if (ofs_str_char_at(lista, i) == 34) {
+                // virgula dentro das aspas faz parte do ETag
+                forge f: stone = i + 1;
+                while (f < n) { if (ofs_str_char_at(lista, f) == 34) { break; } f = f + 1; }
+                if (f == n) { return false; }
+                forge x: obsidian = ofs_str_substr(lista, ini, f - ini + 1);
+                if (forte) { if (x == etag && ofs_str_char_at(x, 0) == 34) { return true; } }
+                else if (_etag_opaca(x) == _etag_opaca(etag)) { return true; }
+                i = f;
+            }
+        }
+        i = i + 1;
+    }
+    return false;
+}
+
+vein _etag_estrela(s: obsidian) -> bool {
+    forge i: stone = 0; forge tem: bool = false;
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c == 42 && !tem) { tem = true; } else if (c != 32) { return false; } i = i + 1; }
+    return tem;
+}
+
+// Status que os cabecalhos condicionais pedem: 304 (o cliente ja tem), 412 (o recurso mudou; nao grave) ou 200 (siga normalmente).
+// `etag` e o do recurso agora, ou "" se ele nao existe. Passe "" para o cabecalho que nao veio. Chame antes de gravar: assim dois usuarios nao apagam a mudanca um do outro.
+vein etag_decide(metodo: obsidian, etag: obsidian, if_match: obsidian, if_none_match: obsidian) -> stone {
+    if (if_match != "") {
+        forge ok: bool = etag != "";
+        if (ok && !_etag_estrela(if_match)) { ok = _etag_na_lista(if_match, etag, true); }
+        if (!ok) { return 412; }
+    }
+    if (if_none_match != "" && etag != "") {
+        forge igual: bool = _etag_estrela(if_none_match);
+        if (!igual) { igual = _etag_na_lista(if_none_match, etag, false); }
+        if (igual) { if (metodo == "GET" || metodo == "HEAD") { return 304; } return 412; }
+    }
+    return 200;
+}

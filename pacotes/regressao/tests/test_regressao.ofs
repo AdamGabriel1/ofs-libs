@@ -1,0 +1,33 @@
+// Testes do regressao.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/regressao.ofs}
+vein perto(a: crystal, b: crystal) -> bool { return fabs(a - b) < 0.000001; }
+core main() {
+    ofstest_iniciar();
+    forge r: Regressao = reg_reta([1.0, 2.0, 3.0, 4.0], [3.0, 5.0, 7.0, 9.0]);
+    ofstest_check("reta exata", r.ok && perto(r.coef[0], 1.0) && perto(r.coef[1], 2.0) && perto(r.r2, 1.0) && perto(reg_preve(r, [10.0]), 21.0));
+    // quarteto de Anscombe, conjunto I: y = 3,0001 + 0,5001x, R2 = 0,6665
+    r = reg_reta([10.0, 8.0, 13.0, 9.0, 11.0, 14.0, 6.0, 4.0, 12.0, 7.0, 5.0], [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]);
+    ofstest_check("Anscombe", fabs(r.coef[0] - 3.0001) < 0.0001 && fabs(r.coef[1] - 0.5001) < 0.0001 && fabs(r.r2 - 0.6665) < 0.0001);
+    forge x: Array<crystal> = []; forge y: Array<crystal> = [];
+    forge i: stone = 0;
+    while (i < 30) {
+        forge a: crystal = i as crystal; forge b: crystal = ((i * i) % 7) as crystal; forge c: crystal = ((i * 5) % 11) as crystal;
+        ofs_array_push(x, a); ofs_array_push(x, b); ofs_array_push(x, c);
+        ofs_array_push(y, 4.0 - 2.0 * a + 0.5 * b + 3.0 * c);
+        i = i + 1;
+    }
+    r = reg_multipla(x, 3, y);
+    ofstest_check("tres variaveis", r.ok && perto(r.coef[0], 4.0) && perto(r.coef[1], -2.0) && perto(r.coef[2], 0.5) && perto(r.coef[3], 3.0));
+    r = reg_reta([1000000001.0, 1000000002.0, 1000000003.0], [1.0, 2.0, 3.0]);
+    ofstest_check("x grande nao perde precisao", r.ok && perto(r.coef[1], 1.0) && perto(reg_preve(r, [1000000005.0]), 5.0));
+    r = reg_reta([1.0, 2.0, 3.0], [5.0, 5.0, 5.0]);
+    ofstest_check("y constante", r.ok && perto(r.coef[1], 0.0) && r.r2 == 1.0);
+    ofstest_check("x constante", !reg_reta([2.0, 2.0, 2.0], [1.0, 2.0, 3.0]).ok);
+    ofstest_check("variaveis repetidas", !reg_multipla([1.0, 2.0, 2.0, 4.0, 3.0, 6.0, 5.0, 10.0], 2, [1.0, 2.0, 3.0, 4.0]).ok);
+    ofstest_check("tamanhos", !reg_reta([1.0], [1.0]).ok && !reg_reta([1.0, 2.0], [1.0]).ok && !reg_multipla([1.0], 0, [1.0]).ok && !reg_reta([1.0, 0.0 / 0.0], [1.0, 2.0]).ok);
+    forge erros: stone = 0;
+    tremor { reg_preve(r, [1.0, 2.0]); } catch (e) { erros = 1; }
+    ofstest_igual_num("previsao invalida", erros, 1);
+    ofstest_resumo();
+}

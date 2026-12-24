@@ -1,0 +1,9 @@
+name = syslog
+version = 0.1.0
+description = Envio de mensagens syslog RFC 5424 por UDP
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/syslog.ofs
+channel = beta
+tags = syslog, log, rede, rfc5424
+include = lib

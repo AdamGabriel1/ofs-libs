@@ -1,0 +1,9 @@
+name = inscricao-estadual
+version = 0.1.0
+description = Validacao da inscricao estadual (IE) das 27 unidades da federacao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/inscricao_estadual.ofs
+channel = beta
+tags = inscricao estadual, brasil, icms, validacao
+include = lib

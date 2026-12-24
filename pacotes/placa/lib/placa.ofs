@@ -1,0 +1,75 @@
+// placa: placas de veiculos brasileiras (antiga ABC-1234 e Mercosul ABC1D23), conversao entre elas e digito do RENAVAM.
+
+extern vein ofs_str_upper(s: obsidian) -> obsidian
+
+// Placa em maiusculas, sem traco nem espaco.
+vein placa_limpa(s: obsidian) -> obsidian {
+    s = ofs_str_upper(s);
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c != 45 && c != 32) { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// "antiga" (ABC-1234), "mercosul" (ABC1D23) ou "" se nao for placa.
+vein placa_tipo(s: obsidian) -> obsidian {
+    s = placa_limpa(s);
+    if (ofs_str_len(s) != 7) { return ""; }
+    forge i: stone = 0;
+    forge letra5: bool = false;
+    while (i < 7) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge letra: bool = c >= 65 && c <= 90;
+        if (!letra && (c < 48 || c > 57)) { return ""; }
+        if (i == 4) { letra5 = letra; } else if (letra != (i < 3)) { return ""; }
+        i = i + 1;
+    }
+    if (letra5) { return "mercosul"; }
+    return "antiga";
+}
+
+// E uma placa brasileira de qualquer um dos dois modelos?
+vein placa_valida(s: obsidian) -> bool { return placa_tipo(s) != ""; }
+
+// A mesma placa no modelo Mercosul: o segundo algarismo vira letra (0 = A ... 9 = J). "" se nao for placa.
+vein placa_mercosul(s: obsidian) -> obsidian {
+    forge t: obsidian = placa_tipo(s);
+    s = placa_limpa(s);
+    if (t == "antiga") { return ofs_str_substr(s, 0, 4) + ofs_str_substr("ABCDEFGHIJ", ofs_str_char_at(s, 4) - 48, 1) + ofs_str_substr(s, 5, 2); }
+    if (t == "mercosul") { return s; }
+    return "";
+}
+
+// A placa antiga equivalente, com traco. "" se nao for placa ou se for uma Mercosul nova, com letra depois de J, que nunca teve versao antiga.
+vein placa_antiga(s: obsidian) -> obsidian {
+    s = placa_mercosul(s);
+    if (s == "") { return ""; }
+    forge d: stone = ofs_str_char_at(s, 4) - 65;
+    if (d > 9) { return ""; }
+    return ofs_str_substr(s, 0, 3) + "-" + ofs_str_substr(s, 3, 1) + d + ofs_str_substr(s, 5, 2);
+}
+
+// As duas escritas sao do mesmo veiculo? ABC-1234 e ABC1C34 sao.
+vein placa_mesma(a: obsidian, b: obsidian) -> bool { return placa_valida(a) && placa_mercosul(a) == placa_mercosul(b); }
+
+// RENAVAM valido? Aceita os antigos, de 9 digitos, que levam zeros a esquerda.
+vein renavam_valido(s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    if (n < 9 || n > 11) { return false; }
+    while (n < 11) { s = "0" + s; n = n + 1; }
+    forge t: stone = 0;
+    forge zeros: bool = true;
+    forge i: stone = 0;
+    while (i < 11) {
+        forge d: stone = ofs_str_char_at(s, i) - 48;
+        if (d < 0 || d > 9) { return false; }
+        if (d != 0) { zeros = false; }
+        if (i < 10) { t = t + d * (2 + (9 - i) % 8); }
+        i = i + 1;
+    }
+    return !zeros && ofs_str_char_at(s, 10) - 48 == t * 10 % 11 % 10;
+}

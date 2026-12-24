@@ -1,0 +1,29 @@
+// Testes do chave-api.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/chave_api.ofs}
+core main() {
+    ofstest_iniciar();
+    forge n: ChaveNova = capi_nova("lojaprod", "ana", ["pedidos:*", "clientes:ler"], 2000);
+    forge r: ChaveApi = n.registro;
+    ofstest_check("formato", ofs_str_len(n.chave) == 90 && ofs_str_substr(n.chave, 0, 9) == "lojaprod_" && capi_id(n.chave) == r.id && ofs_str_len(r.hash) == 64);
+    ofstest_check("o registro nao tem o segredo", !ofs_str_contains(n.chave, r.hash));
+    ofstest_igual("vale", capi_confere(n.chave, r, 1999), "");
+    ofstest_igual("expirada", capi_confere(n.chave, r, 2000), "expirada");
+    forge x: obsidian = "0";
+    if (ofs_str_substr(n.chave, 89, 1) == "0") { x = "1"; }
+    ofstest_igual("um caractere trocado", capi_confere(ofs_str_substr(n.chave, 0, 89) + x, r, 1), "invalida");
+    ofstest_igual("chave de outro", capi_confere(capi_nova("lojaprod", "bia", []).chave, r, 1), "invalida");
+    r.revogada = true;
+    ofstest_igual("revogada", capi_confere(n.chave, r, 1), "revogada");
+    ofstest_check("lixo", capi_id("") == "" && capi_id("a_b_c") == "" && capi_id(n.chave + "0") == "" && capi_id("X" + n.chave) == "" && capi_id(ofs_str_substr(n.chave, 0, 89) + "g") == "");
+    ofstest_check("sem prazo", capi_confere(n.chave, capi_nova("a", "b", []).registro, 1) == "invalida" && capi_nova("a", "b", []).registro.expira == 0);
+    ofstest_check("permissoes", capi_pode(r, "pedidos:criar") && capi_pode(r, "clientes:ler") && !capi_pode(r, "clientes:apagar") && !capi_pode(r, "pedidos") && !capi_pode(r, "pedidosx:ler") && !capi_pode(r, ""));
+    ofstest_check("coringa", capi_pode(capi_nova("a", "b", ["*"]).registro, "tudo") && !capi_pode(capi_nova("a", "b", []).registro, "tudo"));
+    ofstest_igual("mascara", capi_mascara(n.chave), "lojaprod_" + r.id + "_...");
+    forge erros: stone = 0;
+    tremor { capi_nova("Loja", "x", []); } catch (e) { erros = erros + 1; }
+    tremor { capi_nova("a_b", "x", []); } catch (e) { erros = erros + 1; }
+    tremor { capi_nova("", "x", []); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("prefixo invalido", erros, 3);
+    ofstest_resumo();
+}

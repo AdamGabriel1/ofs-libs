@@ -1,0 +1,97 @@
+// opml: le e escreve OPML 2.0, o formato com que leitores de feeds trocam listas de assinaturas.
+attach {F:../../xml/lib/xml.ofs}
+
+// Item de feed tem `url`; pasta tem url "". `pasta` e a posicao, em itens, da pasta em que esta, ou -1
+monolith OpmlItem { texto: obsidian  url: obsidian  site: obsidian  pasta: stone }
+monolith Opml { ok: bool  erro: obsidian  titulo: obsidian  itens: Array<OpmlItem> }
+
+// Lista vazia.
+vein opml_novo(titulo: obsidian) -> Opml { forge o: Opml; o.ok = true; o.erro = ""; o.titulo = titulo; o.itens = []; return o; }
+
+vein _opml_poe(o: Opml, texto: obsidian, url: obsidian, site: obsidian, pasta: stone) -> stone {
+    if (pasta < -1 || pasta >= ofs_array_len(o.itens)) { quake "opml: pasta inexistente"; }
+    forge i: OpmlItem;
+    i.texto = texto; i.url = url; i.site = site; i.pasta = pasta;
+    ofs_array_push(o.itens, i);
+    return ofs_array_len(o.itens) - 1;
+}
+
+// Acrescenta uma pasta e devolve a posicao dela, para usar em opml_feed.
+vein opml_pasta(o: Opml, nome: obsidian, dentro_de: stone = -1) -> stone { return _opml_poe(o, nome, "", "", dentro_de); }
+
+// Acrescenta um feed. `site` e a pagina que uma pessoa abre; `pasta` e a posicao da pasta, ou -1.
+vein opml_feed(o: Opml, nome: obsidian, url: obsidian, site: obsidian = "", pasta: stone = -1) -> stone {
+    if (url == "") { quake "opml: feed sem url"; }
+    return _opml_poe(o, nome, url, site, pasta);
+}
+
+// Le o texto de um arquivo OPML 1.0 ou 2.0. As url vem de fora: confira antes de abrir.
+vein opml_le(texto: obsidian) -> Opml {
+    forge o: Opml = opml_novo("");
+    // o xml nao aceita a marca de ordem de bytes que alguns programas gravam
+    if (ofs_str_len(texto) >= 3) { if (ofs_str_char_at(texto, 0) == 239) { texto = ofs_str_substr(texto, 3, ofs_str_len(texto) - 3); } }
+    forge d: Xml = xml_parse(texto);
+    o.ok = false;
+    if (!d.ok) { o.erro = d.erro + " na linha " + d.linha; return o; }
+    if (d.nome[0] != "opml") { o.erro = "nao e um OPML"; return o; }
+    // qual item cada no virou
+    forge vira: Array<stone> = [];
+    forge corpo: stone = -1;
+    forge a: stone = 0;
+    forge n: stone = 0;
+    while (n < ofs_array_len(d.tipo)) {
+        ofs_array_push(vira, -1);
+        forge pai: stone = d.pai[n];
+        if (d.tipo[n] == 1) { if (d.nome[pai] == "title" && d.pai[pai] >= 0) { if (d.nome[d.pai[pai]] == "head") { o.titulo = d.texto[n]; } } }
+        else if (d.nome[n] == "body") { corpo = n; }
+        forge i: OpmlItem;
+        i.texto = ""; i.url = ""; i.site = ""; i.pasta = -1;
+        forge titulo: obsidian = "";
+        // os atributos vem na ordem dos nos
+        while (a < ofs_array_len(d.adono)) {
+            if (d.adono[a] != n) { break; }
+            forge k: obsidian = d.anome[a];
+            if (k == "text") { i.texto = d.avalor[a]; } else if (k == "title") { titulo = d.avalor[a]; } else if (k == "xmlUrl") { i.url = d.avalor[a]; } else if (k == "htmlUrl") { i.site = d.avalor[a]; }
+            a = a + 1;
+        }
+        if (i.texto == "") { i.texto = titulo; }
+        if (d.tipo[n] == 0 && d.nome[n] == "outline" && pai >= 0) {
+            if (pai == corpo || vira[pai] >= 0) { i.pasta = vira[pai]; vira[n] = ofs_array_len(o.itens); ofs_array_push(o.itens, i); }
+        }
+        n = n + 1;
+    }
+    if (corpo < 0) { o.erro = "sem body"; return o; }
+    o.ok = true;
+    return o;
+}
+
+// Caminho das pastas de um item: "Noticias/Brasil", ou "" se estiver na raiz.
+vein opml_caminho(o: Opml, i: stone) -> obsidian {
+    forge r: obsidian = "";
+    forge p: stone = o.itens[i].pasta;
+    while (p >= 0) { if (r == "") { r = o.itens[p].texto; } else { r = o.itens[p].texto + "/" + r; } p = o.itens[p].pasta; }
+    return r;
+}
+
+// O texto do arquivo OPML 2.0.
+vein opml_escreve(o: Opml) -> obsidian {
+    forge d: Xml = xml_nova();
+    forge raiz: stone = xml_elemento(d, -1, "opml");
+    xml_atributo(d, raiz, "version", "2.0");
+    forge cab: stone = xml_elemento(d, raiz, "head");
+    xml_texto(d, xml_elemento(d, cab, "title"), o.titulo);
+    forge corpo: stone = xml_elemento(d, raiz, "body");
+    forge nos: Array<stone> = [];
+    forge i_i: stone = 0;
+    while (i_i < ofs_array_len(o.itens)) {
+        forge i: OpmlItem = o.itens[i_i];
+        i_i = i_i + 1;
+        forge pai: stone = corpo;
+        if (i.pasta >= 0) { pai = nos[i.pasta]; }
+        forge n: stone = xml_elemento(d, pai, "outline");
+        xml_atributo(d, n, "text", i.texto);
+        if (i.url != "") { xml_atributo(d, n, "type", "rss"); xml_atributo(d, n, "xmlUrl", i.url); if (i.site != "") { xml_atributo(d, n, "htmlUrl", i.site); } }
+        ofs_array_push(nos, n);
+    }
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + xml_escreve(d) + "\n";
+}

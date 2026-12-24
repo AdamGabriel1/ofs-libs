@@ -1,0 +1,62 @@
+// count-min: conta aproximadamente quantas vezes cada texto apareceu, com memoria fixa (count-min sketch).
+// A estimativa nunca e menor que o real. Pode ser maior quando textos diferentes caem nas mesmas posicoes.
+
+monolith CountMin { largura: stone  linhas: stone  total: stone  c: Array<stone> }
+
+// Tabela com `linhas` linhas de `largura` contadores. O erro passa de 2,72 * total / largura com chance de no maximo 1 em 2,72^linhas.
+vein cm_novo(largura: stone = 2048, linhas: stone = 5) -> CountMin {
+    if (largura < 1 || linhas < 1) { quake "count-min: tamanho invalido"; }
+    forge s: CountMin;
+    s.largura = largura; s.linhas = linhas; s.total = 0; s.c = [];
+    forge i: stone = 0;
+    while (i < largura * linhas) { ofs_array_push(s.c, 0); i = i + 1; }
+    return s;
+}
+
+// Embaralha os 64 bits (finalizador do MurmurHash3): FNV sozinho espalha mal os bits baixos.
+vein _cm_mistura(h: u64) -> u64 {
+    h = (h ^ (h >> 33)) * (0xff51afd7ed558ccd as u64);
+    h = (h ^ (h >> 33)) * (0xc4ceb9fe1a85ec53 as u64);
+    return h ^ (h >> 33);
+}
+
+vein _cm_hash(t: obsidian) -> u64 {
+    forge h: u64 = 0xcbf29ce484222325 as u64;
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(t);
+    while (i < n) { h = (h ^ (ofs_str_char_at(t, i) as u64)) * (1099511628211 as u64); i = i + 1; }
+    return _cm_mistura(h);
+}
+
+// Posicao do contador da linha `l` para o hash `h`.
+vein _cm_pos(s: CountMin, h: u64, l: stone) -> stone {
+    forge x: u64 = _cm_mistura(h + (l as u64) * (0x9e3779b97f4a7c15 as u64)) >> 1;
+    return l * s.largura + (x as stone) % s.largura;
+}
+
+// Soma `n` (zero ou mais) as aparicoes de `t`.
+vein cm_soma(s: CountMin, t: obsidian, n: stone = 1) -> void {
+    if (n < 0) { quake "count-min: quantidade negativa"; }
+    forge h: u64 = _cm_hash(t);
+    forge l: stone = 0;
+    while (l < s.linhas) { forge p: stone = _cm_pos(s, h, l); s.c[p] = s.c[p] + n; l = l + 1; }
+    s.total = s.total + n;
+}
+
+// Estimativa de quantas vezes `t` apareceu.
+vein cm_conta(s: CountMin, t: obsidian) -> stone {
+    forge h: u64 = _cm_hash(t);
+    forge m: stone = s.c[_cm_pos(s, h, 0)];
+    forge l: stone = 1;
+    while (l < s.linhas) { forge v: stone = s.c[_cm_pos(s, h, l)]; if (v < m) { m = v; } l = l + 1; }
+    return m;
+}
+
+// Soma em `a` as contagens de `b`, por exemplo de outro servidor. false, sem mudar nada, se os tamanhos forem diferentes.
+vein cm_junta(a: CountMin, b: CountMin) -> bool {
+    if (a.largura != b.largura || a.linhas != b.linhas) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a.c)) { a.c[i] = a.c[i] + b.c[i]; i = i + 1; }
+    a.total = a.total + b.total;
+    return true;
+}

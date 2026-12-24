@@ -1,0 +1,9 @@
+name = saga
+version = 0.1.0
+description = Passos com compensacao: se um falha, os anteriores sao desfeitos na ordem inversa
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/saga.ofs
+channel = beta
+tags = saga, compensacao, transacao, distribuido
+include = lib

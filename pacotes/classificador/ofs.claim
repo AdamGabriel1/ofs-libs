@@ -1,0 +1,9 @@
+name = classificador
+version = 0.1.0
+description = Classificacao de textos por Bayes ingenuo: spam, assunto, sentimento
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/classificador.ofs
+channel = beta
+tags = classificador, bayes, texto, spam
+include = lib

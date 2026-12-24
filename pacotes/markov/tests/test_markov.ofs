@@ -1,0 +1,37 @@
+// Testes do markov.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/markov.ofs}
+core main() {
+    ofstest_iniciar();
+    random.seed(3);
+    forge m: Markov = markov_novo(2);
+    ofstest_igual("nada aprendido", markov_gera(m), "");
+    markov_aprende(m, "  \n ");
+    ofstest_igual("so espacos nao ensina", markov_gera(m), "");
+    markov_aprende(m, "o gato  viu\no rato");
+    ofstest_igual("um texto sem ramos sai igual", markov_gera(m), "o gato viu o rato");
+    ofstest_igual("limite de palavras", markov_gera(m, 3), "o gato viu");
+    ofstest_igual("limite zero", markov_gera(m, 0), "");
+    markov_aprende(m, "o gato viu a lua");
+    forge lua: stone = 0; forge rato: stone = 0; forge i: stone = 0;
+    while (i < 400) {
+        forge t: obsidian = markov_gera(m);
+        if (t == "o gato viu a lua") { lua = lua + 1; }
+        if (t == "o gato viu o rato") { rato = rato + 1; }
+        i = i + 1;
+    }
+    ofstest_check("so sai o que foi visto, meio a meio", lua + rato == 400 && lua > 150 && rato > 150);
+    forge u: Markov = markov_novo(1);
+    markov_aprende(u, "a b a c"); 
+    forge ok: bool = true; i = 0;
+    while (i < 200) {
+        forge lista1: Array<obsidian> = ["b b", "b c", "c a", "c b", "a a"];
+        cycle (par in lista1) { if (ofs_str_contains(markov_gera(u), par)) { ok = false; } }
+        i = i + 1;
+    }
+    ofstest_check("ordem 1 respeita os pares", ok);
+    forge erros: stone = 0;
+    tremor { markov_novo(0); } catch (e) { erros = 1; }
+    ofstest_igual_num("ordem invalida", erros, 1);
+    ofstest_resumo();
+}

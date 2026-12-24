@@ -1,0 +1,57 @@
+// Testes do imap.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/imap.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+extern vein setenv(nome: obsidian, valor: obsidian, troca: i32) -> i32
+// IMAP_PORTA traz "porta porta_tls certificado"
+vein parte(k: stone) -> obsidian {
+    forge s: obsidian = ofs_getenv("IMAP_PORTA");
+    forge i: stone = 0; forge ini: stone = 0;
+    while (i < ofs_str_len(s)) { if (ofs_str_char_at(s, i) == 32) { if (k == 0) { break; } k = k - 1; ini = i + 1; } i = i + 1; }
+    return ofs_str_substr(s, ini, i - ini);
+}
+core main() {
+    ofstest_iniciar();
+    forge porta: stone = ofs_obsidian_to_stone(parte(0));
+    forge c: Imap = imap_conecta("127.0.0.1", porta, false);
+    ofstest_igual("conecta", c.erro, "");
+    ofstest_check("sem TLS nao manda a senha", !imap_entra(c, "ana", "se\"n\\ha") && ofs_str_contains(c.erro, "sem TLS"));
+    ofstest_check("senha errada", !imap_entra(c, "ana", "x", true) && ofs_str_contains(c.erro, "senha errada") && c.aberta);
+    ofstest_check("entra com aspas na senha", imap_entra(c, "ana", "se\"n\\ha", true) && c.erro == "");
+    ofstest_check("entra com acento na senha", imap_entra(c, "ana", "sénha", true));
+    forge ps: Array<obsidian> = imap_pastas(c);
+    ofstest_check("pastas", ofs_array_len(ps) == 4 && ps[0] == "INBOX" && ps[1] == "Itens enviados" && ps[2] == "Excluídos \"x\" & 😀" && ps[3] == "a\"b\\c");
+    // exemplo da RFC 3501 e volta
+    ofstest_check("UTF-7 modificado", imap_codifica_pasta("~peter/mail/台北/日本語") == "~peter/mail/&U,BTFw-/&ZeVnLIqe-" && imap_decodifica_pasta("~peter/mail/&U,BTFw-/&ZeVnLIqe-") == "~peter/mail/台北/日本語" && imap_decodifica_pasta(imap_codifica_pasta("a&b 😀é")) == "a&b 😀é" && imap_decodifica_pasta("&") == "");
+    ofstest_check("abre", imap_abre(c, "Excluídos") == 2 && imap_abre(c, "INBOX") == 2);
+    ofstest_check("pasta que nao existe", imap_abre(c, "nada") == -1 && ofs_str_contains(c.erro, "nao existe"));
+    forge us: Array<stone> = imap_busca(c);
+    ofstest_check("busca", ofs_array_len(us) == 2 && us[0] == 5 && us[1] == 9);
+    us = imap_busca_texto(c, "SUBJECT", "olá\"");
+    ofstest_check("busca com acento", ofs_array_len(us) == 1 && us[0] == 9 && ofs_array_len(imap_busca_texto(c, "SUBJECT", "x")) == 0 && c.erro == "");
+    ofstest_check("criterio recusado", ofs_array_len(imap_busca(c, "XYZ")) == 0 && c.erro == "BAD criterio");
+    ofstest_igual("mensagem com cara de protocolo", imap_mensagem(c, 5), "Subject: oi\r\n\r\ncorpo A9 OK\r\n)\r\n");
+    ofstest_igual_num("mensagem grande", ofs_str_len(imap_mensagem(c, 9)), 33 + 11 * 9000);
+    ofstest_igual("cabecalhos", imap_cabecalhos(c, 5), "Subject: oi\r\n\r\n");
+    ofstest_igual("entre aspas", imap_mensagem(c, 7), "Subject: \"curta\"");
+    ofstest_check("mensagem que nao existe", imap_mensagem(c, 8) == "" && c.erro == "mensagem nao encontrada");
+    ofstest_check("so leitura", !imap_marca(c, 5, "\\Seen"));
+    imap_abre(c, "INBOX", true);
+    ofstest_check("marca e desmarca", imap_marca(c, 5, "\\Seen") && ofs_array_len(imap_busca(c)) == 1 && imap_marca(c, 5, "\\Seen", false) && ofs_array_len(imap_busca(c)) == 2);
+    forge erros: stone = 0;
+    tremor { imap_busca(c, "ALL\r\nA9 LOGOUT"); } catch (e) { erros = erros + 1; }
+    tremor { imap_marca(c, 5, "\\Seen) x"); } catch (e) { erros = erros + 1; }
+    tremor { imap_busca_texto(c, "X", "a"); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("injecao de comando", erros, 3);
+    ofstest_check("queda no meio", imap_mensagem(c, 66) == "" && !c.aberta && !imap_marca(c, 5, "\\Seen"));
+    // o certificado so passa a valer depois que o ambiente aponta para ele, antes do primeiro uso do TLS
+    setenv("SSL_CERT_FILE", parte(2), 1 as i32);
+    c = imap_conecta("localhost", ofs_obsidian_to_stone(parte(1)));
+    ofstest_igual("conecta com TLS", c.erro, "");
+    ofstest_check("usa com TLS", imap_entra(c, "ana", "sénha") && imap_abre(c, "INBOX") == 2 && ofs_str_len(imap_mensagem(c, 9)) == 33 + 11 * 9000);
+    imap_fecha(c);
+    ofstest_check("fecha", !c.aberta);
+    ofstest_check("certificado de outro nome", !imap_conecta("127.0.0.1", ofs_obsidian_to_stone(parte(1))).aberta);
+    ofstest_resumo();
+}

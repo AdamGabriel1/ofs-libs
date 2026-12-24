@@ -1,0 +1,85 @@
+// outbox: publica eventos sem perder nem inventar: o evento e gravado na mesma transacao do dado e entregue depois (transactional outbox), em SQLite.
+// A entrega e "ao menos uma vez": depois de uma queda o mesmo evento pode sair de novo. Quem recebe deve ignorar id repetido.
+attach {map}
+attach {F:../../sqlite/lib/sqlite.ofs}
+
+monolith OutboxRes { entregues: stone  falhas: stone  desistidos: stone  erro: obsidian }
+
+// Cria a tabela "outbox", se ainda nao houver. Devolve "" ou o erro.
+vein outbox_cria(db: *stone) -> obsidian {
+    forge r: SqliteRes = sqlite_executa(db, "CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, topico TEXT NOT NULL, corpo TEXT NOT NULL, situacao TEXT NOT NULL DEFAULT 'pendente', tentativas INTEGER NOT NULL DEFAULT 0, proxima INTEGER NOT NULL DEFAULT 0, entregue INTEGER)", []);
+    if (!r.ok) { return r.erro; }
+    r = sqlite_executa(db, "CREATE INDEX IF NOT EXISTS outbox_situacao ON outbox (situacao, topico, id)", []);
+    return r.erro;
+}
+
+// Grava um evento. Chame dentro da transacao que grava o dado, por exemplo em outbox_transacao. Devolve "" ou o erro; com erro, desfaca a transacao.
+vein outbox_poe(db: *stone, topico: obsidian, corpo: obsidian) -> obsidian {
+    forge r: SqliteRes = sqlite_executa(db, "INSERT INTO outbox (topico, corpo) VALUES (?, ?)", [topico, corpo]);
+    return r.erro;
+}
+
+// Roda `f` em uma transacao: confirma se ela devolver true; desfaz se devolver false ou lancar erro, que continua. Devolve se confirmou.
+vein outbox_transacao(db: *stone, f: vein() -> bool) -> bool {
+    if (!sqlite_executa(db, "BEGIN IMMEDIATE", []).ok) { return false; }
+    forge ok: bool = false;
+    forge falhou: bool = false;
+    forge erro: obsidian = "";
+    tremor { ok = f(); } catch (e) { falhou = true; erro = "" + e; }
+    if (ok && !falhou) { if (sqlite_executa(db, "COMMIT", []).ok) { return true; } }
+    sqlite_executa(db, "ROLLBACK", []);
+    if (falhou) { quake "" + erro; }
+    return false;
+}
+
+// Entrega ate `lote` eventos pendentes chamando `entrega(id, topico, corpo)`, que devolve true se deu certo. Chame de tempos em tempos. `agora` em segundos.
+// Um evento que falha volta depois de 2, 4, 8... segundos (no maximo 1 hora) e segura os seguintes do mesmo topico, para manter a ordem. Depois de `max` tentativas fica como "desistido" e libera o topico.
+// Use um so processo de entrega por banco.
+vein outbox_entrega(db: *stone, entrega: vein(obsidian, obsidian, obsidian) -> bool, agora: stone, lote: stone = 100, max: stone = 10) -> OutboxRes {
+    forge r: OutboxRes;
+    r.entregues = 0; r.falhas = 0; r.desistidos = 0; r.erro = "";
+    forge parados: Map<obsidian, bool> = map.new<obsidian, bool>();
+    forge q: SqliteRes = sqlite_consulta(db, "SELECT id, topico, corpo, tentativas, proxima FROM outbox WHERE situacao = 'pendente' AND topico NOT IN (SELECT topico FROM outbox WHERE situacao = 'pendente' AND proxima > CAST(? AS INTEGER)) ORDER BY id LIMIT CAST(? AS INTEGER)", ["" + agora, "" + lote]);
+    if (!q.ok) { r.erro = q.erro; return r; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(q.linhas)) {
+        forge l: Map<obsidian, obsidian> = q.linhas[i];
+        i = i + 1;
+        forge topico: obsidian = l.get("topico", "");
+        if (!parados.has(topico)) {
+            forge id: obsidian = l.get("id", "");
+            forge ok: bool = false;
+            tremor { ok = entrega(id, topico, l.get("corpo", "")); } catch (e) { ok = false; }
+            forge g: SqliteRes;
+            if (ok) {
+                g = sqlite_executa(db, "UPDATE outbox SET situacao = 'entregue', entregue = CAST(? AS INTEGER) WHERE id = CAST(? AS INTEGER)", ["" + agora, id]);
+                r.entregues = r.entregues + 1;
+            } else {
+                forge t: stone = ofs_obsidian_to_stone(l.get("tentativas", "0")) + 1;
+                forge s: obsidian = "pendente";
+                r.falhas = r.falhas + 1;
+                if (t >= max) { s = "desistido"; r.desistidos = r.desistidos + 1; } else { parados.set(topico, true); }
+                forge espera: stone = 3600;
+                if (t < 12) { espera = 1 << t; }
+                g = sqlite_executa(db, "UPDATE outbox SET situacao = ?, tentativas = CAST(? AS INTEGER), proxima = CAST(? AS INTEGER) WHERE id = CAST(? AS INTEGER)", [s, "" + t, "" + (agora + espera), id]);
+            }
+            // sem conseguir anotar, seguir so aumentaria as entregas repetidas
+            if (!g.ok) { r.erro = g.erro; return r; }
+        }
+    }
+    return r;
+}
+
+// Quantos eventos ha na situacao "pendente", "entregue" ou "desistido". -1 se a consulta falhar.
+vein outbox_conta(db: *stone, situacao: obsidian = "pendente") -> stone {
+    forge q: SqliteRes = sqlite_consulta(db, "SELECT COUNT(*) AS n FROM outbox WHERE situacao = ?", [situacao]);
+    if (!q.ok) { return -1; }
+    forge l: Map<obsidian, obsidian> = q.linhas[0];
+    return ofs_obsidian_to_stone(l.get("n", "0"));
+}
+
+// Poe os desistidos de volta na fila, depois de corrigir a causa. Eles saem na ordem do id, entao podem chegar depois de eventos mais novos do mesmo topico. Devolve "" ou o erro.
+vein outbox_retoma(db: *stone) -> obsidian { return sqlite_executa(db, "UPDATE outbox SET situacao = 'pendente', tentativas = 0, proxima = 0 WHERE situacao = 'desistido'", []).erro; }
+
+// Apaga os entregues antes do instante `antes`, em segundos. Devolve "" ou o erro.
+vein outbox_limpa(db: *stone, antes: stone) -> obsidian { return sqlite_executa(db, "DELETE FROM outbox WHERE situacao = 'entregue' AND entregue < CAST(? AS INTEGER)", ["" + antes]).erro; }

@@ -1,0 +1,12 @@
+name = ntp
+version = 0.1.0
+description = Hora de um servidor NTP e desvio do relogio local
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/ntp.ofs
+channel = beta
+tags = ntp, hora, relogio, rede
+include = lib
+
+[deps]
+codificacao = ^0.2.0

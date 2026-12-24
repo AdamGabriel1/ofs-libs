@@ -1,0 +1,41 @@
+// Testes do merkle.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/merkle.ofs}
+core main() {
+    ofstest_iniciar();
+    forge nada: Array<obsidian> = [];
+    forge v: Merkle = mk_novo(nada);
+    ofstest_igual("vazia", mk_raiz(v), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    ofstest_igual("folha vazia (RFC 6962)", mk_folha(""), "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d");
+    // calculados com hashlib
+    forge m: Merkle = mk_novo(["a", "b", "c"]);
+    ofstest_igual("raiz de tres", mk_raiz(m), "36642e73c2540ab121e3a6bf9545b0a24982cd830eb13d3cd19de3ce6c021ec1");
+    mk_poe(v, "a"); mk_poe(v, "b"); mk_poe(v, "c");
+    ofstest_check("aos poucos da a mesma raiz", mk_raiz(v) == mk_raiz(m));
+    forge ok: bool = true; forge mal: bool = false;
+    forge n: stone = 1;
+    while (n <= 17) {
+        forge it: Array<obsidian> = [];
+        forge i: stone = 0;
+        while (i < n) { ofs_array_push(it, "item" + i); i = i + 1; }
+        forge t: Merkle = mk_novo(it);
+        forge r: obsidian = mk_raiz(t);
+        i = 0;
+        while (i < n) {
+            forge p: Array<obsidian> = mk_prova(t, i);
+            if (!mk_confere(r, n, i, "item" + i, p)) { ok = false; }
+            if (mk_confere(r, n, i, "outro", p) || mk_confere(r, n, (i + 1) % n, "item" + i, p) != (n == 1)) { mal = true; }
+            ofs_array_push(p, r);
+            if (mk_confere(r, n, i, "item" + i, p)) { mal = true; }
+            i = i + 1;
+        }
+        n = n + 1;
+    }
+    ofstest_check("provas de 1 a 17 itens", ok);
+    ofstest_check("prova adulterada nao passa", !mal);
+    ofstest_check("prova malformada", !mk_confere(mk_raiz(m), 3, 0, "a", ["zz", "11"]) && !mk_confere(mk_raiz(m), 3, 0, "a", nada) && !mk_confere(mk_raiz(m), 3, 5, "a", nada));
+    forge erros: stone = 0;
+    tremor { mk_prova(m, 3); } catch (e) { erros = 1; }
+    ofstest_igual_num("posicao fora", erros, 1);
+    ofstest_resumo();
+}

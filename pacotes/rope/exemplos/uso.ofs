@@ -1,0 +1,9 @@
+attach {F:../lib/rope.ofs}
+
+core main() {
+    forge r: Rope = rope_novo("primeira linha\nsegunda linha\n");
+    rope_insere(r, rope_inicio_linha(r, 1), "linha nova\n");
+    echo(rope_linha(r, 1));    // linha nova
+    rope_remove(r, 0, 9);
+    echo(rope_texto(r));
+}

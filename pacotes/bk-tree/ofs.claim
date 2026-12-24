@@ -1,0 +1,12 @@
+name = bk-tree
+version = 0.1.0
+description = Indice de palavras para busca aproximada por distancia de edicao (BK-tree)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/bk_tree.ofs
+channel = beta
+tags = bk-tree, busca aproximada, corretor, levenshtein
+include = lib
+
+[deps]
+levenshtein = ^0.1.0

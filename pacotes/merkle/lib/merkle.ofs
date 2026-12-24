@@ -1,0 +1,109 @@
+// merkle: arvore de Merkle com SHA-256 e provas de que um item faz parte da lista, no formato da RFC 6962 (Certificate Transparency).
+// Quem tem so a raiz confere um item com log2(n) hashes. Hashes em hexadecimal minusculo.
+attach {F:../../hmac/lib/hmac.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+monolith Merkle { folhas: Array<obsidian> }
+
+fracture vein _mk_sha(p: *stone, n: stone) -> obsidian {
+    forge out: *stone = ofs_alloc(33);
+    sha256_raw(p, n, out);
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < 32) {
+        forge v: stone = (*(((out as stone) + i) as *u8)) as stone;
+        r = r + ofs_str_substr("0123456789abcdef", v / 16, 1) + ofs_str_substr("0123456789abcdef", v % 16, 1);
+        i = i + 1;
+    }
+    ofs_free(out);
+    return r;
+}
+
+// Hash de um item: SHA-256 do byte 0 seguido do texto. O byte na frente impede que um no interno passe por item.
+fracture vein mk_folha(item: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(item);
+    forge p: *stone = ofs_alloc(n + 2);
+    *(p as *u8) = 0 as u8;
+    forge i: stone = 0;
+    while (i < n) { *(((p as stone) + 1 + i) as *u8) = ofs_str_char_at(item, i) as u8; i = i + 1; }
+    forge r: obsidian = _mk_sha(p, n + 1);
+    ofs_free(p);
+    return r;
+}
+
+fracture vein _mk_no(a: obsidian, b: obsidian) -> obsidian {
+    forge p: *stone = ofs_alloc(66);
+    *(p as *u8) = 1 as u8;
+    hmac_hex_para_bytes(a, ((p as stone) + 1) as *stone);
+    hmac_hex_para_bytes(b, ((p as stone) + 33) as *stone);
+    forge r: obsidian = _mk_sha(p, 65);
+    ofs_free(p);
+    return r;
+}
+
+vein _mk_hash_ok(h: obsidian) -> bool {
+    if (ofs_str_len(h) != 64) { return false; }
+    forge i: stone = 0;
+    while (i < 64) { forge c: stone = ofs_str_char_at(h, i); if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102))) { return false; } i = i + 1; }
+    return true;
+}
+
+// Arvore a partir dos itens, na ordem.
+vein mk_novo(itens: Array<obsidian>) -> Merkle {
+    forge m: Merkle;
+    m.folhas = [];
+    cycle (x in itens) { ofs_array_push(m.folhas, mk_folha(x)); }
+    return m;
+}
+
+// Acrescenta um item no fim. As provas antigas deixam de valer para a raiz nova.
+vein mk_poe(m: Merkle, item: obsidian) -> void { ofs_array_push(m.folhas, mk_folha(item)); }
+
+// Maior potencia de 2 menor que n.
+vein _mk_corte(n: stone) -> stone { forge k: stone = 1; while (k * 2 < n) { k = k * 2; } return k; }
+
+vein _mk_raiz(f: Array<obsidian>, a: stone, n: stone) -> obsidian {
+    if (n == 1) { return f[a]; }
+    forge k: stone = _mk_corte(n);
+    return _mk_no(_mk_raiz(f, a, k), _mk_raiz(f, a + k, n - k));
+}
+
+// Raiz da arvore. Sem itens, e o SHA-256 do texto vazio.
+vein mk_raiz(m: Merkle) -> obsidian {
+    if (ofs_array_len(m.folhas) == 0) { return "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"; }
+    return _mk_raiz(m.folhas, 0, ofs_array_len(m.folhas));
+}
+
+vein _mk_prova(f: Array<obsidian>, i: stone, a: stone, n: stone, r: Array<obsidian>) -> void {
+    if (n == 1) { return; }
+    forge k: stone = _mk_corte(n);
+    if (i < k) { _mk_prova(f, i, a, k, r); ofs_array_push(r, _mk_raiz(f, a + k, n - k)); }
+    else { _mk_prova(f, i - k, a + k, n - k, r); ofs_array_push(r, _mk_raiz(f, a, k)); }
+}
+
+// Prova do item na posicao `i`: os hashes vizinhos, da folha para a raiz. Posicao fora da lista e erro de programa.
+vein mk_prova(m: Merkle, i: stone) -> Array<obsidian> {
+    if (i < 0 || i >= ofs_array_len(m.folhas)) { quake "merkle: posicao " + i + " fora da lista"; }
+    forge r: Array<obsidian> = [];
+    _mk_prova(m.folhas, i, 0, ofs_array_len(m.folhas), r);
+    return r;
+}
+
+// Confere que `item` esta na posicao `i` da lista de `n` itens que tem essa raiz. A raiz e o `n` precisam vir de fonte confiavel; a prova, nao.
+vein mk_confere(raiz: obsidian, n: stone, i: stone, item: obsidian, prova: Array<obsidian>) -> bool {
+    if (i < 0 || i >= n) { return false; }
+    forge h: obsidian = mk_folha(item);
+    forge fi: stone = i;
+    forge ult: stone = n - 1;
+    cycle (p in prova) {
+        if (ult == 0 || !_mk_hash_ok(p)) { return false; }
+        if (fi % 2 == 1 || fi == ult) {
+            h = _mk_no(p, h);
+            while (fi % 2 == 0 && fi != 0) { fi = fi / 2; ult = ult / 2; }
+        } else { h = _mk_no(h, p); }
+        fi = fi / 2; ult = ult / 2;
+    }
+    return ult == 0 && h == raiz;
+}

@@ -1,0 +1,143 @@
+// tabelas-fiscais: consulta tabelas de codigos (NCM, CFOP, CST, CEST, CNAE) carregadas de um CSV, com vigencia, hierarquia e busca por descricao.
+// O pacote nao traz as tabelas: elas mudam. Baixe a versao oficial e converta para o CSV descrito em tf_carrega.
+attach {map}
+attach {utf8}
+attach {F:../../csv/lib/csv.ofs}
+
+monolith TfItem { achou: bool  codigo: obsidian  descricao: obsidian  inicio: obsidian  fim: obsidian }
+monolith TfTabela { ok: bool  erro: obsidian  itens: Array<TfItem>  indice: Map<obsidian, stone> }
+
+// So letras e algarismos: "8471.30.12" vira "84713012".
+vein tf_codigo(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _tf_data_ok(s: obsidian) -> bool {
+    if (s == "") { return true; }
+    if (ofs_str_len(s) != 10) { return false; }
+    forge i: stone = 0;
+    while (i < 10) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (i == 4 || i == 7) { if (c != 45) { return false; } } else if (c < 48 || c > 57) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// AAAA-MM-DD como numero, para comparar.
+vein _tf_data(s: obsidian) -> stone { return ofs_obsidian_to_stone(ofs_str_substr(s, 0, 4) + ofs_str_substr(s, 5, 2) + ofs_str_substr(s, 8, 2)); }
+
+vein _tf_nada() -> TfItem { forge x: TfItem; x.achou = false; x.codigo = ""; x.descricao = ""; x.inicio = ""; x.fim = ""; return x; }
+
+// Le um CSV com as colunas codigo, descricao e, se houver, inicio e fim da vigencia (AAAA-MM-DD, vazio = sem limite). `sep` e o codigo do separador (59 = ;).
+// A primeira linha e o cabecalho. O mesmo codigo pode aparecer em varias linhas, com vigencias diferentes.
+vein tf_carrega(texto: obsidian, sep: stone = 59) -> TfTabela {
+    forge t: TfTabela;
+    t.ok = false; t.erro = ""; t.itens = []; t.indice = map.new<obsidian, stone>();
+    forge campos: Array<obsidian> = [];
+    forge tam: Array<stone> = [];
+    forge c: CsvRes = csv_parse(texto, sep, campos, tam);
+    if (!c.ok) { t.erro = "csv invalido na linha " + c.erro_linha; return t; }
+    forge p: stone = 0;
+    forge l: stone = 0;
+    while (l < ofs_array_len(tam)) {
+        forge n: stone = tam[l];
+        forge vazia: bool = n == 1;
+        if (vazia) { vazia = campos[p] == ""; }
+        if (l > 0 && !vazia) {
+            if (n < 2) { t.erro = "linha " + (l + 1) + " sem descricao"; return t; }
+            forge x: TfItem = _tf_nada();
+            x.achou = true; x.codigo = tf_codigo(campos[p]); x.descricao = campos[p + 1];
+            if (n > 2) { x.inicio = campos[p + 2]; }
+            if (n > 3) { x.fim = campos[p + 3]; }
+            if (x.codigo == "") { t.erro = "linha " + (l + 1) + " sem codigo"; return t; }
+            if (!_tf_data_ok(x.inicio) || !_tf_data_ok(x.fim)) { t.erro = "linha " + (l + 1) + " com data invalida"; return t; }
+            if (!t.indice.has(x.codigo)) { t.indice.set(x.codigo, ofs_array_len(t.itens)); }
+            ofs_array_push(t.itens, x);
+        }
+        p = p + n;
+        l = l + 1;
+    }
+    t.ok = true;
+    return t;
+}
+
+// Item com esse codigo, com ou sem pontuacao. Com `data` (AAAA-MM-DD), so vale o que estava vigente nesse dia; sem ela, a primeira linha do codigo.
+vein tf_acha(t: TfTabela, codigo: obsidian, data: obsidian = "") -> TfItem {
+    codigo = tf_codigo(codigo);
+    forge i: stone = t.indice.get(codigo, -1);
+    if (i < 0) { return _tf_nada(); }
+    if (data == "") { return t.itens[i]; }
+    if (!_tf_data_ok(data)) { quake "tabelas-fiscais: data invalida: " + data; }
+    forge d: stone = _tf_data(data);
+    while (i < ofs_array_len(t.itens)) {
+        forge x: TfItem = t.itens[i];
+        if (x.codigo == codigo) {
+            forge vale: bool = true;
+            if (x.inicio != "") { vale = _tf_data(x.inicio) <= d; }
+            if (vale && x.fim != "") { vale = _tf_data(x.fim) >= d; }
+            if (vale) { return x; }
+        }
+        i = i + 1;
+    }
+    return _tf_nada();
+}
+
+// Niveis acima do codigo presentes na tabela, do mais geral ate ele mesmo. Para a NCM 8471.30.12: capitulo 84, posicao 8471 e assim por diante.
+vein tf_hierarquia(t: TfTabela, codigo: obsidian) -> Array<TfItem> {
+    forge r: Array<TfItem> = [];
+    codigo = tf_codigo(codigo);
+    forge n: stone = 1;
+    while (n <= ofs_str_len(codigo)) {
+        forge x: TfItem = tf_acha(t, ofs_str_substr(codigo, 0, n));
+        if (x.achou) { ofs_array_push(r, x); }
+        n = n + 1;
+    }
+    return r;
+}
+
+// Ate `max` itens cuja descricao contem todas as palavras de `busca`, sem diferenciar maiusculas.
+vein tf_busca(t: TfTabela, busca: obsidian, max: stone = 20) -> Array<TfItem> {
+    forge r: Array<TfItem> = [];
+    forge w: Array<obsidian> = [];
+    busca = utf8.lower(busca) + " ";
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(busca)) {
+        if (ofs_str_char_at(busca, i) == 32) { if (i > ini) { ofs_array_push(w, ofs_str_substr(busca, ini, i - ini)); } ini = i + 1; }
+        i = i + 1;
+    }
+    if (ofs_array_len(w) == 0) { return r; }
+    i = 0;
+    while (i < ofs_array_len(t.itens) && ofs_array_len(r) < max) {
+        forge x: TfItem = t.itens[i];
+        forge d: obsidian = utf8.lower(x.descricao);
+        forge tem: bool = true;
+        cycle (p in w) { if (!ofs_str_contains(d, p)) { tem = false; } }
+        if (tem) { ofs_array_push(r, x); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Sentido e alcance da operacao pelo primeiro digito do CFOP: "entrada estadual", "saida interestadual", "saida exterior"... "" se nao for CFOP.
+vein cfop_operacao(cfop: obsidian) -> obsidian {
+    cfop = tf_codigo(cfop);
+    if (ofs_str_len(cfop) != 4) { return ""; }
+    forge i: stone = 0;
+    while (i < 4) { if (ofs_str_char_at(cfop, i) < 48 || ofs_str_char_at(cfop, i) > 57) { return ""; } i = i + 1; }
+    forge c: stone = ofs_str_char_at(cfop, 0) - 48;
+    forge onde: obsidian = "estadual";
+    if (c == 2 || c == 6) { onde = "interestadual"; }
+    if (c == 3 || c == 7) { onde = "exterior"; }
+    if (c >= 1 && c <= 3) { return "entrada " + onde; }
+    if (c >= 5 && c <= 7) { return "saida " + onde; }
+    return "";
+}

@@ -1,0 +1,12 @@
+attach {F:../lib/opml.ofs}
+
+core main() {
+    forge o: Opml = opml_novo("Assinaturas");
+    forge tec: stone = opml_pasta(o, "Tecnologia");
+    opml_feed(o, "Blog", "https://exemplo.com/feed.xml", "https://exemplo.com", tec);
+    forge texto: obsidian = opml_escreve(o);
+
+    forge lido: Opml = opml_le(texto);
+    forge i: OpmlItem = lido.itens[1];
+    echo(opml_caminho(lido, 1), " > ", i.texto, " ", i.url);    // Tecnologia > Blog https://exemplo.com/feed.xml
+}

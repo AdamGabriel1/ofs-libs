@@ -1,0 +1,32 @@
+// Testes do idempotencia.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/idempotencia.ofs}
+core main() {
+    ofstest_iniciar();
+    forge g: Idempotencia = idem_novo(100);
+    ofstest_igual("nova", idem_inicia(g, "k1", "POST /pagar 10", 1000).situacao, "nova");
+    ofstest_igual("em andamento", idem_inicia(g, "k1", "POST /pagar 10", 1001).situacao, "andamento");
+    ofstest_check("conclui uma vez", idem_conclui(g, "k1", "pago #7") && !idem_conclui(g, "k1", "outro") && !idem_conclui(g, "nada", "x"));
+    forge r: IdemRes = idem_inicia(g, "k1", "POST /pagar 10", 1050);
+    ofstest_check("repeticao devolve a mesma resposta", r.situacao == "pronta" && r.resposta == "pago #7");
+    ofstest_igual("mesma chave, outro pedido", idem_inicia(g, "k1", "POST /pagar 99", 1050).situacao, "conflito");
+    ofstest_igual("ultimo segundo", idem_inicia(g, "k1", "POST /pagar 10", 1099).situacao, "pronta");
+    ofstest_igual("venceu", idem_inicia(g, "k1", "POST /pagar 10", 1100).situacao, "nova");
+    idem_libera(g, "k1");
+    ofstest_igual("liberada", idem_inicia(g, "k1", "outro", 1101).situacao, "nova");
+    forge vezes: Array<stone> = [0];
+    forge f: vein() -> obsidian = geode () -> obsidian { vezes[0] = vezes[0] + 1; return "ok " + vezes[0]; };
+    ofstest_check("roda uma vez so", idem_roda(g, "k2", "p", 1200, f).resposta == "ok 1" && idem_roda(g, "k2", "p", 1201, f).resposta == "ok 1" && vezes[0] == 1);
+    forge ruim: vein() -> obsidian = geode () -> obsidian { quake "banco fora"; return ""; };
+    forge erro: obsidian = "";
+    tremor { idem_roda(g, "k3", "p", 1200, ruim); } catch (e) { erro = "" + e; }
+    ofstest_check("erro libera a chave", ofs_str_contains(erro, "banco fora") && idem_roda(g, "k3", "p", 1201, f).resposta == "ok 2");
+    forge i: stone = 0;
+    while (i < 500) { idem_inicia(g, "m" + i, "p", 2000 + i); i = i + 1; }
+    ofstest_check("vencidas saem da memoria", g.vence.len() <= 115);
+    forge erros: stone = 0;
+    tremor { idem_inicia(g, "", "p", 1); } catch (e) { erros = erros + 1; }
+    tremor { idem_novo(0); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 2);
+    ofstest_resumo();
+}

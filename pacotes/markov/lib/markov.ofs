@@ -1,0 +1,78 @@
+// markov: aprende quais palavras seguem quais em um texto e gera texto novo no mesmo estilo (cadeia de Markov de ordem n).
+// Usa o gerador da stdlib: chame random.seed(n) para repetir o mesmo resultado.
+attach {map}
+attach {random}
+attach {strbuf}
+
+// seguintes: para cada contexto (as ultimas `ordem` palavras), as palavras vistas depois dele, com repeticao; "" marca o fim
+monolith Markov { ordem: stone  contextos: Map<obsidian, stone>  seguintes: Array<Array<obsidian>> }
+
+// Cadeia vazia. Ordem 1 da texto mais solto; 3 ou mais copia trechos inteiros do original se o texto for pequeno.
+vein markov_novo(ordem: stone = 2) -> Markov {
+    if (ordem < 1) { quake "markov: ordem precisa ser 1 ou mais"; }
+    forge m: Markov;
+    m.ordem = ordem; m.contextos = map.new<obsidian, stone>(); m.seguintes = [];
+    return m;
+}
+
+vein _markov_palavras(t: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(t);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        forge fim: bool = i == n;
+        if (!fim) { fim = ofs_str_char_at(t, i) <= 32; }
+        if (fim) { if (i > ini) { ofs_array_push(r, ofs_str_substr(t, ini, i - ini)); } ini = i + 1; }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Contexto: as `ordem` palavras antes da posicao `i`. Antes do comeco do texto vale o vazio.
+vein _markov_contexto(p: Array<obsidian>, i: stone, ordem: stone) -> obsidian {
+    forge r: obsidian = "";
+    forge k: stone = i - ordem;
+    while (k < i) { if (k >= 0) { r = r + p[k]; } r = r + " "; k = k + 1; }
+    return r;
+}
+
+// Aprende um texto. Chame uma vez por frase ou paragrafo: o fim de cada chamada e um fim possivel para o texto gerado.
+vein markov_aprende(m: Markov, texto: obsidian) -> void {
+    forge p: Array<obsidian> = _markov_palavras(texto);
+    if (ofs_array_len(p) == 0) { return; }
+    ofs_array_push(p, "");
+    forge i: stone = 0;
+    while (i < ofs_array_len(p)) {
+        forge c: obsidian = _markov_contexto(p, i, m.ordem);
+        forge k: stone = m.contextos.get(c, -1);
+        if (k < 0) {
+            k = ofs_array_len(m.seguintes);
+            forge vazia: Array<obsidian> = [];
+            ofs_array_push(m.seguintes, vazia);
+            m.contextos.set(c, k);
+        }
+        forge s: Array<obsidian> = m.seguintes[k];
+        ofs_array_push(s, p[i]);
+        i = i + 1;
+    }
+}
+
+// Texto novo com no maximo `max` palavras. "" se nada foi aprendido.
+vein markov_gera(m: Markov, max: stone = 50) -> obsidian {
+    forge p: Array<obsidian> = [];
+    forge b: StrBuf = strbuf.create(256);
+    while (ofs_array_len(p) < max) {
+        forge k: stone = m.contextos.get(_markov_contexto(p, ofs_array_len(p), m.ordem), -1);
+        if (k < 0) { break; }
+        forge s: Array<obsidian> = m.seguintes[k];
+        forge w: obsidian = s[random.int(0, ofs_array_len(s) - 1)];
+        if (w == "") { break; }
+        if (ofs_array_len(p) > 0) { strbuf.append(b, " "); }
+        strbuf.append(b, w);
+        ofs_array_push(p, w);
+    }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}

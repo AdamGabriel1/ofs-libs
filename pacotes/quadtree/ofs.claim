@@ -1,0 +1,9 @@
+name = quadtree
+version = 0.1.0
+description = Indice espacial de pontos no plano com busca por retangulo e pelo mais proximo
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/quadtree.ofs
+channel = beta
+tags = quadtree, espacial, pontos, jogos
+include = lib

@@ -1,0 +1,12 @@
+name = eml
+version = 0.1.0
+description = Montagem e leitura de mensagens de e-mail MIME com HTML e anexos
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/eml.ofs
+channel = beta
+tags = eml, mime, email, anexo
+include = lib
+
+[deps]
+codificacao = ^0.2.0

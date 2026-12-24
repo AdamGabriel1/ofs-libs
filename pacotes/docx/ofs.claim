@@ -1,0 +1,12 @@
+name = docx
+version = 0.1.0
+description = Geracao de documentos .docx com titulos, listas e tabelas
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/docx.ofs
+channel = beta
+tags = docx, word, documento, relatorio
+include = lib
+
+[deps]
+xml = ^0.1.0

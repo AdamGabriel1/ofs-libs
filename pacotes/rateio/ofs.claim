@@ -1,0 +1,9 @@
+name = rateio
+version = 0.1.0
+description = Divide valores em proporcao a pesos sem perder nem criar centavos
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/rateio.ofs
+channel = beta
+tags = rateio, dinheiro, centavos, proporcao
+include = lib

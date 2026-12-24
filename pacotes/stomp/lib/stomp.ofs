@@ -1,0 +1,230 @@
+// stomp: cliente de mensageria pelo protocolo STOMP 1.2, aceito por ActiveMQ, Artemis e RabbitMQ (com o plugin).
+claim rift
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {strbuf}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// comando: MESSAGE para mensagens recebidas. nomes e valores sao os cabecalhos
+monolith StompMsg { ok: bool  comando: obsidian  destino: obsidian  corpo: obsidian  nomes: Array<obsidian>  valores: Array<obsidian> }
+// Se aberta for false, erro diz o motivo e e preciso conectar de novo
+monolith Stomp { fd: stone  aberta: bool  erro: obsidian  buf: *stone  i: stone  n: stone  seq: stone  fila: Array<StompMsg> }
+
+const STOMP_MAX = 67108864;
+
+vein _stomp_cai(c: Stomp, erro: obsidian) -> void { if (c.aberta) { net.tcp_close(c.fd); fracture { ofs_free(c.buf); } } c.aberta = false; c.erro = erro; }
+
+fracture vein _stomp_envia(c: Stomp, s: obsidian) -> bool {
+    // o byte 0 que fecha o quadro ja esta no fim do texto
+    forge n: stone = ofs_str_len(s) + 1;
+    forge i: stone = 0;
+    if (!c.aberta && c.erro == "") { c.erro = "conexao fechada"; }
+    while (c.aberta && i < n) {
+        // 16384 = MSG_NOSIGNAL: sem ele, escrever em conexao caida mata o processo
+        forge k: stone = send(c.fd as i32, ((s as stone) + i) as obsidian, n - i, 16384) as stone;
+        if (k <= 0) { _stomp_cai(c, "envio falhou"); } else { i = i + k; }
+    }
+    return c.aberta;
+}
+
+// Proximo byte; -1 se caiu; -2 se o prazo acabou e `calado` permite.
+fracture vein _stomp_byte(c: Stomp, calado: bool) -> stone {
+    if (!c.aberta) { return -1; }
+    if (c.i >= c.n) {
+        c.i = 0;
+        c.n = recv(c.fd as i32, (c.buf as stone) as obsidian, 8191, 0) as stone;
+        if (c.n < 0 && calado) { c.n = 0; return -2; }
+        if (c.n <= 0) { c.n = 0; _stomp_cai(c, "conexao encerrada ou prazo esgotado"); return -1; }
+    }
+    c.i = c.i + 1;
+    // ofs_str_char_at pararia no primeiro byte 0
+    forge p: *u8 = ((c.buf as stone) + c.i - 1) as *u8;
+    forge v: u8 = *p;
+    return (v as stone) & 255;
+}
+
+vein _stomp_escapa(s: obsidian) -> obsidian {
+    forge b: StrBuf = strbuf.create(64);
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 13) { strbuf.append(b, "\\r"); } else if (c == 10) { strbuf.append(b, "\\n"); } else if (c == 58) { strbuf.append(b, "\\c"); } else if (c == 92) { strbuf.append(b, "\\\\"); } else { strbuf.append_char(b, c); }
+        i = i + 1;
+    }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Le uma linha sem o fim. st[0] vira 1 se a conexao caiu.
+vein _stomp_linha(c: Stomp, primeiro: stone, st: Array<stone>) -> obsidian {
+    forge b: StrBuf = strbuf.create(64);
+    forge x: stone = primeiro;
+    if (x < 0) { x = _stomp_byte(c, false); }
+    while (x >= 0 && x != 10) {
+        if (x != 13) { strbuf.append_char(b, x); }
+        if (strbuf.length(b) > 65536) { _stomp_cai(c, "cabecalho grande demais"); x = -1; } else { x = _stomp_byte(c, false); }
+    }
+    if (x < 0) { st[0] = 1; }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+vein _stomp_desescapa(s: obsidian) -> obsidian {
+    if (!ofs_str_contains(s, "\\")) { return s; }
+    forge b: StrBuf = strbuf.create(64);
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 92 && i + 1 < n) { i = i + 1; c = ofs_str_char_at(s, i); if (c == 110) { c = 10; } else if (c == 114) { c = 13; } else if (c == 99) { c = 58; } }
+        strbuf.append_char(b, c);
+        i = i + 1;
+    }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Cabecalho da mensagem pelo nome; "" se nao houver. Se vier repetido, vale o primeiro.
+vein stomp_cabecalho(m: StompMsg, nome: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_array_len(m.nomes)) { if (m.nomes[i] == nome) { return m.valores[i]; } i = i + 1; }
+    return "";
+}
+
+// Le um quadro. Com `calado`, prazo esgotado antes de comecar um quadro nao e erro.
+vein _stomp_quadro(c: Stomp, calado: bool) -> StompMsg {
+    forge m: StompMsg;
+    m.ok = false; m.comando = ""; m.destino = ""; m.corpo = ""; m.nomes = []; m.valores = [];
+    // quebras de linha entre quadros sao sinal de vida
+    forge x: stone = _stomp_byte(c, calado);
+    while (x == 10 || x == 13) { x = _stomp_byte(c, calado); }
+    if (x < 0) { return m; }
+    forge st: Array<stone> = [0];
+    m.comando = _stomp_linha(c, x, st);
+    forge l: obsidian = _stomp_linha(c, -1, st);
+    while (st[0] == 0 && l != "") {
+        forge p: stone = 0;
+        while (p < ofs_str_len(l)) { if (ofs_str_char_at(l, p) == 58) { break; } p = p + 1; }
+        if (p == ofs_str_len(l) || ofs_array_len(m.nomes) > 1000) { _stomp_cai(c, "cabecalho invalido"); return m; }
+        ofs_array_push(m.nomes, _stomp_desescapa(ofs_str_substr(l, 0, p)));
+        ofs_array_push(m.valores, _stomp_desescapa(ofs_str_substr(l, p + 1, ofs_str_len(l) - p - 1)));
+        l = _stomp_linha(c, -1, st);
+    }
+    if (st[0] == 1) { return m; }
+    forge tam: stone = -1;
+    if (stomp_cabecalho(m, "content-length") != "") { tam = ofs_obsidian_to_stone(stomp_cabecalho(m, "content-length")); if (tam < 0 || tam > STOMP_MAX) { _stomp_cai(c, "corpo grande demais"); return m; } }
+    forge b: StrBuf = strbuf.create(256);
+    forge k: stone = 0;
+    x = 0;
+    while (x >= 0 && k != tam) {
+        x = _stomp_byte(c, false);
+        if (x == 0 && tam < 0) { break; }
+        if (x > 0) { strbuf.append_char(b, x); }
+        k = k + 1;
+        if (k > STOMP_MAX) { _stomp_cai(c, "corpo grande demais"); }
+    }
+    if (tam >= 0 && c.aberta) { if (_stomp_byte(c, false) != 0 && c.aberta) { _stomp_cai(c, "quadro sem fim"); } }
+    m.corpo = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    m.destino = stomp_cabecalho(m, "destination");
+    m.ok = c.aberta;
+    if (m.ok && m.comando == "ERROR") {
+        // depois de ERROR o servidor fecha
+        forge e: obsidian = stomp_cabecalho(m, "message");
+        if (e == "") { e = m.corpo; }
+        _stomp_cai(c, "o servidor recusou: " + e);
+        m.ok = false;
+    }
+    return m;
+}
+
+// Conecta e entra. `maquina` e o host virtual ("/" no RabbitMQ); "" usa o proprio host. Confira c.aberta. A senha vai sem cifra: use so em rede confiavel.
+fracture vein stomp_conecta(host: obsidian, porta: stone, usuario: obsidian, senha: obsidian, maquina: obsidian = "", prazo: stone = 10) -> Stomp {
+    forge c: Stomp;
+    c.aberta = false; c.erro = ""; c.i = 0; c.n = 0; c.seq = 0; c.fila = []; c.buf = null;
+    if (maquina == "") { maquina = host; }
+    // o quadro CONNECT nao tem escapes
+    forge t: obsidian = usuario + senha + maquina;
+    if (ofs_str_contains(t, "\n") || ofs_str_contains(t, "\r")) { c.fd = -1; c.erro = "quebra de linha em usuario, senha ou maquina"; return c; }
+    c.fd = net.tcp_connect_host(host, porta);
+    if (c.fd < 0) { c.erro = "nao conectei em " + host + ":" + porta; return c; }
+    net.set_timeout(c.fd, prazo);
+    c.buf = ofs_alloc(8192);
+    c.aberta = true;
+    _stomp_envia(c, "CONNECT\naccept-version:1.2\nheart-beat:0,0\nhost:" + maquina + "\nlogin:" + usuario + "\npasscode:" + senha + "\n\n");
+    forge m: StompMsg = _stomp_quadro(c, false);
+    if (c.aberta && (m.comando != "CONNECTED" || stomp_cabecalho(m, "version") != "1.2")) { _stomp_cai(c, "o servidor nao fala STOMP 1.2"); }
+    return c;
+}
+
+// Manda um quadro com pedido de recibo e espera. Mensagens que chegarem no meio vao para a fila.
+vein _stomp_recibo(c: Stomp, cab: obsidian, corpo: obsidian) -> bool {
+    c.seq = c.seq + 1;
+    forge id: obsidian = "r" + c.seq;
+    if (!_stomp_envia(c, cab + "receipt:" + id + "\n\n" + corpo)) { return false; }
+    while (c.aberta) {
+        forge m: StompMsg = _stomp_quadro(c, false);
+        if (m.ok && m.comando == "RECEIPT" && stomp_cabecalho(m, "receipt-id") == id) { return true; }
+        if (m.ok && m.comando == "MESSAGE") { ofs_array_push(c.fila, m); }
+    }
+    return false;
+}
+
+// Envia um texto e espera o servidor confirmar que recebeu. `destino` e algo como "/queue/pedidos" ou "/topic/avisos". `extras` sao cabecalhos "nome:valor", como "persistent:true".
+vein stomp_envia(c: Stomp, destino: obsidian, corpo: obsidian, extras: Array<obsidian>, tipo: obsidian = "text/plain;charset=utf-8") -> bool {
+    forge cab: obsidian = "SEND\ndestination:" + _stomp_escapa(destino) + "\ncontent-type:" + _stomp_escapa(tipo) + "\ncontent-length:" + ofs_str_len(corpo) + "\n";
+    cycle (x in extras) {
+        forge p: stone = 0;
+        while (p < ofs_str_len(x)) { if (ofs_str_char_at(x, p) == 58) { break; } p = p + 1; }
+        if (p == 0 || p == ofs_str_len(x)) { quake "stomp: cabecalho extra invalido: " + x; }
+        cab = cab + _stomp_escapa(ofs_str_substr(x, 0, p)) + ":" + _stomp_escapa(ofs_str_substr(x, p + 1, ofs_str_len(x) - p - 1)) + "\n";
+    }
+    return _stomp_recibo(c, cab, corpo);
+}
+
+// Assina um destino e devolve o id da assinatura, ou "" se falhar. Cada mensagem precisa de stomp_confirma; as nao confirmadas voltam para a fila se a conexao cair. `automatica` dispensa a confirmacao, com risco de perda.
+vein stomp_assina(c: Stomp, destino: obsidian, automatica: bool = false) -> obsidian {
+    c.seq = c.seq + 1;
+    forge id: obsidian = "s" + c.seq;
+    forge modo: obsidian = "client-individual";
+    if (automatica) { modo = "auto"; }
+    if (!_stomp_recibo(c, "SUBSCRIBE\nid:" + id + "\ndestination:" + _stomp_escapa(destino) + "\nack:" + modo + "\n", "")) { return ""; }
+    return id;
+}
+
+// Cancela uma assinatura.
+vein stomp_cancela(c: Stomp, id: obsidian) -> bool { return _stomp_recibo(c, "UNSUBSCRIBE\nid:" + _stomp_escapa(id) + "\n", ""); }
+
+// Proxima mensagem. Espera ate `prazo` segundos; se nada chegar, ok e false e a conexao continua aberta.
+vein stomp_recebe(c: Stomp, prazo: stone = 10) -> StompMsg {
+    if (ofs_array_len(c.fila) > 0) {
+        forge m: StompMsg = c.fila[0];
+        forge resto: Array<StompMsg> = [];
+        forge i: stone = 1;
+        while (i < ofs_array_len(c.fila)) { forge x: StompMsg = c.fila[i]; ofs_array_push(resto, x); i = i + 1; }
+        c.fila = resto;
+        return m;
+    }
+    if (c.aberta) { net.set_timeout(c.fd, prazo); }
+    forge r: StompMsg = _stomp_quadro(c, true);
+    if (r.ok && r.comando != "MESSAGE") { r.ok = false; }
+    return r;
+}
+
+// Confirma que a mensagem foi tratada. Com `aceita` = false, devolve: o servidor manda de novo ou poe na fila de mortas, conforme a configuracao dele.
+vein stomp_confirma(c: Stomp, m: StompMsg, aceita: bool = true) -> bool {
+    forge a: obsidian = stomp_cabecalho(m, "ack");
+    // so vem em assinaturas com confirmacao
+    if (a == "") { return false; }
+    forge cmd: obsidian = "ACK\nid:";
+    if (!aceita) { cmd = "NACK\nid:"; }
+    return _stomp_recibo(c, cmd + _stomp_escapa(a) + "\n", "");
+}
+
+// Encerra, esperando o servidor receber o que ja foi enviado.
+vein stomp_fecha(c: Stomp) -> void { if (c.aberta) { _stomp_recibo(c, "DISCONNECT\n", ""); _stomp_cai(c, "conexao fechada"); } }

@@ -1,0 +1,132 @@
+// docx: gera documentos .docx com titulos, paragrafos, listas e tabelas. Abre no Word, no LibreOffice e no Google Docs.
+attach {strbuf}
+attach {utf8}
+attach {zip}
+attach {F:../../xml/lib/xml.ofs}
+
+monolith Docx { titulo: obsidian  corpo: StrBuf }
+
+// Tira o que o XML nao aceita (controles e UTF-8 invalido) e escapa. Quebra de linha vira <w:br/> e tabulacao, <w:tab/>.
+vein _docx_trecho(s: obsidian, negrito: bool) -> obsidian {
+    forge b: StrBuf = strbuf.create(256);
+    forge n: stone = ofs_str_len(s);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    strbuf.append(b, "<w:r>");
+    if (negrito) { strbuf.append(b, "<w:rPr><w:b/></w:rPr>"); }
+    while (i <= n) {
+        forge c: stone = 10;
+        forge k: stone = 1;
+        if (i < n) { c = ofs_str_char_at(s, i); k = utf8.seq_len_n(s, i, n); }
+        // byte solto fora do ASCII
+        if (c < 32 || c == 127 || (c > 127 && k == 1)) {
+            if (i > ini) { strbuf.append(b, "<w:t xml:space=\"preserve\">" + xml_escapa(ofs_str_substr(s, ini, i - ini)) + "</w:t>"); }
+            if (c == 10 && i < n) { strbuf.append(b, "<w:br/>"); }
+            if (c == 9) { strbuf.append(b, "<w:tab/>"); }
+            ini = i + 1;
+        }
+        i = i + k;
+    }
+    strbuf.append(b, "</w:r>");
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+vein _docx_par(d: Docx, props: obsidian, s: obsidian, negrito: bool) -> void {
+    strbuf.append(d.corpo, "<w:p>");
+    if (props != "") { strbuf.append(d.corpo, "<w:pPr>" + props + "</w:pPr>"); }
+    strbuf.append(d.corpo, _docx_trecho(s, negrito) + "</w:p>");
+}
+
+// Documento vazio. `titulo` vai nas propriedades do arquivo, nao no texto.
+vein docx_novo(titulo: obsidian = "") -> Docx { forge d: Docx; d.titulo = titulo; d.corpo = strbuf.create(4096); return d; }
+
+// Titulo de nivel 1 a 3. Aparece no painel de navegacao e serve para o sumario do Word.
+vein docx_titulo(d: Docx, texto: obsidian, nivel: stone = 1) -> void {
+    if (nivel < 1 || nivel > 3) { quake "docx: nivel de titulo de 1 a 3"; }
+    _docx_par(d, "<w:pStyle w:val=\"Heading" + nivel + "\"/>", texto, false);
+}
+
+// Paragrafo. "\n" quebra a linha dentro dele.
+vein docx_paragrafo(d: Docx, texto: obsidian, negrito: bool = false) -> void { _docx_par(d, "", texto, negrito); }
+
+// Item de lista com marcador ou, com `numerada`, com numero. A numeracao segue por todo o documento.
+vein docx_item(d: Docx, texto: obsidian, numerada: bool = false) -> void {
+    forge n: stone = 1;
+    if (numerada) { n = 2; }
+    _docx_par(d, "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"" + n + "\"/></w:numPr>", texto, false);
+}
+
+// Tabela com `colunas` colunas. As celulas vem em sequencia, linha por linha; a primeira linha e o titulo e se repete em cada pagina.
+vein docx_tabela(d: Docx, colunas: stone, celulas: Array<obsidian>) -> void {
+    forge n: stone = ofs_array_len(celulas);
+    if (colunas < 1 || colunas > 63 || n == 0) { quake "docx: tabela vazia ou com mais de 63 colunas"; }
+    if (n % colunas != 0) { quake "docx: numero de celulas nao e multiplo das colunas"; }
+    // 9638 e a largura util do A4 com margens de 2 cm, em vigesimos de ponto
+    forge larg: stone = 9638 / colunas;
+    strbuf.append(d.corpo, "<w:tbl><w:tblPr><w:tblW w:w=\"" + (larg * colunas) + "\" w:type=\"dxa\"/><w:tblBorders>");
+    forge lados: Array<obsidian> = ["top", "left", "bottom", "right", "insideH", "insideV"];
+    cycle (l in lados) { strbuf.append(d.corpo, "<w:" + l + " w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"999999\"/>"); }
+    strbuf.append(d.corpo, "</w:tblBorders></w:tblPr><w:tblGrid>");
+    forge i: stone = 0;
+    while (i < colunas) { strbuf.append(d.corpo, "<w:gridCol w:w=\"" + larg + "\"/>"); i = i + 1; }
+    strbuf.append(d.corpo, "</w:tblGrid>");
+    i = 0;
+    while (i < n) {
+        if (i % colunas == 0) { strbuf.append(d.corpo, "<w:tr>"); if (i == 0) { strbuf.append(d.corpo, "<w:trPr><w:tblHeader/></w:trPr>"); } }
+        strbuf.append(d.corpo, "<w:tc><w:tcPr><w:tcW w:w=\"" + larg + "\" w:type=\"dxa\"/></w:tcPr>");
+        _docx_par(d, "", celulas[i], i < colunas);
+        strbuf.append(d.corpo, "</w:tc>");
+        i = i + 1;
+        if (i % colunas == 0) { strbuf.append(d.corpo, "</w:tr>"); }
+    }
+    // o Word exige um paragrafo depois da tabela
+    strbuf.append(d.corpo, "</w:tbl><w:p/>");
+}
+
+// Continua em outra pagina.
+vein docx_quebra_pagina(d: Docx) -> void { strbuf.append(d.corpo, "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>"); }
+
+vein _docx_num(id: stone, formato: obsidian, texto: obsidian) -> obsidian {
+    return "<w:abstractNum w:abstractNumId=\"" + id + "\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"" + formato + "\"/><w:lvlText w:val=\"" + texto + "\"/><w:lvlJc w:val=\"left\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr></w:lvl></w:abstractNum>";
+}
+
+// Grava o arquivo e libera a memoria do documento, que nao pode mais ser usado. false se nao der para gravar.
+vein docx_salva(d: Docx, caminho: obsidian) -> bool {
+    forge cab: obsidian = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+    forge w: obsidian = " xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+    forge ct: obsidian = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
+    forge rel: obsidian = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+    forge rels: obsidian = "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";
+    if (!zip.create(caminho)) { return false; }
+    forge ok: bool = zip.add_text("[Content_Types].xml", cab + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"" + ct + "document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"" + ct + "styles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"" + ct + "numbering+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
+    ok = zip.add_text("_rels/.rels", cab + rels + "<Relationship Id=\"rId1\" Type=\"" + rel + "officeDocument\" Target=\"word/document.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/></Relationships>") && ok;
+    // o titulo passa pelo mesmo filtro do texto, sem as marcas
+    ok = zip.add_text("docProps/core.xml", cab + "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>" + _docx_simples(d.titulo) + "</dc:title></cp:coreProperties>") && ok;
+    ok = zip.add_text("word/_rels/document.xml.rels", cab + rels + "<Relationship Id=\"rId1\" Type=\"" + rel + "styles\" Target=\"styles.xml\"/><Relationship Id=\"rId2\" Type=\"" + rel + "numbering\" Target=\"numbering.xml\"/></Relationships>") && ok;
+    forge est: obsidian = cab + "<w:styles" + w + "><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii=\"Calibri\" w:hAnsi=\"Calibri\" w:cs=\"Calibri\"/><w:sz w:val=\"22\"/><w:lang w:val=\"pt-BR\"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after=\"120\" w:line=\"264\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>";
+    forge i: stone = 1;
+    while (i <= 3) {
+        est = est + "<w:style w:type=\"paragraph\" w:styleId=\"Heading" + i + "\"><w:name w:val=\"heading " + i + "\"/><w:basedOn w:val=\"Normal\"/><w:next w:val=\"Normal\"/><w:pPr><w:keepNext/><w:spacing w:before=\"240\"/><w:outlineLvl w:val=\"" + (i - 1) + "\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"" + (38 - i * 6) + "\"/></w:rPr></w:style>";
+        i = i + 1;
+    }
+    ok = zip.add_text("word/styles.xml", est + "</w:styles>") && ok;
+    ok = zip.add_text("word/numbering.xml", cab + "<w:numbering" + w + ">" + _docx_num(0, "bullet", "•") + _docx_num(1, "decimal", "%1.") + "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num><w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num></w:numbering>") && ok;
+    ok = zip.add_text("word/document.xml", cab + "<w:document" + w + "><w:body>" + strbuf.to_obsidian(d.corpo) + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\" w:header=\"709\" w:footer=\"709\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>") && ok;
+    strbuf.release(d.corpo);
+    return zip.finish() && ok;
+}
+
+vein _docx_simples(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge k: stone = utf8.seq_len_n(s, i, n);
+        if (k > 1 || (c >= 32 && c < 127)) { r = r + ofs_str_substr(s, i, k); }
+        i = i + k;
+    }
+    return xml_escapa(r);
+}

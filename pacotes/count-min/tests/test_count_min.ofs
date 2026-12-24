@@ -1,0 +1,27 @@
+// Testes do count-min.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/count_min.ofs}
+core main() {
+    ofstest_iniciar();
+    forge s: CountMin = cm_novo(512, 5);
+    ofstest_igual_num("nunca visto em tabela vazia", cm_conta(s, "x"), 0);
+    forge i: stone = 0;
+    while (i < 2000) { cm_soma(s, "raro" + i); i = i + 1; }
+    cm_soma(s, "comum", 5000); cm_soma(s, "ação", 300); cm_soma(s, "");
+    ofstest_igual_num("total", s.total, 7301);
+    forge nunca_menos: bool = true; forge fora: stone = 0;
+    i = 0;
+    while (i < 2000) { forge v: stone = cm_conta(s, "raro" + i); if (v < 1) { nunca_menos = false; } if (v > 39) { fora = fora + 1; } i = i + 1; }
+    ofstest_check("nunca menos que o real", nunca_menos && cm_conta(s, "comum") >= 5000 && cm_conta(s, "ação") >= 300 && cm_conta(s, "") >= 1);
+    // limite: 2,72 * 7301 / 512 = 39, com chance de erro de 1 em 148
+    ofstest_check("erro dentro do limite", fora < 30 && cm_conta(s, "comum") <= 5039);
+    forge a: CountMin = cm_novo(); forge b: CountMin = cm_novo();
+    cm_soma(a, "p", 2); cm_soma(b, "p", 3); cm_soma(b, "q", 7);
+    ofstest_check("junta", cm_junta(a, b) && cm_conta(a, "p") == 5 && cm_conta(a, "q") == 7 && a.total == 12);
+    ofstest_check("junta recusa outro tamanho", !cm_junta(a, s) && a.total == 12);
+    forge erros: stone = 0;
+    tremor { cm_soma(a, "p", -1); } catch (e) { erros = erros + 1; }
+    tremor { cm_novo(0, 5); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 2);
+    ofstest_resumo();
+}

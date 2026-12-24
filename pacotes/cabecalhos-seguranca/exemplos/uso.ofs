@@ -1,0 +1,9 @@
+attach {F:../lib/cabecalhos_seguranca.ofs}
+
+core main() {
+    forge c: Csp = csp_nova();
+    csp_permite(c, "img-src", "https://imagens.exemplo.com");
+    csp_permite_nonce(c, csp_nonce());
+    cycle (h in seg_cabecalhos(c)) { echo(h); }
+    echo(seg_hsts(30));
+}

@@ -1,0 +1,12 @@
+attach {F:../lib/po.ofs}
+
+core main() {
+    forge p: Po = po_novo("pt_BR");
+    po_poe(p, po_entrada("Save", "Salvar"));
+    echo(po_traduz(p, "Save"));                                 // Salvar
+    echo(po_traduz(p, "Delete"));                               // Delete: sem traducao, volta o id
+
+    forge lido: Po = po_le("msgid \"%d day\"\nmsgid_plural \"%d days\"\nmsgstr[0] \"%d dia\"\nmsgstr[1] \"%d dias\"\n");
+    echo(po_traduz_n(lido, "%d day", "%d days", 3));            // %d dias
+    // para o pacote i18n: chame i18n_coloca(cat, "pt", e.id, e.textos[0]) para cada item de p.entradas
+}

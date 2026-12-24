@@ -1,0 +1,12 @@
+name = outbox
+version = 0.1.0
+description = Publicacao confiavel de eventos gravados na mesma transacao do dado (SQLite)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/outbox.ofs
+channel = beta
+tags = outbox, eventos, sqlite, fila, transacao
+include = lib
+
+[deps]
+sqlite = ^0.1.0

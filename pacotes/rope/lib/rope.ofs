@@ -1,0 +1,198 @@
+// rope: texto grande que aceita insercao e remocao no meio sem copiar tudo, para editores e processamento de arquivos longos.
+// Posicoes em bytes, a partir de 0. Internamente e uma arvore de pedacos (treap implicita): cada operacao custa O(log n).
+attach {strbuf}
+
+// txt[i] e o pedaco do no; tam e linhas somam a subarvore. O no 0 e o vazio.
+monolith Rope { raiz: stone  esq: Array<stone>  dir: Array<stone>  prio: Array<stone>  tam: Array<stone>  linhas: Array<stone>  txt: Array<obsidian>  livres: Array<stone>  sorte: stone }
+
+vein _rope_quebras(s: obsidian) -> stone { forge t: stone = 0; forge i: stone = 0; while (i < ofs_str_len(s)) { if (ofs_str_char_at(s, i) == 10) { t = t + 1; } i = i + 1; } return t; }
+
+vein _rope_soma(r: Rope, n: stone) -> void {
+    r.tam[n] = r.tam[r.esq[n]] + r.tam[r.dir[n]] + ofs_str_len(r.txt[n]);
+    r.linhas[n] = r.linhas[r.esq[n]] + r.linhas[r.dir[n]] + _rope_quebras(r.txt[n]);
+}
+
+vein _rope_no(r: Rope, s: obsidian, prio: stone) -> stone {
+    forge n: stone = 0;
+    if (ofs_array_len(r.livres) > 0) { n = ofs_array_pop(r.livres); r.esq[n] = 0; r.dir[n] = 0; r.prio[n] = prio; r.txt[n] = s; }
+    else {
+        n = ofs_array_len(r.txt);
+        ofs_array_push(r.esq, 0); ofs_array_push(r.dir, 0); ofs_array_push(r.prio, prio); ofs_array_push(r.tam, 0); ofs_array_push(r.linhas, 0); ofs_array_push(r.txt, s);
+    }
+    _rope_soma(r, n);
+    return n;
+}
+
+vein _rope_sorteia(r: Rope) -> stone { r.sorte = (r.sorte * 1103515245 + 12345) & 4611686018427387903; return r.sorte >> 16; }
+
+vein _rope_une(r: Rope, a: stone, b: stone) -> stone {
+    if (a == 0) { return b; }
+    if (b == 0) { return a; }
+    if (r.prio[a] >= r.prio[b]) { r.dir[a] = _rope_une(r, r.dir[a], b); _rope_soma(r, a); return a; }
+    r.esq[b] = _rope_une(r, a, r.esq[b]);
+    _rope_soma(r, b);
+    return b;
+}
+
+// Corta em [0, p) e [p, fim). `par` recebe as duas raizes.
+vein _rope_corta(r: Rope, n: stone, p: stone, par: Array<stone>) -> void {
+    if (n == 0) { par[0] = 0; par[1] = 0; return; }
+    forge e: stone = r.tam[r.esq[n]];
+    forge t: stone = ofs_str_len(r.txt[n]);
+    if (p <= e) {
+        _rope_corta(r, r.esq[n], p, par);
+        r.esq[n] = par[1];
+        _rope_soma(r, n);
+        par[1] = n;
+    } else if (p >= e + t) {
+        _rope_corta(r, r.dir[n], p - e - t, par);
+        r.dir[n] = par[0];
+        _rope_soma(r, n);
+        par[0] = n;
+    } else {
+        // o corte cai dentro deste pedaco; o no novo herda a prioridade, que ja e maior que a dos filhos
+        forge s: obsidian = r.txt[n];
+        forge m: stone = _rope_no(r, ofs_str_substr(s, p - e, t - p + e), r.prio[n]);
+        r.dir[m] = r.dir[n];
+        r.dir[n] = 0;
+        r.txt[n] = ofs_str_substr(s, 0, p - e);
+        _rope_soma(r, m);
+        _rope_soma(r, n);
+        par[0] = n; par[1] = m;
+    }
+}
+
+// Subarvore com o texto `s`, em pedacos de 512 bytes.
+vein _rope_monta(r: Rope, s: obsidian) -> stone {
+    forge raiz: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge n: stone = ofs_str_len(s) - i;
+        if (n > 512) { n = 512; }
+        raiz = _rope_une(r, raiz, _rope_no(r, ofs_str_substr(s, i, n), _rope_sorteia(r)));
+        i = i + n;
+    }
+    return raiz;
+}
+
+// Rope com um texto inicial.
+vein rope_novo(texto: obsidian = "") -> Rope {
+    forge r: Rope;
+    r.raiz = 0; r.esq = [0]; r.dir = [0]; r.prio = [0]; r.tam = [0]; r.linhas = [0]; r.txt = [""]; r.livres = []; r.sorte = 20240305;
+    r.raiz = _rope_monta(r, texto);
+    return r;
+}
+
+// Tamanho em bytes.
+vein rope_tamanho(r: Rope) -> stone { return r.tam[r.raiz]; }
+
+// Quantas linhas ha: o numero de quebras mais 1.
+vein rope_linhas(r: Rope) -> stone { return r.linhas[r.raiz] + 1; }
+
+vein _rope_confere(r: Rope, p: stone, n: stone) -> void { if (p < 0 || n < 0 || p > rope_tamanho(r) || n > rope_tamanho(r) - p) { quake "rope: posicao " + p + " com tamanho " + n + " fora do texto"; } }
+
+// Insere `s` na posicao `p`. Fora do texto e erro de programa. Cuidado para nao cair no meio de um caractere acentuado.
+vein rope_insere(r: Rope, p: stone, s: obsidian) -> void {
+    _rope_confere(r, p, 0);
+    forge q: stone = ofs_str_len(s);
+    if (q == 0) { return; }
+    // insercao curta em um pedaco com folga: muda so ele, para digitar nao criar um no por tecla
+    if (q <= 64) {
+        forge cam: Array<stone> = [];
+        forge n: stone = r.raiz;
+        forge k: stone = p;
+        while (n != 0) {
+            ofs_array_push(cam, n);
+            forge e: stone = r.tam[r.esq[n]];
+            forge t: stone = ofs_str_len(r.txt[n]);
+            if (k < e) { n = r.esq[n]; }
+            else if (k > e + t) { k = k - e - t; n = r.dir[n]; }
+            else {
+                if (t + q > 1024) { break; }
+                k = k - e;
+                r.txt[n] = ofs_str_substr(r.txt[n], 0, k) + s + ofs_str_substr(r.txt[n], k, t - k);
+                forge i: stone = ofs_array_len(cam) - 1;
+                forge nl: stone = _rope_quebras(s);
+                while (i >= 0) { r.tam[cam[i]] = r.tam[cam[i]] + q; r.linhas[cam[i]] = r.linhas[cam[i]] + nl; i = i - 1; }
+                return;
+            }
+        }
+    }
+    forge par: Array<stone> = [0, 0];
+    _rope_corta(r, r.raiz, p, par);
+    forge b: stone = par[1];
+    r.raiz = _rope_une(r, _rope_une(r, par[0], _rope_monta(r, s)), b);
+}
+
+// Remove `n` bytes a partir de `p`.
+vein rope_remove(r: Rope, p: stone, n: stone) -> void {
+    _rope_confere(r, p, n);
+    if (n == 0) { return; }
+    forge par: Array<stone> = [0, 0];
+    _rope_corta(r, r.raiz, p, par);
+    forge a: stone = par[0];
+    _rope_corta(r, par[1], n, par);
+    r.raiz = _rope_une(r, a, par[1]);
+    // devolve os nos removidos para reuso
+    forge pilha: Array<stone> = [par[0]];
+    while (ofs_array_len(pilha) > 0) {
+        forge x: stone = ofs_array_pop(pilha);
+        if (x != 0) { ofs_array_push(pilha, r.esq[x]); ofs_array_push(pilha, r.dir[x]); r.txt[x] = ""; ofs_array_push(r.livres, x); }
+    }
+}
+
+vein _rope_copia(r: Rope, no: stone, p: stone, n: stone, b: StrBuf) -> void {
+    if (no == 0 || n <= 0) { return; }
+    forge e: stone = r.tam[r.esq[no]];
+    forge t: stone = ofs_str_len(r.txt[no]);
+    forge fim: stone = p + n;
+    if (p < e) { forge q: stone = n; if (q > e - p) { q = e - p; } _rope_copia(r, r.esq[no], p, q, b); }
+    forge i: stone = p - e; if (i < 0) { i = 0; }
+    forge f: stone = fim - e; if (f > t) { f = t; }
+    if (i < f) { strbuf.append(b, ofs_str_substr(r.txt[no], i, f - i)); }
+    if (fim > e + t) { forge d: stone = p - e - t; if (d < 0) { d = 0; } _rope_copia(r, r.dir[no], d, fim - e - t - d, b); }
+}
+
+// `n` bytes a partir de `p`.
+vein rope_trecho(r: Rope, p: stone, n: stone) -> obsidian {
+    _rope_confere(r, p, n);
+    forge b: StrBuf = strbuf.create(n + 1);
+    _rope_copia(r, r.raiz, p, n, b);
+    forge s: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return s;
+}
+
+// O texto inteiro.
+vein rope_texto(r: Rope) -> obsidian { return rope_trecho(r, 0, rope_tamanho(r)); }
+
+// Posicao em que comeca a linha `l`, contando de 0. -1 se nao existir.
+vein rope_inicio_linha(r: Rope, l: stone) -> stone {
+    if (l < 0 || l >= rope_linhas(r)) { return -1; }
+    if (l == 0) { return 0; }
+    forge n: stone = r.raiz;
+    forge base: stone = 0;
+    while (true) {
+        forge e: stone = r.esq[n];
+        if (l <= r.linhas[e]) { n = e; }
+        else {
+            l = l - r.linhas[e];
+            base = base + r.tam[e];
+            forge s: obsidian = r.txt[n];
+            forge i: stone = 0;
+            while (i < ofs_str_len(s)) { if (ofs_str_char_at(s, i) == 10) { l = l - 1; if (l == 0) { return base + i + 1; } } i = i + 1; }
+            base = base + ofs_str_len(s);
+            n = r.dir[n];
+        }
+    }
+    return -1;
+}
+
+// Texto da linha `l`, contando de 0, sem a quebra. "" se nao existir.
+vein rope_linha(r: Rope, l: stone) -> obsidian {
+    forge a: stone = rope_inicio_linha(r, l);
+    if (a < 0) { return ""; }
+    forge b: stone = rope_inicio_linha(r, l + 1) - 1;
+    if (b < 0) { b = rope_tamanho(r); }
+    return rope_trecho(r, a, b - a);
+}

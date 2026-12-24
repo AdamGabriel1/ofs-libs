@@ -1,0 +1,12 @@
+name = xlsx
+version = 0.1.0
+description = Geracao de planilhas .xlsx com abas, formulas, datas e valores em reais
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/xlsx.ofs
+channel = beta
+tags = xlsx, excel, planilha, relatorio
+include = lib
+
+[deps]
+xml = ^0.1.0

@@ -1,0 +1,13 @@
+attach {F:../lib/saga.ofs}
+
+vein reserva() -> bool { echo("reserva o estoque"); return true; }
+vein devolve() -> bool { echo("devolve o estoque"); return true; }
+vein cobra() -> bool { echo("cobra o cartao"); return false; }
+
+core main() {
+    forge s: Saga = saga_nova();
+    saga_passo(s, "estoque", reserva, devolve);
+    saga_passo(s, "pagamento", cobra, saga_nada);
+    forge r: SagaRes = saga_roda(s);
+    echo(r.ok, " ", r.falhou);    // false pagamento
+}

@@ -1,0 +1,12 @@
+name = trava-distribuida
+version = 0.1.0
+description = Trava com prazo entre processos e maquinas, sobre Redis
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/trava_distribuida.ofs
+channel = beta
+tags = trava, lock, redis, distribuido
+include = lib
+
+[deps]
+redis = ^0.1.0

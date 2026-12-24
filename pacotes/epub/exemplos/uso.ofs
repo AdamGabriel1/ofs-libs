@@ -1,0 +1,8 @@
+attach {F:../lib/epub.ofs}
+
+core main() {
+    forge e: Epub = epub_novo("Meu livro", "Ana Souza");
+    epub_capitulo(e, "Capítulo 1", "Era **uma vez** um começo.");
+    epub_capitulo(e, "Capítulo 2", "E este é o fim.");
+    echo(epub_salva(e, "/tmp/livro-exemplo.epub"));    // true
+}

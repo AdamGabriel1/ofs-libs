@@ -1,0 +1,65 @@
+// idempotencia: guarda o resultado de cada operacao pela chave do cliente (cabecalho Idempotency-Key), para uma repeticao nao cobrar ou gravar duas vezes.
+// Fica na memoria de um processo: com mais de um servidor, ou para sobreviver a reinicio, guarde o mesmo no banco.
+attach {map}
+
+monolith Idempotencia { prazo: stone  impressao: Map<obsidian, obsidian>  pronta: Map<obsidian, bool>  resposta: Map<obsidian, obsidian>  vence: Map<obsidian, stone>  limpar_em: stone }
+// situacao: "nova" (execute), "andamento" (responda 409), "pronta" (devolva resposta) ou "conflito" (mesma chave com outro pedido: 422)
+monolith IdemRes { situacao: obsidian  resposta: obsidian }
+
+// Registro cujas chaves valem por `prazo` segundos (padrao 24 horas).
+vein idem_novo(prazo: stone = 86400) -> Idempotencia {
+    if (prazo < 1) { quake "idempotencia: prazo invalido"; }
+    forge g: Idempotencia;
+    g.prazo = prazo; g.impressao = map.new<obsidian, obsidian>(); g.pronta = map.new<obsidian, bool>();
+    g.resposta = map.new<obsidian, obsidian>(); g.vence = map.new<obsidian, stone>(); g.limpar_em = 0;
+    return g;
+}
+
+// Esquece uma chave. Use quando a operacao falhou sem efeito, para o cliente poder tentar de novo.
+vein idem_libera(g: Idempotencia, chave: obsidian) -> void { g.impressao.remove(chave); g.pronta.remove(chave); g.resposta.remove(chave); g.vence.remove(chave); }
+
+vein _idem_limpa(g: Idempotencia, agora: stone) -> void {
+    if (agora < g.limpar_em) { return; }
+    forge ks: Array<obsidian> = g.vence.keys();
+    cycle (k in ks) { if (g.vence.get(k, 0) <= agora) { idem_libera(g, k); } }
+    // os mapas guardam o lugar dos removidos: refaz de vez em quando
+    if (g.vence.len() == 0) { g.impressao.clear(); g.pronta.clear(); g.resposta.clear(); g.vence.clear(); }
+    g.limpar_em = agora + g.prazo / 10 + 1;
+}
+
+// Comeca uma operacao. `pedido` identifica o conteudo (metodo, caminho e corpo, ou um hash deles) e `agora` e o relogio em segundos.
+// Junte a chave com o usuario autenticado ("ana:" + chave), para um cliente nao ler a resposta de outro.
+vein idem_inicia(g: Idempotencia, chave: obsidian, pedido: obsidian, agora: stone) -> IdemRes {
+    if (chave == "") { quake "idempotencia: chave vazia"; }
+    _idem_limpa(g, agora);
+    forge r: IdemRes;
+    r.situacao = "nova"; r.resposta = "";
+    if (g.vence.get(chave, 0) > agora) {
+        if (g.impressao.get(chave, "") != pedido) { r.situacao = "conflito"; }
+        else if (g.pronta.get(chave, false)) { r.situacao = "pronta"; r.resposta = g.resposta.get(chave, ""); }
+        else { r.situacao = "andamento"; }
+        return r;
+    }
+    g.impressao.set(chave, pedido); g.pronta.set(chave, false); g.vence.set(chave, agora + g.prazo);
+    return r;
+}
+
+// Guarda a resposta da operacao que terminou. false se a chave nao estava em andamento.
+vein idem_conclui(g: Idempotencia, chave: obsidian, resposta: obsidian) -> bool {
+    if (!g.vence.has(chave) || g.pronta.get(chave, false)) { return false; }
+    g.resposta.set(chave, resposta);
+    g.pronta.set(chave, true);
+    return true;
+}
+
+// Roda `f` uma vez por chave e devolve a resposta dela, tambem nas repeticoes. Se `f` lancar erro, a chave e liberada e o erro continua.
+vein idem_roda(g: Idempotencia, chave: obsidian, pedido: obsidian, agora: stone, f: vein() -> obsidian) -> IdemRes {
+    forge r: IdemRes = idem_inicia(g, chave, pedido, agora);
+    if (r.situacao != "nova") { return r; }
+    forge erro: obsidian = "";
+    forge falhou: bool = false;
+    tremor { r.resposta = f(); } catch (e) { falhou = true; erro = "" + e; }
+    if (falhou) { idem_libera(g, chave); quake "" + erro; }
+    idem_conclui(g, chave, r.resposta);
+    return r;
+}

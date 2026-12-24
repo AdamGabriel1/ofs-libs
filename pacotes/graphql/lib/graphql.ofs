@@ -1,0 +1,370 @@
+// graphql: le consultas GraphQL e executa sobre dados JSON ou funcoes suas, com variaveis, apelidos, fragmentos, @skip e @include.
+// Nao ha esquema: os campos sao os que os dados ou a sua funcao devolverem.
+attach {json}
+attach {strbuf}
+
+// Arvore da consulta. tipo: 1 operacao, 2 campo, 3 uso de fragmento, 4 fragmento embutido, 5 definicao de fragmento. args e um objeto json (-1 se nao houver).
+monolith Gql { ok: bool  erro: obsidian  linha: stone  tipo: Array<stone>  nome: Array<obsidian>  apelido: Array<obsidian>  args: Array<stone>  diretivas: Array<stone>  filho: Array<stone>  irmao: Array<stone>  s: obsidian  n: stone  p: stone }
+// contexto de uma execucao
+monolith GqlExec { g: Gql  vars: stone  erros: stone  campos: stone  maximo: stone  resolve: vein(stone, obsidian, stone) -> stone }
+
+vein _gql_falha(g: Gql, msg: obsidian) -> void {
+    if (!g.ok) { return; }
+    g.ok = false; g.erro = msg; g.linha = 1;
+    forge i: stone = 0;
+    while (i < g.p && i < g.n) { if (ofs_str_char_at(g.s, i) == 10) { g.linha = g.linha + 1; } i = i + 1; }
+}
+
+// Pula espacos, virgulas e comentarios e devolve o proximo caractere, ou -1 no fim.
+vein _gql_ve(g: Gql) -> stone {
+    while (g.p < g.n) {
+        forge c: stone = ofs_str_char_at(g.s, g.p);
+        if (c == 35) { while (g.p < g.n) { if (ofs_str_char_at(g.s, g.p) == 10) { break; } g.p = g.p + 1; } }
+        else if (c == 32 || c == 9 || c == 10 || c == 13 || c == 44) { g.p = g.p + 1; }
+        else { return c; }
+    }
+    return -1;
+}
+
+vein _gql_quer(g: Gql, c: stone) -> bool { if (!g.ok) { return false; } if (_gql_ve(g) != c) { return false; } g.p = g.p + 1; return true; }
+vein _gql_exige(g: Gql, c: stone, nome: obsidian) -> void { if (g.ok && !_gql_quer(g, c)) { _gql_falha(g, "esperava " + nome); } }
+vein _gql_letra(c: stone) -> bool { return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95; }
+
+vein _gql_nome(g: Gql) -> obsidian {
+    if (!g.ok) { return ""; }
+    if (!_gql_letra(_gql_ve(g))) { _gql_falha(g, "esperava um nome"); return ""; }
+    forge i: stone = g.p;
+    while (g.p < g.n) { forge c: stone = ofs_str_char_at(g.s, g.p); if (!_gql_letra(c) && !(c >= 48 && c <= 57)) { break; } g.p = g.p + 1; }
+    return ofs_str_substr(g.s, i, g.p - i);
+}
+
+vein _gql_no(g: Gql, tipo: stone, nome: obsidian) -> stone {
+    ofs_array_push(g.tipo, tipo); ofs_array_push(g.nome, nome); ofs_array_push(g.apelido, nome);
+    ofs_array_push(g.args, -1); ofs_array_push(g.diretivas, -1); ofs_array_push(g.filho, -1); ofs_array_push(g.irmao, -1);
+    return ofs_array_len(g.tipo) - 1;
+}
+
+// Valor como no json. Variavel vira {"$": nome}, que nao se confunde com objeto porque nome de campo nao pode ter "$".
+vein _gql_valor(g: Gql, nivel: stone) -> stone {
+    if (!g.ok) { return -1; }
+    forge c: stone = _gql_ve(g);
+    forge ini: stone = g.p;
+    if (nivel > 20) { _gql_falha(g, "valor aninhado demais"); return -1; }
+    if (c == 36) { g.p = g.p + 1; forge v: stone = json.obj(); json.put(v, "$", json.str(_gql_nome(g))); return v; }
+    if (c == 91) { g.p = g.p + 1; forge a: stone = json.arr(); while (g.ok && !_gql_quer(g, 93)) { forge x: stone = _gql_valor(g, nivel + 1); if (g.ok) { json.push(a, x); } } return a; }
+    if (c == 123) {
+        g.p = g.p + 1;
+        forge o: stone = json.obj();
+        while (g.ok && !_gql_quer(g, 125)) { forge k: obsidian = _gql_nome(g); _gql_exige(g, 58, ":"); forge x: stone = _gql_valor(g, nivel + 1); if (g.ok) { json.put(o, k, x); } }
+        return o;
+    }
+    if (c == 34) {
+        if (g.p + 2 < g.n) { if (ofs_str_substr(g.s, g.p, 3) == "\"\"\"") { _gql_falha(g, "texto com tres aspas nao e suportado"); return -1; } }
+        g.p = g.p + 1;
+        while (g.p < g.n) { forge d: stone = ofs_str_char_at(g.s, g.p); if (d == 34 || d == 10) { break; } if (d == 92) { g.p = g.p + 1; } g.p = g.p + 1; }
+        if (g.p >= g.n) { _gql_falha(g, "texto sem fechar"); return -1; }
+        g.p = g.p + 1;
+        // os escapes sao os mesmos do JSON
+        forge t: stone = json.parse(ofs_str_substr(g.s, ini, g.p - ini));
+        if (t < 0) { _gql_falha(g, "texto invalido"); }
+        return t;
+    }
+    if (c == 45 || (c >= 48 && c <= 57)) {
+        while (g.p < g.n) { forge d: stone = ofs_str_char_at(g.s, g.p); if (!(d >= 48 && d <= 57) && d != 45 && d != 43 && d != 46 && d != 101 && d != 69) { break; } g.p = g.p + 1; }
+        forge t: stone = json.parse(ofs_str_substr(g.s, ini, g.p - ini));
+        if (t < 0) { _gql_falha(g, "numero invalido"); }
+        return t;
+    }
+    forge w: obsidian = _gql_nome(g);
+    if (w == "true" || w == "false") { return json.boolean(w == "true"); }
+    if (w == "null") { return json.nul(); }
+    return json.str(w);
+}
+
+vein _gql_args(g: Gql) -> stone {
+    if (!_gql_quer(g, 40)) { return -1; }
+    forge o: stone = json.obj();
+    while (g.ok && !_gql_quer(g, 41)) {
+        forge k: obsidian = _gql_nome(g);
+        _gql_exige(g, 58, ":");
+        if (g.ok) { if (json.has(o, k)) { _gql_falha(g, "argumento repetido: " + k); } }
+        forge v: stone = _gql_valor(g, 0);
+        if (g.ok) { json.put(o, k, v); }
+    }
+    return o;
+}
+
+// @skip(if: ...) e @include(if: ...) no no `id`.
+vein _gql_diretivas(g: Gql, id: stone) -> void {
+    while (_gql_quer(g, 64)) {
+        forge k: obsidian = _gql_nome(g);
+        forge a: stone = _gql_args(g);
+        if (!g.ok) { return; }
+        if (k != "skip" && k != "include") { _gql_falha(g, "diretiva desconhecida: @" + k); return; }
+        forge tem: bool = false;
+        if (a >= 0) { tem = json.has(a, "if"); }
+        if (!tem) { _gql_falha(g, "@" + k + " sem if"); return; }
+        if (g.diretivas[id] < 0) { g.diretivas[id] = json.obj(); }
+        json.put(g.diretivas[id], k, json.clone(json.get(a, "if")));
+    }
+}
+
+vein _gql_selecao(g: Gql, pai: stone, nivel: stone) -> void {
+    _gql_exige(g, 123, "{");
+    if (nivel > 50) { _gql_falha(g, "consulta aninhada demais"); }
+    forge ult: stone = -1;
+    while (g.ok && !_gql_quer(g, 125)) {
+        forge id: stone = -1;
+        if (_gql_ve(g) == 46) {
+            forge ok: bool = false;
+            if (g.p + 3 <= g.n) { ok = ofs_str_substr(g.s, g.p, 3) == "..."; }
+            if (!ok) { _gql_falha(g, "esperava ..."); return; }
+            g.p = g.p + 3;
+            forge q: obsidian = "";
+            if (_gql_letra(_gql_ve(g))) { q = _gql_nome(g); }
+            if (q == "on" || q == "") { id = _gql_no(g, 4, ""); if (q == "on") { g.nome[id] = _gql_nome(g); } } else { id = _gql_no(g, 3, q); }
+            _gql_diretivas(g, id);
+            if (g.tipo[id] == 4) { _gql_selecao(g, id, nivel + 1); }
+        } else {
+            id = _gql_no(g, 2, _gql_nome(g));
+            if (_gql_quer(g, 58)) { g.nome[id] = _gql_nome(g); }
+            forge a: stone = _gql_args(g);
+            g.args[id] = a;
+            _gql_diretivas(g, id);
+            if (g.ok && _gql_ve(g) == 123) { _gql_selecao(g, id, nivel + 1); }
+        }
+        if (ult < 0) { g.filho[pai] = id; } else { g.irmao[ult] = id; }
+        ult = id;
+    }
+    if (g.ok && ult < 0) { _gql_falha(g, "selecao vazia"); }
+}
+
+// Le uma consulta. Se ok for false, erro e linha dizem o problema. O resultado pode ser guardado e executado varias vezes, enquanto nao houver json.reset().
+vein gql_le(consulta: obsidian) -> Gql {
+    forge g: Gql;
+    g.ok = true; g.erro = ""; g.linha = 0; g.s = consulta; g.n = ofs_str_len(consulta); g.p = 0;
+    g.tipo = []; g.nome = []; g.apelido = []; g.args = []; g.diretivas = []; g.filho = []; g.irmao = [];
+    forge ops: stone = 0;
+    while (g.ok && _gql_ve(g) >= 0) {
+        if (_gql_ve(g) == 123) { forge q: stone = _gql_no(g, 1, ""); g.apelido[q] = "query"; ops = ops + 1; _gql_selecao(g, q, 0); }
+        else {
+            forge w: obsidian = _gql_nome(g);
+            if (w == "fragment") {
+                forge f: stone = _gql_no(g, 5, _gql_nome(g));
+                if (g.ok && _gql_nome(g) != "on") { _gql_falha(g, "esperava on"); }
+                g.apelido[f] = _gql_nome(g);
+                _gql_selecao(g, f, 0);
+            } else if (w == "query" || w == "mutation") {
+                forge o: stone = _gql_no(g, 1, "");
+                g.apelido[o] = w;
+                ops = ops + 1;
+                if (_gql_letra(_gql_ve(g))) { g.nome[o] = _gql_nome(g); }
+                if (_gql_quer(g, 40)) {
+                    // variaveis: nome -> {"o": obrigatoria, "p": padrao}
+                    forge vs: stone = json.obj();
+                    while (g.ok && !_gql_quer(g, 41)) {
+                        _gql_exige(g, 36, "$");
+                        forge k: obsidian = _gql_nome(g);
+                        _gql_exige(g, 58, ":");
+                        forge fundo: stone = 0;
+                        while (_gql_quer(g, 91)) { fundo = fundo + 1; }
+                        _gql_nome(g);
+                        forge obr: bool = _gql_quer(g, 33);
+                        while (fundo > 0 && g.ok) { _gql_exige(g, 93, "]"); obr = _gql_quer(g, 33); fundo = fundo - 1; }
+                        forge d: stone = json.obj();
+                        json.put(d, "o", json.boolean(obr));
+                        if (_gql_quer(g, 61)) { forge pd: stone = _gql_valor(g, 0); if (g.ok) { json.put(d, "p", pd); } }
+                        if (g.ok) { json.put(vs, k, d); }
+                    }
+                    g.args[o] = vs;
+                }
+                if (g.ok) { _gql_selecao(g, o, 0); }
+            } else { _gql_falha(g, "esperava query, mutation, fragment ou {"); }
+        }
+    }
+    if (ops == 0) { _gql_falha(g, "consulta sem operacao"); }
+    return g;
+}
+
+vein _gql_erro(x: GqlExec, msg: obsidian, caminho: obsidian) -> void {
+    forge e: stone = json.obj();
+    json.put(e, "message", json.str(msg));
+    if (caminho != "") {
+        forge c: stone = json.arr();
+        forge n: stone = ofs_str_len(caminho);
+        forge i: stone = 0;
+        while (i <= n) {
+            forge f: stone = i;
+            while (f < n) { if (ofs_str_char_at(caminho, f) == 46) { break; } f = f + 1; }
+            forge p: obsidian = ofs_str_substr(caminho, i, f - i);
+            forge d: stone = 48;
+            if (p != "") { d = ofs_str_char_at(p, 0); }
+            if (d >= 48 && d <= 57) { json.push(c, json.int(ofs_obsidian_to_stone(p))); } else { json.push(c, json.str(p)); }
+            i = f + 1;
+        }
+        json.put(e, "path", c);
+    }
+    json.push(x.erros, e);
+}
+
+// Copia do valor com as variaveis trocadas; variavel sem valor da -1.
+vein _gql_troca(x: GqlExec, v: stone) -> stone {
+    if (json.is_obj(v)) {
+        if (json.has(v, "$")) { forge k: obsidian = json.as_str(json.get(v, "$")); if (json.has(x.vars, k)) { return json.clone(json.get(x.vars, k)); } return -1; }
+        forge o: stone = json.obj();
+        forge ks: Array<obsidian> = json.keys(v);
+        cycle (k in ks) { forge t: stone = _gql_troca(x, json.get(v, k)); if (t >= 0) { json.put(o, k, t); } }
+        return o;
+    }
+    if (json.is_arr(v)) {
+        forge a: stone = json.arr();
+        forge f: stone = json.first(v);
+        while (f >= 0) { forge t: stone = _gql_troca(x, f); if (t < 0) { t = json.nul(); } json.push(a, t); f = json.next(f); }
+        return a;
+    }
+    return json.clone(v);
+}
+
+vein _gql_entra(x: GqlExec, id: stone) -> bool {
+    forge d: stone = x.g.diretivas[id];
+    if (d < 0) { return true; }
+    forge quais: Array<obsidian> = ["skip", "include"];
+    cycle (k in quais) {
+        if (json.has(d, k)) {
+            forge v: stone = _gql_troca(x, json.get(d, k));
+            forge b: bool = false;
+            if (v >= 0) { if (json.is_bool(v)) { b = json.as_bool(v); } else { v = -1; } }
+            if (v < 0) { _gql_erro(x, "@" + k + " precisa de um booleano", ""); return false; }
+            if (b == (k == "skip")) { return false; }
+        }
+    }
+    return true;
+}
+
+// Junta em `campos` os campos de uma selecao, abrindo os fragmentos.
+vein _gql_junta(x: GqlExec, id: stone, obj: stone, campos: Array<stone>, vistos: Array<obsidian>) -> void {
+    forge f: stone = x.g.filho[id];
+    while (f >= 0) {
+        if (_gql_entra(x, f)) {
+            if (x.g.tipo[f] == 2) { ofs_array_push(campos, f); }
+            else {
+                forge alvo: stone = f;
+                forge cond: obsidian = x.g.nome[f];
+                if (x.g.tipo[f] == 3) {
+                    alvo = -1;
+                    forge ja: bool = false;
+                    cycle (v in vistos) { if (v == cond) { ja = true; } }
+                    if (!ja) {
+                        ofs_array_push(vistos, cond);
+                        forge i: stone = 0;
+                        while (i < ofs_array_len(x.g.tipo)) { if (x.g.tipo[i] == 5 && x.g.nome[i] == cond) { alvo = i; } i = i + 1; }
+                        if (alvo < 0) { _gql_erro(x, "fragmento desconhecido: " + cond, ""); } else { cond = x.g.apelido[alvo]; }
+                    }
+                }
+                // sem esquema, a condicao de tipo so filtra se o objeto disser o tipo dele
+                if (alvo >= 0 && cond != "" && json.is_obj(obj)) { if (json.has(obj, "__typename")) { if (json.as_str(json.get(obj, "__typename")) != cond) { alvo = -1; } } }
+                if (alvo >= 0) { _gql_junta(x, alvo, obj, campos, vistos); }
+            }
+        }
+        f = x.g.irmao[f];
+    }
+}
+
+vein _gql_completa(x: GqlExec, v: stone, nos: Array<stone>, caminho: obsidian, nivel: stone) -> stone {
+    if (json.is_arr(v)) {
+        forge a: stone = json.arr();
+        forge i: stone = 0;
+        forge f: stone = json.first(v);
+        while (f >= 0) { forge nx: stone = json.next(f); json.push(a, _gql_completa(x, f, nos, caminho + "." + i, nivel)); i = i + 1; f = nx; }
+        return a;
+    }
+    forge sel: bool = x.g.filho[nos[0]] >= 0;
+    if (json.is_null(v)) { return json.nul(); }
+    if (json.is_obj(v) != sel) {
+        if (sel) { _gql_erro(x, "campo sem subcampos: tire a selecao", caminho); } else { _gql_erro(x, "campo com subcampos: diga quais quer", caminho); }
+        return json.nul();
+    }
+    if (!sel) { return json.clone(v); }
+    return _gql_objeto(x, v, nos, caminho, nivel + 1);
+}
+
+vein _gql_objeto(x: GqlExec, obj: stone, pais: Array<stone>, caminho: obsidian, nivel: stone) -> stone {
+    forge r: stone = json.obj();
+    if (nivel > 20) { _gql_erro(x, "consulta profunda demais", caminho); return r; }
+    forge campos: Array<stone> = [];
+    forge vistos: Array<obsidian> = [];
+    cycle (p in pais) { _gql_junta(x, p, obj, campos, vistos); }
+    forge i: stone = 0;
+    while (i < ofs_array_len(campos)) {
+        forge id: stone = campos[i];
+        forge ap: obsidian = x.g.apelido[id];
+        if (!json.has(r, ap)) {
+            forge cam: obsidian = ap;
+            if (caminho != "") { cam = caminho + "." + ap; }
+            // o mesmo nome pedido mais de uma vez junta as selecoes
+            forge nos: Array<stone> = [];
+            forge j: stone = i;
+            while (j < ofs_array_len(campos)) {
+                forge o: stone = campos[j];
+                if (x.g.apelido[o] == ap) { if (x.g.nome[o] != x.g.nome[id]) { _gql_erro(x, "dois campos com o mesmo nome no resultado: " + ap, cam); } else { ofs_array_push(nos, o); } }
+                j = j + 1;
+            }
+            x.campos = x.campos + 1;
+            if (x.campos > x.maximo) { if (x.campos == x.maximo + 1) { _gql_erro(x, "consulta grande demais", cam); } return r; }
+            forge args: stone = json.obj();
+            if (x.g.args[id] >= 0) { args = _gql_troca(x, x.g.args[id]); }
+            forge v: stone = -1;
+            forge erro: obsidian = "campo desconhecido: " + x.g.nome[id];
+            forge f: vein(stone, obsidian, stone) -> stone = x.resolve;
+            tremor { v = f(obj, x.g.nome[id], args); } catch (e) { erro = "" + e; v = -1; }
+            if (v < 0) { v = gql_padrao(obj, x.g.nome[id], args); if (v >= 0 && erro != "campo desconhecido: " + x.g.nome[id]) { v = -1; } }
+            if (v < 0) { _gql_erro(x, erro, cam); json.put(r, ap, json.nul()); }
+            else { json.put(r, ap, _gql_completa(x, v, nos, cam, nivel)); }
+        }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Funcao de campo que so olha os dados: devolve obj[campo], ou -1 se nao houver. Use como `resolve` quando tudo ja esta no JSON.
+vein gql_padrao(obj: stone, campo: obsidian, args: stone) -> stone {
+    if (!json.is_obj(obj)) { return -1; }
+    if (!json.has(obj, campo)) { return -1; }
+    return json.get(obj, campo);
+}
+
+// Executa e devolve a resposta em texto JSON, com "data" e, se houver, "errors". `raiz` e o objeto json de partida.
+// `resolve(obj, campo, args)` devolve o valor do campo como no json, ou -1 para usar obj[campo]; se lancar erro (quake), a mensagem vai para o cliente e o campo fica null.
+// `variaveis` e um objeto json ou -1. `operacao` escolhe pelo nome quando a consulta tem varias. `maximo` limita os campos calculados, contra consultas abusivas.
+vein gql_executa(g: Gql, raiz: stone, resolve: vein(stone, obsidian, stone) -> stone, variaveis: stone = -1, operacao: obsidian = "", maximo: stone = 10000) -> obsidian {
+    forge x: GqlExec;
+    x.g = g; x.vars = json.obj(); x.erros = json.arr(); x.campos = 0; x.maximo = maximo; x.resolve = resolve;
+    forge saida: stone = json.obj();
+    forge op: stone = -1; forge n: stone = 0; forge i: stone = 0;
+    while (g.ok && i < ofs_array_len(g.tipo)) { if (g.tipo[i] == 1) { if (operacao == "" || g.nome[i] == operacao) { op = i; n = n + 1; } } i = i + 1; }
+    if (!g.ok) { _gql_erro(x, g.erro + " na linha " + g.linha, ""); }
+    else if (n != 1) { _gql_erro(x, "diga qual operacao executar", ""); }
+    else if (g.args[op] >= 0) {
+        forge ks: Array<obsidian> = json.keys(g.args[op]);
+        cycle (k in ks) {
+            forge d: stone = json.get(g.args[op], k);
+            forge v: stone = -1;
+            if (variaveis >= 0) { if (json.has(variaveis, k)) { v = json.get(variaveis, k); } }
+            if (v < 0 && json.has(d, "p")) { v = json.get(d, "p"); }
+            forge falta: bool = v < 0;
+            if (!falta) { falta = json.is_null(v); }
+            if (falta && json.as_bool(json.get(d, "o"))) { _gql_erro(x, "falta a variavel $" + k, ""); }
+            else if (v >= 0) { json.put(x.vars, k, json.clone(v)); }
+        }
+    }
+    if (json.len(x.erros) == 0) { forge raizes: Array<stone> = [op]; json.put(saida, "data", _gql_objeto(x, raiz, raizes, "", 0)); }
+    if (json.len(x.erros) > 0) { json.put(saida, "errors", x.erros); }
+    return json.stringify(saida);
+}
+
+// Nome da operacao escolhida: "query" ou "mutation"; "" se nao houver. Confira antes de aceitar uma consulta por GET.
+vein gql_operacao(g: Gql, operacao: obsidian = "") -> obsidian {
+    forge i: stone = 0;
+    while (g.ok && i < ofs_array_len(g.tipo)) { if (g.tipo[i] == 1) { if (operacao == "" || g.nome[i] == operacao) { return g.apelido[i]; } } i = i + 1; }
+    return "";
+}

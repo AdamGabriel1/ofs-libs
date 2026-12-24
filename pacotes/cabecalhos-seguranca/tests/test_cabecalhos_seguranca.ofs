@@ -1,0 +1,30 @@
+// Testes do cabecalhos-seguranca.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/cabecalhos_seguranca.ofs}
+core main() {
+    ofstest_iniciar();
+    forge c: Csp = csp_nova();
+    ofstest_igual("politica fechada", csp_cabecalho(c), "Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'");
+    ofstest_igual_num("sete cabecalhos", ofs_array_len(seg_cabecalhos(c)), 7);
+    csp_permite(c, "img-src", "https://cdn.exemplo.com");
+    csp_permite(c, "img-src", "https://cdn.exemplo.com");
+    csp_permite(c, "img-src", "data:");
+    csp_permite(c, "frame-ancestors", "https://parceiro.com");
+    csp_permite(c, "form-action", "'none'");
+    ofstest_igual("abre aos poucos", csp_cabecalho(c, true), "Content-Security-Policy-Report-Only: default-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'; frame-ancestors https://parceiro.com; img-src 'self' https://cdn.exemplo.com data:");
+    forge tem: bool = false;
+    cycle (h in seg_cabecalhos(c)) { if (ofs_str_contains(h, "X-Frame-Options")) { tem = true; } }
+    ofstest_check("sem X-Frame-Options quando ha parceiro", !tem);
+    forge n: obsidian = csp_nonce();
+    csp_permite_nonce(c, n);
+    ofstest_check("nonce", ofs_str_len(n) == 32 && n != csp_nonce() && ofs_str_contains(csp_cabecalho(c), "script-src 'self' 'nonce-" + n + "'"));
+    ofstest_igual("hsts", seg_hsts(), "Strict-Transport-Security: max-age=31536000");
+    ofstest_igual("hsts com subdominios", seg_hsts(1, true), "Strict-Transport-Security: max-age=86400; includeSubDomains");
+    forge erros: stone = 0;
+    forge ruins: Array<obsidian> = ["a; script-src *", "x\r\nSet-Cookie:a", "", "a,b", "a b"];
+    cycle (f in ruins) { tremor { csp_permite(c, "img-src", f); } catch (e) { erros = erros + 1; } }
+    tremor { csp_permite(c, "img-src x", "y"); } catch (e) { erros = erros + 1; }
+    tremor { seg_hsts(-1); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("injecao recusada", erros, 7);
+    ofstest_resumo();
+}

@@ -1,0 +1,12 @@
+name = tabelas-fiscais
+version = 0.1.0
+description = Consulta de tabelas NCM, CFOP, CST e afins carregadas de CSV, com vigencia e hierarquia
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/tabelas_fiscais.ofs
+channel = beta
+tags = ncm, cfop, cst, fiscal, brasil
+include = lib
+
+[deps]
+csv = ^0.1.0

@@ -1,0 +1,37 @@
+// Testes do bencode.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/bencode.ofs}
+vein t(s: obsidian) -> Bencode { return benc_le(benc_bytes_de(s)); }
+vein texto(a: Array<stone>) -> obsidian { return benc_texto(benc_le(a), 0); }
+core main() {
+    ofstest_iniciar();
+    ofstest_igual_num("inteiro", benc_inteiro(t("i42e"), 0), 42);
+    ofstest_igual_num("negativo", benc_inteiro(t("i-7e"), 0), -7);
+    ofstest_igual("texto", benc_texto(t("4:spam"), 0), "spam");
+    ofstest_check("vazios", benc_texto(t("0:"), 0) == "" && t("le").ok && t("de").ok && ofs_array_len(benc_filhos(t("le"), 0)) == 0);
+    forge b: Bencode = t("d3:cow3:moo4:listli1e2:abd1:xi9eee4:spam4:eggse");
+    ofstest_check("dicionario", b.ok && benc_texto(b, benc_pega(b, 0, "cow")) == "moo" && benc_texto(b, benc_pega(b, 0, "spam")) == "eggs" && benc_pega(b, 0, "nada") == -1);
+    forge l: Array<stone> = benc_filhos(b, benc_pega(b, 0, "list"));
+    ofstest_check("lista aninhada", ofs_array_len(l) == 3 && benc_inteiro(b, l[0]) == 1 && benc_texto(b, l[1]) == "ab" && benc_inteiro(b, benc_pega(b, l[2], "x")) == 9);
+    ofstest_igual_num("bytes crus da lista", ofs_array_len(benc_bytes(b, benc_pega(b, 0, "list"))), 17);
+    ofstest_check("tipo trocado", benc_inteiro(b, l[1], 5) == 5 && benc_texto(b, l[0]) == "" && benc_pega(b, l[0], "x") == -1 && benc_inteiro(b, -1, 3) == 3);
+    forge ruins: Array<obsidian> = ["", "i", "ie", "i-e", "i-0e", "i03e", "i1", "4:abc", "01:a", "99999999999999999999:a", "l", "li1e", "d1:a", "d1:ae", "di1ei2ee", "i1ei2e", "x", "-1:a", "i1 e"];
+    forge ok: bool = true;
+    cycle (x in ruins) { if (t(x).ok) { ok = false; echo("aceitou ", x); } }
+    ofstest_check("malformados", ok);
+    forge fundo: obsidian = "";
+    forge i: stone = 0;
+    while (i < 5000) { fundo = fundo + "l"; i = i + 1; }
+    ofstest_igual("aninhado demais", t(fundo).erro, "aninhado demais");
+    forge s: Array<stone> = [];
+    benc_abre_dic(s);
+    benc_poe_texto(s, "a"); benc_poe_inteiro(s, -3);
+    benc_poe_texto(s, "b"); benc_abre_lista(s); benc_poe_texto(s, "é"); benc_poe_bytes(s, [0, 255, 10]); benc_fecha(s);
+    benc_fecha(s);
+    b = benc_le(s);
+    l = benc_filhos(b, benc_pega(b, 0, "b"));
+    forge crus: Array<stone> = benc_bytes(b, l[1]);
+    ofstest_check("ida e volta com byte 0", b.ok && benc_inteiro(b, benc_pega(b, 0, "a")) == -3 && benc_texto(b, l[0]) == "é" && ofs_array_len(crus) == 3 && crus[0] == 0 && crus[1] == 255);
+    ofstest_check("arquivo que nao existe", ofs_array_len(benc_arquivo("/nao/existe")) == 0);
+    ofstest_resumo();
+}

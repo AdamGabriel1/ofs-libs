@@ -1,0 +1,48 @@
+// Testes do xlsx.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/xlsx.ofs}
+attach {fs}
+core main() {
+    ofstest_iniciar();
+    ofstest_check("colunas", xlsx_coluna(0) == "A" && xlsx_coluna(25) == "Z" && xlsx_coluna(26) == "AA" && xlsx_coluna(701) == "ZZ" && xlsx_coluna(702) == "AAA" && xlsx_coluna(16383) == "XFD");
+    // 45356 e o numero do Excel para 05/03/2024; 61 para 01/03/1900
+    ofstest_check("data", xlsx_d("2024-03-05").valor == "45356" && xlsx_d("1900-03-01").valor == "61");
+    ofstest_check("reais", xlsx_r(123405).valor == "1234.05" && xlsx_r(-7).valor == "-0.07" && xlsx_r(0).valor == "0.00");
+    forge x: Xlsx = xlsx_nova();
+    xlsx_aba(x, "Vendas & cia", [20, 12]);
+    xlsx_linha(x, [xlsx_titulo("Produto"), xlsx_titulo("Valor"), xlsx_titulo("Data")]);
+    xlsx_linha(x, [xlsx_t(" Café <forte> \"é\" "), xlsx_r(1990), xlsx_d("2024-03-05")]);
+    xlsx_linha(x, [xlsx_t("=1+1"), xlsx_v(), xlsx_n(-2.5)]);
+    ofstest_igual_num("numero da linha", xlsx_linha(x, [xlsx_v(), xlsx_f("=SUM(B2:B3)", true)]), 4);
+    xlsx_aba(x, "Outra", []);
+    forge ctl: obsidian = "a" + ofs_str_substr("\x01\xff", 0, 2) + "b\nc";
+    xlsx_linha(x, [xlsx_i(42), xlsx_t(ctl)]);
+    forge dir: obsidian = fs.temp_dir("xlsx");
+    forge arq: obsidian = dir + "/teste.xlsx";
+    ofstest_check("salva", xlsx_salva(x, arq) && zip.open(arq));
+    ofstest_igual_num("partes", zip.count(), 7);
+    forge nomes: Array<obsidian> = ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"];
+    forge ok: bool = true;
+    cycle (n in nomes) { forge d: Xml = xml_parse(zip.read_text(n)); if (!d.ok) { ok = false; echo(n, " ", d.erro); } }
+    ofstest_check("todas as partes sao XML valido", ok);
+    forge s: obsidian = zip.read_text("xl/worksheets/sheet1.xml");
+    ofstest_check("celulas", ofs_str_contains(s, "<c r=\"A2\" t=\"inlineStr\"><is><t xml:space=\"preserve\"> Café &lt;forte&gt; &quot;é&quot; </t></is></c><c r=\"B2\" s=\"3\"><v>19.90</v></c><c r=\"C2\" s=\"2\"><v>45356</v></c>"));
+    ofstest_check("texto que parece formula fica texto", ofs_str_contains(s, "preserve\">=1+1</t>") && ofs_str_contains(s, "<c r=\"B4\" s=\"3\"><f>SUM(B2:B3)</f></c>") && ofs_str_contains(s, "<c r=\"C3\"><v>-2.5</v></c>"));
+    ofstest_check("larguras antes dos dados", ofs_str_contains(s, "<cols><col min=\"1\" max=\"1\" width=\"20\" customWidth=\"1\"/>"));
+    ofstest_check("bytes invalidos saem", ofs_str_contains(zip.read_text("xl/worksheets/sheet2.xml"), "preserve\">ab\nc</t>"));
+    ofstest_check("nome da aba", ofs_str_contains(zip.read_text("xl/workbook.xml"), "name=\"Vendas &amp; cia\""));
+    zip.close();
+    fs.remove_all(dir);
+    x = xlsx_nova();
+    forge erros: stone = 0;
+    tremor { xlsx_linha(x, []); } catch (e) { erros = erros + 1; }
+    tremor { xlsx_salva(x, "/tmp/nada.xlsx"); } catch (e) { erros = erros + 1; }
+    xlsx_aba(x, "Ação", []);
+    forge ruins: Array<obsidian> = ["", "a/b", "AÇÃO", "'x", "12345678901234567890123456789012", "a[1]"];
+    cycle (r in ruins) { tremor { xlsx_aba(x, r, []); } catch (e) { erros = erros + 1; } }
+    forge datas: Array<obsidian> = ["", "05/03/2024", "2024-02-30", "1899-01-01"];
+    cycle (r in datas) { tremor { xlsx_d(r); } catch (e) { erros = erros + 1; } }
+    ofstest_igual_num("erros de uso", erros, 12);
+    ofstest_check("pasta que nao pode criar", !xlsx_salva(x, "/proc/nao/pode.xlsx"));
+    ofstest_resumo();
+}

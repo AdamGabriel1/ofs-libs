@@ -1,0 +1,24 @@
+// Testes do tabelas-fiscais.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/tabelas_fiscais.ofs}
+core main() {
+    ofstest_iniciar();
+    forge t: TfTabela = tf_carrega("codigo;descricao;inicio;fim\n84;Máquinas e aparelhos;;\n8471;\"Computadores; unidades\";;\n8471.30.12;Portáteis até 3,5 kg;2017-01-01;2021-12-31\n8471.30.12;Portáteis (nova redação);2022-01-01;\n\n0901.21.00;Café torrado\n");
+    ofstest_igual("carrega", t.erro, "");
+    ofstest_igual_num("itens", ofs_array_len(t.itens), 5);
+    ofstest_igual("com ou sem ponto", tf_acha(t, "09012100").descricao + tf_acha(t, "0901.21.00").codigo, "Café torrado09012100");
+    ofstest_igual("separador entre aspas", tf_acha(t, "8471").descricao, "Computadores; unidades");
+    ofstest_igual("vigencia antiga", tf_acha(t, "84713012", "2021-12-31").descricao, "Portáteis até 3,5 kg");
+    ofstest_igual("vigencia nova", tf_acha(t, "84713012", "2022-01-01").descricao, "Portáteis (nova redação)");
+    ofstest_check("fora da vigencia", !tf_acha(t, "84713012", "2016-12-31").achou && tf_acha(t, "84", "1990-01-01").achou && !tf_acha(t, "99").achou && !tf_acha(t, "").achou);
+    forge h: Array<TfItem> = tf_hierarquia(t, "8471.30.12");
+    ofstest_check("hierarquia", ofs_array_len(h) == 3 && h[0].codigo == "84" && h[1].codigo == "8471" && h[2].codigo == "84713012");
+    ofstest_check("busca", ofs_array_len(tf_busca(t, "MÁQUINAS")) == 1 && ofs_array_len(tf_busca(t, "portáteis redação")) == 1 && ofs_array_len(tf_busca(t, "portáteis")) == 2 && ofs_array_len(tf_busca(t, "portáteis", 1)) == 1 && ofs_array_len(tf_busca(t, " ")) == 0);
+    ofstest_check("cfop", cfop_operacao("5.102") == "saida estadual" && cfop_operacao("2102") == "entrada interestadual" && cfop_operacao("7101") == "saida exterior" && cfop_operacao("4102") == "" && cfop_operacao("51") == "" && cfop_operacao("5abc") == "");
+    ofstest_check("erros do arquivo", tf_carrega("c;d\n1\n").erro == "linha 2 sem descricao" && tf_carrega("c;d\n.;x\n").erro == "linha 2 sem codigo" && !tf_carrega("c;d;i\n1;x;01/02/2020\n").ok && !tf_carrega("c;d\n1;\"x\n").ok);
+    ofstest_check("so cabecalho", tf_carrega("c;d\n").ok && ofs_array_len(tf_carrega("").itens) == 0);
+    forge erros: stone = 0;
+    tremor { tf_acha(t, "84", "ontem"); } catch (e) { erros = 1; }
+    ofstest_igual_num("data de consulta invalida", erros, 1);
+    ofstest_resumo();
+}

@@ -1,0 +1,35 @@
+// Testes do sped.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/sped.ofs}
+vein reg(t: obsidian) -> SpedReg { return sped_le("|" + t + "|").registros[0]; }
+core main() {
+    ofstest_iniciar();
+    forge regs: Array<SpedReg> = [];
+    ofs_array_push(regs, reg("0000|017|0|01012024"));
+    ofs_array_push(regs, reg("0001|0"));
+    ofs_array_push(regs, reg("C001|0"));
+    ofs_array_push(regs, reg("C100|0||x"));
+    ofs_array_push(regs, reg("C100|1||y"));
+    ofs_array_push(regs, reg("1001|1"));
+    forge t: obsidian = sped_monta(regs);
+    ofstest_igual("monta", t, "|0000|017|0|01012024|\r\n|0001|0|\r\n|0990|3|\r\n|C001|0|\r\n|C100|0||x|\r\n|C100|1||y|\r\n|C990|4|\r\n|1001|1|\r\n|1990|2|\r\n|9001|0|\r\n|9900|0000|1|\r\n|9900|0001|1|\r\n|9900|0990|1|\r\n|9900|C001|1|\r\n|9900|C100|2|\r\n|9900|C990|1|\r\n|9900|1001|1|\r\n|9900|1990|1|\r\n|9900|9001|1|\r\n|9900|9900|12|\r\n|9900|9990|1|\r\n|9900|9999|1|\r\n|9990|15|\r\n|9999|24|\r\n");
+    forge r: SpedRes = sped_le(t + "SBRCAAEPDR0|assinatura");
+    ofstest_check("le de volta e ignora a assinatura", r.ok && ofs_array_len(r.registros) == 24 && sped_campo(r.registros[4], 1) == "C100" && sped_campo(r.registros[4], 3) == "" && sped_campo(r.registros[4], 4) == "x" && sped_campo(r.registros[4], 9) == "");
+    ofstest_igual_num("contagens batem", ofs_array_len(sped_confere(r.registros)), 0);
+    forge ruim: Array<SpedReg> = r.registros;
+    ruim[6] = reg("C990|9");
+    ofstest_check("aponta o bloco errado", ofs_array_len(sped_confere(ruim)) == 1 && ofs_str_contains(sped_confere(ruim)[0], "C990 diz 9, o bloco tem 4"));
+    r = sped_le("|0000|a|\n|C100|1|\n|9999|7|\n");
+    ofstest_igual_num("arquivo sem bloco 9", ofs_array_len(sped_confere(r.registros)), 4);
+    r = sped_le("|0000|a|\n0001|0|\n");
+    ofstest_check("linha sem |", !r.ok && r.linha == 2);
+    ofstest_check("vazios", sped_le("").ok && !sped_le("||").ok && !sped_le("|||").ok && sped_le("\r\n|0000|\r\n").registros[0].linha == 2);
+    ofstest_check("sem dados tem 9999 e tudo confere", ofs_array_len(sped_confere(sped_le(sped_monta([])).registros)) == 0);
+    forge erros: stone = 0;
+    forge casos: Array<obsidian> = ["9001|0", "C990|1", "C10|1"];
+    cycle (c in casos) { tremor { forge um: Array<SpedReg> = [reg(c)]; sped_monta(um); } catch (e) { erros = erros + 1; } }
+    tremor { forge um: Array<SpedReg> = [sped_reg(["C100", "a|b"])]; sped_monta(um); } catch (e) { erros = erros + 1; }
+    tremor { forge um: Array<SpedReg> = [reg("C100"), reg("D100"), reg("C100")]; sped_monta(um); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 5);
+    ofstest_resumo();
+}

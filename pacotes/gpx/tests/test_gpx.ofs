@@ -1,0 +1,26 @@
+// Testes do gpx.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/gpx.ofs}
+vein perto(a: crystal, b: crystal, e: crystal) -> bool { return a - b < e && b - a < e; }
+core main() {
+    ofstest_iniciar();
+    forge t: obsidian = "<?xml version=\"1.0\"?>\n<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><metadata><name>Serra &amp; mar</name></metadata><wpt lat=\"-23.5\" lon=\"-46.5\"><name>Mirante</name></wpt><trk><name>outra</name><trkseg><trkpt lat=\"0\" lon=\"0\"><ele>100</ele><time>2024-03-05T10:00:00Z</time></trkpt><trkpt lat=\"0\" lon=\"1\"><ele> 101.5 </ele><time>2024-03-05T10:30:00.500Z</time></trkpt></trkseg><trkseg><trkpt lat=\"10\" lon=\"1\"><ele>110</ele></trkpt><trkpt lat=\"10.0\" lon=\"1\"><time>2024-03-05T11:00:00-03:00</time></trkpt></trkseg></trk></gpx>";
+    forge g: Gpx = gpx_le(t);
+    ofstest_igual("le", g.erro, "");
+    ofstest_check("nome e marco", g.nome == "Serra & mar" && g.marcos[0].nome == "Mirante" && g.marcos[0].lat == -23.5);
+    ofstest_check("pontos", ofs_array_len(g.pontos) == 4 && g.pontos[1].altitude == 101.5 && g.pontos[1].lon == 1.0 && !g.pontos[3].tem_altitude && g.pontos[2].tempo == -1 && g.pontos[0].segmento == 0 && g.pontos[2].segmento == 1);
+    // um grau no equador: 111,19 km na esfera de raio medio
+    ofstest_check("distancia nao salta entre segmentos", perto(gpx_distancia(g), 111195.0, 100.0));
+    ofstest_check("subida ignora o ruido", perto(gpx_subida(g), 10.0, 0.001) && perto(gpx_subida(g, 0.0), 10.0, 0.001) && perto(gpx_subida(g, 20.0), 0.0, 0.001));
+    ofstest_igual_num("duracao com fuso", gpx_duracao(g), 4 * 3600);
+    forge s: obsidian = gpx_escreve(g);
+    forge h: Gpx = gpx_le(s);
+    ofstest_check("ida e volta", h.ok && gpx_escreve(h) == s && h.nome == g.nome && h.pontos[1].altitude == 101.5 && h.pontos[3].segmento == 1 && h.pontos[0].tempo == g.pontos[0].tempo);
+    ofstest_check("rota", gpx_le("<gpx><rte><name>R</name><rtept lat=\"1\" lon=\"2\"/></rte></gpx>").pontos[0].lon == 2.0);
+    ofstest_check("vazia", gpx_le("<gpx/>").ok && gpx_le(gpx_escreve(gpx_novo("x"))).nome == "x" && gpx_duracao(gpx_novo("")) == 0 && gpx_distancia(gpx_novo("")) == 0.0);
+    forge ruins: Array<obsidian> = ["", "<kml/>", "<gpx>", "<gpx><wpt lat=\"1\"/></gpx>", "<gpx><wpt lat=\"a\" lon=\"1\"/></gpx>", "<gpx><wpt lat=\"91\" lon=\"1\"/></gpx>", "<gpx><trk><trkseg><trkpt lat=\"1\" lon=\"1\"><ele>alto</ele></trkpt></trkseg></trk></gpx>", "<gpx><trk><trkseg><trkpt lat=\"1\" lon=\"1\"><time>ontem</time></trkpt></trkseg></trk></gpx>"];
+    forge ok: bool = true;
+    cycle (r in ruins) { if (gpx_le(r).ok) { ok = false; echo("aceitou ", r); } }
+    ofstest_check("malformados", ok);
+    ofstest_resumo();
+}

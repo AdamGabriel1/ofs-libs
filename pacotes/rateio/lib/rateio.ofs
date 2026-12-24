@@ -1,0 +1,64 @@
+// rateio: divide um valor inteiro (centavos, unidades) em proporcao a pesos sem sobrar nem faltar nada.
+// A sobra do arredondamento vai para quem perdeu mais na divisao; no empate, para quem vem antes (metodo dos maiores restos).
+
+monolith Rateio { ok: bool  erro: obsidian  partes: Array<stone> }
+
+// a * b / t, exato mesmo quando a * b nao cabe em 64 bits. Exige 0 <= b <= t. Quociente em [0], resto em [1].
+vein _rateio_muldiv(a: stone, b: stone, t: stone) -> Array<stone> {
+    forge q: stone = 0;
+    forge r: stone = 0;
+    forge bit: stone = 62;
+    while (bit >= 0) {
+        q = q * 2;
+        // r < t: compara antes de dobrar, para nao estourar
+        if (r >= t - r) { r = r - (t - r); q = q + 1; } else { r = r * 2; }
+        if (((a >> bit) & 1) == 1) { if (r >= t - b) { r = r - (t - b); q = q + 1; } else { r = r + b; } }
+        bit = bit - 1;
+    }
+    return [q, r];
+}
+
+// Divide `total` em proporcao a `pesos` (zero ou mais; ao menos um positivo). A soma das partes e sempre `total`, que pode ser negativo (estorno).
+// Quem tem peso 0 recebe 0.
+vein rateio_pesos(total: stone, pesos: Array<stone>) -> Rateio {
+    forge r: Rateio;
+    r.ok = false; r.erro = ""; r.partes = [];
+    if (total == -9223372036854775807 - 1) { r.erro = "total grande demais"; return r; }
+    forge soma: stone = 0;
+    cycle (p in pesos) {
+        if (p < 0) { r.erro = "peso negativo"; return r; }
+        if (soma > 9223372036854775807 - p) { r.erro = "pesos grandes demais"; return r; }
+        soma = soma + p;
+    }
+    if (soma == 0) { r.erro = "nenhum peso positivo"; return r; }
+    forge sinal: stone = 1;
+    if (total < 0) { sinal = -1; total = -total; }
+    forge restos: Array<stone> = [];
+    forge falta: stone = total;
+    cycle (p in pesos) {
+        forge d: Array<stone> = _rateio_muldiv(total, p, soma);
+        ofs_array_push(r.partes, d[0]);
+        ofs_array_push(restos, d[1]);
+        falta = falta - d[0];
+    }
+    // falta e menor que a quantidade de pesos
+    while (falta > 0) {
+        forge m: stone = 0;
+        forge i: stone = 1;
+        while (i < ofs_array_len(restos)) { if (restos[i] > restos[m]) { m = i; } i = i + 1; }
+        r.partes[m] = r.partes[m] + 1;
+        restos[m] = -1;
+        falta = falta - 1;
+    }
+    forge k: stone = 0;
+    while (k < ofs_array_len(r.partes)) { r.partes[k] = r.partes[k] * sinal; k = k + 1; }
+    r.ok = true;
+    return r;
+}
+
+// Divide em `n` partes iguais; as primeiras ficam com a unidade a mais.
+vein rateio_igual(total: stone, n: stone) -> Rateio {
+    forge p: Array<stone> = [];
+    while (n > 0) { ofs_array_push(p, 1); n = n - 1; }
+    return rateio_pesos(total, p);
+}

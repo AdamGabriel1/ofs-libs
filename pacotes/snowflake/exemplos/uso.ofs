@@ -1,0 +1,9 @@
+attach {F:../lib/snowflake.ofs}
+
+core main() {
+    forge g: Snowflake = sf_novo(1);
+    forge a: stone = sf_proximo(g);
+    forge b: stone = sf_proximo(g);
+    echo(b > a);                      // true
+    echo(sf_partes(a).maquina);       // 1
+}

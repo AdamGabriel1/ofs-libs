@@ -1,0 +1,12 @@
+attach {F:../lib/dns.ofs}
+
+core main() {
+    forge r: DnsRes = dns_consulta("exemplo.com", "MX");
+    if (!r.ok) { echo(r.erro); }
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.registros)) {
+        forge g: DnsRegistro = r.registros[i];
+        echo(g.prioridade, " ", g.valor);
+        i = i + 1;
+    }
+}

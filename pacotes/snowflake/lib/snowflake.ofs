@@ -1,0 +1,45 @@
+// snowflake: ids de 64 bits que crescem com o tempo e nao se repetem entre maquinas, sem combinar nada pela rede.
+// Bits: 41 de milissegundos desde a epoca, 10 da maquina, 12 de sequencia: ate 4096 ids por milissegundo em cada maquina, por 69 anos.
+attach {chrono}
+
+monolith Snowflake { maquina: stone  epoca: stone  ultimo: stone  seq: stone }
+monolith SnowflakePartes { instante: stone  maquina: stone  seq: stone }
+
+// Gerador para a `maquina` (0 a 1023, unica por processo). `epoca` em milissegundos desde 1970; o padrao e 1/1/2024. Nao mude a epoca depois de gerar ids.
+vein sf_novo(maquina: stone, epoca: stone = 1704067200000) -> Snowflake {
+    if (maquina < 0 || maquina > 1023) { quake "snowflake: maquina fora de 0 a 1023"; }
+    forge g: Snowflake;
+    g.maquina = maquina; g.epoca = epoca; g.ultimo = -1; g.seq = 0;
+    return g;
+}
+
+// Id para o instante `agora`, em milissegundos. -1 se os 4096 deste milissegundo acabaram, se o relogio voltou ou se a data nao cabe: tente de novo depois.
+vein sf_em(g: Snowflake, agora: stone) -> stone {
+    forge t: stone = agora - g.epoca;
+    if (t < 0 || t >= 1 << 41 || t < g.ultimo) { return -1; }
+    if (t == g.ultimo) {
+        if (g.seq == 4095) { return -1; }
+        g.seq = g.seq + 1;
+    } else { g.ultimo = t; g.seq = 0; }
+    return (t << 22) | (g.maquina << 12) | g.seq;
+}
+
+// Proximo id. Espera ate 5 segundos se o relogio do sistema voltar; se voltar mais que isso, interrompe com erro.
+vein sf_proximo(g: Snowflake) -> stone {
+    forge volta: stone = 0;
+    while (volta < 5000) {
+        forge id: stone = sf_em(g, chrono.now_ms());
+        if (id >= 0) { return id; }
+        chrono.sleep_ms(1);
+        volta = volta + 1;
+    }
+    quake "snowflake: relogio atrasado ou fora da faixa da epoca";
+    return -1;
+}
+
+// Separa um id: instante em milissegundos desde 1970, maquina e sequencia. Use a mesma epoca da geracao.
+vein sf_partes(id: stone, epoca: stone = 1704067200000) -> SnowflakePartes {
+    forge p: SnowflakePartes;
+    p.instante = (id >> 22) + epoca; p.maquina = (id >> 12) & 1023; p.seq = id & 4095;
+    return p;
+}

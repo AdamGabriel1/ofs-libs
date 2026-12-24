@@ -1,0 +1,12 @@
+name = merkle
+version = 0.1.0
+description = Arvore de Merkle com SHA-256 e provas de inclusao no formato da RFC 6962
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/merkle.ofs
+channel = beta
+tags = merkle, hash, prova, integridade
+include = lib
+
+[deps]
+hmac = ^0.1.0

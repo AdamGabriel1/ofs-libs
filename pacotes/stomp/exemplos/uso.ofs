@@ -1,0 +1,11 @@
+attach {F:../lib/stomp.ofs}
+
+core main() {
+    forge c: Stomp = stomp_conecta("127.0.0.1", 61613, "guest", "guest", "/");
+    if (!c.aberta) { quake c.erro; }
+    stomp_envia(c, "/queue/pedidos", "pedido 42", ["persistent:true"]);
+    stomp_assina(c, "/queue/pedidos");
+    forge m: StompMsg = stomp_recebe(c, 5);
+    if (m.ok) { echo(m.corpo); stomp_confirma(c, m); }
+    stomp_fecha(c);
+}

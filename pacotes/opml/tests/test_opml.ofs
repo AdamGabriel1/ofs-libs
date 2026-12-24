@@ -1,0 +1,26 @@
+// Testes do opml.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/opml.ofs}
+core main() {
+    ofstest_iniciar();
+    forge o: Opml = opml_novo("Meus <feeds>");
+    forge p: stone = opml_pasta(o, "Notícias");
+    forge b: stone = opml_pasta(o, "Brasil", p);
+    opml_feed(o, "A & B", "https://a.exemplo/feed?x=1&y=2", "https://a.exemplo", b);
+    opml_feed(o, "Solto", "https://b.exemplo/rss");
+    forge t: obsidian = opml_escreve(o);
+    forge l: Opml = opml_le(t);
+    ofstest_igual("le o que escreveu", l.erro, "");
+    ofstest_check("itens", ofs_array_len(l.itens) == 4 && l.titulo == "Meus <feeds>" && l.itens[2].url == "https://a.exemplo/feed?x=1&y=2" && l.itens[2].texto == "A & B" && l.itens[2].site == "https://a.exemplo" && l.itens[0].url == "");
+    ofstest_check("pastas", opml_caminho(l, 2) == "Notícias/Brasil" && opml_caminho(l, 3) == "" && l.itens[3].pasta == -1);
+    ofstest_igual("escreve igual", opml_escreve(l), t);
+    l = opml_le("<?xml version=\"1.0\"?>\n<opml version=\"1.0\"><head><title>T</title></head><body>\n<outline title=\"So titulo\" xmlUrl=\"u\"/><outline text=\"P\"><outline text=\"f\" xmlUrl=\"v\"/></outline></body></opml>");
+    ofstest_check("versao 1 com title", l.ok && l.itens[0].texto == "So titulo" && l.itens[2].pasta == 1);
+    ofstest_check("corpo vazio", opml_le("<opml><body/></opml>").ok);
+    ofstest_check("malformados", !opml_le("").ok && !opml_le("<rss/>").ok && !opml_le("<opml>").ok && opml_le("<opml/>").erro == "sem body");
+    forge erros: stone = 0;
+    tremor { opml_feed(o, "x", ""); } catch (e) { erros = erros + 1; }
+    tremor { opml_feed(o, "x", "u", "", 99); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 2);
+    ofstest_resumo();
+}

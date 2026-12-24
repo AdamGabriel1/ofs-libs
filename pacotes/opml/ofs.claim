@@ -1,0 +1,12 @@
+name = opml
+version = 0.1.0
+description = Listas de assinaturas de feeds em OPML
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/opml.ofs
+channel = beta
+tags = opml, feed, rss, xml
+include = lib
+
+[deps]
+xml = ^0.1.0

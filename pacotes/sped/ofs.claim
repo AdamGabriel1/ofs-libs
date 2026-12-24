@@ -1,0 +1,9 @@
+name = sped
+version = 0.1.0
+description = Leitura, escrita e conferencia de contagens de arquivos do SPED
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/sped.ofs
+channel = beta
+tags = sped, efd, ecd, fiscal, brasil
+include = lib

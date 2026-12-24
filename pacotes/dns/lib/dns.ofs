@@ -1,0 +1,290 @@
+// dns: consulta registros A, AAAA, CNAME, MX, TXT, NS, PTR e SRV direto em um servidor DNS, por UDP e, se a resposta for grande, por TCP.
+claim rift
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {fs}
+attach {random}
+attach {strbuf}
+attach {utf8}
+attach {F:../../codificacao/lib/codificacao.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// valor: IP, nome ou texto. prioridade so em MX e SRV; peso e porta so em SRV. ttl em segundos
+monolith DnsRegistro { nome: obsidian  tipo: obsidian  ttl: stone  valor: obsidian  prioridade: stone  peso: stone  porta: stone }
+// codigo: o da resposta (0 certo, 2 falha do servidor, 3 nome nao existe) ou -1 se nao houve resposta
+monolith DnsRes { ok: bool  erro: obsidian  codigo: stone  registros: Array<DnsRegistro> }
+
+vein _dns_tipo(t: obsidian) -> stone {
+    forge ns: Array<obsidian> = ["A", "NS", "CNAME", "PTR", "MX", "TXT", "AAAA", "SRV"];
+    forge cs: Array<stone> = [1, 2, 5, 12, 15, 16, 28, 33];
+    forge i: stone = 0;
+    while (i < 8) { if (ns[i] == t) { return cs[i]; } i = i + 1; }
+    return 0;
+}
+vein _dns_tipo_nome(c: stone) -> obsidian {
+    forge ns: Array<obsidian> = ["A", "NS", "CNAME", "PTR", "MX", "TXT", "AAAA", "SRV"];
+    cycle (n in ns) { if (_dns_tipo(n) == c) { return n; } }
+    return "";
+}
+
+// Poe o nome no pacote; false se nao for um nome valido.
+vein _dns_poe_nome(p: Array<stone>, nome: obsidian) -> bool {
+    forge n: stone = ofs_str_len(nome);
+    if (n > 0) { if (ofs_str_char_at(nome, n - 1) == 46) { n = n - 1; } }
+    if (n == 0 || n > 253) { return false; }
+    forge i: stone = 0;
+    while (i <= n) {
+        forge f: stone = i;
+        while (f < n) { forge c: stone = ofs_str_char_at(nome, f); if (c == 46) { break; } if (c <= 32 || c > 126) { return false; } f = f + 1; }
+        if (f == i || f - i > 63) { return false; }
+        ofs_array_push(p, f - i);
+        while (i < f) { ofs_array_push(p, ofs_str_char_at(nome, i)); i = i + 1; }
+        i = f + 1;
+    }
+    ofs_array_push(p, 0);
+    return true;
+}
+
+// Le um nome, seguindo os atalhos de compressao. fim[0] recebe onde ele acaba, ou -1 se estiver malformado.
+vein _dns_nome(p: Array<stone>, i: stone, fim: Array<stone>) -> obsidian {
+    forge b: StrBuf = strbuf.create(64);
+    forge n: stone = ofs_array_len(p);
+    fim[0] = -1;
+    forge depois: stone = -1;
+    forge saltos: stone = 0;
+    forge ok: bool = false;
+    while (i < n) {
+        forge k: stone = p[i];
+        if (k == 0) { ok = true; i = i + 1; break; }
+        if (k >= 192) {
+            if (i + 1 >= n) { break; }
+            if (depois < 0) { depois = i + 2; }
+            saltos = saltos + 1;
+            // atalho em circulo
+            if (saltos > 32) { break; }
+            i = (k & 63) * 256 + p[i + 1];
+        } else {
+            if (k > 63 || i + k >= n || strbuf.length(b) + k > 255) { break; }
+            if (strbuf.length(b) > 0) { strbuf.append(b, "."); }
+            forge j: stone = 1;
+            while (j <= k) { forge c: stone = p[i + j]; if (c <= 32 || c > 126) { c = 63; } strbuf.append_char(b, c); j = j + 1; }
+            i = i + k + 1;
+        }
+    }
+    if (ok) { fim[0] = i; if (depois >= 0) { fim[0] = depois; } }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+vein _dns_16(p: Array<stone>, i: stone) -> stone { return p[i] * 256 + p[i + 1]; }
+
+vein _dns_hex(v: stone) -> obsidian {
+    forge r: obsidian = "";
+    while (v > 0 || r == "") { r = ofs_str_substr("0123456789abcdef", v % 16, 1) + r; v = v / 16; }
+    return r;
+}
+
+// IPv6 na forma curta da RFC 5952: a maior sequencia de zeros vira "::".
+vein _dns_ipv6(p: Array<stone>, i: stone) -> obsidian {
+    forge melhor: stone = -1; forge tam: stone = 1;
+    forge g: stone = 0;
+    while (g < 8) {
+        forge f: stone = g;
+        while (f < 8) { if (_dns_16(p, i + f * 2) != 0) { break; } f = f + 1; }
+        if (f - g > tam) { melhor = g; tam = f - g; }
+        g = f + 1;
+    }
+    forge r: obsidian = "";
+    g = 0;
+    while (g < 8) {
+        if (g == melhor) { r = r + "::"; g = g + tam; }
+        else { if (g > 0 && g != melhor + tam || g > 0 && melhor < 0) { r = r + ":"; } r = r + _dns_hex(_dns_16(p, i + g * 2)); g = g + 1; }
+    }
+    return r;
+}
+
+vein _dns_erro(r: DnsRes, msg: obsidian) -> DnsRes { r.ok = false; r.erro = msg; r.registros = []; return r; }
+
+// Le uma resposta DNS em bytes para o pacote de pergunta `q`. Separada da rede para poder ser testada.
+vein _dns_resposta(q: Array<stone>, p: Array<stone>) -> DnsRes {
+    forge r: DnsRes;
+    r.ok = true; r.erro = ""; r.codigo = -1; r.registros = [];
+    forge n: stone = ofs_array_len(p);
+    if (n < 12) { return _dns_erro(r, "resposta curta"); }
+    r.codigo = p[3] & 15;
+    if (r.codigo == 3) { return _dns_erro(r, "nome nao existe"); }
+    if (r.codigo != 0) { return _dns_erro(r, "o servidor respondeu com o codigo " + r.codigo); }
+    forge i: stone = ofs_array_len(q);
+    forge quantos: stone = _dns_16(p, 6);
+    forge fim: Array<stone> = [0];
+    while (quantos > 0) {
+        forge g: DnsRegistro;
+        g.nome = _dns_nome(p, i, fim); g.valor = ""; g.prioridade = 0; g.peso = 0; g.porta = 0;
+        i = fim[0];
+        if (i < 0 || i + 10 > n) { return _dns_erro(r, "resposta malformada"); }
+        forge t: stone = _dns_16(p, i);
+        forge classe: stone = _dns_16(p, i + 2);
+        g.tipo = _dns_tipo_nome(t);
+        g.ttl = _dns_16(p, i + 4) * 65536 + _dns_16(p, i + 6);
+        forge d: stone = i + 10;
+        forge k: stone = _dns_16(p, i + 8);
+        i = d + k;
+        if (i > n) { return _dns_erro(r, "resposta malformada"); }
+        forge ok: bool = true;
+        if (t == 1) { ok = k == 4; if (ok) { g.valor = "" + p[d] + "." + p[d + 1] + "." + p[d + 2] + "." + p[d + 3]; } }
+        else if (t == 28) { ok = k == 16; if (ok) { g.valor = _dns_ipv6(p, d); } }
+        else if (t == 16) {
+            forge b: StrBuf = strbuf.create(256);
+            while (d < i) {
+                forge f: stone = d + 1 + p[d];
+                if (f > i) { ok = false; f = i; }
+                d = d + 1;
+                while (d < f) { if (p[d] != 0) { strbuf.append_char(b, p[d]); } d = d + 1; }
+            }
+            g.valor = strbuf.to_obsidian(b);
+            strbuf.release(b);
+        } else if (t == 2 || t == 5 || t == 12 || t == 15 || t == 33) {
+            if (t == 15) { ok = k > 2; if (ok) { g.prioridade = _dns_16(p, d); d = d + 2; } }
+            if (t == 33) { ok = k > 6; if (ok) { g.prioridade = _dns_16(p, d); g.peso = _dns_16(p, d + 2); g.porta = _dns_16(p, d + 4); d = d + 6; } }
+            if (ok) { g.valor = _dns_nome(p, d, fim); ok = fim[0] == i; }
+        }
+        if (!ok) { return _dns_erro(r, "registro malformado"); }
+        if (g.tipo != "" && classe == 1) { ofs_array_push(r.registros, g); }
+        quantos = quantos - 1;
+    }
+    return r;
+}
+
+fracture vein _dns_le(fd: stone, b: *stone, n: stone, tudo: bool) -> stone {
+    forge i: stone = 0;
+    while (i < n) {
+        // recv direto: net.udp_recv_bytes nao existe em versoes mais antigas do ofs
+        forge k: stone = recv(fd as i32, ((b as stone) + i) as obsidian, n - i, 0) as stone;
+        if (k <= 0) { return -1; }
+        i = i + k;
+        if (!tudo) { return i; }
+    }
+    return i;
+}
+
+// E a resposta da pergunta q? Mesmo id, bit de resposta e a pergunta repetida.
+vein _dns_confere(q: Array<stone>, p: Array<stone>) -> bool {
+    forge n: stone = ofs_array_len(q);
+    if (ofs_array_len(p) < n) { return false; }
+    if (p[0] != q[0] || p[1] != q[1] || p[2] < 128 || p[4] != 0 || p[5] != 1) { return false; }
+    forge i: stone = 12;
+    while (i < n) {
+        forge a: stone = q[i]; forge b: stone = p[i];
+        if (a >= 65 && a <= 90) { a = a + 32; }
+        if (b >= 65 && b <= 90) { b = b + 32; }
+        if (a != b) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+fracture vein _dns_fala(q: Array<stone>, ip: obsidian, porta: stone, tcp: bool) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge n: stone = ofs_array_len(q);
+    forge fd: stone = -1;
+    if (tcp) { fd = net.tcp_connect(ip, porta); } else { fd = net.udp_connect(ip, porta); }
+    if (fd < 0) { return r; }
+    forge b: *stone = ofs_alloc(65544);
+    forge pre: stone = 0;
+    if (tcp) { pre = 2; cod_put16be(b, 0, n); }
+    forge i: stone = 0;
+    while (i < n) { cod_put8(b, pre + i, q[i]); i = i + 1; }
+    if (net.tcp_send_bytes(fd, b, n + pre) == n + pre) {
+        forge voltas: stone = 0;
+        // no UDP pode chegar resposta forjada ou atrasada de outra pergunta: ignora e continua ouvindo
+        while (voltas < 16 && ofs_array_len(r) == 0) {
+            forge k: stone = 0;
+            if (tcp) { k = _dns_le(fd, b, 2, true); if (k == 2) { k = _dns_le(fd, b, cod_get16be(b, 0), true); } voltas = 16; }
+            else { k = _dns_le(fd, b, 65535, false); }
+            if (k < 0) { break; }
+            forge p: Array<stone> = [];
+            i = 0;
+            while (i < k) { ofs_array_push(p, cod_get8(b, i)); i = i + 1; }
+            if (_dns_confere(q, p)) { r = p; }
+            voltas = voltas + 1;
+        }
+    }
+    ofs_free(b);
+    net.tcp_close(fd);
+    return r;
+}
+
+// Primeiro servidor IPv4 de /etc/resolv.conf; "" se nao houver.
+vein dns_servidor_do_sistema() -> obsidian {
+    forge s: obsidian = fs.read("/etc/resolv.conf");
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge f: stone = i;
+        while (f < n) { if (ofs_str_char_at(s, f) == 10) { break; } f = f + 1; }
+        if (f - i > 11) {
+            if (ofs_str_substr(s, i, 10) == "nameserver") {
+                forge a: stone = i + 10;
+                while (a < f) { if (ofs_str_char_at(s, a) > 32) { break; } a = a + 1; }
+                forge b: stone = a;
+                while (b < f) { if (ofs_str_char_at(s, b) <= 32) { break; } b = b + 1; }
+                forge ip: obsidian = ofs_str_substr(s, a, b - a);
+                if (net.is_ipv4(ip)) { return ip; }
+            }
+        }
+        i = f + 1;
+    }
+    return "";
+}
+
+// Consulta `nome` com o tipo "A", "AAAA", "CNAME", "MX", "TXT", "NS", "PTR" ou "SRV". `servidor` e um IPv4; "" usa o do sistema. Tenta 2 vezes, com `prazo` segundos cada.
+// ok com lista vazia quer dizer que o nome existe, mas sem esse tipo. Consulta A pode trazer tambem os CNAME do caminho: olhe o tipo de cada registro.
+vein dns_consulta(nome: obsidian, tipo: obsidian, servidor: obsidian = "", porta: stone = 53, prazo: stone = 3) -> DnsRes {
+    forge r: DnsRes;
+    r.ok = false; r.erro = ""; r.codigo = -1; r.registros = [];
+    forge t: stone = _dns_tipo(tipo);
+    if (t == 0) { quake "dns: tipo de registro desconhecido: " + tipo; }
+    if (servidor == "") { servidor = dns_servidor_do_sistema(); }
+    if (!net.is_ipv4(servidor)) { return _dns_erro(r, "servidor DNS invalido: precisa ser um IPv4"); }
+    // id sorteado: com id previsivel seria facil forjar uma resposta
+    forge h: Array<stone> = _dns_id();
+    forge q: Array<stone> = [h[0], h[1], 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+    if (!_dns_poe_nome(q, nome)) { return _dns_erro(r, "nome invalido"); }
+    ofs_array_push(q, 0); ofs_array_push(q, t); ofs_array_push(q, 0); ofs_array_push(q, 1);
+    forge antes: stone = net.timeout_s;
+    net.timeout_s = prazo;
+    forge p: Array<stone> = _dns_fala(q, servidor, porta, false);
+    if (ofs_array_len(p) == 0) { p = _dns_fala(q, servidor, porta, false); }
+    // bit TC: a resposta nao coube no UDP
+    if (ofs_array_len(p) > 0) { if ((p[2] & 2) != 0) { p = _dns_fala(q, servidor, porta, true); } }
+    net.timeout_s = antes;
+    if (ofs_array_len(p) == 0) { return _dns_erro(r, "o servidor nao respondeu"); }
+    return _dns_resposta(q, p);
+}
+
+vein _dns_hexval(c: stone) -> stone { if (c <= 57) { return c - 48; } return c - 87; }
+
+vein _dns_id() -> Array<stone> {
+    forge h: obsidian = random.secure_bytes(2);
+    forge a: stone = _dns_hexval(ofs_str_char_at(h, 0)) * 16 + _dns_hexval(ofs_str_char_at(h, 1));
+    forge b: stone = _dns_hexval(ofs_str_char_at(h, 2)) * 16 + _dns_hexval(ofs_str_char_at(h, 3));
+    return [a, b];
+}
+
+// Nome para a consulta PTR de um IPv4: "8.8.4.4" vira "4.4.8.8.in-addr.arpa". "" se nao for um IPv4.
+vein dns_reverso(ip: obsidian) -> obsidian {
+    if (!net.is_ipv4(ip)) { return ""; }
+    forge r: obsidian = "in-addr.arpa";
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(ip);
+    while (i <= n) {
+        forge f: stone = i;
+        while (f < n) { if (ofs_str_char_at(ip, f) == 46) { break; } f = f + 1; }
+        r = ofs_str_substr(ip, i, f - i) + "." + r;
+        i = f + 1;
+    }
+    return r;
+}

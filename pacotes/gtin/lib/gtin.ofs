@@ -1,0 +1,61 @@
+// gtin: confere codigos de barras de produto (GTIN-8, 12, 13 e 14, os antigos EAN e UPC) e diz de onde e o prefixo GS1.
+
+vein _gtin_digitos(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c < 48 || c > 57) { return false; } i = i + 1; }
+    return i > 0;
+}
+
+// Digito verificador para um codigo ainda sem ele, de qualquer tamanho. -1 se tiver algo alem de digitos.
+vein gtin_dv(base: obsidian) -> stone {
+    if (!_gtin_digitos(base)) { return -1; }
+    forge t: stone = 0;
+    forge n: stone = ofs_str_len(base);
+    forge i: stone = 0;
+    while (i < n) { forge p: stone = 3; if ((n - i) % 2 == 0) { p = 1; } t = t + (ofs_str_char_at(base, i) - 48) * p; i = i + 1; }
+    return (10 - t % 10) % 10;
+}
+
+// Codigo de 8, 12, 13 ou 14 digitos com o verificador certo?
+vein gtin_valido(s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    if (n != 8 && n != 12 && n != 13 && n != 14) { return false; }
+    if (!_gtin_digitos(s)) { return false; }
+    if (ofs_obsidian_to_stone(s) == 0) { return false; }
+    return gtin_dv(ofs_str_substr(s, 0, n - 1)) == ofs_str_char_at(s, n - 1) - 48;
+}
+
+// O codigo com 14 digitos, com zeros a esquerda: a forma certa de guardar e comparar. "" se for invalido.
+vein gtin_14(s: obsidian) -> obsidian {
+    if (!gtin_valido(s)) { return ""; }
+    while (ofs_str_len(s) < 14) { s = "0" + s; }
+    return s;
+}
+
+// GTIN-14 da caixa que leva varias unidades do produto. `nivel` de 1 a 8 diferencia os tamanhos de caixa. "" se for invalido ou se ja for de caixa.
+vein gtin_caixa(unidade: obsidian, nivel: stone) -> obsidian {
+    forge g: obsidian = gtin_14(unidade);
+    if (g == "" || nivel < 1 || nivel > 8) { return ""; }
+    if (ofs_str_char_at(g, 0) != 48) { return ""; }
+    forge b: obsidian = "" + nivel + ofs_str_substr(g, 1, 12);
+    return b + gtin_dv(b);
+}
+
+// Prefixo GS1: onde a empresa registrou o codigo, que pode nao ser onde o produto foi feito. "Uso interno" vale so dentro da loja. "" se for invalido ou sem dono conhecido.
+vein gtin_origem(s: obsidian) -> obsidian {
+    if (!gtin_valido(s)) { return ""; }
+    forge p: stone = 0;
+    // o GTIN-8 tem prefixo proprio nos tres primeiros digitos
+    if (ofs_str_len(s) == 8) { p = ofs_obsidian_to_stone(ofs_str_substr(s, 0, 3)); }
+    else { p = ofs_obsidian_to_stone(ofs_str_substr(gtin_14(s), 1, 3)); }
+    // inicio, fim e nome, separados por espaco e ;
+    forge t: obsidian = "000019Estados Unidos;020029Uso interno;030039Estados Unidos;040049Uso interno;050059Cupons;060139Estados Unidos;200299Uso interno;300379França;380380Bulgária;383383Eslovênia;385385Croácia;387387Bósnia e Herzegovina;389389Montenegro;400440Alemanha;450459Japão;460469Rússia;470470Quirguistão;471471Taiwan;474474Estônia;475475Letônia;476476Azerbaijão;477477Lituânia;478478Uzbequistão;479479Sri Lanka;480480Filipinas;481481Belarus;482482Ucrânia;484484Moldávia;485485Armênia;486486Geórgia;487487Cazaquistão;489489Hong Kong;490499Japão;500509Reino Unido;520521Grécia;528528Líbano;529529Chipre;530530Albânia;531531Macedônia do Norte;535535Malta;539539Irlanda;540549Bélgica e Luxemburgo;560560Portugal;569569Islândia;570579Dinamarca;590590Polônia;594594Romênia;599599Hungria;600601África do Sul;603603Gana;609609Maurício;611611Marrocos;613613Argélia;616616Quênia;619619Tunísia;621621Síria;622622Egito;625625Jordânia;626626Irã;627627Kuwait;628628Arábia Saudita;629629Emirados Árabes Unidos;640649Finlândia;690699China;700709Noruega;729729Israel;730739Suécia;740740Guatemala;741741El Salvador;742742Honduras;743743Nicarágua;744744Costa Rica;745745Panamá;746746República Dominicana;750750México;754755Canadá;759759Venezuela;760769Suíça;770771Colômbia;773773Uruguai;775775Peru;777777Bolívia;778779Argentina;780780Chile;784784Paraguai;786786Equador;789790Brasil;800839Itália;840849Espanha;850850Cuba;858858Eslováquia;859859Tchéquia;860860Sérvia;865865Mongólia;867867Coreia do Norte;868869Turquia;870879Países Baixos;880881Coreia do Sul;884884Camboja;885885Tailândia;888888Singapura;890890Índia;893893Vietnã;896896Paquistão;899899Indonésia;900919Áustria;930939Austrália;940949Nova Zelândia;955955Malásia;958958Macau;977977ISSN;978979ISBN;980980Recibos;981984Cupons;990999Cupons;";
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) {
+        forge f: stone = i;
+        while (ofs_str_char_at(t, f) != 59) { f = f + 1; }
+        if (p >= ofs_obsidian_to_stone(ofs_str_substr(t, i, 3)) && p <= ofs_obsidian_to_stone(ofs_str_substr(t, i + 3, 3))) { return ofs_str_substr(t, i + 6, f - i - 6); }
+        i = f + 1;
+    }
+    return "";
+}

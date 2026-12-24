@@ -1,0 +1,9 @@
+attach {F:../lib/merkle.ofs}
+
+core main() {
+    forge m: Merkle = mk_novo(["nota 1", "nota 2", "nota 3"]);
+    forge raiz: obsidian = mk_raiz(m);
+    forge prova: Array<obsidian> = mk_prova(m, 1);
+    echo(mk_confere(raiz, 3, 1, "nota 2", prova));    // true
+    echo(mk_confere(raiz, 3, 1, "nota X", prova));    // false
+}

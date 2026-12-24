@@ -1,0 +1,155 @@
+// gpx: le e escreve trilhas de GPS em GPX 1.1, com distancia, subida e duracao.
+attach {chrono}
+attach {strbuf}
+attach {F:../../geo/lib/geo.ofs}
+attach {F:../../xml/lib/xml.ofs}
+
+// altitude em metros, se tem_altitude. tempo em segundos desde 1970, ou -1. segmento muda quando o aparelho perdeu o sinal ou foi pausado
+monolith GpxPonto { lat: crystal  lon: crystal  tem_altitude: bool  altitude: crystal  tempo: stone  segmento: stone }
+monolith GpxMarco { nome: obsidian  lat: crystal  lon: crystal }
+monolith Gpx { ok: bool  erro: obsidian  nome: obsidian  pontos: Array<GpxPonto>  marcos: Array<GpxMarco> }
+
+// Trilha vazia.
+vein gpx_novo(nome: obsidian) -> Gpx { forge g: Gpx; g.ok = true; g.erro = ""; g.nome = nome; g.pontos = []; g.marcos = []; return g; }
+
+// Ponto de trilha. Ponha com ofs_array_push em g.pontos e, se tiver, preencha altitude e tem_altitude.
+vein gpx_ponto(lat: crystal, lon: crystal, tempo: stone = -1, segmento: stone = 0) -> GpxPonto {
+    if (!geo_valido(geo_ponto(lat, lon))) { quake "gpx: coordenada fora da faixa"; }
+    forge p: GpxPonto;
+    p.lat = lat; p.lon = lon; p.tem_altitude = false; p.altitude = 0.0; p.tempo = tempo; p.segmento = segmento;
+    return p;
+}
+
+// O texto inteiro e um numero decimal?
+vein _gpx_num(s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0; forge d: stone = 0; forge pt: stone = 0;
+    if (n > 0) { if (ofs_str_char_at(s, 0) == 45 || ofs_str_char_at(s, 0) == 43) { i = 1; } }
+    while (i < n) { forge c: stone = ofs_str_char_at(s, i); if (c == 46) { pt = pt + 1; } else if (c >= 48 && c <= 57) { d = d + 1; } else { return false; } i = i + 1; }
+    return d > 0 && pt < 2;
+}
+
+vein _gpx_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0; forge b: stone = ofs_str_len(s);
+    while (a < b) { if (ofs_str_char_at(s, a) > 32) { break; } a = a + 1; }
+    while (b > a) { if (ofs_str_char_at(s, b - 1) > 32) { break; } b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+// Le o texto de um arquivo GPX 1.0 ou 1.1: pontos das trilhas (trk), das rotas (rte) e marcos (wpt).
+vein gpx_le(texto: obsidian) -> Gpx {
+    forge g: Gpx = gpx_novo("");
+    g.ok = false;
+    if (ofs_str_len(texto) >= 3) { if (ofs_str_char_at(texto, 0) == 239) { texto = ofs_str_substr(texto, 3, ofs_str_len(texto) - 3); } }
+    forge d: Xml = xml_parse(texto);
+    if (!d.ok) { g.erro = d.erro + " na linha " + d.linha; return g; }
+    if (d.nome[0] != "gpx") { g.erro = "nao e um GPX"; return g; }
+    // posicao do ponto ou marco que cada no virou
+    forge vira: Array<stone> = [];
+    forge seg: stone = -1;
+    forge a: stone = 0;
+    forge n: stone = 0;
+    while (n < ofs_array_len(d.tipo)) {
+        ofs_array_push(vira, -1);
+        forge nome: obsidian = d.nome[n];
+        forge lat: obsidian = ""; forge lon: obsidian = "";
+        while (a < ofs_array_len(d.adono)) {
+            if (d.adono[a] != n) { break; }
+            if (d.anome[a] == "lat") { lat = _gpx_apara(d.avalor[a]); } else if (d.anome[a] == "lon") { lon = _gpx_apara(d.avalor[a]); }
+            a = a + 1;
+        }
+        if (d.tipo[n] == 1) {
+            // texto de <ele>, <time> ou <name>: o avo diz de quem
+            forge campo: stone = d.pai[n];
+            forge dono: stone = d.pai[campo];
+            forge s: obsidian = _gpx_apara(d.texto[n]);
+            if (dono >= 0) {
+                forge c: obsidian = d.nome[campo]; forge q: obsidian = d.nome[dono];
+                forge v: stone = vira[dono];
+                if (c == "name" && q == "wpt") { g.marcos[v].nome = s; }
+                else if (c == "name" && g.nome == "" && (q == "trk" || q == "metadata" || q == "gpx" || q == "rte")) { g.nome = s; }
+                else if (v >= 0 && q != "wpt") {
+                    if (c == "ele") { if (!_gpx_num(s)) { g.erro = "altitude invalida: " + s; return g; } g.pontos[v].altitude = ofs_obsidian_to_crystal(s); g.pontos[v].tem_altitude = true; }
+                    else if (c == "time") { forge tp: stone = chrono.parse_iso(s); if (tp < 0) { g.erro = "horario invalido: " + s; return g; } g.pontos[v].tempo = tp; }
+                }
+            }
+        } else if (nome == "trkseg" || nome == "rte") { seg = seg + 1; }
+        else if (nome == "trkpt" || nome == "rtept" || nome == "wpt") {
+            if (!_gpx_num(lat) || !_gpx_num(lon)) { g.erro = "ponto sem lat ou lon"; return g; }
+            forge gp: GeoPonto = geo_ponto(ofs_obsidian_to_crystal(lat), ofs_obsidian_to_crystal(lon));
+            if (!geo_valido(gp)) { g.erro = "coordenada fora da faixa"; return g; }
+            if (nome == "wpt") { forge m: GpxMarco; m.nome = ""; m.lat = gp.lat; m.lon = gp.lon; vira[n] = ofs_array_len(g.marcos); ofs_array_push(g.marcos, m); }
+            else { forge p: GpxPonto = gpx_ponto(gp.lat, gp.lon, -1, seg); vira[n] = ofs_array_len(g.pontos); ofs_array_push(g.pontos, p); }
+        }
+        n = n + 1;
+    }
+    g.ok = true;
+    return g;
+}
+
+// O texto do arquivo GPX 1.1.
+vein gpx_escreve(g: Gpx) -> obsidian {
+    forge b: StrBuf = strbuf.create(4096);
+    strbuf.append(b, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"ofs-gpx\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
+    forge i_m: stone = 0;
+    while (i_m < ofs_array_len(g.marcos)) {
+        forge m: GpxMarco = g.marcos[i_m];
+        i_m = i_m + 1; strbuf.append(b, "<wpt lat=\"" + m.lat + "\" lon=\"" + m.lon + "\"><name>" + xml_escapa(m.nome) + "</name></wpt>\n"); }
+    strbuf.append(b, "<trk><name>" + xml_escapa(g.nome) + "</name>");
+    forge i: stone = 0;
+    while (i < ofs_array_len(g.pontos)) {
+        forge p: GpxPonto = g.pontos[i];
+        forge abre: bool = i == 0;
+        if (i > 0) { if (g.pontos[i - 1].segmento != p.segmento) { abre = true; strbuf.append(b, "</trkseg>"); } }
+        if (abre) { strbuf.append(b, "<trkseg>\n"); }
+        strbuf.append(b, "<trkpt lat=\"" + p.lat + "\" lon=\"" + p.lon + "\">");
+        if (p.tem_altitude) { strbuf.append(b, "<ele>" + p.altitude + "</ele>"); }
+        if (p.tempo >= 0) { strbuf.append(b, "<time>" + chrono.format(p.tempo, "%Y-%m-%dT%H:%M:%SZ") + "</time>"); }
+        strbuf.append(b, "</trkpt>\n");
+        i = i + 1;
+    }
+    if (i > 0) { strbuf.append(b, "</trkseg>"); }
+    strbuf.append(b, "</trk>\n</gpx>\n");
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Distancia percorrida em metros, na horizontal. Nao soma o salto entre um segmento e outro.
+vein gpx_distancia(g: Gpx) -> crystal {
+    forge s: crystal = 0.0;
+    forge i: stone = 1;
+    while (i < ofs_array_len(g.pontos)) {
+        forge a: GpxPonto = g.pontos[i - 1]; forge b: GpxPonto = g.pontos[i];
+        if (a.segmento == b.segmento) { s = s + geo_distancia(geo_ponto(a.lat, a.lon), geo_ponto(b.lat, b.lon)); }
+        i = i + 1;
+    }
+    return s;
+}
+
+// Subida acumulada em metros. So conta quando passa de `ruido` metros, porque a altitude do GPS treme.
+vein gpx_subida(g: Gpx, ruido: crystal = 3.0) -> crystal {
+    forge s: crystal = 0.0;
+    forge base: crystal = 0.0;
+    forge tem: bool = false;
+    forge i_p: stone = 0;
+    while (i_p < ofs_array_len(g.pontos)) {
+        forge p: GpxPonto = g.pontos[i_p];
+        i_p = i_p + 1;
+        if (p.tem_altitude) {
+            if (!tem || p.altitude < base) { base = p.altitude; tem = true; }
+            else if (p.altitude - base >= ruido) { s = s + p.altitude - base; base = p.altitude; }
+        }
+    }
+    return s;
+}
+
+// Segundos entre o primeiro e o ultimo ponto com horario. 0 se nao houver.
+vein gpx_duracao(g: Gpx) -> stone {
+    forge a: stone = -1; forge b: stone = -1;
+    forge i_p2: stone = 0;
+    while (i_p2 < ofs_array_len(g.pontos)) {
+        forge p: GpxPonto = g.pontos[i_p2];
+        i_p2 = i_p2 + 1; if (p.tempo >= 0) { if (a < 0) { a = p.tempo; } b = p.tempo; } }
+    return b - a;
+}

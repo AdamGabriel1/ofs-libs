@@ -1,0 +1,407 @@
+// eml: monta e le mensagens de e-mail (MIME): texto, HTML, anexos e acentos no assunto. Para enviar, passe o resultado ao pacote smtp-cliente.
+claim rift
+attach {strbuf}
+attach {utf8}
+attach {chrono}
+attach {random}
+attach {F:../../codificacao/lib/codificacao.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// Uma parte sem outras dentro. texto so vem em text/*, ja em UTF-8; conteudo sao os bytes decodificados
+monolith EmlParte { tipo: obsidian  nome: obsidian  cid: obsidian  anexo: bool  texto: obsidian  conteudo: Array<stone> }
+// nomes e valores dos cabecalhos, na ordem, com os acentos decodificados
+monolith Eml { ok: bool  erro: obsidian  nomes: Array<obsidian>  valores: Array<obsidian>  partes: Array<EmlParte> }
+
+vein _eml_ascii(s: obsidian) -> bool { forge n: stone = ofs_str_len(s); forge i: stone = 0; while (i < n) { forge c: stone = ofs_str_char_at(s, i); if (c < 32 || c > 126) { return false; } i = i + 1; } return true; }
+
+fracture vein _eml_b64(b: Array<stone>, ini: stone, fim: stone) -> obsidian {
+    forge p: *stone = ofs_alloc(fim - ini + 8);
+    forge i: stone = ini;
+    while (i < fim) { cod_put8(p, i - ini, b[i]); i = i + 1; }
+    forge r: obsidian = cod_b64_encode(p, fim - ini);
+    ofs_free(p);
+    return r;
+}
+
+// Bytes de um texto.
+vein eml_bytes(s: obsidian) -> Array<stone> { forge r: Array<stone> = []; forge n: stone = ofs_str_len(s); forge i: stone = 0; while (i < n) { ofs_array_push(r, ofs_str_char_at(s, i)); i = i + 1; } return r; }
+
+// Texto de cabecalho com acentos no formato =?UTF-8?B?...?= (RFC 2047), em pedacos que nao cortam caractere.
+vein _eml_cod(s: obsidian) -> obsidian {
+    if (_eml_ascii(s) && !ofs_str_contains(s, "=?")) { return s; }
+    forge b: Array<stone> = eml_bytes(s);
+    forge n: stone = ofs_array_len(b);
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < n) {
+        // 39 bytes dao 52 em base64: a linha fica abaixo de 78 com o nome do cabecalho
+        forge f: stone = i + 39;
+        if (f >= n) { f = n; } else { while (f > i + 35 && (b[f] & 192) == 128) { f = f - 1; } }
+        if (r != "") { r = r + "\r\n "; }
+        r = r + "=?UTF-8?B?" + _eml_b64(b, i, f) + "?=";
+        i = f;
+    }
+    return r;
+}
+
+vein _eml_sem_quebra(s: obsidian) -> void { if (ofs_str_contains(s, "\r") || ofs_str_contains(s, "\n")) { quake "eml: quebra de linha em cabecalho"; } }
+
+// Endereco com nome: eml_endereco("José", "jose@exemplo.com"). Junte varios com ", ".
+vein eml_endereco(nome: obsidian, email: obsidian) -> obsidian {
+    _eml_sem_quebra(nome + email);
+    if (!_eml_ascii(email) || ofs_str_contains(email, "<") || ofs_str_contains(email, ">") || ofs_str_contains(email, " ") || ofs_str_contains(email, ",") || !ofs_str_contains(email, "@")) { quake "eml: e-mail invalido: " + email; }
+    if (nome == "") { return email; }
+    if (!_eml_ascii(nome)) { return _eml_cod(nome) + " <" + email + ">"; }
+    forge q: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(nome)) { forge c: stone = ofs_str_char_at(nome, i); if (c == 34 || c == 92) { q = q + "\\"; } q = q + ofs_str_substr(nome, i, 1); i = i + 1; }
+    return "\"" + q + "\" <" + email + ">";
+}
+
+// Anexo com os bytes do arquivo. `tipo` e o MIME, como "application/pdf".
+vein eml_anexo(nome: obsidian, tipo: obsidian, conteudo: Array<stone>) -> EmlParte {
+    _eml_sem_quebra(nome + tipo);
+    forge p: EmlParte;
+    p.tipo = tipo; p.nome = nome; p.cid = ""; p.anexo = true; p.texto = ""; p.conteudo = conteudo;
+    return p;
+}
+
+vein _eml_corpo(b: StrBuf, tipo: obsidian, extra: obsidian, dados: Array<stone>) -> void {
+    strbuf.append(b, "Content-Type: " + tipo + "\r\nContent-Transfer-Encoding: base64\r\n" + extra + "\r\n");
+    forge n: stone = ofs_array_len(dados);
+    forge i: stone = 0;
+    while (i < n) { forge f: stone = i + 57; if (f > n) { f = n; } strbuf.append(b, _eml_b64(dados, i, f) + "\r\n"); i = f; }
+}
+
+// Nome de arquivo no parametro filename: simples se for ASCII, senao como manda a RFC 2231.
+vein _eml_arquivo(nome: obsidian) -> obsidian {
+    if (_eml_ascii(nome) && !ofs_str_contains(nome, "\"") && !ofs_str_contains(nome, "\\")) { return "filename=\"" + nome + "\""; }
+    forge r: obsidian = "filename*=UTF-8''";
+    forge i: stone = 0;
+    while (i < ofs_str_len(nome)) {
+        forge c: stone = ofs_str_char_at(nome, i);
+        if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 46 || c == 95) { r = r + ofs_str_substr(nome, i, 1); }
+        else { r = r + "%" + ofs_str_substr("0123456789ABCDEF", c / 16, 1) + ofs_str_substr("0123456789ABCDEF", c % 16, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Mensagem pronta para envio. `de` e `para` vem de eml_endereco. `html` pode ser "", e `anexos` e `extras` podem ser []. `extras` sao cabecalhos a mais, como "Reply-To: a@b.com". `quando` em segundos; -1 usa agora.
+// Copia oculta nao entra aqui: passe o endereco so ao servidor SMTP.
+vein eml_monta(de: obsidian, para: obsidian, assunto: obsidian, texto: obsidian, html: obsidian, anexos: Array<EmlParte>, extras: Array<obsidian>, quando: stone = -1) -> obsidian {
+    // os enderecos com acento podem trazer a dobra "\r\n " do proprio eml_endereco
+    if (!_eml_dobra_ok(de) || !_eml_dobra_ok(para)) { quake "eml: quebra de linha em cabecalho"; }
+    _eml_sem_quebra(assunto);
+    if (quando < 0) { quando = chrono.unix(); }
+    forge sep: obsidian = "=_" + random.secure_bytes(12);
+    forge b: StrBuf = strbuf.create(4096);
+    forge dominio: obsidian = "localhost";
+    forge i: stone = ofs_str_len(de) - 1;
+    while (i > 0) { if (ofs_str_char_at(de, i) == 64) { dominio = ofs_str_substr(de, i + 1, ofs_str_len(de) - i - 1); break; } i = i - 1; }
+    if (ofs_str_char_at(dominio, ofs_str_len(dominio) - 1) == 62) { dominio = ofs_str_substr(dominio, 0, ofs_str_len(dominio) - 1); }
+    strbuf.append(b, "Date: " + chrono.format(quando, "%a, %d %b %Y %H:%M:%S +0000") + "\r\nFrom: " + de + "\r\nTo: " + para + "\r\nSubject: " + _eml_cod(assunto) + "\r\nMessage-ID: <" + random.secure_bytes(16) + "@" + dominio + ">\r\nMIME-Version: 1.0\r\n");
+    cycle (x in extras) { _eml_sem_quebra(x); if (!ofs_str_contains(x, ": ") || !_eml_ascii(x)) { quake "eml: cabecalho extra invalido: " + x; } strbuf.append(b, x + "\r\n"); }
+    forge misto: bool = ofs_array_len(anexos) > 0;
+    if (misto) { strbuf.append(b, "Content-Type: multipart/mixed; boundary=\"" + sep + "m\"\r\n\r\n--" + sep + "m\r\n"); }
+    if (html == "") { _eml_corpo(b, "text/plain; charset=utf-8", "", eml_bytes(texto)); }
+    else {
+        // o leitor mostra a ultima versao que souber abrir
+        strbuf.append(b, "Content-Type: multipart/alternative; boundary=\"" + sep + "a\"\r\n\r\n--" + sep + "a\r\n");
+        _eml_corpo(b, "text/plain; charset=utf-8", "", eml_bytes(texto));
+        strbuf.append(b, "--" + sep + "a\r\n");
+        _eml_corpo(b, "text/html; charset=utf-8", "", eml_bytes(html));
+        strbuf.append(b, "--" + sep + "a--\r\n");
+    }
+    if (misto) {
+        forge i_p: stone = 0;
+        while (i_p < ofs_array_len(anexos)) {
+            forge p: EmlParte = anexos[i_p];
+            i_p = i_p + 1;
+            strbuf.append(b, "--" + sep + "m\r\n");
+            _eml_corpo(b, p.tipo, "Content-Disposition: attachment; " + _eml_arquivo(p.nome) + "\r\n", p.conteudo);
+        }
+        strbuf.append(b, "--" + sep + "m--\r\n");
+    }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Toda quebra e "\r\n " seguida de "=?", como sai de _eml_cod?
+vein _eml_dobra_ok(s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 13) { if (i + 5 > n) { return false; } if (ofs_str_substr(s, i, 5) != "\r\n =?") { return false; } i = i + 1; }
+        else if (c == 10) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+vein _eml_hex(c: stone) -> stone { if (c >= 48 && c <= 57) { return c - 48; } if (c >= 65 && c <= 70) { return c - 55; } if (c >= 97 && c <= 102) { return c - 87; } return -1; }
+
+// Decodifica base64 ignorando o que nao for do alfabeto, como pede a RFC 2045.
+vein _eml_deb64(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge n: stone = ofs_str_len(s);
+    forge v: stone = 0; forge bits: stone = 0; forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge d: stone = -1;
+        if (c >= 65 && c <= 90) { d = c - 65; } else if (c >= 97 && c <= 122) { d = c - 71; } else if (c >= 48 && c <= 57) { d = c + 4; } else if (c == 43) { d = 62; } else if (c == 47) { d = 63; } else if (c == 61) { v = 0; bits = 0; }
+        if (d >= 0) { v = (v << 6) | d; bits = bits + 6; if (bits >= 8) { bits = bits - 8; ofs_array_push(r, (v >> bits) & 255); v = v & ((1 << bits) - 1); } }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Quoted-printable. Com `cabecalho`, "_" vale espaco (RFC 2047).
+vein _eml_deqp(s: obsidian, cabecalho: bool) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 95 && cabecalho) { ofs_array_push(r, 32); }
+        else if (c == 61) {
+            forge f: stone = i + 1;
+            while (f < n) { forge e: stone = ofs_str_char_at(s, f); if (e != 32 && e != 9 && e != 13) { break; } f = f + 1; }
+            forge a: stone = -1; forge b: stone = -1;
+            if (i + 2 < n) { a = _eml_hex(ofs_str_char_at(s, i + 1)); b = _eml_hex(ofs_str_char_at(s, i + 2)); }
+            if (a >= 0 && b >= 0) { ofs_array_push(r, a * 16 + b); i = i + 2; }
+            else if (f >= n) { i = n; }
+            else if (ofs_str_char_at(s, f) == 10) { i = f; }
+            else { ofs_array_push(r, 61); }
+        }
+        else { ofs_array_push(r, c); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Bytes no `charset` para texto UTF-8. Charset desconhecido e tratado como UTF-8; byte 0 e pulado.
+vein _eml_utf8(b: Array<stone>, charset: obsidian) -> obsidian {
+    forge s: StrBuf = strbuf.create(ofs_array_len(b) + 16);
+    charset = utf8.lower(charset);
+    forge latim: bool = charset == "iso-8859-1" || charset == "latin1" || charset == "windows-1252" || charset == "cp1252" || charset == "iso-8859-15";
+    // 0x80 a 0x9F no windows-1252; quem declara iso-8859-1 costuma mandar windows-1252
+    forge w: Array<stone> = [8364, 129, 8218, 402, 8222, 8230, 8224, 8225, 710, 8240, 352, 8249, 338, 141, 381, 143, 144, 8216, 8217, 8220, 8221, 8226, 8211, 8212, 732, 8482, 353, 8250, 339, 157, 382, 376];
+    cycle (x in b) {
+        if (x == 0) { }
+        else if (!latim || x < 128) { strbuf.append_char(s, x); }
+        else if (x == 164 && charset == "iso-8859-15") { strbuf.append(s, utf8.encode(8364)); }
+        else if (x < 160) { strbuf.append(s, utf8.encode(w[x - 128])); }
+        else { strbuf.append(s, utf8.encode(x)); }
+    }
+    forge r: obsidian = strbuf.to_obsidian(s);
+    strbuf.release(s);
+    return r;
+}
+
+vein _eml_acha(s: obsidian, c: stone, i: stone) -> stone { forge n: stone = ofs_str_len(s); while (i < n) { if (ofs_str_char_at(s, i) == c) { return i; } i = i + 1; } return -1; }
+
+// Decodifica os trechos =?charset?B?...?= e =?charset?Q?...?= de um cabecalho.
+vein eml_decodifica(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge n: stone = ofs_str_len(s);
+    // espaco entre dois trechos codificados nao conta
+    forge espera: obsidian = "";
+    forge depois: bool = false;
+    forge i: stone = 0;
+    while (i < n) {
+        forge fim: stone = -1;
+        if (ofs_str_char_at(s, i) == 61 && i + 1 < n) {
+            if (ofs_str_char_at(s, i + 1) == 63) {
+                forge a: stone = _eml_acha(s, 63, i + 2);
+                forge b: stone = -1;
+                if (a > 0) { b = _eml_acha(s, 63, a + 1); }
+                if (b == a + 2) { fim = _eml_acha(s, 63, b + 1); }
+                if (fim > 0 && fim + 1 < n) {
+                    if (ofs_str_char_at(s, fim + 1) == 61) {
+                        forge q: stone = ofs_str_char_at(s, a + 1);
+                        forge dados: obsidian = ofs_str_substr(s, b + 1, fim - b - 1);
+                        forge cs: obsidian = ofs_str_substr(s, i + 2, a - i - 2);
+                        if (q == 66 || q == 98) { r = r + _eml_utf8(_eml_deb64(dados), cs); }
+                        else if (q == 81 || q == 113) { r = r + _eml_utf8(_eml_deqp(dados, true), cs); }
+                        else { fim = -1; }
+                    } else { fim = -1; }
+                } else { fim = -1; }
+            }
+        }
+        if (fim > 0) { espera = ""; depois = true; i = fim + 2; }
+        else {
+            forge c: stone = ofs_str_char_at(s, i);
+            if (depois && (c == 32 || c == 9)) { espera = espera + ofs_str_substr(s, i, 1); }
+            else { r = r + espera + ofs_str_substr(s, i, 1); espera = ""; depois = false; }
+            i = i + 1;
+        }
+    }
+    return r + espera;
+}
+
+vein _eml_apara(s: obsidian) -> obsidian {
+    forge a: stone = 0; forge b: stone = ofs_str_len(s);
+    while (a < b) { if (ofs_str_char_at(s, a) > 32) { break; } a = a + 1; }
+    while (b > a) { if (ofs_str_char_at(s, b - 1) > 32) { break; } b = b - 1; }
+    return ofs_str_substr(s, a, b - a);
+}
+
+// Parametro de um cabecalho estruturado: boundary, charset, filename. Aceita aspas e a forma filename*=UTF-8''...
+vein _eml_param(v: obsidian, nome: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(v);
+    forge i: stone = _eml_acha(v, 59, 0);
+    forge achou: obsidian = "";
+    while (i >= 0 && i < n) {
+        forge ig: stone = i + 1;
+        while (ig < n) { forge c: stone = ofs_str_char_at(v, ig); if (c == 61 || c == 59) { break; } ig = ig + 1; }
+        if (ig >= n) { return achou; }
+        if (ofs_str_char_at(v, ig) == 59) { i = ig; }
+        else {
+            forge k: obsidian = utf8.lower(_eml_apara(ofs_str_substr(v, i + 1, ig - i - 1)));
+            forge b: StrBuf = strbuf.create(64);
+            forge aspas: bool = false;
+            i = ig + 1;
+            while (i < n) {
+                forge c: stone = ofs_str_char_at(v, i);
+                if (c == 34) { aspas = !aspas; }
+                else if (c == 59 && !aspas) { break; }
+                else if (c == 92 && aspas && i + 1 < n) { i = i + 1; strbuf.append_char(b, ofs_str_char_at(v, i)); }
+                else { strbuf.append_char(b, c); }
+                i = i + 1;
+            }
+            forge x: obsidian = _eml_apara(strbuf.to_obsidian(b));
+            strbuf.release(b);
+            if (k == nome) { achou = eml_decodifica(x); }
+            else if (k == nome + "*") {
+                forge p: stone = _eml_acha(x, 39, 0);
+                forge q: stone = -1;
+                if (p >= 0) { q = _eml_acha(x, 39, p + 1); }
+                if (q >= 0) {
+                    // o mesmo escape do quoted-printable, com % no lugar de =
+                    forge by: Array<stone> = [];
+                    forge j: stone = q + 1;
+                    forge m: stone = ofs_str_len(x);
+                    while (j < m) {
+                        forge c: stone = ofs_str_char_at(x, j);
+                        if (c == 37 && j + 2 < m) { forge h: stone = _eml_hex(ofs_str_char_at(x, j + 1)); forge l: stone = _eml_hex(ofs_str_char_at(x, j + 2)); if (h >= 0 && l >= 0) { c = h * 16 + l; j = j + 2; } }
+                        ofs_array_push(by, c);
+                        j = j + 1;
+                    }
+                    return _eml_utf8(by, ofs_str_substr(x, 0, p));
+                }
+            }
+        }
+    }
+    return achou;
+}
+
+// Le os cabecalhos a partir de `i`; devolve onde comeca o corpo.
+vein _eml_cabecalhos(s: obsidian, i: stone, fim: stone, nomes: Array<obsidian>, valores: Array<obsidian>) -> stone {
+    while (i < fim) {
+        forge f: stone = i;
+        while (f < fim) { if (ofs_str_char_at(s, f) == 10) { break; } f = f + 1; }
+        forge e: stone = f;
+        if (e > i) { if (ofs_str_char_at(s, e - 1) == 13) { e = e - 1; } }
+        if (e == i) { return f + 1; }
+        forge l: obsidian = ofs_str_substr(s, i, e - i);
+        forge c: stone = ofs_str_char_at(l, 0);
+        forge u: stone = ofs_array_len(nomes) - 1;
+        if ((c == 32 || c == 9) && u >= 0) { valores[u] = valores[u] + l; }
+        else { forge d: stone = _eml_acha(l, 58, 0); if (d > 0) { ofs_array_push(nomes, _eml_apara(ofs_str_substr(l, 0, d))); ofs_array_push(valores, _eml_apara(ofs_str_substr(l, d + 1, ofs_str_len(l) - d - 1))); } }
+        i = f + 1;
+    }
+    return fim;
+}
+
+vein _eml_pega(nomes: Array<obsidian>, valores: Array<obsidian>, nome: obsidian) -> obsidian {
+    nome = utf8.lower(nome);
+    forge i: stone = 0;
+    while (i < ofs_array_len(nomes)) { if (utf8.lower(nomes[i]) == nome) { return valores[i]; } i = i + 1; }
+    return "";
+}
+
+vein _eml_parte(e: Eml, s: obsidian, ini: stone, fim: stone, nomes: Array<obsidian>, valores: Array<obsidian>, nivel: stone) -> void {
+    forge ct: obsidian = _eml_pega(nomes, valores, "Content-Type");
+    forge tipo: obsidian = ct;
+    forge pv: stone = _eml_acha(ct, 59, 0);
+    if (pv >= 0) { tipo = ofs_str_substr(ct, 0, pv); }
+    tipo = utf8.lower(_eml_apara(tipo));
+    if (!ofs_str_contains(tipo, "/")) { tipo = "text/plain"; }
+    forge sep: obsidian = "";
+    if (ofs_str_len(tipo) > 10) { if (ofs_str_substr(tipo, 0, 10) == "multipart/") { sep = _eml_param(ct, "boundary"); if (sep == "" || nivel > 10) { e.erro = "multipart sem boundary ou aninhado demais"; return; } } }
+    if (sep != "") {
+        sep = "--" + sep;
+        forge ls: stone = ofs_str_len(sep);
+        forge p: stone = -1;
+        forge i: stone = ini;
+        while (i < fim) {
+            forge f: stone = i;
+            while (f < fim) { if (ofs_str_char_at(s, f) == 10) { break; } f = f + 1; }
+            forge marca: bool = false;
+            if (f - i >= ls) { if (ofs_str_char_at(s, i) == 45) { marca = ofs_str_substr(s, i, ls) == sep; } }
+            forge ultima: bool = false;
+            if (marca) {
+                // depois do separador so pode vir "--" ou espaco
+                forge resto: obsidian = _eml_apara(ofs_str_substr(s, i + ls, f - i - ls));
+                ultima = resto == "--";
+                marca = resto == "" || ultima;
+            }
+            if (marca || f >= fim) {
+                if (p >= 0) {
+                    // a quebra antes do separador pertence a ele
+                    forge q: stone = i;
+                    if (!marca) { q = fim; }
+                    else { if (q > p) { q = q - 1; } if (q > p) { if (ofs_str_char_at(s, q - 1) == 13) { q = q - 1; } } }
+                    forge ns: Array<obsidian> = [];
+                    forge vs: Array<obsidian> = [];
+                    forge corpo: stone = _eml_cabecalhos(s, p, q, ns, vs);
+                    if (corpo > q) { corpo = q; }
+                    _eml_parte(e, s, corpo, q, ns, vs, nivel + 1);
+                }
+                p = f + 1;
+                if (ultima) { return; }
+            }
+            i = f + 1;
+        }
+        return;
+    }
+    forge x: EmlParte;
+    x.tipo = tipo; x.texto = "";
+    forge disp: obsidian = _eml_pega(nomes, valores, "Content-Disposition");
+    x.nome = _eml_param(disp, "filename");
+    if (x.nome == "") { x.nome = _eml_param(ct, "name"); }
+    x.cid = _eml_pega(nomes, valores, "Content-ID");
+    x.anexo = false;
+    if (ofs_str_len(disp) >= 10) { x.anexo = utf8.lower(ofs_str_substr(disp, 0, 10)) == "attachment"; }
+    forge corpo: obsidian = ofs_str_substr(s, ini, fim - ini);
+    forge cte: obsidian = utf8.lower(_eml_pega(nomes, valores, "Content-Transfer-Encoding"));
+    if (cte == "base64") { x.conteudo = _eml_deb64(corpo); } else if (cte == "quoted-printable") { x.conteudo = _eml_deqp(corpo, false); } else { x.conteudo = eml_bytes(corpo); }
+    if (ofs_str_substr(tipo + "     ", 0, 5) == "text/") { x.texto = _eml_utf8(x.conteudo, _eml_param(ct, "charset")); }
+    ofs_array_push(e.partes, x);
+}
+
+// Le uma mensagem inteira. O conteudo vem de estranhos: nao use o nome do anexo como caminho sem limpar e nao mostre o HTML sem sanitizar.
+vein eml_le(mensagem: obsidian) -> Eml {
+    forge e: Eml;
+    e.ok = false; e.erro = ""; e.nomes = []; e.valores = []; e.partes = [];
+    forge n: stone = ofs_str_len(mensagem);
+    forge corpo: stone = _eml_cabecalhos(mensagem, 0, n, e.nomes, e.valores);
+    if (ofs_array_len(e.nomes) == 0) { e.erro = "sem cabecalhos"; return e; }
+    if (corpo > n) { corpo = n; }
+    _eml_parte(e, mensagem, corpo, n, e.nomes, e.valores, 0);
+    forge i: stone = 0;
+    while (i < ofs_array_len(e.valores)) { e.valores[i] = eml_decodifica(e.valores[i]); i = i + 1; }
+    e.ok = e.erro == "";
+    return e;
+}
+
+// Primeiro cabecalho com esse nome, sem diferenciar maiusculas; "" se nao houver.
+vein eml_cabecalho(e: Eml, nome: obsidian) -> obsidian { return _eml_pega(e.nomes, e.valores, nome); }
+
+// Primeiro texto do `tipo` que nao seja anexo; "" se nao houver. Use "text/html" para o HTML.
+vein eml_texto(e: Eml, tipo: obsidian = "text/plain") -> obsidian { forge i_p2: stone = 0; while (i_p2 < ofs_array_len(e.partes)) { forge p: EmlParte = e.partes[i_p2]; i_p2 = i_p2 + 1; if (p.tipo == tipo && !p.anexo) { return p.texto; } } return ""; }

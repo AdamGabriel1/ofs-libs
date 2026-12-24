@@ -1,0 +1,16 @@
+attach {F:../lib/mysql.ofs}
+
+core main() {
+    forge c: Mysql = mysql_conecta("127.0.0.1", 3306, "loja", "ana", "segredo");
+    if (!c.aberta) { quake c.erro; }
+    mysql_consulta(c, "INSERT INTO clientes (nome) VALUES (?)", ["José"]);
+    forge r: MysqlRes = mysql_consulta(c, "SELECT id, nome FROM clientes WHERE nome = ?", ["José"]);
+    if (!r.ok) { quake r.erro; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.linhas)) {
+        forge l: Map<obsidian, obsidian> = r.linhas[i];
+        echo(l.get("id", ""), " ", l.get("nome", ""));
+        i = i + 1;
+    }
+    mysql_fecha(c);
+}

@@ -1,0 +1,37 @@
+// Testes do outbox.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/outbox.ofs}
+core main() {
+    ofstest_iniciar();
+    forge db: *stone = sqlite_abre(":memory:");
+    ofstest_igual("cria", outbox_cria(db) + outbox_cria(db), "");
+    sqlite_executa(db, "CREATE TABLE pedido (id INTEGER PRIMARY KEY, valor TEXT)", []);
+    ofstest_check("confirma os dois juntos", outbox_transacao(db, geode () -> bool { sqlite_executa(db, "INSERT INTO pedido (valor) VALUES ('10')", []); return outbox_poe(db, "pedido", "criado 1") == ""; }));
+    ofstest_check("desfaz os dois juntos", !outbox_transacao(db, geode () -> bool { outbox_poe(db, "pedido", "fantasma"); return false; }) && outbox_conta(db) == 1);
+    forge erro: obsidian = "";
+    tremor { outbox_transacao(db, geode () -> bool { outbox_poe(db, "pedido", "fantasma"); quake "caiu"; return true; }); } catch (e) { erro = "" + e; }
+    ofstest_check("erro desfaz e continua", ofs_str_contains(erro, "caiu") && outbox_conta(db) == 1);
+    outbox_poe(db, "pedido", "criado 2");
+    outbox_poe(db, "email", "olá; 'aspas'");
+    forge saiu: Array<obsidian> = [];
+    forge cai: Array<bool> = [true];
+    forge f: vein(obsidian, obsidian, obsidian) -> bool = geode (id: obsidian, t: obsidian, c: obsidian) -> bool { if (t == "pedido" && cai[0]) { quake "fila fora"; } ofs_array_push(saiu, id + ":" + c); return true; };
+    forge r: OutboxRes = outbox_entrega(db, f, 1000);
+    ofstest_check("falha segura so o topico dela", r.entregues == 1 && r.falhas == 1 && r.erro == "" && saiu[0] == "3:olá; 'aspas'" && outbox_conta(db) == 2);
+    cai[0] = false;
+    ofstest_igual_num("espera antes de tentar de novo", outbox_entrega(db, f, 1001).entregues, 0);
+    ofstest_check("entrega na ordem", outbox_entrega(db, f, 1002).entregues == 2 && saiu[1] == "1:criado 1" && saiu[2] == "2:criado 2");
+    ofstest_check("nada pendente", outbox_conta(db) == 0 && outbox_conta(db, "entregue") == 3 && outbox_entrega(db, f, 1003).entregues == 0);
+    cai[0] = true;
+    outbox_poe(db, "pedido", "ruim");
+    forge agora: stone = 2000; forge desist: stone = 0; forge i: stone = 0;
+    while (i < 3) { desist = desist + outbox_entrega(db, f, agora, 100, 3).desistidos; agora = agora + 100; i = i + 1; }
+    ofstest_check("desiste depois do maximo", desist == 1 && outbox_conta(db, "desistido") == 1 && outbox_conta(db) == 0);
+    cai[0] = false;
+    ofstest_check("retoma", outbox_retoma(db) == "" && outbox_entrega(db, f, agora).entregues == 1);
+    ofstest_check("limpa os antigos", outbox_limpa(db, 1002) == "" && outbox_conta(db, "entregue") == 3);
+    outbox_poe(db, "a", "1"); outbox_poe(db, "a", "2"); outbox_poe(db, "a", "3");
+    ofstest_check("lote", outbox_entrega(db, f, agora, 2).entregues == 2 && outbox_conta(db) == 1);
+    sqlite_fecha(db);
+    ofstest_resumo();
+}

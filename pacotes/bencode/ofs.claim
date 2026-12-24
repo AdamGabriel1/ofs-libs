@@ -1,0 +1,9 @@
+name = bencode
+version = 0.1.0
+description = Leitura e escrita de bencode, o formato dos arquivos torrent
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/bencode.ofs
+channel = beta
+tags = bencode, torrent, bittorrent, formato
+include = lib

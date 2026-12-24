@@ -1,0 +1,10 @@
+attach {F:../lib/count_min.ofs}
+
+core main() {
+    forge s: CountMin = cm_novo();
+    cm_soma(s, "/inicio", 120);
+    cm_soma(s, "/contato");
+    cm_soma(s, "/inicio");
+    echo(cm_conta(s, "/inicio"));    // 121
+    echo(s.total);                   // 122
+}

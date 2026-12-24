@@ -1,0 +1,9 @@
+name = graphql
+version = 0.1.0
+description = Leitura e execucao de consultas GraphQL sobre JSON ou funcoes proprias
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/graphql.ofs
+channel = beta
+tags = graphql, api, consulta, json
+include = lib

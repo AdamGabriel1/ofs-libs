@@ -1,0 +1,82 @@
+// ntp: pergunta a hora a um servidor NTP e calcula o desvio do relogio local (SNTP, RFC 4330 e 5905). Nao acerta o relogio do sistema.
+claim rift
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {chrono}
+attach {random}
+attach {F:../../codificacao/lib/codificacao.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// desvio_ms: quanto somar ao relogio local para chegar a hora do servidor. atraso_ms: ida e volta na rede; o erro do desvio e de ate metade dele. estrato: 1 e ligado a um relogio de referencia
+monolith NtpRes { ok: bool  erro: obsidian  desvio_ms: stone  atraso_ms: stone  estrato: stone }
+
+// Instante NTP em milissegundos desde 1970.
+vein _ntp_ms(p: *stone, i: stone) -> stone {
+    forge s: stone = cod_get32be(p, i) & 4294967295;
+    forge f: stone = cod_get32be(p, i + 4) & 4294967295;
+    // a contagem de 32 bits recomeca em 2036: valores baixos sao da volta seguinte
+    if (s < 2147483648) { s = s + 4294967296; }
+    return (s - 2208988800) * 1000 + ((f * 1000) >> 32);
+}
+
+vein _ntp_falha(r: NtpRes, msg: obsidian) -> NtpRes { r.ok = false; r.erro = msg; return r; }
+
+// Consulta um servidor, com `prazo` em segundos. Nao pergunte mais de uma vez por minuto a servidores publicos.
+fracture vein ntp_consulta(servidor: obsidian = "pool.ntp.br", porta: stone = 123, prazo: stone = 3) -> NtpRes {
+    forge r: NtpRes;
+    r.ok = false; r.erro = ""; r.desvio_ms = 0; r.atraso_ms = 0; r.estrato = 0;
+    forge ip: obsidian = servidor;
+    if (!net.is_ipv4(ip)) { ip = net.resolve(servidor); }
+    forge antes: stone = net.timeout_s;
+    net.timeout_s = prazo;
+    forge fd: stone = net.udp_connect(ip, porta);
+    net.timeout_s = antes;
+    if (fd < 0) { return _ntp_falha(r, "servidor nao encontrado: " + servidor); }
+    forge p: *stone = ofs_alloc(520);
+    cod_zero(p, 48);
+    // versao 4, modo cliente
+    cod_put8(p, 0, 35);
+    // no lugar da hora de envio vai um numero sorteado: o servidor o devolve e isso prova que a resposta e desta pergunta
+    forge marca: obsidian = random.secure_bytes(8);
+    forge i: stone = 0;
+    while (i < 8) { cod_put8(p, 40 + i, ofs_str_char_at(marca, i)); i = i + 1; }
+    forge t1: stone = chrono.now_ms();
+    forge m1: stone = chrono.mono_ms();
+    forge k: stone = -1;
+    if (net.udp_send_bytes(fd, p, 48) == 48) {
+        forge voltas: stone = 0;
+        while (voltas < 8) {
+            k = recv(fd as i32, (p as stone) as obsidian, 512, 0) as stone;
+            if (k <= 0) { break; }
+            forge igual: bool = k >= 48;
+            i = 0;
+            while (i < 8 && igual) { if (cod_get8(p, 24 + i) != ofs_str_char_at(marca, i)) { igual = false; } i = i + 1; }
+            if (igual) { break; }
+            k = -1;
+            voltas = voltas + 1;
+        }
+    }
+    // pelo relogio monotonico, para um acerto do sistema no meio nao estragar a conta
+    forge t4: stone = t1 + chrono.mono_ms() - m1;
+    net.udp_close(fd);
+    forge modo: stone = cod_get8(p, 0) & 7;
+    forge aviso: stone = cod_get8(p, 0) >> 6;
+    r.estrato = cod_get8(p, 1);
+    forge t2: stone = _ntp_ms(p, 32);
+    forge t3: stone = _ntp_ms(p, 40);
+    ofs_free(p);
+    if (k < 48) { r.estrato = 0; return _ntp_falha(r, "o servidor nao respondeu"); }
+    if (modo != 4) { return _ntp_falha(r, "resposta invalida"); }
+    if (r.estrato == 0) { return _ntp_falha(r, "o servidor recusou a consulta"); }
+    if (aviso == 3 || r.estrato > 15) { return _ntp_falha(r, "o servidor nao esta sincronizado"); }
+    r.desvio_ms = ((t2 - t1) + (t3 - t4)) / 2;
+    r.atraso_ms = (t4 - t1) - (t3 - t2);
+    if (r.atraso_ms < 0) { r.atraso_ms = 0; }
+    r.ok = true;
+    return r;
+}
+
+// Hora certa em milissegundos desde 1970, somando ao relogio local o desvio de uma consulta.
+vein ntp_agora_ms(r: NtpRes) -> stone { return chrono.now_ms() + r.desvio_ms; }

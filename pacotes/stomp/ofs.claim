@@ -1,0 +1,9 @@
+name = stomp
+version = 0.1.0
+description = Cliente de mensageria STOMP 1.2 para ActiveMQ, Artemis e RabbitMQ
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/stomp.ofs
+channel = beta
+tags = stomp, fila, mensageria, activemq, rabbitmq
+include = lib

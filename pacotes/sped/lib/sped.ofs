@@ -1,0 +1,149 @@
+// sped: leitura e escrita de arquivos do SPED (EFD ICMS/IPI, EFD-Contribuicoes, ECD, ECF): registros em linhas |REG|campo|campo|.
+// Na escrita, calcula sozinho os encerramentos de bloco (x990) e o bloco 9 com as contagens. Nao conhece as regras de cada registro: quem confere isso e o PVA da Receita.
+attach {map}
+attach {strbuf}
+
+// campos[0] e o nome do registro; os campos seguem a numeracao do guia menos 1
+monolith SpedReg { linha: stone  campos: Array<obsidian> }
+monolith SpedRes { ok: bool  erro: obsidian  linha: stone  registros: Array<SpedReg> }
+
+// Registro a partir dos campos, comecando pelo nome.
+vein sped_reg(campos: Array<obsidian>) -> SpedReg {
+    if (ofs_array_len(campos) == 0) { quake "sped: registro sem campos"; }
+    forge r: SpedReg;
+    r.linha = 0; r.campos = campos;
+    return r;
+}
+
+// Campo `n` do registro pela numeracao do guia pratico (01 e o nome). "" se nao existir.
+vein sped_campo(r: SpedReg, n: stone) -> obsidian { if (n < 1 || n > ofs_array_len(r.campos)) { return ""; } return r.campos[n - 1]; }
+
+// Le o arquivo ate o registro 9999; o que vem depois (assinatura digital) e ignorado. Nao confere as contagens: use sped_confere.
+vein sped_le(texto: obsidian) -> SpedRes {
+    forge r: SpedRes;
+    r.ok = false; r.erro = ""; r.linha = 0; r.registros = [];
+    forge n: stone = ofs_str_len(texto);
+    forge i: stone = 0;
+    while (i < n) {
+        r.linha = r.linha + 1;
+        forge f: stone = i;
+        while (f < n) { if (ofs_str_char_at(texto, f) == 10) { break; } f = f + 1; }
+        forge fim: stone = f;
+        if (fim > i) { if (ofs_str_char_at(texto, fim - 1) == 13) { fim = fim - 1; } }
+        if (fim > i) {
+            forge certo: bool = fim - i >= 3;
+            if (certo) { certo = ofs_str_char_at(texto, i) == 124 && ofs_str_char_at(texto, fim - 1) == 124; }
+            if (!certo) { r.erro = "a linha nao comeca e termina com |"; return r; }
+            forge x: SpedReg;
+            x.linha = r.linha; x.campos = [];
+            forge a: stone = i + 1;
+            forge k: stone = a;
+            while (k < fim) { if (ofs_str_char_at(texto, k) == 124) { ofs_array_push(x.campos, ofs_str_substr(texto, a, k - a)); a = k + 1; } k = k + 1; }
+            if (x.campos[0] == "") { r.erro = "registro sem nome"; return r; }
+            ofs_array_push(r.registros, x);
+            if (x.campos[0] == "9999") { break; }
+        }
+        i = f + 1;
+    }
+    r.ok = true;
+    return r;
+}
+
+vein _sped_bloco(r: SpedReg) -> obsidian { return ofs_str_substr(r.campos[0], 0, 1); }
+
+vein _sped_poe(b: StrBuf, qtd: Map<obsidian, stone>, campos: Array<obsidian>) -> void {
+    strbuf.append(b, "|");
+    cycle (c in campos) {
+        forge i: stone = 0;
+        while (i < ofs_str_len(c)) { forge k: stone = ofs_str_char_at(c, i); if (k == 124 || k == 10 || k == 13) { quake "sped: campo com | ou quebra de linha no registro " + campos[0]; } i = i + 1; }
+        strbuf.append(b, c);
+        strbuf.append(b, "|");
+    }
+    strbuf.append(b, "\r\n");
+    qtd.set(campos[0], qtd.get(campos[0], 0) + 1);
+}
+
+// Texto do arquivo. Passe os registros na ordem, com a abertura de cada bloco (0001, C001...) e sem os encerramentos (x990) nem o bloco 9, que sao calculados aqui.
+// Campo com | ou quebra de linha, registro de encerramento e bloco repetido sao erros de programa.
+vein sped_monta(regs: Array<SpedReg>) -> obsidian {
+    forge b: StrBuf = strbuf.create(4096);
+    forge qtd: Map<obsidian, stone> = map.new<obsidian, stone>();
+    forge fechados: Map<obsidian, bool> = map.new<obsidian, bool>();
+    forge total: stone = 0;
+    forge bloco: obsidian = "";
+    forge linhas: stone = 0;
+    forge i: stone = 0;
+    while (i <= ofs_array_len(regs)) {
+        forge novo: obsidian = "9";
+        if (i < ofs_array_len(regs)) {
+            forge r: SpedReg = regs[i];
+            novo = _sped_bloco(r);
+            forge nome: obsidian = r.campos[0];
+            if (ofs_str_len(nome) != 4) { quake "sped: nome de registro invalido: " + nome; }
+            if (novo == "9" || ofs_str_substr(nome, 1, 3) == "990") { quake "sped: o registro " + nome + " e calculado, nao informe"; }
+            if (fechados.has(novo)) { quake "sped: o bloco " + novo + " aparece em dois lugares"; }
+        }
+        if (novo != bloco && bloco != "") {
+            _sped_poe(b, qtd, [bloco + "990", "" + (linhas + 1)]);
+            total = total + linhas + 1;
+            linhas = 0;
+            fechados.set(bloco, true);
+        }
+        bloco = novo;
+        if (i < ofs_array_len(regs)) { _sped_poe(b, qtd, regs[i].campos); linhas = linhas + 1; }
+        i = i + 1;
+    }
+    // uma linha 9900 para cada tipo de registro, inclusive 9001, 9900, 9990 e 9999
+    forge nomes: Array<obsidian> = qtd.keys();
+    forge n9900: stone = ofs_array_len(nomes) + 4;
+    _sped_poe(b, qtd, ["9001", "0"]);
+    cycle (nome in nomes) { _sped_poe(b, qtd, ["9900", nome, "" + qtd.get(nome, 0)]); }
+    _sped_poe(b, qtd, ["9900", "9001", "1"]);
+    _sped_poe(b, qtd, ["9900", "9900", "" + n9900]);
+    _sped_poe(b, qtd, ["9900", "9990", "1"]);
+    _sped_poe(b, qtd, ["9900", "9999", "1"]);
+    _sped_poe(b, qtd, ["9990", "" + (n9900 + 3)]);
+    _sped_poe(b, qtd, ["9999", "" + (total + n9900 + 3)]);
+    forge t: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return t;
+}
+
+// Confere as contagens de um arquivo lido: encerramentos de bloco, linhas 9900 e total. Devolve a lista de problemas; vazia se tudo bate.
+vein sped_confere(regs: Array<SpedReg>) -> Array<obsidian> {
+    forge e: Array<obsidian> = [];
+    forge qtd: Map<obsidian, stone> = map.new<obsidian, stone>();
+    forge blocos: Map<obsidian, stone> = map.new<obsidian, stone>();
+    forge ditos: Map<obsidian, stone> = map.new<obsidian, stone>();
+    forge n: stone = ofs_array_len(regs);
+    forge i_r: stone = 0;
+    while (i_r < ofs_array_len(regs)) {
+        forge r: SpedReg = regs[i_r];
+        i_r = i_r + 1;
+        forge nome: obsidian = r.campos[0];
+        qtd.set(nome, qtd.get(nome, 0) + 1);
+        blocos.set(_sped_bloco(r), blocos.get(_sped_bloco(r), 0) + 1);
+        if (nome == "9900") { ditos.set(sped_campo(r, 2), ofs_obsidian_to_stone(sped_campo(r, 3))); }
+    }
+    forge i_r2: stone = 0;
+    while (i_r2 < ofs_array_len(regs)) {
+        forge r: SpedReg = regs[i_r2];
+        i_r2 = i_r2 + 1;
+        forge nome: obsidian = r.campos[0];
+        if (ofs_str_len(nome) == 4) {
+            if (ofs_str_substr(nome, 1, 3) == "990") {
+                forge q: stone = blocos.get(_sped_bloco(r), 0);
+                // o 9999 e do bloco 9 e entra na conta do 9990
+                if (sped_campo(r, 2) != "" + q) { ofs_array_push(e, "linha " + r.linha + ": " + nome + " diz " + sped_campo(r, 2) + ", o bloco tem " + q); }
+            }
+        }
+        if (nome == "9999" && sped_campo(r, 2) != "" + n) { ofs_array_push(e, "linha " + r.linha + ": 9999 diz " + sped_campo(r, 2) + ", o arquivo tem " + n); }
+    }
+    cycle (nome in qtd.keys()) {
+        if (!ditos.has(nome)) { ofs_array_push(e, "falta a linha 9900 do registro " + nome); }
+        else if (ditos.get(nome, 0) != qtd.get(nome, 0)) { ofs_array_push(e, "9900 diz " + ditos.get(nome, 0) + " registros " + nome + ", ha " + qtd.get(nome, 0)); }
+    }
+    cycle (nome in ditos.keys()) { if (!qtd.has(nome) && ditos.get(nome, 0) != 0) { ofs_array_push(e, "9900 cita o registro " + nome + ", que nao existe"); } }
+    if (!qtd.has("9999")) { ofs_array_push(e, "falta o registro 9999"); }
+    return e;
+}

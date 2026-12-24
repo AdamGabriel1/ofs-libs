@@ -1,0 +1,302 @@
+// cnab: arquivos bancarios de cobranca. Gera remessa CNAB 240 (padrao FEBRABAN) e le retorno CNAB 240 e CNAB 400.
+// Cada banco muda alguns campos: confira o manual do seu e ajuste a linha pronta com cnab_poe e cnab_poe_num antes de enviar. Homologue com o banco.
+attach {utf8}
+attach {strbuf}
+
+// tipo_inscricao: 1 CPF, 2 CNPJ; inscricao so com digitos; conta sem o digito, que vai em conta_dv
+monolith CnabEmpresa { banco: stone  nome_banco: obsidian  tipo_inscricao: stone  inscricao: obsidian  nome: obsidian  convenio: obsidian  agencia: stone  agencia_dv: obsidian  conta: stone  conta_dv: obsidian }
+// datas em AAAA-MM-DD; valores em centavos; juros_dia em centavos por dia de atraso (0 = sem juros)
+monolith CnabTitulo { nosso_numero: obsidian  documento: obsidian  vencimento: obsidian  emissao: obsidian  valor: stone  juros_dia: stone  carteira: stone  especie: stone  tipo_inscricao: stone  inscricao: obsidian  nome: obsidian  endereco: obsidian  bairro: obsidian  cep: obsidian  cidade: obsidian  uf: obsidian }
+monolith CnabTexto { ok: bool  erro: obsidian  texto: obsidian }
+// movimento: 6 costuma ser liquidacao, 2 entrada confirmada, 3 rejeitada, 9 baixa. motivo e o codigo do banco; datas "" quando nao informadas
+monolith CnabOcorrencia { movimento: stone  motivo: obsidian  nosso_numero: obsidian  documento: obsidian  vencimento: obsidian  valor: stone  pago: stone  creditado: stone  tarifa: stone  juros: stone  desconto: stone  data: obsidian  data_credito: obsidian }
+monolith CnabRetorno { ok: bool  erro: obsidian  linha: stone  formato: stone  banco: stone  ocorrencias: Array<CnabOcorrencia> }
+
+// ---- campos de posicao fixa (1 a n, com as duas pontas, como nos manuais) ----
+
+// Linha em branco de `n` posicoes.
+vein cnab_linha(n: stone) -> obsidian {
+    forge r: obsidian = "";
+    while (n > 0) { r = r + " "; n = n - 1; }
+    return r;
+}
+
+// Texto em maiusculas ASCII, sem acento; o que nao tem equivalente vira espaco.
+vein cnab_ascii(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge t: obsidian = "AAAAAAACEEEEIIIIDNOOOOOXOUUUUYTS";
+    forge i: stone = 0;
+    s = utf8.upper(s);
+    while (i < ofs_str_len(s)) {
+        forge c: stone = utf8.cp_at(s, i);
+        if (c >= 32 && c < 127) { r = r + ofs_str_substr(s, i, 1); }
+        else if (c >= 192 && c < 224) { r = r + ofs_str_substr(t, c - 192, 1); }
+        else if (c == 170) { r = r + "A"; }
+        else if (c == 186) { r = r + "O"; }
+        else { r = r + " "; }
+        i = utf8.next(s, i);
+    }
+    return r;
+}
+
+// Troca as posicoes `ini` a `fim` da linha por `valor`, alinhado a esquerda, em maiusculas sem acento e cortado se nao couber.
+vein cnab_poe(linha: obsidian, ini: stone, fim: stone, valor: obsidian) -> obsidian {
+    forge n: stone = fim - ini + 1;
+    if (ini < 1 || n < 1 || fim > ofs_str_len(linha)) { quake "cnab: posicao " + ini + " a " + fim + " fora da linha"; }
+    valor = ofs_str_substr(cnab_ascii(valor) + cnab_linha(n), 0, n);
+    return ofs_str_substr(linha, 0, ini - 1) + valor + ofs_str_substr(linha, fim, ofs_str_len(linha) - fim);
+}
+
+// Troca as posicoes `ini` a `fim` por um numero com zeros a esquerda. Numero negativo ou que nao cabe e erro de programa: cortar mudaria o valor.
+vein cnab_poe_num(linha: obsidian, ini: stone, fim: stone, valor: stone) -> obsidian {
+    forge s: obsidian = "" + valor;
+    if (valor < 0 || ofs_str_len(s) > fim - ini + 1) { quake "cnab: " + valor + " nao cabe nas posicoes " + ini + " a " + fim; }
+    while (ofs_str_len(s) < fim - ini + 1) { s = "0" + s; }
+    return cnab_poe(linha, ini, fim, s);
+}
+
+// Texto das posicoes `ini` a `fim`, sem espacos nas pontas. "" se a linha for curta.
+vein cnab_campo(linha: obsidian, ini: stone, fim: stone) -> obsidian {
+    if (ini < 1 || fim > ofs_str_len(linha)) { return ""; }
+    ini = ini - 1;
+    while (ini < fim) { if (ofs_str_char_at(linha, ini) != 32) { break; } ini = ini + 1; }
+    while (fim > ini) { if (ofs_str_char_at(linha, fim - 1) != 32) { break; } fim = fim - 1; }
+    return ofs_str_substr(linha, ini, fim - ini);
+}
+
+// Numero das posicoes `ini` a `fim`; em branco vale 0. -1 se houver algo que nao seja digito ou se passar de 18 algarismos.
+vein cnab_num(linha: obsidian, ini: stone, fim: stone) -> stone {
+    forge s: obsidian = cnab_campo(linha, ini, fim);
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57 || v > 99999999999999999) { return -1; }
+        v = v * 10 + c - 48;
+        i = i + 1;
+    }
+    return v;
+}
+
+vein _cnab_digitos(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c < 48 || c > 57) { return false; } i = i + 1; }
+    return true;
+}
+
+// AAAA-MM-DD para o numero DDMMAAAA; 0 se vazia, -1 se invalida.
+vein _cnab_data(s: obsidian) -> stone {
+    if (s == "") { return 0; }
+    if (ofs_str_len(s) != 10) { return -1; }
+    forge a: obsidian = ofs_str_substr(s, 0, 4); forge m: obsidian = ofs_str_substr(s, 5, 2); forge d: obsidian = ofs_str_substr(s, 8, 2);
+    if (!_cnab_digitos(a + m + d) || ofs_str_substr(s, 4, 1) + ofs_str_substr(s, 7, 1) != "--") { return -1; }
+    if (ofs_obsidian_to_stone(m) < 1 || ofs_obsidian_to_stone(m) > 12 || ofs_obsidian_to_stone(d) < 1 || ofs_obsidian_to_stone(d) > 31) { return -1; }
+    return ofs_obsidian_to_stone(d + m + a);
+}
+
+// DDMMAAAA ou DDMMAA para AAAA-MM-DD; "" se vazia, zerada ou com letras.
+vein _cnab_iso(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    if ((n != 8 && n != 6) || !_cnab_digitos(s)) { return ""; }
+    if (ofs_obsidian_to_stone(s) == 0) { return ""; }
+    forge a: obsidian = ofs_str_substr(s, 4, n - 4);
+    if (n == 6) { a = "20" + a; }
+    return a + "-" + ofs_str_substr(s, 2, 2) + "-" + ofs_str_substr(s, 0, 2);
+}
+
+// ---- remessa 240 ----
+
+vein _cnab_conta(l: obsidian, e: CnabEmpresa, ini: stone) -> obsidian {
+    l = cnab_poe_num(l, ini, ini + 4, e.agencia);
+    l = cnab_poe(l, ini + 5, ini + 5, e.agencia_dv);
+    l = cnab_poe_num(l, ini + 6, ini + 17, e.conta);
+    return cnab_poe(l, ini + 18, ini + 18, e.conta_dv);
+}
+
+vein _cnab_inicio(e: CnabEmpresa, lote: stone, tipo: stone) -> obsidian {
+    forge l: obsidian = cnab_poe_num(cnab_linha(240), 1, 3, e.banco);
+    return cnab_poe_num(cnab_poe_num(l, 4, 7, lote), 8, 8, tipo);
+}
+
+vein _cnab_segmento(e: CnabEmpresa, seq: stone, letra: obsidian) -> obsidian {
+    forge l: obsidian = cnab_poe_num(_cnab_inicio(e, 1, 3), 9, 13, seq);
+    // movimento 01: entrada de titulo
+    return cnab_poe_num(cnab_poe(l, 14, 14, letra), 16, 17, 1);
+}
+
+vein _cnab_confere(t: CnabTitulo) -> obsidian {
+    if (_cnab_data(t.vencimento) <= 0) { return "vencimento invalido"; }
+    if (_cnab_data(t.emissao) <= 0) { return "emissao invalida"; }
+    if (t.valor <= 0 || t.valor > 999999999999999) { return "valor invalido"; }
+    if (t.juros_dia < 0 || t.juros_dia > 999999999999999) { return "juros invalidos"; }
+    if (ofs_str_len(t.nosso_numero) > 20 || ofs_str_len(t.documento) > 15) { return "nosso numero ou documento longo demais"; }
+    if (t.carteira < 0 || t.carteira > 9 || t.especie < 0 || t.especie > 99) { return "carteira ou especie invalida"; }
+    if ((t.tipo_inscricao != 1 && t.tipo_inscricao != 2) || t.inscricao == "" || ofs_str_len(t.inscricao) > 14 || !_cnab_digitos(t.inscricao)) { return "CPF ou CNPJ do pagador invalido"; }
+    if (ofs_str_len(t.cep) != 8 || !_cnab_digitos(t.cep)) { return "CEP invalido: use 8 digitos"; }
+    if (t.nome == "" || ofs_str_len(t.uf) != 2) { return "nome ou UF do pagador invalido"; }
+    return "";
+}
+
+// Titulo com os campos opcionais ja preenchidos: carteira 1, especie 2 (duplicata mercantil), sem juros, pagador em branco. Preencha o resto.
+vein cnab_titulo(nosso_numero: obsidian, documento: obsidian, emissao: obsidian, vencimento: obsidian, valor: stone) -> CnabTitulo {
+    forge t: CnabTitulo;
+    t.nosso_numero = nosso_numero; t.documento = documento; t.vencimento = vencimento; t.emissao = emissao; t.valor = valor;
+    t.juros_dia = 0; t.carteira = 1; t.especie = 2; t.tipo_inscricao = 1; t.inscricao = "";
+    t.nome = ""; t.endereco = ""; t.bairro = ""; t.cep = ""; t.cidade = ""; t.uf = "";
+    return t;
+}
+
+// Remessa CNAB 240 de entrada de titulos, com os segmentos P e Q. `sequencia` e o numero do arquivo, que nao pode repetir no banco; `data` e o dia da geracao; `hora` em HHMMSS.
+vein cnab_remessa(e: CnabEmpresa, titulos: Array<CnabTitulo>, sequencia: stone, data: obsidian, hora: stone = 0) -> CnabTexto {
+    forge r: CnabTexto;
+    r.ok = false; r.erro = ""; r.texto = "";
+    forge hoje: stone = _cnab_data(data);
+    if (hoje <= 0) { r.erro = "data de geracao invalida"; return r; }
+    if (e.banco < 1 || e.banco > 999 || e.agencia < 0 || e.agencia > 99999 || e.conta < 0 || e.conta > 999999999999 || sequencia < 1 || sequencia > 999999 || hora < 0 || hora > 235959) { r.erro = "dados da empresa ou sequencia invalidos"; return r; }
+    if (e.inscricao == "" || ofs_str_len(e.inscricao) > 14 || !_cnab_digitos(e.inscricao) || (e.tipo_inscricao != 1 && e.tipo_inscricao != 2)) { r.erro = "CPF ou CNPJ da empresa invalido"; return r; }
+    // o numero do registro no lote tem 5 posicoes, dois registros por titulo
+    if (ofs_array_len(titulos) < 1 || ofs_array_len(titulos) > 49999) { r.erro = "a remessa precisa ter de 1 a 49999 titulos"; return r; }
+    forge b: StrBuf = strbuf.create(4096);
+    forge insc: stone = ofs_obsidian_to_stone(e.inscricao);
+    forge l: obsidian = _cnab_inicio(e, 0, 0);
+    l = cnab_poe_num(cnab_poe_num(l, 18, 18, e.tipo_inscricao), 19, 32, insc);
+    l = _cnab_conta(cnab_poe(l, 33, 52, e.convenio), e, 53);
+    l = cnab_poe(cnab_poe(l, 73, 102, e.nome), 103, 132, e.nome_banco);
+    l = cnab_poe_num(cnab_poe_num(cnab_poe_num(l, 143, 143, 1), 144, 151, hoje), 152, 157, hora);
+    l = cnab_poe_num(cnab_poe_num(cnab_poe_num(l, 158, 163, sequencia), 164, 166, 103), 167, 171, 0);
+    strbuf.append(b, l + "\r\n");
+    l = cnab_poe_num(cnab_poe(_cnab_inicio(e, 1, 1), 9, 9, "R"), 10, 11, 1);
+    l = cnab_poe_num(cnab_poe_num(cnab_poe_num(l, 14, 16, 60), 18, 18, e.tipo_inscricao), 19, 33, insc);
+    l = cnab_poe(_cnab_conta(cnab_poe(l, 34, 53, e.convenio), e, 54), 74, 103, e.nome);
+    l = cnab_poe_num(cnab_poe_num(cnab_poe_num(l, 184, 191, sequencia), 192, 199, hoje), 200, 207, 0);
+    strbuf.append(b, l + "\r\n");
+    forge seq: stone = 0;
+    forge total: stone = 0;
+    forge i_t: stone = 0;
+    while (i_t < ofs_array_len(titulos)) {
+        forge t: CnabTitulo = titulos[i_t];
+        i_t = i_t + 1;
+        r.erro = _cnab_confere(t);
+        if (r.erro != "") { r.erro = "titulo " + t.nosso_numero + ": " + r.erro; strbuf.release(b); return r; }
+        total = total + t.valor;
+        seq = seq + 1;
+        l = _cnab_conta(_cnab_segmento(e, seq, "P"), e, 18);
+        l = cnab_poe_num(cnab_poe(l, 38, 57, t.nosso_numero), 58, 58, t.carteira);
+        // com cadastramento, documento tradicional, boleto emitido e distribuido pelo beneficiario
+        l = cnab_poe(l, 59, 62, "1122");
+        l = cnab_poe_num(cnab_poe_num(cnab_poe(l, 63, 77, t.documento), 78, 85, _cnab_data(t.vencimento)), 86, 100, t.valor);
+        l = cnab_poe_num(cnab_poe_num(l, 101, 105, 0), 107, 108, t.especie);
+        l = cnab_poe_num(cnab_poe(l, 109, 109, "N"), 110, 117, _cnab_data(t.emissao));
+        if (t.juros_dia > 0) { l = cnab_poe_num(cnab_poe_num(l, 118, 118, 1), 119, 126, _cnab_data(t.vencimento)); } else { l = cnab_poe_num(l, 118, 126, 300000000); }
+        l = cnab_poe_num(cnab_poe_num(l, 127, 141, t.juros_dia), 142, 150, 0);
+        l = cnab_poe_num(cnab_poe_num(cnab_poe_num(l, 151, 165, 0), 166, 180, 0), 181, 195, 0);
+        // nao protestar; nao baixar; moeda real
+        l = cnab_poe_num(cnab_poe(cnab_poe(l, 196, 220, t.documento), 221, 223, "300"), 224, 227, 2000);
+        l = cnab_poe_num(cnab_poe_num(l, 228, 229, 9), 230, 239, 0);
+        strbuf.append(b, l + "\r\n");
+        seq = seq + 1;
+        l = cnab_poe_num(cnab_poe_num(_cnab_segmento(e, seq, "Q"), 18, 18, t.tipo_inscricao), 19, 33, ofs_obsidian_to_stone(t.inscricao));
+        l = cnab_poe(cnab_poe(cnab_poe(l, 34, 73, t.nome), 74, 113, t.endereco), 114, 128, t.bairro);
+        l = cnab_poe(cnab_poe(cnab_poe(l, 129, 136, t.cep), 137, 151, t.cidade), 152, 153, t.uf);
+        l = cnab_poe_num(cnab_poe_num(l, 154, 154, 0), 155, 169, 0);
+        l = cnab_poe_num(l, 210, 212, 0);
+        strbuf.append(b, l + "\r\n");
+    }
+    l = cnab_poe_num(cnab_poe_num(_cnab_inicio(e, 1, 5), 18, 23, seq + 2), 24, 29, ofs_array_len(titulos));
+    l = cnab_poe_num(l, 30, 46, total);
+    // cobranca vinculada, caucionada e descontada: quantidade (6) e valor (17) de cada
+    l = cnab_poe_num(cnab_poe_num(l, 47, 52, 0), 53, 69, 0);
+    l = cnab_poe_num(cnab_poe_num(l, 70, 75, 0), 76, 92, 0);
+    l = cnab_poe_num(cnab_poe_num(l, 93, 98, 0), 99, 115, 0);
+    strbuf.append(b, l + "\r\n");
+    l = cnab_poe_num(cnab_poe_num(_cnab_inicio(e, 9999, 9), 18, 23, 1), 24, 29, seq + 4);
+    strbuf.append(b, cnab_poe_num(l, 30, 35, 0) + "\r\n");
+    r.texto = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    r.ok = true;
+    return r;
+}
+
+// ---- retorno ----
+
+// Separa o arquivo em linhas, sem as quebras e sem linhas vazias.
+vein cnab_linhas(texto: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge n: stone = ofs_str_len(texto);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        // 26 e o fim de arquivo do DOS, que alguns bancos ainda mandam
+        forge q: bool = i == n;
+        if (!q) { forge c: stone = ofs_str_char_at(texto, i); q = c == 10 || c == 13 || c == 26; }
+        if (q) { if (i > ini) { ofs_array_push(r, ofs_str_substr(texto, ini, i - ini)); } ini = i + 1; }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _cnab_nova() -> CnabOcorrencia {
+    forge o: CnabOcorrencia;
+    o.movimento = 0; o.motivo = ""; o.nosso_numero = ""; o.documento = ""; o.vencimento = ""; o.valor = 0; o.pago = 0; o.creditado = 0; o.tarifa = 0; o.juros = 0; o.desconto = 0; o.data = ""; o.data_credito = "";
+    return o;
+}
+
+vein _cnab_ruim(o: CnabOcorrencia) -> bool { return o.movimento < 0 || o.valor < 0 || o.pago < 0 || o.creditado < 0 || o.tarifa < 0 || o.juros < 0 || o.desconto < 0; }
+
+// Le um retorno de cobranca, CNAB 240 (segmentos T e U) ou CNAB 400; o formato sai do tamanho da linha. O texto precisa ter um byte por caractere, como o banco envia.
+// No CNAB 400 o nosso numero muda de lugar em cada banco: informe as posicoes em `nosso_ini` e `nosso_fim` (71 a 82 no Bradesco, 63 a 70 no Itau). `documento` e o numero dado pela empresa.
+vein cnab_retorno(texto: obsidian, nosso_ini: stone = 71, nosso_fim: stone = 82) -> CnabRetorno {
+    forge r: CnabRetorno;
+    r.ok = false; r.erro = ""; r.linha = 0; r.formato = 0; r.banco = 0; r.ocorrencias = [];
+    forge ls: Array<obsidian> = cnab_linhas(texto);
+    if (ofs_array_len(ls) == 0) { r.erro = "arquivo vazio"; return r; }
+    r.formato = ofs_str_len(ls[0]);
+    r.linha = 1;
+    if (r.formato != 240 && r.formato != 400) { r.erro = "a linha tem " + r.formato + " posicoes; esperado 240 ou 400"; return r; }
+    if (r.formato == 240) { r.banco = cnab_num(ls[0], 1, 3); if (cnab_campo(ls[0], 143, 143) != "2") { r.erro = "o arquivo nao e um retorno"; return r; } }
+    else { r.banco = cnab_num(ls[0], 77, 79); if (cnab_campo(ls[0], 1, 2) != "02") { r.erro = "o arquivo nao e um retorno"; return r; } }
+    // segmento T a espera do U
+    forge aberto: bool = false;
+    forge fim: bool = false;
+    cycle (l in ls) {
+        if (ofs_str_len(l) != r.formato) { r.erro = "a linha tem " + ofs_str_len(l) + " posicoes; esperado " + r.formato; return r; }
+        forge o: CnabOcorrencia = _cnab_nova();
+        forge tipo: obsidian = cnab_campo(l, 1, 1);
+        if (r.formato == 240) { tipo = cnab_campo(l, 8, 8); }
+        if (tipo == "9") { fim = true; }
+        if (r.formato == 400 && tipo == "1") {
+            o.movimento = cnab_num(l, 109, 110); o.data = _cnab_iso(cnab_campo(l, 111, 116));
+            o.nosso_numero = cnab_campo(l, nosso_ini, nosso_fim); o.documento = cnab_campo(l, 117, 126);
+            o.vencimento = _cnab_iso(cnab_campo(l, 147, 152)); o.valor = cnab_num(l, 153, 165); o.tarifa = cnab_num(l, 176, 188);
+            o.desconto = cnab_num(l, 241, 253); o.pago = cnab_num(l, 254, 266); o.juros = cnab_num(l, 267, 279); o.creditado = o.pago;
+            o.data_credito = _cnab_iso(cnab_campo(l, 296, 301));
+            if (_cnab_ruim(o)) { r.erro = "campo numerico invalido"; return r; }
+            ofs_array_push(r.ocorrencias, o);
+        }
+        if (r.formato == 240 && tipo == "3") {
+            forge seg: obsidian = cnab_campo(l, 14, 14);
+            if (seg == "T") {
+                o.movimento = cnab_num(l, 16, 17); o.nosso_numero = cnab_campo(l, 38, 57); o.documento = cnab_campo(l, 59, 73);
+                o.vencimento = _cnab_iso(cnab_campo(l, 74, 81)); o.valor = cnab_num(l, 82, 96); o.tarifa = cnab_num(l, 199, 213); o.motivo = cnab_campo(l, 214, 223);
+                if (_cnab_ruim(o)) { r.erro = "campo numerico invalido"; return r; }
+                ofs_array_push(r.ocorrencias, o);
+                aberto = true;
+            }
+            if (seg == "U") {
+                if (!aberto) { r.erro = "segmento U sem o T"; return r; }
+                forge k: stone = ofs_array_len(r.ocorrencias) - 1;
+                o = r.ocorrencias[k];
+                o.juros = cnab_num(l, 18, 32); o.desconto = cnab_num(l, 33, 47); o.pago = cnab_num(l, 78, 92); o.creditado = cnab_num(l, 93, 107);
+                o.data = _cnab_iso(cnab_campo(l, 138, 145)); o.data_credito = _cnab_iso(cnab_campo(l, 146, 153));
+                if (_cnab_ruim(o)) { r.erro = "campo numerico invalido"; return r; }
+                r.ocorrencias[k] = o;
+                aberto = false;
+            }
+        }
+        r.linha = r.linha + 1;
+    }
+    if (!fim) { r.erro = "arquivo cortado: falta o registro final"; return r; }
+    r.linha = 0;
+    r.ok = true;
+    return r;
+}

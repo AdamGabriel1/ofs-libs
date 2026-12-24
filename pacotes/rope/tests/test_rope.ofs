@@ -1,0 +1,60 @@
+// Testes do rope.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/rope.ofs}
+attach {random}
+core main() {
+    ofstest_iniciar();
+    forge r: Rope = rope_novo("olá mundo");
+    rope_insere(r, 5, "grande ");
+    ofstest_igual("insere", rope_texto(r), "olá grande mundo");
+    rope_remove(r, 5, 7);
+    ofstest_igual("remove", rope_texto(r), "olá mundo");
+    rope_remove(r, 0, rope_tamanho(r));
+    ofstest_check("vazio", rope_texto(r) == "" && rope_tamanho(r) == 0 && rope_linhas(r) == 1 && rope_linha(r, 0) == "" && rope_inicio_linha(r, 1) == -1);
+    rope_insere(r, 0, "a\nb\n");
+    ofstest_check("linhas", rope_linhas(r) == 3 && rope_linha(r, 0) == "a" && rope_linha(r, 1) == "b" && rope_linha(r, 2) == "" && rope_inicio_linha(r, 2) == 4);
+    // compara com texto comum em operacoes sorteadas
+    random.seed(9);
+    forge t: obsidian = "";
+    forge i: stone = 0;
+    while (i < 60) { t = t + "linha numero " + i + " com algum texto para passar de um pedaco\n"; i = i + 1; }
+    r = rope_novo(t);
+    forge ok: bool = rope_texto(r) == t;
+    i = 0;
+    while (i < 600 && ok) {
+        forge n: stone = ofs_str_len(t);
+        forge p: stone = random.int(0, n);
+        if (random.int(0, 9) < 6) {
+            forge s: obsidian = "x" + i;
+            if (i % 7 == 0) { s = s + "\n"; }
+            if (i % 50 == 0) { s = ofs_str_substr(t, 0, n / 2); }
+            rope_insere(r, p, s);
+            t = ofs_str_substr(t, 0, p) + s + ofs_str_substr(t, p, n - p);
+        } else {
+            forge q: stone = random.int(0, 40);
+            if (i % 60 == 1) { q = 900; }
+            if (q > n - p) { q = n - p; }
+            rope_remove(r, p, q);
+            t = ofs_str_substr(t, 0, p) + ofs_str_substr(t, p + q, n - p - q);
+        }
+        if (rope_tamanho(r) != ofs_str_len(t)) { ok = false; }
+        if (i % 20 == 0) { if (rope_texto(r) != t) { ok = false; } }
+        i = i + 1;
+    }
+    ofstest_check("600 operacoes iguais ao texto comum", ok && rope_texto(r) == t);
+    forge quebras: stone = 0; forge certas: bool = true;
+    i = 0;
+    while (i < ofs_str_len(t)) { if (ofs_str_char_at(t, i) == 10) { quebras = quebras + 1; if (rope_inicio_linha(r, quebras) != i + 1) { certas = false; } } i = i + 1; }
+    ofstest_check("inicio de cada linha", certas && rope_linhas(r) == quebras + 1);
+    ofstest_igual("trecho", rope_trecho(r, 700, 1500), ofs_str_substr(t, 700, 1500));
+    r = rope_novo();
+    i = 0;
+    while (i < 5000) { rope_insere(r, i, "a"); i = i + 1; }
+    ofstest_check("digitar nao cria um no por tecla", rope_tamanho(r) == 5000 && ofs_array_len(r.txt) < 100);
+    forge erros: stone = 0;
+    tremor { rope_insere(r, 5001, "x"); } catch (e) { erros = erros + 1; }
+    tremor { rope_remove(r, 4999, 2); } catch (e) { erros = erros + 1; }
+    tremor { rope_trecho(r, -1, 1); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("fora do texto", erros, 3);
+    ofstest_resumo();
+}

@@ -1,0 +1,69 @@
+// Testes do cnab.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/cnab.ofs}
+vein empresa() -> CnabEmpresa {
+    forge e: CnabEmpresa;
+    e.banco = 1; e.nome_banco = "Banco do Brasil"; e.tipo_inscricao = 2; e.inscricao = "11222333000181"; e.nome = "Padaria São João"; e.convenio = "1234567";
+    e.agencia = 1234; e.agencia_dv = "5"; e.conta = 98765; e.conta_dv = "X";
+    return e;
+}
+vein titulo(n: obsidian, valor: stone) -> CnabTitulo {
+    forge t: CnabTitulo = cnab_titulo(n, "NF " + n, "2024-02-28", "2024-03-15", valor);
+    t.inscricao = "52998224725"; t.nome = "José da Conceição"; t.endereco = "Rua Um, 10"; t.bairro = "Centro"; t.cep = "01001000"; t.cidade = "São Paulo"; t.uf = "SP";
+    return t;
+}
+core main() {
+    ofstest_iniciar();
+    forge b: obsidian = cnab_linha(10);
+    ofstest_igual("campos", cnab_poe_num(cnab_poe(b, 1, 4, "ação longa"), 6, 10, 42), "ACAO 00042");
+    ofstest_check("le campos", cnab_campo("  AB  12", 1, 6) == "AB" && cnab_num("  AB  12", 7, 8) == 12 && cnab_num("  AB  12", 1, 2) == 0 && cnab_num("AB", 1, 2) == -1 && cnab_campo("AB", 1, 3) == "");
+    forge ts: Array<CnabTitulo> = [titulo("101", 15050), titulo("102", 9900)];
+    ts[1].juros_dia = 33;
+    forge t2: CnabTitulo = titulo("102", 9900); t2.juros_dia = 33; ts[1] = t2;
+    forge x: CnabTexto = cnab_remessa(empresa(), ts, 7, "2024-03-01", 93000);
+    ofstest_igual("remessa", x.erro, "");
+    forge l: Array<obsidian> = cnab_linhas(x.texto);
+    forge ok: bool = ofs_array_len(l) == 8;
+    cycle (s in l) { if (ofs_str_len(s) != 240) { ok = false; } }
+    ofstest_check("8 linhas de 240", ok);
+    ofstest_igual("header do arquivo", ofs_str_substr(l[0], 0, 102), "00100000         2112223330001811234567             012345000000098765X PADARIA SAO JOAO              " + "");
+    ofstest_igual("header do lote", ofs_str_substr(l[1], 0, 33), "00100011R01  060 2011222333000181");
+    ofstest_igual("segmento P", ofs_str_substr(l[2], 0, 117), "0010001300001P 01012345000000098765X 101                 11122NF 101         1503202400000000001505000000 02N28022024");
+    ofstest_check("juros", cnab_campo(l[2], 118, 141) == "300000000000000000000000" && cnab_campo(l[4], 118, 141) == "115032024000000000000033");
+    ofstest_igual("segmento Q", ofs_str_substr(l[3], 0, 153), "0010001300002Q 011000052998224725JOSE DA CONCEICAO                       RUA UM, 10                              CENTRO         01001000SAO PAULO      SP");
+    ofstest_check("trailers", cnab_num(l[6], 18, 23) == 6 && cnab_num(l[6], 24, 29) == 2 && cnab_num(l[6], 30, 46) == 24950 && cnab_num(l[7], 24, 29) == 8 && cnab_campo(l[7], 1, 8) == "00199999");
+    forge ruim: CnabTitulo = titulo("9", 100);
+    ruim.cep = "01001-000";
+    ofstest_igual("titulo invalido", cnab_remessa(empresa(), [ruim], 1, "2024-03-01").erro, "titulo 9: CEP invalido: use 8 digitos");
+    ofstest_check("remessa invalida", !cnab_remessa(empresa(), [], 1, "2024-03-01").ok && !cnab_remessa(empresa(), ts, 0, "2024-03-01").ok && !cnab_remessa(empresa(), ts, 1, "01/03/2024").ok && !cnab_remessa(empresa(), [titulo("1", 0)], 1, "2024-03-01").ok);
+
+    // retorno 240 montado a mao
+    forge h: obsidian = cnab_poe(cnab_poe(cnab_linha(240), 1, 8, "00100000"), 143, 143, "2");
+    forge t: obsidian = cnab_poe(cnab_poe(cnab_linha(240), 1, 17, "0010001300001T 06"), 38, 57, "101");
+    t = cnab_poe_num(cnab_poe(cnab_poe(t, 59, 73, "NF 101"), 74, 81, "15032024"), 82, 96, 15050);
+    t = cnab_poe_num(t, 199, 213, 350);
+    forge u: obsidian = cnab_poe_num(cnab_poe(cnab_linha(240), 1, 17, "0010001300002U 06"), 18, 32, 66);
+    u = cnab_poe(cnab_poe_num(cnab_poe_num(u, 78, 92, 15116), 93, 107, 14766), 138, 153, "1703202418032024");
+    forge z: obsidian = cnab_poe(cnab_linha(240), 1, 8, "00199999");
+    forge r: CnabRetorno = cnab_retorno(h + "\r\n" + t + "\r\n" + u + "\r\n" + z + "\r\n");
+    ofstest_igual("retorno 240", r.erro, "");
+    forge o: CnabOcorrencia = r.ocorrencias[0];
+    ofstest_check("ocorrencia 240", r.formato == 240 && r.banco == 1 && o.movimento == 6 && o.nosso_numero == "101" && o.documento == "NF 101" && o.vencimento == "2024-03-15" && o.valor == 15050 && o.tarifa == 350 && o.juros == 66 && o.pago == 15116 && o.creditado == 14766 && o.data == "2024-03-17" && o.data_credito == "2024-03-18");
+    ofstest_check("U sem T, arquivo cortado e remessa", cnab_retorno(h + "\n" + u + "\n" + z).erro == "segmento U sem o T" && ofs_str_contains(cnab_retorno(h + "\n" + t).erro, "cortado") && !cnab_retorno(x.texto).ok);
+    ofstest_check("campo numerico estragado", cnab_retorno(h + "\n" + cnab_poe(t, 82, 82, "A") + "\n" + z).linha == 2);
+
+    forge h4: obsidian = cnab_poe(cnab_poe(cnab_linha(400), 1, 19, "02RETORNO01COBRANCA"), 77, 79, "237");
+    forge d: obsidian = cnab_poe(cnab_poe(cnab_poe(cnab_linha(400), 1, 1, "1"), 71, 82, "000000001015"), 109, 126, "06170324NF 101");
+    d = cnab_poe_num(cnab_poe_num(cnab_poe_num(cnab_poe(d, 147, 152, "150324"), 153, 165, 15050), 254, 266, 15116), 267, 279, 66);
+    d = cnab_poe(d, 296, 301, "180324");
+    r = cnab_retorno(h4 + "\n" + d + "\n" + cnab_poe(cnab_linha(400), 1, 1, "9") + "\n");
+    ofstest_igual("retorno 400", r.erro, "");
+    o = r.ocorrencias[0];
+    ofstest_check("ocorrencia 400", r.formato == 400 && r.banco == 237 && o.movimento == 6 && o.nosso_numero == "000000001015" && o.documento == "NF 101" && o.vencimento == "2024-03-15" && o.valor == 15050 && o.pago == 15116 && o.juros == 66 && o.data == "2024-03-17" && o.data_credito == "2024-03-18");
+    ofstest_check("formato", !cnab_retorno("").ok && !cnab_retorno("abc").ok && cnab_retorno(h4 + "\nabc").linha == 2);
+    forge erros: stone = 0;
+    tremor { cnab_poe_num(b, 1, 2, 100); } catch (e) { erros = erros + 1; }
+    tremor { cnab_poe(b, 9, 11, "x"); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 2);
+    ofstest_resumo();
+}

@@ -1,0 +1,38 @@
+// Testes do http-range.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/http_range.ofs}
+vein t(cab: obsidian, tam: stone = 1000) -> obsidian {
+    forge r: RangeRes = range_le(cab, tam);
+    forge s: obsidian = "" + r.status;
+    forge i_f: stone = 0;
+    while (i_f < ofs_array_len(r.faixas)) {
+        forge f: Faixa = r.faixas[i_f];
+        i_f = i_f + 1; s = s + " " + f.ini + "-" + f.fim; }
+    return s;
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("sem cabecalho", t(""), "200");
+    ofstest_igual("inicio e fim", t("bytes=0-99"), "206 0-99");
+    ofstest_igual("ate o final", t("bytes=900-"), "206 900-999");
+    ofstest_igual("ultimos", t("bytes=-100"), "206 900-999");
+    ofstest_igual("fim depois do arquivo", t("bytes=990-5000"), "206 990-999");
+    ofstest_igual("ultimos maior que o arquivo", t("bytes=-5000"), "206 0-999");
+    ofstest_igual("varias", t("bytes=0-9, 20-29,-1"), "206 0-9 20-29 999-999");
+    ofstest_igual("so as que cabem", t("bytes=0-9,2000-"), "206 0-9");
+    ofstest_igual("nenhuma cabe", t("bytes=1000-"), "416");
+    ofstest_igual("zero do fim", t("bytes=-0"), "416");
+    ofstest_igual("arquivo vazio", t("bytes=0-", 0), "416");
+    forge ruins: Array<obsidian> = ["bytes=", "bytes=a-b", "bytes=5-2", "itens=0-5", "bytes=1", "bytes=-", "bytes=0-9,,", "bytes=0-9,x", "bytes=--5", "bytes=99999999999999999999-"];
+    forge ok: bool = true;
+    cycle (x in ruins) { if (t(x) != "200") { ok = false; echo(x, " ", t(x)); } }
+    ofstest_check("invalido vale como ausente", ok);
+    ofstest_igual("sobrepostas", t("bytes=0-50,40-60"), "200");
+    ofstest_igual("faixas demais", t("bytes=0-0,2-2,4-4,6-6,8-8,10-10,12-12,14-14,16-16"), "200");
+    forge h: Array<obsidian> = range_cabecalhos(range_le("bytes=0-99", 1000), 1000);
+    ofstest_check("cabecalhos 206", h[1] == "Content-Range: bytes 0-99/1000" && h[2] == "Content-Length: 100");
+    ofstest_check("cabecalhos 416 e 200", range_cabecalhos(range_le("bytes=5000-", 1000), 1000)[1] == "Content-Range: bytes */1000" && range_cabecalhos(range_le("", 7), 7)[1] == "Content-Length: 7");
+    forge d: obsidian = "Tue, 05 Mar 2024 10:00:00 GMT";
+    ofstest_check("If-Range", range_se("", "\"a\"", d) && range_se("\"a\"", "\"a\"", d) && !range_se("\"b\"", "\"a\"", d) && !range_se("W/\"a\"", "W/\"a\"", d) && range_se(d, "\"a\"", d) && !range_se("Wed, 06 Mar 2024 10:00:00 GMT", "\"a\"", d));
+    ofstest_resumo();
+}

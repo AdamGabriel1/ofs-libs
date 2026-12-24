@@ -1,0 +1,9 @@
+attach {F:../lib/markov.ofs}
+
+core main() {
+    random.seed(42);
+    forge m: Markov = markov_novo(1);
+    markov_aprende(m, "o gato dorme no sofá");
+    markov_aprende(m, "o cachorro dorme no quintal");
+    echo(markov_gera(m));    // por exemplo: o gato dorme no quintal
+}

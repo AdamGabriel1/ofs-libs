@@ -1,0 +1,10 @@
+attach {F:../lib/idempotencia.ofs}
+
+vein cobra() -> obsidian { echo("cobrando..."); return "pagamento 42"; }
+
+core main() {
+    forge g: Idempotencia = idem_novo();
+    // o cliente mandou o mesmo pedido duas vezes: a cobranca roda uma so
+    echo(idem_roda(g, "ana:7f3a", "POST /pagar 1000", 1700000000, cobra).resposta);
+    echo(idem_roda(g, "ana:7f3a", "POST /pagar 1000", 1700000005, cobra).resposta);
+}

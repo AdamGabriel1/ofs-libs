@@ -1,0 +1,17 @@
+// Testes do gtin.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/gtin.ofs}
+core main() {
+    ofstest_iniciar();
+    ofstest_check("validos", gtin_valido("4006381333931") && gtin_valido("73513537") && gtin_valido("036000291452") && gtin_valido("10614141000415"));
+    ofstest_check("invalidos", !gtin_valido("4006381333932") && !gtin_valido("") && !gtin_valido("400638133393") && !gtin_valido("40063813339a1") && !gtin_valido("0000000000000") && !gtin_valido("78912345678901234567"));
+    ofstest_check("dv", gtin_dv("789100031550") == 7 && gtin_dv("") == -1 && gtin_dv("12a") == -1);
+    ofstest_check("origem", gtin_origem("7891000315507") == "Brasil" && gtin_origem("036000291452") == "Estados Unidos" && gtin_origem("4006381333931") == "Alemanha" && gtin_origem("9780306406157") == "ISBN" && gtin_origem("x") == "");
+    ofstest_igual("ultimo da tabela e uso interno", gtin_origem("990000000000" + gtin_dv("990000000000")) + gtin_origem("200000000000" + gtin_dv("200000000000")), "CuponsUso interno");
+    ofstest_igual("prefixo sem dono", gtin_origem("140000000000" + gtin_dv("140000000000")), "");
+    ofstest_igual("14 digitos", gtin_14("036000291452"), "00036000291452");
+    ofstest_igual("caixa", gtin_caixa("7891000315507", 1), "17891000315504");
+    ofstest_check("caixa valida em todos os niveis", gtin_valido(gtin_caixa("73513537", 8)) && gtin_caixa("7891000315507", 9) == "" && gtin_caixa("17891000315504", 2) == "" && gtin_caixa("1", 1) == "");
+    ofstest_check("caixa mantem a origem", gtin_origem(gtin_caixa("7891000315507", 3)) == "Brasil");
+    ofstest_resumo();
+}

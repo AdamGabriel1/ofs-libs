@@ -1,0 +1,41 @@
+// Testes do eml.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/eml.ofs}
+core main() {
+    ofstest_iniciar();
+    forge de: obsidian = eml_endereco("José da Silva", "jose@exemplo.com");
+    forge pdf: Array<stone> = [37, 80, 0, 255, 10, 13, 1];
+    forge longo: obsidian = "Relatório de março: atenção às alterações e às condições de preço da próxima estação";
+    forge m: obsidian = eml_monta(de, eml_endereco("Ana \"B\"", "ana@x.org") + ", bia@y.org", longo, "Olá,\ntudo bem?", "<p>Olá</p>", [eml_anexo("nota.pdf", "application/pdf", pdf), eml_anexo("preço final.txt", "text/plain", eml_bytes("dez"))], ["Reply-To: r@x.org"], 1709632800);
+    forge linha: bool = true; forge c: stone = 0; forge i: stone = 0;
+    while (i < ofs_str_len(m)) { forge k: stone = ofs_str_char_at(m, i); if (k > 126) { linha = false; } if (k == 10) { if (c > 78) { linha = false; } c = 0; } else { c = c + 1; } i = i + 1; }
+    ofstest_check("so ASCII e linhas curtas", linha);
+    forge e: Eml = eml_le(m);
+    ofstest_igual("le o que montou", e.erro, "");
+    ofstest_igual("assunto", eml_cabecalho(e, "subject"), longo);
+    ofstest_check("cabecalhos", eml_cabecalho(e, "From") == "José da Silva <jose@exemplo.com>" && eml_cabecalho(e, "To") == "\"Ana \\\"B\\\"\" <ana@x.org>, bia@y.org" && eml_cabecalho(e, "Date") == "Tue, 05 Mar 2024 10:00:00 +0000" && eml_cabecalho(e, "Reply-To") == "r@x.org" && eml_cabecalho(e, "X") == "");
+    ofstest_check("id com o dominio", ofs_str_contains(eml_cabecalho(e, "Message-ID"), "@exemplo.com>"));
+    ofstest_check("texto e html", ofs_array_len(e.partes) == 4 && eml_texto(e) == "Olá,\ntudo bem?" && eml_texto(e, "text/html") == "<p>Olá</p>");
+    forge a: EmlParte = e.partes[2];
+    ofstest_check("anexo binario", a.anexo && a.nome == "nota.pdf" && a.tipo == "application/pdf" && ofs_array_len(a.conteudo) == 7 && a.conteudo[2] == 0 && a.conteudo[3] == 255);
+    ofstest_check("anexo com acento", e.partes[3].nome == "preço final.txt" && e.partes[3].texto == "dez");
+    e = eml_le(eml_monta("a@b.com", "c@d.com", "Oi", "só texto", "", [], []));
+    ofstest_check("simples", ofs_array_len(e.partes) == 1 && eml_texto(e) == "só texto" && eml_cabecalho(e, "Subject") == "Oi");
+    // mensagem de outro programa: latin1, quoted-printable, dobras, preambulo e aninhamento
+    forge x: obsidian = "Subject: =?iso-8859-1?Q?Ol=E1_mundo?=\r\n =?utf-8?b?ISE=?= fim\r\nContent-Type: Multipart/Mixed;\r\n\tBoundary=\"a b\"\r\n\r\npreambulo\r\n--a b\r\nContent-Type: multipart/alternative; boundary=z\r\n\r\n--z\r\nContent-Type: text/plain; charset=windows-1252\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\npre=E7o =80 5=\r\n0 a=3Db\r\n--zz nao e separador\r\n--z--\r\n--a b\r\nContent-Type: image/png; name=\"=?utf-8?q?f=C3=A9.png?=\"\r\nContent-Disposition: inline\r\nContent-ID: <i1>\r\nContent-Transfer-Encoding: BASE64\r\n\r\nAAEC\r\n/w==\r\n--a b--\r\nepilogo";
+    e = eml_le(x);
+    ofstest_igual("palavras codificadas", eml_cabecalho(e, "Subject"), "Olá mundo!! fim");
+    ofstest_check("latin1 e quoted-printable", ofs_array_len(e.partes) == 2 && e.partes[0].texto == "preço € 50 a=b\r\n--zz nao e separador");
+    ofstest_check("imagem embutida", e.partes[1].nome == "fé.png" && !e.partes[1].anexo && e.partes[1].cid == "<i1>" && ofs_array_len(e.partes[1].conteudo) == 4 && e.partes[1].conteudo[3] == 255);
+    ofstest_check("sem o separador final", ofs_array_len(eml_le("A: b\nContent-Type: multipart/mixed; boundary=q\n\n--q\n\noi").partes) == 1 && eml_le("A: b\nContent-Type: multipart/mixed; boundary=q\n\n--q\n\noi").partes[0].texto == "oi");
+    ofstest_check("malformados", !eml_le("").ok && !eml_le("\r\n\r\noi").ok && !eml_le("Content-Type: multipart/mixed\r\n\r\nx").ok && eml_le("A: b").ok && eml_decodifica("=?x?Q?") == "=?x?Q?" && eml_decodifica("=?utf-8?X?a?=") == "=?utf-8?X?a?=" && eml_decodifica("a = b?") == "a = b?");
+    forge erros: stone = 0;
+    tremor { eml_monta("a@b.c", "c@d.e", "x\r\nBcc: z@z.z", "t", "", [], []); } catch (e1) { erros = erros + 1; }
+    tremor { eml_monta("a@b.c\r\nBcc: z@z.z", "c@d.e", "x", "t", "", [], []); } catch (e1) { erros = erros + 1; }
+    tremor { eml_endereco("a\nb", "a@b.c"); } catch (e1) { erros = erros + 1; }
+    tremor { eml_endereco("a", "a@b.c>, <z@z.z"); } catch (e1) { erros = erros + 1; }
+    tremor { eml_anexo("a\r\nX: y", "text/plain", []); } catch (e1) { erros = erros + 1; }
+    tremor { eml_monta("a@b.c", "c@d.e", "x", "t", "", [], ["semdoispontos"]); } catch (e1) { erros = erros + 1; }
+    ofstest_igual_num("injecao de cabecalho", erros, 6);
+    ofstest_resumo();
+}

@@ -1,0 +1,8 @@
+attach {F:../lib/etag.ofs}
+
+core main() {
+    forge e: obsidian = etag_de("<h1>Oi</h1>");
+    echo("ETag: " + e);
+    echo(etag_decide("GET", e, "", e));               // 304: nao precisa mandar de novo
+    echo(etag_decide("PUT", e, "\"outra\"", ""));     // 412: alguem mudou antes
+}

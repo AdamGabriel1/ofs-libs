@@ -1,0 +1,33 @@
+// Testes do epub.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/epub.ofs}
+attach {fs}
+core main() {
+    ofstest_iniciar();
+    forge e: Epub = epub_novo("Contos & <lendas>", "Ana");
+    ofstest_check("id sorteado", ofs_str_len(e.id) == 45 && e.id != epub_novo("x", "").id);
+    ofstest_igual("capitulo em markdown", epub_capitulo(e, "Um & dois", "Era *uma* vez.\n\n![capa](http://x.com/a.png)\n\n- a\n- b\n\n---\n\n> fim"), "");
+    ofstest_igual("capitulo em xhtml", epub_capitulo_xhtml(e, "Três", "<p>Olá<br/></p>"), "");
+    ofstest_check("malformado e recusado", epub_capitulo_xhtml(e, "x", "<p>aberto") != "" && epub_capitulo_xhtml(e, "x", "</body><p>") != "" && epub_capitulo_xhtml(e, "x", "") != "" && epub_capitulo_xhtml(e, "", "a") != "" && ofs_array_len(e.capitulos) == 2);
+    forge dir: obsidian = fs.temp_dir("epub");
+    forge arq: obsidian = dir + "/livro.epub";
+    ofstest_check("salva", epub_salva(e, arq, 1709632800) && zip.open(arq));
+    ofstest_check("mimetype primeiro e sem compressao", zip.name(0) == "mimetype" && zip.method(0) == 0 && zip.read_text("mimetype") == "application/epub+zip");
+    forge nomes: Array<obsidian> = ["META-INF/container.xml", "OEBPS/content.opf", "OEBPS/nav.xhtml", "OEBPS/c1.xhtml", "OEBPS/c2.xhtml"];
+    forge ok: bool = zip.count() == 6;
+    cycle (n in nomes) { forge x: Xml = xml_parse(zip.read_text(n)); if (!x.ok) { ok = false; echo(n, " ", x.erro); } }
+    ofstest_check("todas as partes sao XML valido", ok);
+    forge s: obsidian = zip.read_text("OEBPS/content.opf");
+    ofstest_check("metadados", ofs_str_contains(s, "<dc:title>Contos &amp; &lt;lendas&gt;</dc:title>") && ofs_str_contains(s, "2024-03-05T10:00:00Z") && ofs_str_contains(s, "<spine><itemref idref=\"c1\"/><itemref idref=\"c2\"/></spine>"));
+    ofstest_check("sumario", ofs_str_contains(zip.read_text("OEBPS/nav.xhtml"), "<a href=\"c1.xhtml\">Um &amp; dois</a>"));
+    s = zip.read_text("OEBPS/c1.xhtml");
+    ofstest_check("texto sem a imagem", ofs_str_contains(s, "<em>uma</em>") && !ofs_str_contains(s, "<img") && ofs_str_contains(s, "<h1>Um &amp; dois</h1>"));
+    zip.close();
+    fs.remove_all(dir);
+    ofstest_check("pasta que nao pode criar", !epub_salva(e, "/proc/nao/pode.epub"));
+    forge erros: stone = 0;
+    tremor { epub_salva(epub_novo("x", ""), "/tmp/nada.epub"); } catch (x) { erros = erros + 1; }
+    tremor { epub_novo("", ""); } catch (x) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 2);
+    ofstest_resumo();
+}

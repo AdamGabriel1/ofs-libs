@@ -1,0 +1,168 @@
+// bencode: le e escreve bencode, o formato dos arquivos .torrent e do DHT do BitTorrent.
+// Trabalha com bytes em Array<stone>, porque os textos do formato podem ter qualquer byte, inclusive 0.
+claim rift
+attach {strbuf}
+
+extern vein fopen(path: obsidian, mode: obsidian) -> *stone
+extern vein fclose(f: *stone) -> stone
+extern vein fgetc(f: *stone) -> i32
+
+// Arvore: o no 0 e a raiz. tipo: 1 inteiro, 2 texto, 3 lista, 4 dicionario. [ini, fim) e onde o no esta em `dados`; em texto, so o conteudo.
+monolith Bencode { ok: bool  erro: obsidian  posicao: stone  dados: Array<stone>  tipo: Array<stone>  num: Array<stone>  ini: Array<stone>  fim: Array<stone>  chave: Array<obsidian>  filho: Array<stone>  irmao: Array<stone> }
+
+vein _benc_falha(b: Bencode, p: stone, msg: obsidian) -> stone { if (b.ok) { b.ok = false; b.erro = msg; b.posicao = p; } return -1; }
+
+vein _benc_ch(b: Bencode, p: stone) -> stone { if (p >= ofs_array_len(b.dados)) { return -1; } return b.dados[p]; }
+
+// Inteiro que acaba no byte `ate`; b.posicao fica depois dele. Zeros a esquerda sao proibidos.
+vein _benc_inteiro(b: Bencode, p: stone, ate: stone, sinal: bool) -> stone {
+    forge neg: bool = false;
+    if (sinal && _benc_ch(b, p) == 45) { neg = true; p = p + 1; }
+    forge ini: stone = p;
+    forge v: stone = 0;
+    while (_benc_ch(b, p) >= 48 && _benc_ch(b, p) <= 57) { v = v * 10 + _benc_ch(b, p) - 48; p = p + 1; }
+    if (p == ini || p - ini > 18 || _benc_ch(b, p) != ate || (_benc_ch(b, ini) == 48 && (p - ini > 1 || neg))) { return _benc_falha(b, p, "numero invalido"); }
+    b.posicao = p + 1;
+    if (neg) { return 0 - v; }
+    return v;
+}
+
+vein _benc_no(b: Bencode, p: stone, nivel: stone) -> stone {
+    if (nivel > 64) { return _benc_falha(b, p, "aninhado demais"); }
+    forge c: stone = _benc_ch(b, p);
+    forge id: stone = ofs_array_len(b.tipo);
+    ofs_array_push(b.tipo, 0); ofs_array_push(b.num, 0); ofs_array_push(b.ini, p); ofs_array_push(b.fim, p);
+    ofs_array_push(b.chave, ""); ofs_array_push(b.filho, -1); ofs_array_push(b.irmao, -1);
+    if (c == 105) {
+        b.tipo[id] = 1;
+        forge v: stone = _benc_inteiro(b, p + 1, 101, true);
+        b.num[id] = v;
+    } else if (c >= 48 && c <= 57) {
+        b.tipo[id] = 2;
+        forge n: stone = _benc_inteiro(b, p, 58, false);
+        if (!b.ok) { return -1; }
+        if (n > ofs_array_len(b.dados) - b.posicao) { return _benc_falha(b, p, "texto maior que os dados"); }
+        b.ini[id] = b.posicao;
+        b.posicao = b.posicao + n;
+    } else if (c == 108 || c == 100) {
+        b.tipo[id] = 3;
+        if (c == 100) { b.tipo[id] = 4; }
+        b.posicao = p + 1;
+        forge ult: stone = -1;
+        while (b.ok && _benc_ch(b, b.posicao) != 101) {
+            forge k: obsidian = "";
+            if (c == 100) {
+                forge ch: stone = _benc_ch(b, b.posicao);
+                if (ch < 48 || ch > 57) { return _benc_falha(b, b.posicao, "chave que nao e texto"); }
+                forge q: stone = _benc_no(b, b.posicao, nivel + 1);
+                if (q < 0) { return -1; }
+                k = benc_texto(b, q);
+            }
+            forge f: stone = _benc_no(b, b.posicao, nivel + 1);
+            if (f < 0) { return -1; }
+            b.chave[f] = k;
+            if (ult < 0) { b.filho[id] = f; } else { b.irmao[ult] = f; }
+            ult = f;
+        }
+        b.posicao = b.posicao + 1;
+    } else { return _benc_falha(b, p, "esperava um valor"); }
+    if (!b.ok) { return -1; }
+    b.fim[id] = b.posicao;
+    return id;
+}
+
+// Le os bytes. Se ok for false, erro e posicao dizem o problema. Bytes sobrando depois do valor sao erro.
+vein benc_le(dados: Array<stone>) -> Bencode {
+    forge b: Bencode;
+    b.ok = true; b.erro = ""; b.posicao = 0; b.dados = dados; b.tipo = []; b.num = []; b.ini = []; b.fim = []; b.chave = []; b.filho = []; b.irmao = [];
+    _benc_no(b, 0, 0);
+    if (b.ok && b.posicao != ofs_array_len(dados)) { _benc_falha(b, b.posicao, "sobraram dados"); }
+    return b;
+}
+
+// Bytes de um texto.
+vein benc_bytes_de(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(r, ofs_str_char_at(s, i)); i = i + 1; }
+    return r;
+}
+
+// Bytes de um arquivo; lista vazia se nao der para abrir.
+fracture vein benc_arquivo(caminho: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge f: *stone = fopen(caminho, "rb");
+    if (f == null) { return r; }
+    forge c: stone = fgetc(f) as stone;
+    while (c >= 0 && c < 256) { ofs_array_push(r, c); c = fgetc(f) as stone; }
+    fclose(f);
+    return r;
+}
+
+// Valor da chave em um dicionario; -1 se nao houver ou se o no nao for um dicionario.
+vein benc_pega(b: Bencode, no: stone, chave: obsidian) -> stone {
+    if (no < 0 || !b.ok) { return -1; }
+    if (b.tipo[no] != 4) { return -1; }
+    forge f: stone = b.filho[no];
+    while (f >= 0) { if (b.chave[f] == chave) { return f; } f = b.irmao[f]; }
+    return -1;
+}
+
+// Filhos de uma lista ou de um dicionario, na ordem. A chave de cada um esta em b.chave.
+vein benc_filhos(b: Bencode, no: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    if (no < 0 || !b.ok) { return r; }
+    forge f: stone = b.filho[no];
+    while (f >= 0) { ofs_array_push(r, f); f = b.irmao[f]; }
+    return r;
+}
+
+// O no como texto; para no primeiro byte 0. "" se nao for texto.
+vein benc_texto(b: Bencode, no: stone) -> obsidian {
+    if (no < 0) { return ""; }
+    if (b.tipo[no] != 2) { return ""; }
+    forge s: StrBuf = strbuf.create(64);
+    forge i: stone = b.ini[no];
+    forge f: stone = b.fim[no];
+    while (i < f) { if (b.dados[i] == 0) { break; } strbuf.append_char(s, b.dados[i]); i = i + 1; }
+    forge r: obsidian = strbuf.to_obsidian(s);
+    strbuf.release(s);
+    return r;
+}
+
+// O no como inteiro; `padrao` se nao for um.
+vein benc_inteiro(b: Bencode, no: stone, padrao: stone = 0) -> stone {
+    if (no < 0) { return padrao; }
+    if (b.tipo[no] != 1) { return padrao; }
+    return b.num[no];
+}
+
+// Bytes do no como estao nos dados. Em texto, so o conteudo.
+vein benc_bytes(b: Bencode, no: stone) -> Array<stone> {
+    forge r: Array<stone> = [];
+    if (no < 0 || !b.ok) { return r; }
+    forge i: stone = b.ini[no];
+    while (i < b.fim[no]) { ofs_array_push(r, b.dados[i]); i = i + 1; }
+    return r;
+}
+
+vein _benc_cru(saida: Array<stone>, s: obsidian) -> void { forge b: Array<stone> = benc_bytes_de(s); cycle (x in b) { ofs_array_push(saida, x); } }
+
+// Escreve um inteiro no fim de `saida`.
+vein benc_poe_inteiro(saida: Array<stone>, v: stone) -> void { _benc_cru(saida, "i" + v + "e"); }
+
+// Escreve um texto no fim de `saida`. Serve tambem para as chaves.
+vein benc_poe_texto(saida: Array<stone>, s: obsidian) -> void { _benc_cru(saida, "" + ofs_str_len(s) + ":" + s); }
+
+// Escreve bytes quaisquer no fim de `saida`.
+vein benc_poe_bytes(saida: Array<stone>, b: Array<stone>) -> void { _benc_cru(saida, "" + ofs_array_len(b) + ":"); cycle (x in b) { ofs_array_push(saida, x); } }
+
+// Abre uma lista. Feche com benc_fecha.
+vein benc_abre_lista(saida: Array<stone>) -> void { ofs_array_push(saida, 108); }
+
+// Abre um dicionario: depois dele, alterne chave e valor, com as chaves em ordem alfabetica, como o formato exige. Feche com benc_fecha.
+vein benc_abre_dic(saida: Array<stone>) -> void { ofs_array_push(saida, 100); }
+
+// Fecha a lista ou o dicionario aberto por ultimo.
+vein benc_fecha(saida: Array<stone>) -> void { ofs_array_push(saida, 101); }

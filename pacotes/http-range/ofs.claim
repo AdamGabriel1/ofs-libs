@@ -1,0 +1,9 @@
+name = http-range
+version = 0.1.0
+description = Respostas HTTP parciais: leitura do cabecalho Range, Content-Range e If-Range
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/http_range.ofs
+channel = beta
+tags = http, range, download, video
+include = lib
