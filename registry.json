@@ -5978,6 +5978,34 @@
           "size": 9993
         }
       }
+    },
+    {
+      "name": "gtin",
+      "description": "Validacao de codigos GTIN (EAN e UPC), GTIN-14 de caixa e origem pelo prefixo GS1",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "gtin",
+        "ean",
+        "upc",
+        "gs1",
+        "produto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/gtin.ofs",
+          "file": "gtin-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-gtin-0.1.0/gtin-0.1.0.tar.gz",
+          "sha256": "06c89cfb0feaa459dffc0181b751fa9579220a6f41c71c7cffad0c88f08f464c",
+          "size": 7022
+        }
+      }
     }
   ]
 }
