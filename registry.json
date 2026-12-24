@@ -4978,6 +4978,34 @@
           "size": 7125
         }
       }
+    },
+    {
+      "name": "legendas",
+      "description": "Leitura, escrita, conversao e deslocamento de legendas SRT e WebVTT",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "legendas",
+        "srt",
+        "vtt",
+        "video",
+        "legenda"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/legendas.ofs",
+          "file": "legendas-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-legendas-0.1.0/legendas-0.1.0.tar.gz",
+          "sha256": "91099b9abcc5a372aa2af2eeb3e03e967585f76e6bb317967928fcb4ecd2d74a",
+          "size": 7482
+        }
+      }
     }
   ]
 }
