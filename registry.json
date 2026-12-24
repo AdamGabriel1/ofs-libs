@@ -6006,6 +6006,33 @@
           "size": 7022
         }
       }
+    },
+    {
+      "name": "http-range",
+      "description": "Respostas HTTP parciais: leitura do cabecalho Range, Content-Range e If-Range",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "http",
+        "range",
+        "download",
+        "video"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/http_range.ofs",
+          "file": "http-range-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-range-0.1.0/http-range-0.1.0.tar.gz",
+          "sha256": "a5fea6f53759dcae3410049052f8316745ee256857ff5b36e0351b2c81fe420e",
+          "size": 6522
+        }
+      }
     }
   ]
 }
