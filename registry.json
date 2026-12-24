@@ -5239,6 +5239,34 @@
           }
         }
       }
+    },
+    {
+      "name": "jsonrpc",
+      "description": "Servidor e cliente JSON-RPC 2.0, com lotes e transporte por entrada e saida padrao (MCP e LSP)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "jsonrpc",
+        "rpc",
+        "mcp",
+        "lsp",
+        "protocolo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/jsonrpc.ofs",
+          "file": "jsonrpc-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jsonrpc-0.1.0/jsonrpc-0.1.0.tar.gz",
+          "sha256": "d70b18d64d5faf1bf968946eca607e94315e67d37cb69524ccfe28aa128cce30",
+          "size": 8030
+        }
+      }
     }
   ]
 }
