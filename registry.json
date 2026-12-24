@@ -2769,8 +2769,8 @@
         "svg"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2781,6 +2781,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-qrcode-0.1.0/qrcode-0.1.0.tar.gz",
           "sha256": "b8e7f0cde09f6357cd38ba246ee40c3e8d1461c86a54f58e23ddeeae608857d2",
           "size": 13554
+        },
+        "0.1.1": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/qrcode.ofs",
+          "file": "qrcode-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-qrcode-0.1.1/qrcode-0.1.1.tar.gz",
+          "sha256": "33a7a48ab05cc6b256ebb3db1e52624ebcfdda3cd76c19af60b44c577737fc51",
+          "size": 13535
         }
       }
     },
