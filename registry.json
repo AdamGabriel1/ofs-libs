@@ -5148,6 +5148,34 @@
           }
         }
       }
+    },
+    {
+      "name": "boleto",
+      "description": "Linha digitavel e codigo de barras de boletos bancarios e de arrecadacao, com vencimento e valor",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "boleto",
+        "febraban",
+        "codigo-de-barras",
+        "brasil",
+        "pagamento"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/boleto.ofs",
+          "file": "boleto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-boleto-0.1.0/boleto-0.1.0.tar.gz",
+          "sha256": "876efc444dbb037ed2440c7db74474aa544e68f9c6237eedb6070d8ba551b6bd",
+          "size": 7327
+        }
+      }
     }
   ]
 }
