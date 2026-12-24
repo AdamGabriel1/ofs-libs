@@ -5062,6 +5062,34 @@
           "size": 7468
         }
       }
+    },
+    {
+      "name": "cbor",
+      "description": "Leitura e escrita de CBOR (RFC 8949) sobre Array<stone> de bytes",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cbor",
+        "binario",
+        "serializacao",
+        "iot",
+        "webauthn"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/cbor.ofs",
+          "file": "cbor-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cbor-0.1.0/cbor-0.1.0.tar.gz",
+          "sha256": "29d1f575f65246c6fabe3c2ae75d2e2a73bba63df79487717e7e4e446251625f",
+          "size": 8058
+        }
+      }
     }
   ]
 }
