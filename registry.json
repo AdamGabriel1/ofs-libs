@@ -4923,6 +4923,33 @@
           "size": 6175
         }
       }
+    },
+    {
+      "name": "hyperloglog",
+      "description": "Contagem aproximada de itens distintos com memoria fixa (HyperLogLog)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "hyperloglog",
+        "contagem",
+        "estatistica",
+        "probabilistico"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/hyperloglog.ofs",
+          "file": "hyperloglog-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hyperloglog-0.1.0/hyperloglog-0.1.0.tar.gz",
+          "sha256": "4c3c211144852ca97ba3bde8f066cb7c81abe3ed047a019e2295fbab0b591785",
+          "size": 6242
+        }
+      }
     }
   ]
 }
