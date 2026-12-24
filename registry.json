@@ -5090,6 +5090,33 @@
           "size": 8058
         }
       }
+    },
+    {
+      "name": "protobuf",
+      "description": "Leitura e escrita do formato binario do Protocol Buffers, campo a campo, sem compilador",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "protobuf",
+        "binario",
+        "serializacao",
+        "grpc"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/protobuf.ofs",
+          "file": "protobuf-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-protobuf-0.1.0/protobuf-0.1.0.tar.gz",
+          "sha256": "532f11e077622d967a93a7638c008f340b3bf9b4439a007482369e3f52f6f56c",
+          "size": 7408
+        }
+      }
     }
   ]
 }

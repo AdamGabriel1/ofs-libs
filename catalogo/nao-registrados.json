@@ -38,9 +38,5 @@
   {
     "name": "postgres",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
-    "name": "protobuf",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   }
 ]
