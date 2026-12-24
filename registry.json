@@ -1571,8 +1571,8 @@
         "openssl"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1585,6 +1585,18 @@
           "size": 7972,
           "deps": {
             "http-cliente": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/https_cliente.ofs",
+          "file": "https-cliente-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-https-cliente-0.1.1/https-cliente-0.1.1.tar.gz",
+          "sha256": "9af838e56ed868c9bf716a9d53a0589941990ad92f2c8b370d6c8911561442a4",
+          "size": 8003,
+          "deps": {
+            "http-cliente": "^0.1.1"
           }
         }
       }
