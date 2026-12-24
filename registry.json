@@ -5459,6 +5459,33 @@
           "size": 7211
         }
       }
+    },
+    {
+      "name": "agrupamento",
+      "description": "Agrupamento de pontos por proximidade com k-means, com resultado repetivel",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "kmeans",
+        "cluster",
+        "agrupamento",
+        "estatistica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/agrupamento.ofs",
+          "file": "agrupamento-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-agrupamento-0.1.0/agrupamento-0.1.0.tar.gz",
+          "sha256": "51983b12ead4074419ed28c4369ba13f864ed45a59023535733016d2347ffa99",
+          "size": 6231
+        }
+      }
     }
   ]
 }
