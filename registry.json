@@ -6488,6 +6488,33 @@
           "size": 9015
         }
       }
+    },
+    {
+      "name": "quadtree",
+      "description": "Indice espacial de pontos no plano com busca por retangulo e pelo mais proximo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "quadtree",
+        "espacial",
+        "pontos",
+        "jogos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/quadtree.ofs",
+          "file": "quadtree-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-quadtree-0.1.0/quadtree-0.1.0.tar.gz",
+          "sha256": "6c1a4c88957e48a33f819312e466a5fb19783594c2260db853f894ae4f3726c9",
+          "size": 6347
+        }
+      }
     }
   ]
 }
