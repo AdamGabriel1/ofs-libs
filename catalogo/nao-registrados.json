@@ -1,9 +1,5 @@
 [
   {
-    "name": "merkle",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "mysql",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },

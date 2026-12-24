@@ -6196,6 +6196,36 @@
           "size": 7345
         }
       }
+    },
+    {
+      "name": "merkle",
+      "description": "Arvore de Merkle com SHA-256 e provas de inclusao no formato da RFC 6962",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "merkle",
+        "hash",
+        "prova",
+        "integridade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/merkle.ofs",
+          "file": "merkle-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-merkle-0.1.0/merkle-0.1.0.tar.gz",
+          "sha256": "57bb8498171b6bf2b434493511894f5c2d5bbc017f54a1568517f76308a525f9",
+          "size": 6421,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
