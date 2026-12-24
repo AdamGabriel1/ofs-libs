@@ -1,9 +1,5 @@
 [
   {
-    "name": "stomp",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "syslog",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },

@@ -6678,6 +6678,34 @@
           "size": 7149
         }
       }
+    },
+    {
+      "name": "stomp",
+      "description": "Cliente de mensageria STOMP 1.2 para ActiveMQ, Artemis e RabbitMQ",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "stomp",
+        "fila",
+        "mensageria",
+        "activemq",
+        "rabbitmq"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/stomp.ofs",
+          "file": "stomp-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-stomp-0.1.0/stomp-0.1.0.tar.gz",
+          "sha256": "48bcbea40eb2aa535223422af418e291332ed0d4e07e61073bbf8f52f0da2006",
+          "size": 8538
+        }
+      }
     }
   ]
 }
