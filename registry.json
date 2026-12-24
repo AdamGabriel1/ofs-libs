@@ -4950,6 +4950,34 @@
           "size": 6242
         }
       }
+    },
+    {
+      "name": "geo",
+      "description": "Distancia, rumo e destino entre coordenadas, geohash e ponto em poligono",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "geo",
+        "coordenadas",
+        "geohash",
+        "distancia",
+        "mapa"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/geo.ofs",
+          "file": "geo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-geo-0.1.0/geo-0.1.0.tar.gz",
+          "sha256": "0f343e5f4a82a6011e15a3ca410526f4af688a9bd6ee613ba54bcafce35d9ebd",
+          "size": 7125
+        }
+      }
     }
   ]
 }
