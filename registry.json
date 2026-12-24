@@ -6087,6 +6087,33 @@
           "size": 10035
         }
       }
+    },
+    {
+      "name": "inscricao-estadual",
+      "description": "Validacao da inscricao estadual (IE) das 27 unidades da federacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "inscricao estadual",
+        "brasil",
+        "icms",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/inscricao_estadual.ofs",
+          "file": "inscricao-estadual-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-inscricao-estadual-0.1.0/inscricao-estadual-0.1.0.tar.gz",
+          "sha256": "fbe703a926176f68ecf9fd6bb7373d8a0458d3116ffa347bb5e42755bd6ee733",
+          "size": 6935
+        }
+      }
     }
   ]
 }
