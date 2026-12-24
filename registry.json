@@ -5863,6 +5863,33 @@
           }
         }
       }
+    },
+    {
+      "name": "etag",
+      "description": "ETags no servidor e decisao de 304 e 412 por If-None-Match e If-Match",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "etag",
+        "http",
+        "cache",
+        "concorrencia"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/etag.ofs",
+          "file": "etag-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-etag-0.1.0/etag-0.1.0.tar.gz",
+          "sha256": "bee3f51d5cd1edf14e865c71c74cb3fc9ba0ec5bda87e36c8d61fd86703c9672",
+          "size": 6068
+        }
+      }
     }
   ]
 }
