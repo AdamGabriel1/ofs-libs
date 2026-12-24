@@ -5364,6 +5364,41 @@
           }
         }
       }
+    },
+    {
+      "name": "s3",
+      "description": "Cliente de armazenamento compativel com S3 (AWS, MinIO, R2): envia, baixa, apaga, lista e assina URLs",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "s3",
+        "aws",
+        "minio",
+        "armazenamento",
+        "sigv4"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/s3.ofs",
+          "file": "s3-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-s3-0.1.0/s3-0.1.0.tar.gz",
+          "sha256": "0a20e7c66535dd9c5fc8fa245f38fe101dd798ae9b04f99b5b1e71e613a39007",
+          "size": 9063,
+          "deps": {
+            "codificacao": "^0.2.0",
+            "hmac": "^0.1.0",
+            "https-cliente": "^0.1.1",
+            "url": "^0.1.1",
+            "xml": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
