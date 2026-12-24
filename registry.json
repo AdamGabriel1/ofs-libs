@@ -5755,8 +5755,8 @@
         "txt"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5767,6 +5767,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dns-0.1.0/dns-0.1.0.tar.gz",
           "sha256": "28153d54ff77312d1d2b478cdd3a2bb1d501ae4c0d6c2f571b1a1cb13f34d9fb",
           "size": 8648,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/dns.ofs",
+          "file": "dns-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dns-0.1.1/dns-0.1.1.tar.gz",
+          "sha256": "85eb88839982a096c1d51138de2345bbe1d6043fff7fd1a43447703dd45c1dee",
+          "size": 8953,
           "deps": {
             "codificacao": "^0.2.0"
           }
@@ -6269,8 +6281,8 @@
         "rede"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6281,6 +6293,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ntp-0.1.0/ntp-0.1.0.tar.gz",
           "sha256": "8970aaf23d48e0cd9fe610278776cdb3f021031e47c398c56e7727342b6a7c6c",
           "size": 6374,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/ntp.ofs",
+          "file": "ntp-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ntp-0.1.1/ntp-0.1.1.tar.gz",
+          "sha256": "af9b8913695f6f684ddaf93f3070bd6d4f63e9c3f1d11d22176aae4b1703300a",
+          "size": 6577,
           "deps": {
             "codificacao": "^0.2.0"
           }
@@ -6719,8 +6743,8 @@
         "rfc5424"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6731,6 +6755,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-syslog-0.1.0/syslog-0.1.0.tar.gz",
           "sha256": "30a2246ce4ef47d0c0541c863836d8743cb5a2bc24cca0adf267ce916b0e338d",
           "size": 6595
+        },
+        "0.1.1": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/syslog.ofs",
+          "file": "syslog-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-syslog-0.1.1/syslog-0.1.1.tar.gz",
+          "sha256": "9e24bfbb92b3d5ed9ec6b15bf260fe4c23c82d245c8ea279c618a5a7c468a02a",
+          "size": 6901
         }
       }
     },
