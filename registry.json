@@ -6764,6 +6764,37 @@
           }
         }
       }
+    },
+    {
+      "name": "torrent",
+      "description": "Metadados de arquivos .torrent e links magnet",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "torrent",
+        "magnet",
+        "bittorrent",
+        "infohash"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/torrent.ofs",
+          "file": "torrent-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-torrent-0.1.0/torrent-0.1.0.tar.gz",
+          "sha256": "64373345d1d4d4e86c2165f4243506b05fdca2e7929b43a493bd79aef5adafac",
+          "size": 7525,
+          "deps": {
+            "bencode": "^0.1.0",
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
     }
   ]
 }
