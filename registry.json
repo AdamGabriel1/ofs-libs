@@ -6033,6 +6033,33 @@
           "size": 6522
         }
       }
+    },
+    {
+      "name": "idempotencia",
+      "description": "Chaves de idempotencia: a mesma operacao repetida roda uma vez so",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "idempotencia",
+        "api",
+        "pagamento",
+        "http"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/idempotencia.ofs",
+          "file": "idempotencia-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-idempotencia-0.1.0/idempotencia-0.1.0.tar.gz",
+          "sha256": "86f85746f4cd8cadd923c1f0e584a362e94c167f8f6fc977109bc12797c7c279",
+          "size": 6249
+        }
+      }
     }
   ]
 }
