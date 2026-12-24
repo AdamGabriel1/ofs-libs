@@ -5772,6 +5772,36 @@
           }
         }
       }
+    },
+    {
+      "name": "docx",
+      "description": "Geracao de documentos .docx com titulos, listas e tabelas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "docx",
+        "word",
+        "documento",
+        "relatorio"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/docx.ofs",
+          "file": "docx-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docx-0.1.0/docx-0.1.0.tar.gz",
+          "sha256": "05d2718198fee39bed790e48299f5e3c2c1a3d415e0baab6d0f61262398d56d6",
+          "size": 8004,
+          "deps": {
+            "xml": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
