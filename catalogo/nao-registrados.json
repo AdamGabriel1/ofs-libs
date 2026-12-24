@@ -10,9 +10,5 @@
   {
     "name": "s3",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
-    "name": "postgres",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   }
 ]
