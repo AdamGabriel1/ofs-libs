@@ -6143,6 +6143,33 @@
           "size": 6281
         }
       }
+    },
+    {
+      "name": "markov",
+      "description": "Gera texto no estilo de um corpus com cadeias de Markov de ordem n",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "markov",
+        "texto",
+        "gerador",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/markov.ofs",
+          "file": "markov-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markov-0.1.0/markov-0.1.0.tar.gz",
+          "sha256": "a6378a8dddf6bbc54487f250c3fd9ec42ca4b8d651c7799685982e7215249485",
+          "size": 5924
+        }
+      }
     }
   ]
 }
