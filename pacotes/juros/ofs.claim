@@ -1,0 +1,9 @@
+name = juros
+version = 0.1.0
+description = Juros compostos, tabelas Price e SAC, valor presente liquido e taxa interna de retorno
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/juros.ofs
+channel = beta
+tags = juros, price, sac, tir, vpl, financas
+include = lib

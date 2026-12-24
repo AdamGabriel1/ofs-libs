@@ -1,0 +1,8 @@
+attach {F:../lib/syslog.ofs}
+
+core main() {
+    forge s: Syslog = syslog_abre("127.0.0.1", "loja", 16);
+    syslog_envia(s, 6, "servidor no ar");
+    syslog_envia_dados(s, 4, "login recusado", ["usuario", "ip"], ["ana", "10.0.0.7"]);
+    syslog_fecha(s);
+}

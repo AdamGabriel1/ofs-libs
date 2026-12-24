@@ -1,0 +1,9 @@
+name = amostragem
+version = 0.1.0
+description = Amostra uniforme de um fluxo (reservatorio), sorteio com pesos e sorteio sem repeticao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/amostragem.ofs
+channel = beta
+tags = amostragem, sorteio, reservatorio, algoritmos
+include = lib

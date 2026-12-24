@@ -1,0 +1,12 @@
+attach {F:../lib/cnab.ofs}
+
+core main() {
+    forge e: CnabEmpresa;
+    e.banco = 1; e.nome_banco = "Banco do Brasil"; e.tipo_inscricao = 2; e.inscricao = "11222333000181"; e.nome = "Padaria São João";
+    e.convenio = "1234567"; e.agencia = 1234; e.agencia_dv = "5"; e.conta = 98765; e.conta_dv = "0";
+    forge t: CnabTitulo = cnab_titulo("101", "NF 101", "2024-03-01", "2024-03-15", 15050);
+    t.inscricao = "52998224725"; t.nome = "José da Silva"; t.endereco = "Rua Um, 10"; t.bairro = "Centro"; t.cep = "01001000"; t.cidade = "São Paulo"; t.uf = "SP";
+    forge r: CnabTexto = cnab_remessa(e, [t], 1, "2024-03-01");
+    if (!r.ok) { echo(r.erro); }
+    echo(ofs_array_len(cnab_linhas(r.texto)));    // 6: dois de abertura, P, Q e dois de fechamento
+}

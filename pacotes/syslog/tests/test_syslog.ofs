@@ -1,0 +1,44 @@
+// Testes do syslog.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/syslog.ofs}
+attach {xenolith:sys/socket.h}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+// Le um datagrama (como net.udp_recv, que o ofs 3.0.11 nao tem)
+fracture vein recebe(fd: stone) -> obsidian {
+    forge b: *stone = ofs_alloc(9001);
+    forge n: stone = recv(fd as i32, (b as stone) as obsidian, 9000, 0) as stone;
+    if (n <= 0) { ofs_free(b); return ""; }
+    fracture { forge t: *u8 = ((b as stone) + n) as *u8; *t = 0 as u8; }
+    forge out: obsidian = "";
+    fracture { out = b as obsidian; }
+    return out;
+}
+core main() {
+    ofstest_iniciar();
+    forge s: Syslog = syslog_abre("127.0.0.1", "loja api", 16, ofs_obsidian_to_stone(ofs_getenv("SYSLOG_PORTA")));
+    s.maquina = "srv1";
+    ofstest_igual("linha", syslog_formata(s, 3, "disco cheio", [], [], 1709632800007), "<131>1 2024-03-05T10:00:00.007Z srv1 lojaapi - - - disco cheio");
+    ofstest_igual("dados com escapes", syslog_formata(s, 6, "oi", ["ip", "x y"], ["1.2.3.4", "a\"b]c\\d"], 0), "<134>1 1970-01-01T00:00:00.000Z srv1 lojaapi - - [dados@32473 ip=\"1.2.3.4\" xy=\"a\\\"b\\]c\\\\d\"] oi");
+    ofstest_check("envia", syslog_envia(s, 4, "olá\n<0>1 forjada"));
+    ofstest_igual("chega em uma linha so", recebe(s.fd), "132|lojaapi|-|olá <0>1 forjada");
+    syslog_envia_dados(s, 5, "pedido", ["id"], ["7"]);
+    ofstest_igual("dados chegam", recebe(s.fd), "133|lojaapi|[dados@32473 id=\"7\"]|pedido");
+    forge longo: obsidian = "";
+    forge i: stone = 0;
+    while (i < 1500) { longo = longo + "é"; i = i + 1; }
+    forge l: obsidian = syslog_formata(s, 6, longo, [], [], 0);
+    ofstest_check("corta sem partir caractere", ofs_str_len(l) <= 2048 && ofs_str_len(l) >= 2046 && utf8.valid(l));
+    syslog_fecha(s);
+    ofstest_check("fechado nao envia", !syslog_envia(s, 6, "x"));
+    ofstest_check("sem programa", syslog_abre("127.0.0.1", "").programa == "-");
+    forge erros: stone = 0;
+    tremor { syslog_envia(s, 8, "x"); } catch (e) { erros = erros + 1; }
+    tremor { syslog_envia_dados(s, 1, "x", ["a"], []); } catch (e) { erros = erros + 1; }
+    tremor { syslog_envia_dados(s, 1, "x", ["a=\"b"], ["c"]); } catch (e) { erros = erros + 1; }
+    tremor { syslog_abre("127.0.0.1", "x", 24); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 4);
+    ofstest_resumo();
+}

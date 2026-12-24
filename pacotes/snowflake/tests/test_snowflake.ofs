@@ -1,0 +1,30 @@
+// Testes do snowflake.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/snowflake.ofs}
+core main() {
+    ofstest_iniciar();
+    forge g: Snowflake = sf_novo(5);
+    forge t: stone = 1704067200000 + 1000;
+    ofstest_igual_num("composicao", sf_em(g, t), (1000 << 22) | (5 << 12));
+    ofstest_igual_num("sequencia", sf_em(g, t), ((1000 << 22) | (5 << 12)) + 1);
+    ofstest_igual_num("relogio voltou", sf_em(g, t - 1), -1);
+    forge p: SnowflakePartes = sf_partes(sf_em(g, t + 1));
+    ofstest_check("partes", p.instante == t + 1 && p.maquina == 5 && p.seq == 0);
+    forge i: stone = 1;
+    while (i < 4096) { sf_em(g, t + 1); i = i + 1; }
+    ofstest_check("acaba no 4096 e volta depois", sf_em(g, t + 1) == -1 && sf_em(g, t + 2) > 0);
+    // id 175928847299117063 da documentacao do Discord: 2016-04-30 11:18:25.796 UTC, epoca 1420070400000
+    p = sf_partes(175928847299117063, 1420070400000);
+    ofstest_check("id conhecido", p.instante == 1462015105796 && p.maquina == 32 && p.seq == 7);
+    forge r: Snowflake = sf_novo(1023);
+    forge ant: stone = 0; forge ok: bool = true;
+    i = 0;
+    while (i < 10000) { forge id: stone = sf_proximo(r); if (id <= ant) { ok = false; } ant = id; i = i + 1; }
+    ofstest_check("sempre crescente", ok);
+    ofstest_check("fora da epoca", sf_em(g, 0) == -1 && sf_em(sf_novo(0, 0), 1 << 41) == -1);
+    forge erros: stone = 0;
+    tremor { sf_novo(1024); } catch (e) { erros = erros + 1; }
+    tremor { sf_novo(-1); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("maquina invalida", erros, 2);
+    ofstest_resumo();
+}

@@ -1,0 +1,9 @@
+name = count-min
+version = 0.1.0
+description = Contagem aproximada de frequencias com memoria fixa (count-min sketch)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/count_min.ofs
+channel = beta
+tags = count-min, frequencia, probabilistico, algoritmos
+include = lib

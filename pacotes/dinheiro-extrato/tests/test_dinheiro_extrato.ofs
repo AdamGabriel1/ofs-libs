@@ -1,0 +1,36 @@
+// Testes do dinheiro-extrato.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/dinheiro_extrato.ofs}
+vein lan(data: obsidian, centavos: stone, memo: obsidian) -> OfxLanc {
+    forge l: OfxLanc;
+    l.tipo = "CREDIT"; l.data = data; l.centavos = centavos; l.id = ""; l.nome = ""; l.memo = memo; l.documento = "";
+    return l;
+}
+core main() {
+    ofstest_iniciar();
+    forge ls: Array<OfxLanc> = [lan("2024-03-05", 10000, "PIX RECEBIDO TXPEDIDO77"), lan("2024-03-05", 10000, "PIX RECEBIDO"), lan("2024-03-08", -4550, "PAGTO LUZ"), lan("2024-03-09", 777, "TARIFA")];
+    forge es: Array<ExtEsperado> = [ext_esperado("a", 10000, "2024-03-04"), ext_esperado("b", 10000, "2024-03-20", "TXPEDIDO77"), ext_esperado("c", -4550, "2024-03-10"), ext_esperado("d", 9900, "2024-03-05")];
+    forge r: ExtRes = ext_concilia(ls, es);
+    ofstest_igual_num("tres pares", ofs_array_len(r.pares), 3);
+    ofstest_check("documento vem primeiro, mesmo com a data longe", r.pares[0].lancamento == 0 && r.pares[0].esperado == 1 && r.pares[0].motivo == "documento");
+    ofstest_check("valor e data", r.pares[1].lancamento == 1 && r.pares[1].esperado == 0 && r.pares[2].esperado == 2 && r.pares[2].motivo == "valor e data");
+    ofstest_check("sobras", ofs_array_len(r.sem_esperado) == 1 && r.sem_esperado[0] == 3 && ofs_array_len(r.sem_lancamento) == 1 && r.sem_lancamento[0] == 3 && ofs_array_len(r.duvidas) == 0);
+    es = [ext_esperado("a", 500, "2024-03-04"), ext_esperado("b", 500, "2024-03-05")];
+    ls = [lan("2024-03-05", 500, "x")];
+    r = ext_concilia(ls, es);
+    ofstest_check("dois candidatos: duvida", ofs_array_len(r.pares) == 0 && ofs_array_len(r.duvidas) == 1 && ofs_array_len(r.sem_lancamento) == 2);
+    ofstest_igual_num("prazo menor resolve", ofs_array_len(ext_concilia(ls, es, 0).pares), 1);
+    ls = [lan("2024-03-01", 500, ""), lan("2024-03-05", 500, "")];
+    es = [ext_esperado("a", 500, "2024-03-05")];
+    r = ext_concilia(ls, es, 10);
+    ofstest_check("dois lancamentos para um esperado: duvida nos dois", ofs_array_len(r.pares) == 0 && ofs_array_len(r.duvidas) == 2);
+    ls = [lan("2024-02-29", 100, "doc 123"), lan("", 100, "")];
+    es = [ext_esperado("a", 100, "2024-03-02", "123"), ext_esperado("b", 100, "ontem")];
+    r = ext_concilia(ls, es);
+    ofstest_check("documento curto nao conta, data invalida nao casa", ofs_array_len(r.pares) == 1 && r.pares[0].motivo == "valor e data" && r.pares[0].lancamento == 0);
+    ls = [lan("2024-03-05", 101, "TXPEDIDO77")];
+    es = [ext_esperado("a", 100, "2024-03-05", "TXPEDIDO77")];
+    ofstest_igual_num("documento com outro valor nao casa", ofs_array_len(ext_concilia(ls, es).pares), 0);
+    ofstest_igual_num("listas vazias", ofs_array_len(ext_concilia([], []).pares), 0);
+    ofstest_resumo();
+}

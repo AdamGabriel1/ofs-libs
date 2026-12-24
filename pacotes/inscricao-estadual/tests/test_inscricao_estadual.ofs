@@ -1,0 +1,28 @@
+// Testes do inscricao-estadual.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/inscricao_estadual.ofs}
+core main() {
+    ofstest_iniciar();
+    // numeros de exemplo dos roteiros do Sintegra e das secretarias de fazenda; TO 29010227836 e do formato de 11 digitos
+    forge boas: Array<obsidian> = ["MA 122409892", "MA 12.104.376-2", "PI 19.301.656-7", "PI 19.000.252-2", "CE 06.687526-9", "CE 06.664935-8", "RN 20.0.040.040-0", "RN 200174789", "PB 06000001-5", "PE 0321418-40", "PE 046.0814-37", "AL 242258174", "SE 27123456-3", "BA 612345-57", "BA 1000003-06", "RO 0000000062521-3", "RO 00000003836321", "AC 01.010.382/001-68", "AC 01.004.528/001-84", "AM 041416988", "AM 041142403", "RR 24001755-6", "RR 24003429-0", "PA 15.230.079-1", "PA 15.230.078-3", "AP 03.002547-3", "AP 03.015599-7", "TO 29.378.201-6", "TO 29.394.049-5", "PR 70.122.155-97", "PR 9035949183", "SC 251.040.852", "SC 253.141.052", "RS 096/2514500", "RS 153/0153554", "MG 1940518120024", "MG 0620807250006", "ES 082.545.72-3", "ES 082.504.58-0", "RJ 78368870", "RJ 10.008.689", "SP 635.391.508.115", "SP 146.271.230.118", "MS 283278277", "MS 283240784", "MT 13.236.716-5", "MT 13.222.424-0", "GO 100549365", "GO 102082073", "DF 0745770500212", "DF 0740815100160", "SP P-01100424.3/002", "RN 200400401", "MT 0013000001-9", "RO 101.62521-3", "TO 29010227836", "GO 109876547"];
+    forge ruins: stone = 0; forge trocadas: stone = 0; forge n: stone = 0;
+    cycle (x in boas) {
+        forge uf: obsidian = ofs_str_substr(x, 0, 2);
+        forge ie: obsidian = ie_limpa(ofs_str_substr(x, 3, ofs_str_len(x) - 3));
+        if (!ie_valida(uf, ie)) { ruins = ruins + 1; echo("recusou ", x); }
+        // qualquer outro ultimo digito precisa ser recusado; o produtor rural de SP tem o digito no meio
+        forge u: stone = ofs_str_len(ie) - 1;
+        if (ofs_str_char_at(ie, 0) != 80) {
+            forge d: stone = 0;
+            while (d < 10) { if (ie_valida(uf, ofs_str_substr(ie, 0, u) + d)) { trocadas = trocadas + 1; } d = d + 1; }
+            n = n + 1;
+        }
+    }
+    ofstest_igual_num("aceita as validas das 27 UFs", ruins, 0);
+    ofstest_igual_num("so um ultimo digito serve", trocadas, n);
+    ofstest_check("com e sem pontuacao, sigla minuscula", ie_valida("sp", "635.391.508.115") && ie_valida("RS", "096/2514500"));
+    ofstest_check("produtor rural", !ie_valida("SP", "P-01100424.4/002") && !ie_valida("SP", "P01100424300") && !ie_valida("SP", "P011004243o02"));
+    ofstest_check("UF trocada ou inexistente", !ie_valida("RJ", "635.391.508.115") && !ie_valida("XX", "122409892") && !ie_valida("", "122409892") && !ie_valida("MA", "242258174"));
+    ofstest_check("lixo", !ie_valida("SP", "") && !ie_valida("MG", "ISENTO") && !ie_valida("BA", "") && !ie_valida("CE", "000000000") && !ie_valida("PR", "12") && !ie_valida("SP", "P") && !ie_valida("PE", "1"));
+    ofstest_resumo();
+}

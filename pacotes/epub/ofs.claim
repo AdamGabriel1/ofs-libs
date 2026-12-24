@@ -1,0 +1,13 @@
+name = epub
+version = 0.1.0
+description = Livros EPUB 3 a partir de Markdown ou XHTML
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/epub.ofs
+channel = beta
+tags = epub, livro, ebook, markdown
+include = lib
+
+[deps]
+markdown = ^0.1.0
+xml = ^0.1.0

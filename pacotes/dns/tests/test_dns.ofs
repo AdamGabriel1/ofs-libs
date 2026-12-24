@@ -1,0 +1,44 @@
+// Testes do dns.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/dns.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+vein q(nome: obsidian, tipo: obsidian) -> DnsRes { return dns_consulta(nome, tipo, "127.0.0.1", ofs_obsidian_to_stone(ofs_getenv("DNS_PORTA")), 1); }
+vein t(nome: obsidian, tipo: obsidian) -> obsidian {
+    forge r: DnsRes = q(nome, tipo);
+    if (!r.ok) { return "erro: " + r.erro; }
+    forge s: obsidian = "";
+    forge i_g: stone = 0;
+    while (i_g < ofs_array_len(r.registros)) {
+        forge g: DnsRegistro = r.registros[i_g];
+        i_g = i_g + 1; s = s + g.tipo + " " + g.valor + ";"; }
+    return s;
+}
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("A", t("um.teste", "A"), "A 10.0.0.1;A 10.0.0.2;");
+    ofstest_igual("ponto final e maiusculas", t("UM.teste.", "A"), "A 10.0.0.1;A 10.0.0.2;");
+    ofstest_igual("CNAME no caminho", t("www.teste", "A"), "CNAME um.teste;A 10.0.0.1;");
+    ofstest_igual("AAAA curto", t("um.teste", "AAAA"), "AAAA 2001:db8::1;AAAA ::1;AAAA 2001:db8:1:0:1:0:1:1;AAAA ::;AAAA 2001:db8::;");
+    ofstest_igual("MX com nome comprimido", t("um.teste", "MX"), "MX mail.um.teste;MX b.x;");
+    forge m: DnsRes = q("um.teste", "MX");
+    ofstest_check("prioridade, ttl e nome", m.registros[1].prioridade == 20 && m.registros[0].ttl == 300 && m.registros[0].nome == "um.teste");
+    ofstest_igual("TXT em pedacos", t("um.teste", "TXT"), "TXT v=abc de;TXT é !;");
+    m = q("_sip._tcp.teste", "SRV");
+    ofstest_check("SRV", m.registros[0].valor == "sip.teste" && m.registros[0].porta == 5060 && m.registros[0].peso == 5 && m.registros[0].prioridade == 1);
+    ofstest_igual("PTR", t(dns_reverso("10.0.0.1"), "PTR"), "PTR um.teste;");
+    m = q("nada.teste", "A");
+    ofstest_check("nao existe", !m.ok && m.codigo == 3);
+    ofstest_check("existe sem o tipo", q("vazio.teste", "A").ok && ofs_array_len(q("vazio.teste", "A").registros) == 0);
+    m = q("grande.teste", "TXT");
+    ofstest_check("resposta grande vai por TCP", m.ok && ofs_array_len(m.registros) == 10 && ofs_str_len(m.registros[9].valor) == 255);
+    ofstest_igual("atalho em circulo", t("circulo.teste", "CNAME"), "erro: registro malformado");
+    ofstest_igual("tamanho errado", t("mal.teste", "A"), "erro: registro malformado");
+    ofstest_igual("sem resposta", t("mudo.teste", "A"), "erro: o servidor nao respondeu");
+    ofstest_check("nomes invalidos", !q("", "A").ok && !q("a..b", "A").ok && !q(".", "A").ok && !q("a b", "A").ok && !q("a234567890123456789012345678901234567890123456789012345678901234", "A").ok && dns_consulta("a", "A", "dns.google").erro != "");
+    ofstest_check("reverso", dns_reverso("8.8.4.4") == "4.4.8.8.in-addr.arpa" && dns_reverso("x") == "");
+    forge erros: stone = 0;
+    tremor { q("a", "ANY"); } catch (e) { erros = 1; }
+    ofstest_igual_num("tipo desconhecido", erros, 1);
+    ofstest_resumo();
+}

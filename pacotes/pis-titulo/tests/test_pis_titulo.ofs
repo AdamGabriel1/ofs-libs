@@ -1,0 +1,23 @@
+// Testes do pis-titulo.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/pis_titulo.ofs}
+core main() {
+    ofstest_iniciar();
+    // publicados como exemplos em validadores conhecidos
+    ofstest_check("pis", pis_valido("120.12345.67-8") == false && pis_valido("125.45678.90-0") == pis_valido("12545678900") && pis_valido("170.33259.50-4"));
+    ofstest_igual("formata", pis_formata("17033259504"), "170.33259.50-4");
+    ofstest_check("pis invalido", !pis_valido("17033259505") && !pis_valido("1703325950") && !pis_valido("") && !pis_valido("00000000000") && !pis_valido("a7033259504") && pis_formata("1") == "");
+    forge n: stone = 0; forge d: stone = 0;
+    while (d < 10) { if (pis_valido("1234567890" + d)) { n = n + 1; } d = d + 1; }
+    ofstest_igual_num("um digito serve para cada base", n, 1);
+    ofstest_check("titulo", titulo_valido("1023 8501 0671") && titulo_uf("102385010671") == "PR");
+    ofstest_check("titulo invalido", !titulo_valido("102385010670") && !titulo_valido("102385010661") && !titulo_valido("102385012971") && !titulo_valido("") && !titulo_valido("000000000191"));
+    // base 00000004, SP: 4*9 = 36, resto 3; 1*8 + 3*9 = 35, resto 2
+    ofstest_check("zeros a esquerda", titulo_valido("000000040132") && titulo_valido("40132") && titulo_uf("40132") == "SP");
+    // base 00000011: 8 + 9 = 17, resto 6. base 00000061 soma 57, resto 2. Resto 0: 00000056 soma 40+54 = 94, resto 6; 00000032 soma 24+18 = 42, resto 9; 00000043 soma 32+27 = 59, resto 4; 00000047 soma 95, resto 7
+    // 00000074: 56 + 36 = 92, resto 4; 00000099: 72 + 81 = 153, resto 10 = 0
+    // 00000022: 34, resto 1; 00000025: 16 + 45 = 61, resto 6; 00000094: 72 + 36 = 108, resto 9; 00000041: 32 + 9 = 41, resto 8
+    // 00000083: 64 + 27 = 91, resto 3; 00000013: 8 + 27 = 35, resto 2; 00000028: 16 + 72 = 88, resto 0: vira 1 em SP e fica 0 no RJ
+    ofstest_check("resto 0 em SP e fora", titulo_valido("000000280116") && titulo_valido("000000280302") && !titulo_valido("000000280108"));
+    ofstest_resumo();
+}

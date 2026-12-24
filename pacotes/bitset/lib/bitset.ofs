@@ -1,0 +1,90 @@
+// bitset: conjunto de inteiros de 0 a n-1 guardado em bits, 64 por palavra. Uniao, intersecao e contagem trabalham uma palavra por vez.
+// Posicao fora da faixa e erro de programa (quake); em bitset_tem, so devolve false.
+
+monolith Bitset { n: stone  palavras: Array<stone> }
+
+// Conjunto vazio com lugar para os numeros de 0 a `n`-1.
+vein bitset_novo(n: stone) -> Bitset {
+    if (n < 0) { quake "bitset: tamanho negativo"; }
+    forge b: Bitset;
+    b.n = n; b.palavras = [];
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(b.palavras, 0); i = i + 64; }
+    return b;
+}
+
+vein _bitset_confere(b: Bitset, i: stone) -> void { if (i < 0 || i >= b.n) { quake "bitset: posicao " + i + " fora da faixa"; } }
+vein _bitset_par(a: Bitset, b: Bitset) -> void { if (a.n != b.n) { quake "bitset: tamanhos diferentes"; } }
+
+// Poe `i` no conjunto.
+vein bitset_liga(b: Bitset, i: stone) -> void { _bitset_confere(b, i); b.palavras[i / 64] = b.palavras[i / 64] | (1 << (i % 64)); }
+
+// Tira `i` do conjunto.
+vein bitset_desliga(b: Bitset, i: stone) -> void { _bitset_confere(b, i); b.palavras[i / 64] = b.palavras[i / 64] & ~(1 << (i % 64)); }
+
+// `i` esta no conjunto?
+vein bitset_tem(b: Bitset, i: stone) -> bool {
+    if (i < 0 || i >= b.n) { return false; }
+    return ((b.palavras[i / 64] >> (i % 64)) & 1) == 1;
+}
+
+// Quantos numeros ha no conjunto.
+vein bitset_conta(b: Bitset) -> stone {
+    forge t: stone = 0;
+    forge k: stone = 0;
+    while (k < ofs_array_len(b.palavras)) {
+        forge v: stone = b.palavras[k];
+        while (v != 0) { v = v & (v - 1); t = t + 1; }
+        k = k + 1;
+    }
+    return t;
+}
+
+// Menor numero do conjunto que seja maior ou igual a `de`, ou -1. Para percorrer tudo: comece em 0 e continue de i + 1.
+vein bitset_proximo(b: Bitset, de: stone) -> stone {
+    if (de < 0) { de = 0; }
+    while (de < b.n) {
+        forge v: stone = b.palavras[de / 64] >> (de % 64);
+        if (v != 0) {
+            while ((v & 1) == 0) { v = v >> 1; de = de + 1; }
+            return de;
+        }
+        de = (de / 64 + 1) * 64;
+    }
+    return -1;
+}
+
+// Conjunto novo com o que esta em `a` ou em `b`. Os dois precisam ter o mesmo tamanho, aqui e nas duas funcoes seguintes.
+vein bitset_uniao(a: Bitset, b: Bitset) -> Bitset {
+    _bitset_par(a, b);
+    forge r: Bitset = bitset_novo(a.n);
+    forge k: stone = 0;
+    while (k < ofs_array_len(r.palavras)) { r.palavras[k] = a.palavras[k] | b.palavras[k]; k = k + 1; }
+    return r;
+}
+
+// Conjunto novo com o que esta em `a` e em `b`.
+vein bitset_intersecao(a: Bitset, b: Bitset) -> Bitset {
+    _bitset_par(a, b);
+    forge r: Bitset = bitset_novo(a.n);
+    forge k: stone = 0;
+    while (k < ofs_array_len(r.palavras)) { r.palavras[k] = a.palavras[k] & b.palavras[k]; k = k + 1; }
+    return r;
+}
+
+// Conjunto novo com o que esta em `a` e nao esta em `b`.
+vein bitset_diferenca(a: Bitset, b: Bitset) -> Bitset {
+    _bitset_par(a, b);
+    forge r: Bitset = bitset_novo(a.n);
+    forge k: stone = 0;
+    while (k < ofs_array_len(r.palavras)) { r.palavras[k] = a.palavras[k] & ~b.palavras[k]; k = k + 1; }
+    return r;
+}
+
+// Mesmo tamanho e mesmos numeros?
+vein bitset_igual(a: Bitset, b: Bitset) -> bool {
+    if (a.n != b.n) { return false; }
+    forge k: stone = 0;
+    while (k < ofs_array_len(a.palavras)) { if (a.palavras[k] != b.palavras[k]) { return false; } k = k + 1; }
+    return true;
+}

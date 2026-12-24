@@ -1,0 +1,35 @@
+// Testes do saga.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/saga.ofs}
+vein junta(a: Array<obsidian>) -> obsidian { forge s: obsidian = ""; cycle (x in a) { s = s + x + " "; } return s; }
+vein nao() -> bool { return false; }
+vein estoura() -> bool { quake "cartao recusado"; return true; }
+core main() {
+    ofstest_iniciar();
+    forge log: Array<obsidian> = [];
+    forge vez: Array<stone> = [0];
+    forge s: Saga = saga_nova();
+    saga_passo(s, "estoque", geode () -> bool { ofs_array_push(log, "+e"); return true; }, geode () -> bool { ofs_array_push(log, "-e"); return true; });
+    saga_passo(s, "entrega", geode () -> bool { ofs_array_push(log, "+t"); return true; }, geode () -> bool { vez[0] = vez[0] + 1; ofs_array_push(log, "-t"); return vez[0] == 2; });
+    forge r: SagaRes = saga_roda(s);
+    ofstest_check("tudo certo", r.ok && r.falhou == "" && junta(log) == "+e +t ");
+    saga_passo(s, "pagamento", estoura, saga_nada);
+    saga_passo(s, "nunca", geode () -> bool { ofs_array_push(log, "x"); return true; }, saga_nada);
+    r = saga_roda(s);
+    ofstest_check("falha com erro", !r.ok && r.falhou == "pagamento" && ofs_str_contains(r.erro, "cartao recusado"));
+    ofstest_igual("desfaz na ordem inversa, insistindo", junta(log), "+e +t +e +t -t -t -e ");
+    ofstest_check("resultado", junta(r.desfeitos) == "entrega estoque " && ofs_array_len(r.pendentes) == 0);
+    s = saga_nova();
+    saga_passo(s, "a", saga_nada, saga_nada);
+    saga_passo(s, "b", saga_nada, nao);
+    saga_passo(s, "c", saga_nada, estoura);
+    saga_passo(s, "d", nao, saga_nada);
+    r = saga_roda(s);
+    ofstest_check("compensacao que falha nao para as outras", junta(r.pendentes) == "c b " && junta(r.desfeitos) == "a " && r.erro == "" && r.falhou == "d");
+    s = saga_nova();
+    ofstest_check("vazia", saga_roda(s).ok);
+    saga_passo(s, "primeiro", nao, nao);
+    r = saga_roda(s);
+    ofstest_check("o passo que falhou nao e desfeito", !r.ok && ofs_array_len(r.pendentes) == 0);
+    ofstest_resumo();
+}

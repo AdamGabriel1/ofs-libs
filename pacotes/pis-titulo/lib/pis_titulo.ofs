@@ -1,0 +1,62 @@
+// pis-titulo: digitos verificadores do PIS/PASEP/NIT/NIS e do titulo de eleitor.
+
+vein _pt_digitos(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 48 && c <= 57) { r = r + ofs_str_substr(s, i, 1); }
+        // so a pontuacao comum e ignorada; o resto invalida
+        else if (c != 46 && c != 45 && c != 32) { return ""; }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _pt_d(s: obsidian, i: stone) -> stone { return ofs_str_char_at(s, i) - 48; }
+
+// PIS, PASEP, NIT ou NIS valido? Com ou sem pontuacao.
+vein pis_valido(s: obsidian) -> bool {
+    s = _pt_digitos(s);
+    if (ofs_str_len(s) != 11 || s == "00000000000") { return false; }
+    forge t: stone = 0;
+    forge i: stone = 0;
+    while (i < 10) { t = t + _pt_d(s, i) * (2 + (9 - i) % 8); i = i + 1; }
+    return _pt_d(s, 10) == t * 10 % 11 % 10;
+}
+
+// PIS no formato 000.00000.00-0. "" se for invalido.
+vein pis_formata(s: obsidian) -> obsidian {
+    if (!pis_valido(s)) { return ""; }
+    s = _pt_digitos(s);
+    return ofs_str_substr(s, 0, 3) + "." + ofs_str_substr(s, 3, 5) + "." + ofs_str_substr(s, 8, 2) + "-" + ofs_str_substr(s, 10, 1);
+}
+
+// Titulo de eleitor valido? Aceita sem os zeros a esquerda.
+vein titulo_valido(s: obsidian) -> bool {
+    s = _pt_digitos(s);
+    forge n: stone = ofs_str_len(s);
+    if (n < 5 || n > 12) { return false; }
+    while (n < 12) { s = "0" + s; n = n + 1; }
+    forge uf: stone = _pt_d(s, 8) * 10 + _pt_d(s, 9);
+    if (uf < 1 || uf > 28 || ofs_obsidian_to_stone(ofs_str_substr(s, 0, 8)) == 0) { return false; }
+    forge t: stone = 0;
+    forge i: stone = 0;
+    while (i < 8) { t = t + _pt_d(s, i) * (i + 2); i = i + 1; }
+    forge a: stone = _pt_resto(t, uf);
+    return _pt_d(s, 10) == a && _pt_d(s, 11) == _pt_resto(_pt_d(s, 8) * 7 + _pt_d(s, 9) * 8 + a * 9, uf);
+}
+
+// Em SP (01) e MG (02) o resto 0 vira 1.
+vein _pt_resto(t: stone, uf: stone) -> stone {
+    if (t % 11 == 0 && uf <= 2) { return 1; }
+    return t % 11 % 10;
+}
+
+// UF do titulo pela sigla; "ZZ" para o exterior e "" se for invalido.
+vein titulo_uf(s: obsidian) -> obsidian {
+    if (!titulo_valido(s)) { return ""; }
+    s = _pt_digitos(s);
+    forge uf: stone = ofs_obsidian_to_stone(ofs_str_substr(s, ofs_str_len(s) - 4, 2));
+    return ofs_str_substr("SPMGRJRSBAPRCEPESCGOMAPBPAESPIRNALMTMSDFSEAMROACAPRRTOZZ", (uf - 1) * 2, 2);
+}

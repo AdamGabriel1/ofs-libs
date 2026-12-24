@@ -1,0 +1,42 @@
+// Testes do docx.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/docx.ofs}
+attach {fs}
+core main() {
+    ofstest_iniciar();
+    forge d: Docx = docx_novo("Relatório <1>");
+    docx_titulo(d, "Introdução");
+    docx_titulo(d, "Parte", 2);
+    docx_paragrafo(d, "Olá & <tudo>\nsegunda\tlinha");
+    docx_paragrafo(d, "forte", true);
+    docx_paragrafo(d, "a\x01b\xffc");
+    docx_paragrafo(d, "");
+    docx_item(d, "um");
+    docx_item(d, "dois", true);
+    docx_tabela(d, 2, ["Nome", "Valor", "Café", "10"]);
+    docx_quebra_pagina(d);
+    forge dir: obsidian = fs.temp_dir("docx");
+    forge arq: obsidian = dir + "/teste.docx";
+    ofstest_check("salva", docx_salva(d, arq) && zip.open(arq));
+    forge nomes: Array<obsidian> = ["[Content_Types].xml", "_rels/.rels", "docProps/core.xml", "word/_rels/document.xml.rels", "word/styles.xml", "word/numbering.xml", "word/document.xml"];
+    forge ok: bool = zip.count() == 7;
+    cycle (n in nomes) { forge x: Xml = xml_parse(zip.read_text(n)); if (!x.ok) { ok = false; echo(n, " ", x.erro); } }
+    ofstest_check("todas as partes sao XML valido", ok);
+    forge s: obsidian = zip.read_text("word/document.xml");
+    ofstest_check("titulo", ofs_str_contains(s, "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">Introdução</w:t></w:r></w:p>"));
+    ofstest_check("quebra e tabulacao", ofs_str_contains(s, "Olá &amp; &lt;tudo&gt;</w:t><w:br/><w:t xml:space=\"preserve\">segunda</w:t><w:tab/><w:t xml:space=\"preserve\">linha</w:t>"));
+    ofstest_check("bytes invalidos saem", ofs_str_contains(s, ">a</w:t><w:t xml:space=\"preserve\">b</w:t><w:t xml:space=\"preserve\">c</w:t>"));
+    ofstest_check("tabela", ofs_str_contains(s, "<w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc>") && ofs_str_contains(s, "<w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Valor</w:t>") && ofs_str_contains(s, "</w:tbl><w:p/>"));
+    ofstest_check("listas", ofs_str_contains(s, "<w:numId w:val=\"1\"/>") && ofs_str_contains(s, "<w:numId w:val=\"2\"/>"));
+    ofstest_check("propriedades", ofs_str_contains(zip.read_text("docProps/core.xml"), "<dc:title>Relatório &lt;1&gt;</dc:title>"));
+    zip.close();
+    fs.remove_all(dir);
+    d = docx_novo();
+    forge erros: stone = 0;
+    tremor { docx_titulo(d, "x", 4); } catch (e) { erros = erros + 1; }
+    tremor { docx_tabela(d, 2, ["a"]); } catch (e) { erros = erros + 1; }
+    tremor { docx_tabela(d, 0, ["a"]); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 3);
+    ofstest_check("pasta que nao pode criar", !docx_salva(d, "/proc/nao/pode.docx"));
+    ofstest_resumo();
+}

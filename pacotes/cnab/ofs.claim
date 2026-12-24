@@ -1,0 +1,9 @@
+name = cnab
+version = 0.1.0
+description = Remessa CNAB 240 e retorno CNAB 240 e 400 de cobranca bancaria
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/cnab.ofs
+channel = beta
+tags = cnab, boleto, banco, remessa, retorno
+include = lib

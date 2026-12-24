@@ -1,0 +1,12 @@
+name = dinheiro-extrato
+version = 0.1.0
+description = Conciliacao bancaria: casa lancamentos de extrato OFX com boletos, Pix e contas esperadas
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/dinheiro_extrato.ofs
+channel = beta
+tags = conciliacao, extrato, ofx, pix, boleto
+include = lib
+
+[deps]
+ofx = ^0.1.0

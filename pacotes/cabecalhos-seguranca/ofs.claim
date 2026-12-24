@@ -1,0 +1,9 @@
+name = cabecalhos-seguranca
+version = 0.1.0
+description = Cabecalhos HTTP de seguranca: Content-Security-Policy, HSTS e outros
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/cabecalhos_seguranca.ofs
+channel = beta
+tags = csp, hsts, seguranca, http, cabecalhos
+include = lib

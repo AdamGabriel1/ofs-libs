@@ -1,0 +1,36 @@
+// Testes do paseto.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/paseto.ofs}
+core main() {
+    ofstest_iniciar();
+    // vetores oficiais 4-S-1 e 4-S-2 (paseto-standard/test-vectors, v4.json)
+    forge seg: obsidian = "b4cbfb43df4ce210727d953e4a713307fa19bb7d9f85041438d9e11b942a3774";
+    forge pub: obsidian = "1eb9dbbbbc047c03fd70604e0071f0987e16b28b757225c11f00415d0e20b1a2";
+    forge msg: obsidian = "{\"data\":\"this is a signed message\",\"exp\":\"2022-01-01T00:00:00+00:00\"}";
+    forge t: obsidian = "v4.public.eyJkYXRhIjoidGhpcyBpcyBhIHNpZ25lZCBtZXNzYWdlIiwiZXhwIjoiMjAyMi0wMS0wMVQwMDowMDowMCswMDowMCJ9bg_XBBzds8lTZShVlwwKSgeKpLT3yukTw6JUz3W4h_ExsQV-P0V54zemZDcAxFaSeef1QlXEFtkqxT1ciiQEDA";
+    ofstest_igual("vetor 4-S-1", paseto_assina(seg, msg), t);
+    forge r: PasetoRes = paseto_confere(pub, t);
+    ofstest_check("confere o 4-S-1", r.ok && r.mensagem == msg && r.rodape == "");
+    forge c: PasetoChaves = paseto_chaves();
+    t = paseto_assina(c.segredo, "olá", "{\"kid\":\"1\"}", "usuario 7");
+    r = paseto_confere(c.publica, t, "usuario 7");
+    ofstest_check("ida e volta com rodape", r.ok && r.mensagem == "olá" && r.rodape == "{\"kid\":\"1\"}");
+    ofstest_igual("implicito diferente", paseto_confere(c.publica, t, "usuario 8").erro, "assinatura nao confere");
+    ofstest_igual("outra chave", paseto_confere(pub, t, "usuario 7").erro, "assinatura nao confere");
+    forge passou: stone = 0;
+    forge i: stone = 10;
+    while (i < ofs_str_len(t)) {
+        forge x: obsidian = "A";
+        if (ofs_str_substr(t, i, 1) == "A") { x = "B"; }
+        if (paseto_confere(c.publica, ofs_str_substr(t, 0, i) + x + ofs_str_substr(t, i + 1, ofs_str_len(t) - i - 1), "usuario 7").ok) { passou = passou + 1; }
+        i = i + 7;
+    }
+    ofstest_igual_num("token adulterado", passou, 0);
+    ofstest_check("malformados", !paseto_confere(pub, "").ok && !paseto_confere(pub, "v3" + ofs_str_substr(t, 2, 100)).ok && !paseto_confere(c.publica, t + "=", "usuario 7").ok && !paseto_confere(c.publica, t + ".", "usuario 7").ok && !paseto_confere(c.publica, paseto_assina(c.segredo, "a") + ".").ok);
+    ofstest_check("chaves invalidas", paseto_assina("xx", "a") == "" && paseto_assina(pub + "00", "a") == "" && !paseto_confere("12", t).ok);
+    ofstest_check("mensagem vazia", paseto_confere(c.publica, paseto_assina(c.segredo, "")).ok);
+    ofstest_check("prazo", paseto_no_prazo(msg, 1640995199) == "" && paseto_no_prazo(msg, 1640995200) == "expirado");
+    ofstest_check("prazo malformado", paseto_no_prazo("{}", 1) == "sem exp" && paseto_no_prazo("[1]", 1) != "" && paseto_no_prazo("{\"exp\":\"amanha\"}", 1) == "expirado" && paseto_no_prazo("{\"exp\":99}", 1) == "sem exp");
+    ofstest_igual("ainda nao vale", paseto_no_prazo("{\"exp\":\"2030-01-01T00:00:00Z\",\"nbf\":\"2029-01-01T00:00:00Z\"}", 1700000000), "ainda nao vale");
+    ofstest_resumo();
+}

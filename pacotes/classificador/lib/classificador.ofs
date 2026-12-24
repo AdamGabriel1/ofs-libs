@@ -1,0 +1,98 @@
+// classificador: decide a categoria de um texto a partir de exemplos (Bayes ingenuo multinomial): spam, assunto, sentimento.
+claim rift
+attach {map}
+attach {utf8}
+
+extern vein log(x: crystal) -> crystal
+extern vein exp(x: crystal) -> crystal
+
+// contagem: "classe\npalavra" -> vezes; palavras e textos sao os totais por classe
+monolith Classificador { classes: Array<obsidian>  textos: Array<stone>  palavras: Array<stone>  contagem: Map<obsidian, stone>  vocabulario: Map<obsidian, bool>  total: stone }
+// certeza vai de 0 a 1 e costuma ser exagerada neste metodo: serve para comparar, nao como probabilidade real
+monolith ClasseRes { classe: obsidian  certeza: crystal }
+
+// Classificador sem exemplos.
+vein clas_novo() -> Classificador {
+    forge c: Classificador;
+    c.classes = []; c.textos = []; c.palavras = []; c.contagem = map.new<obsidian, stone>(); c.vocabulario = map.new<obsidian, bool>(); c.total = 0;
+    return c;
+}
+
+// Palavras do texto em minusculas; tudo que nao e letra nem numero separa.
+vein clas_palavras(texto: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    texto = utf8.lower(texto);
+    forge n: stone = ofs_str_len(texto);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i <= n) {
+        forge letra: bool = false;
+        // bytes acima de 127 sao parte de letras acentuadas
+        if (i < n) { forge k: stone = ofs_str_char_at(texto, i); letra = (k >= 97 && k <= 122) || (k >= 48 && k <= 57) || k > 127; }
+        if (!letra) { if (i > ini) { ofs_array_push(r, ofs_str_substr(texto, ini, i - ini)); } ini = i + 1; }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Ensina um exemplo.
+vein clas_ensina(c: Classificador, texto: obsidian, classe: obsidian) -> void {
+    if (classe == "" || ofs_str_contains(classe, "\n")) { quake "classificador: classe invalida"; }
+    forge k: stone = 0;
+    while (k < ofs_array_len(c.classes)) { if (c.classes[k] == classe) { break; } k = k + 1; }
+    if (k == ofs_array_len(c.classes)) { ofs_array_push(c.classes, classe); ofs_array_push(c.textos, 0); ofs_array_push(c.palavras, 0); }
+    c.textos[k] = c.textos[k] + 1;
+    c.total = c.total + 1;
+    forge ps: Array<obsidian> = clas_palavras(texto);
+    cycle (p in ps) {
+        forge chave: obsidian = classe + "\n" + p;
+        c.contagem.set(chave, c.contagem.get(chave, 0) + 1);
+        c.vocabulario.set(p, true);
+        c.palavras[k] = c.palavras[k] + 1;
+    }
+}
+
+// Todas as classes com a certeza de cada uma, da maior para a menor. As certezas somam 1. Lista vazia se nada foi ensinado.
+vein clas_todas(c: Classificador, texto: obsidian) -> Array<ClasseRes> {
+    forge r: Array<ClasseRes> = [];
+    forge pts: Array<crystal> = [];
+    forge ps: Array<obsidian> = clas_palavras(texto);
+    forge v: crystal = c.vocabulario.len() as crystal;
+    forge maior: crystal = 0.0;
+    forge k: stone = 0;
+    while (k < ofs_array_len(c.classes)) {
+        // em variaveis: converter c.textos[k] direto para crystal da 0 no binario nativo
+        forge nt: stone = c.textos[k];
+        forge np: stone = c.palavras[k];
+        forge s: crystal = log((nt as crystal) / (c.total as crystal));
+        cycle (p in ps) {
+            // palavra nunca vista em classe nenhuma nao diz nada; soma 1 as outras para nenhuma zerar a conta (Laplace)
+            if (c.vocabulario.has(p)) { s = s + log(((c.contagem.get(c.classes[k] + "\n" + p, 0) + 1) as crystal) / ((np as crystal) + v)); }
+        }
+        if (k == 0 || s > maior) { maior = s; }
+        ofs_array_push(pts, s);
+        k = k + 1;
+    }
+    forge soma: crystal = 0.0;
+    cycle (s in pts) { soma = soma + exp(s - maior); }
+    k = 0;
+    while (k < ofs_array_len(pts)) {
+        forge x: ClasseRes;
+        x.classe = c.classes[k]; x.certeza = exp(pts[k] - maior) / soma;
+        ofs_array_push(r, x);
+        forge i: stone = k;
+        while (i > 0) { forge a: ClasseRes = r[i - 1]; if (a.certeza >= x.certeza) { break; } r[i] = a; i = i - 1; }
+        r[i] = x;
+        k = k + 1;
+    }
+    return r;
+}
+
+// Classe mais provavel. Com nada ensinado, classe "" e certeza 0.
+vein clas_decide(c: Classificador, texto: obsidian) -> ClasseRes {
+    forge t: Array<ClasseRes> = clas_todas(c, texto);
+    if (ofs_array_len(t) > 0) { return t[0]; }
+    forge n: ClasseRes;
+    n.classe = ""; n.certeza = 0.0;
+    return n;
+}

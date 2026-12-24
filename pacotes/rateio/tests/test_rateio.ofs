@@ -1,0 +1,32 @@
+// Testes do rateio.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/rateio.ofs}
+vein txt(r: Rateio) -> obsidian { if (!r.ok) { return r.erro; } forge s: obsidian = ""; cycle (x in r.partes) { s = s + x + " "; } return s; }
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("tres partes de 100", txt(rateio_igual(100, 3)), "34 33 33 ");
+    ofstest_igual("estorno", txt(rateio_igual(-100, 3)), "-34 -33 -33 ");
+    ofstest_igual("pesos", txt(rateio_pesos(1000, [50, 30, 20])), "500 300 200 ");
+    // cotas 2,333 e 1,555 e 3,111: a sobra vai para o maior resto
+    ofstest_igual("maior resto", txt(rateio_pesos(7, [3, 2, 4])), "2 2 3 ");
+    ofstest_igual("peso zero", txt(rateio_pesos(5, [0, 1, 0, 1])), "0 3 0 2 ");
+    ofstest_igual("total zero", txt(rateio_pesos(0, [1, 2])), "0 0 ");
+    ofstest_igual("menos centavos que pessoas", txt(rateio_igual(2, 4)), "1 1 0 0 ");
+    ofstest_igual("numeros enormes", txt(rateio_pesos(9223372036854775807, [4611686018427387903, 4611686018427387904])), "4611686018427387903 4611686018427387904 ");
+    ofstest_igual("um peso so", txt(rateio_pesos(9223372036854775807, [9223372036854775807])), "9223372036854775807 ");
+    forge ok: bool = true;
+    forge t: stone = 1;
+    while (t < 3000) {
+        forge pesos: Array<stone> = [t % 7, t % 11, 1 + t % 5, t % 13];
+        forge sp: stone = t % 7 + t % 11 + 1 + t % 5 + t % 13;
+        forge r: Rateio = rateio_pesos(t * 17, pesos);
+        forge s: stone = 0; forge i: stone = 0;
+        while (i < 4) { s = s + r.partes[i]; forge dif: stone = r.partes[i] * sp - t * 17 * pesos[i]; if (dif >= sp || dif <= -sp) { ok = false; } i = i + 1; }
+        if (s != t * 17) { ok = false; }
+        t = t + 37;
+    }
+    ofstest_check("soma exata e erro menor que 1", ok);
+    forge nada: Array<stone> = [];
+    ofstest_check("invalidos", !rateio_igual(10, 0).ok && !rateio_pesos(1, nada).ok && !rateio_pesos(1, [0, 0]).ok && !rateio_pesos(1, [2, -1]).ok && !rateio_pesos(1, [9223372036854775807, 1]).ok && !rateio_pesos(-9223372036854775807 - 1, [1]).ok);
+    ofstest_resumo();
+}

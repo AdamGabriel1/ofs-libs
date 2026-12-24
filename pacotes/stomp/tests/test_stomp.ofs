@@ -1,0 +1,37 @@
+// Testes do stomp.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/stomp.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+vein liga(senha: obsidian = "a:b\\") -> Stomp { return stomp_conecta("127.0.0.1", ofs_obsidian_to_stone(ofs_getenv("STOMP_PORTA")), "ana", senha); }
+core main() {
+    ofstest_iniciar();
+    forge c: Stomp = liga();
+    ofstest_igual("conecta", c.erro, "");
+    ofstest_check("envia", stomp_envia(c, "/queue/a:b", "olá\nmundo", ["x-tipo:novo: a\\b\nc"]) && stomp_envia(c, "/queue/a:b", "", []));
+    ofstest_check("assina", stomp_assina(c, "/queue/a:b") != "");
+    forge m: StompMsg = stomp_recebe(c, 1);
+    ofstest_check("recebe", m.ok && m.corpo == "olá\nmundo" && m.destino == "/queue/a:b" && stomp_cabecalho(m, "x-tipo") == "novo: a\\b\nc" && stomp_cabecalho(m, "nada") == "");
+    ofstest_check("confirma", stomp_confirma(c, m));
+    m = stomp_recebe(c, 1);
+    ofstest_check("corpo vazio", m.ok && m.corpo == "" && stomp_confirma(c, m, false));
+    m = stomp_recebe(c, 1);
+    ofstest_check("devolvida volta", m.ok && stomp_cabecalho(m, "message-id") == "m3" && stomp_confirma(c, m));
+    m = stomp_recebe(c, 1);
+    ofstest_check("nada para receber mantem aberta", !m.ok && c.aberta);
+    forge s: obsidian = stomp_assina(c, "/topic/t", true);
+    stomp_envia(c, "/topic/t", "1", []); stomp_envia(c, "/topic/t", "2", []);
+    ofstest_check("fila durante o recibo, em ordem", stomp_recebe(c, 1).corpo == "1" && stomp_recebe(c, 1).corpo == "2");
+    ofstest_check("cancela", stomp_cancela(c, s) && stomp_envia(c, "/topic/t", "3", []) && !stomp_recebe(c, 1).ok);
+    forge g: obsidian = "0123456789";
+    while (ofs_str_len(g) < 100000) { g = g + g; }
+    stomp_envia(c, "/queue/a:b", g, []);
+    ofstest_check("mensagem grande", stomp_recebe(c, 2).corpo == g);
+    ofstest_check("erro do servidor fecha", !stomp_envia(c, "/queue/proibida", "x", []) && !c.aberta && ofs_str_contains(c.erro, "sem permissao") && !stomp_envia(c, "/queue/a", "x", []) && !stomp_recebe(c, 1).ok);
+    ofstest_check("senha errada", ofs_str_contains(liga("x").erro, "acesso negado"));
+    ofstest_check("injecao na senha", !liga("x\nhost:y").aberta);
+    c = liga();
+    stomp_fecha(c);
+    ofstest_check("fecha", !c.aberta && !stomp_conecta("127.0.0.1", 1, "", "").aberta);
+    ofstest_resumo();
+}

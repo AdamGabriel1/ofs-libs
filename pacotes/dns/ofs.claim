@@ -1,0 +1,12 @@
+name = dns
+version = 0.1.0
+description = Consultas DNS: A, AAAA, CNAME, MX, TXT, NS, PTR e SRV
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/dns.ofs
+channel = beta
+tags = dns, rede, mx, txt
+include = lib
+
+[deps]
+codificacao = ^0.2.0

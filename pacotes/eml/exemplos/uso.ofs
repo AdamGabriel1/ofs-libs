@@ -1,0 +1,10 @@
+attach {F:../lib/eml.ofs}
+
+core main() {
+    forge m: obsidian = eml_monta(eml_endereco("Loja", "loja@exemplo.com"), "ana@exemplo.com", "Seu pedido chegou à loja", "Olá, Ana!", "<p>Olá, <b>Ana</b>!</p>", [eml_anexo("nota.txt", "text/plain", eml_bytes("Total: R$ 10"))], []);
+    // envio: smtp_enviar(conexao, "loja@exemplo.com", ["ana@exemplo.com"], m)
+    forge e: Eml = eml_le(m);
+    echo(eml_cabecalho(e, "Subject"));    // Seu pedido chegou à loja
+    echo(eml_texto(e));                   // Olá, Ana!
+    echo(e.partes[2].nome);               // nota.txt
+}

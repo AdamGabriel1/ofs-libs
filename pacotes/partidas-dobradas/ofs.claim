@@ -1,0 +1,9 @@
+name = partidas-dobradas
+version = 0.1.0
+description = Razao contabil por partidas dobradas, com hierarquia de contas, saldos e balancete
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/partidas_dobradas.ofs
+channel = beta
+tags = contabilidade, razao, partidas dobradas, financas
+include = lib

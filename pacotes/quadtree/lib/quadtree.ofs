@@ -1,0 +1,106 @@
+// quadtree: indice de pontos no plano. Busca por retangulo e pelo mais proximo sem olhar todos os pontos.
+
+// quadrado de cada no: x, y (canto) e lado; filho e o primeiro dos quatro (-1 = folha); lista encadeia os pontos da folha
+monolith Quadtree { x: Array<crystal>  y: Array<crystal>  lado: Array<crystal>  filho: Array<stone>  lista: Array<stone>  qtd: Array<stone>  px: Array<crystal>  py: Array<crystal>  prox: Array<stone> }
+
+vein _qt_no(q: Quadtree, x: crystal, y: crystal, lado: crystal) -> void {
+    ofs_array_push(q.x, x); ofs_array_push(q.y, y); ofs_array_push(q.lado, lado);
+    ofs_array_push(q.filho, -1); ofs_array_push(q.lista, -1); ofs_array_push(q.qtd, 0);
+}
+
+// Indice para pontos com `x` <= px < x + lado e `y` <= py < y + lado.
+vein qt_nova(x: crystal, y: crystal, lado: crystal) -> Quadtree {
+    if (!(lado > 0.0)) { quake "quadtree: lado precisa ser positivo"; }
+    forge q: Quadtree;
+    q.x = []; q.y = []; q.lado = []; q.filho = []; q.lista = []; q.qtd = []; q.px = []; q.py = []; q.prox = [];
+    _qt_no(q, x, y, lado);
+    return q;
+}
+
+vein _qt_desce(q: Quadtree, no: stone, x: crystal, y: crystal) -> stone {
+    forge m: crystal = q.lado[no] / 2.0;
+    forge f: stone = q.filho[no];
+    if (x >= q.x[no] + m) { f = f + 1; }
+    if (y >= q.y[no] + m) { f = f + 2; }
+    return f;
+}
+
+// Inclui um ponto e devolve o numero dele (0, 1, 2...), usado nas buscas. -1 se estiver fora da area.
+vein qt_poe(q: Quadtree, x: crystal, y: crystal) -> stone {
+    if (!(x >= q.x[0] && y >= q.y[0] && x < q.x[0] + q.lado[0] && y < q.y[0] + q.lado[0])) { return -1; }
+    forge id: stone = ofs_array_len(q.px);
+    ofs_array_push(q.px, x); ofs_array_push(q.py, y); ofs_array_push(q.prox, -1);
+    forge no: stone = 0;
+    forge nivel: stone = 0;
+    while (q.filho[no] >= 0) { no = _qt_desce(q, no, x, y); nivel = nivel + 1; }
+    q.prox[id] = q.lista[no]; q.lista[no] = id; q.qtd[no] = q.qtd[no] + 1;
+    // o limite de niveis evita dividir sem fim quando os pontos sao iguais
+    while (q.qtd[no] > 8 && nivel < 40) {
+        forge m: crystal = q.lado[no] / 2.0;
+        q.filho[no] = ofs_array_len(q.x);
+        _qt_no(q, q.x[no], q.y[no], m); _qt_no(q, q.x[no] + m, q.y[no], m);
+        _qt_no(q, q.x[no], q.y[no] + m, m); _qt_no(q, q.x[no] + m, q.y[no] + m, m);
+        forge i: stone = q.lista[no];
+        while (i >= 0) {
+            forge s: stone = q.prox[i];
+            forge f: stone = _qt_desce(q, no, q.px[i], q.py[i]);
+            q.prox[i] = q.lista[f]; q.lista[f] = i; q.qtd[f] = q.qtd[f] + 1;
+            i = s;
+        }
+        q.lista[no] = -1; q.qtd[no] = 0;
+        no = _qt_desce(q, no, x, y);
+        nivel = nivel + 1;
+    }
+    return id;
+}
+
+// Numeros dos pontos dentro do retangulo, com as bordas, sem ordem definida.
+vein qt_retangulo(q: Quadtree, x0: crystal, y0: crystal, x1: crystal, y1: crystal) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge pilha: Array<stone> = [0];
+    while (ofs_array_len(pilha) > 0) {
+        forge no: stone = ofs_array_pop(pilha);
+        if (q.x[no] <= x1 && q.y[no] <= y1 && q.x[no] + q.lado[no] >= x0 && q.y[no] + q.lado[no] >= y0) {
+            forge i: stone = q.lista[no];
+            while (i >= 0) { if (q.px[i] >= x0 && q.px[i] <= x1 && q.py[i] >= y0 && q.py[i] <= y1) { ofs_array_push(r, i); } i = q.prox[i]; }
+            forge f: stone = q.filho[no];
+            if (f >= 0) { forge k: stone = 0; while (k < 4) { ofs_array_push(pilha, f + k); k = k + 1; } }
+        }
+    }
+    return r;
+}
+
+// Distancia ao quadrado do ponto ate o quadrado do no; 0 se estiver dentro.
+vein _qt_ate(q: Quadtree, no: stone, x: crystal, y: crystal) -> crystal {
+    forge dx: crystal = 0.0; forge dy: crystal = 0.0;
+    if (x < q.x[no]) { dx = q.x[no] - x; } else if (x > q.x[no] + q.lado[no]) { dx = x - q.x[no] - q.lado[no]; }
+    if (y < q.y[no]) { dy = q.y[no] - y; } else if (y > q.y[no] + q.lado[no]) { dy = y - q.y[no] - q.lado[no]; }
+    return dx * dx + dy * dy;
+}
+
+// Numero do ponto mais proximo, ou -1 se nao houver pontos. O lugar buscado pode ficar fora da area.
+vein qt_proximo(q: Quadtree, x: crystal, y: crystal) -> stone {
+    forge melhor: stone = -1;
+    forge md: crystal = 0.0;
+    forge pilha: Array<stone> = [0];
+    while (ofs_array_len(pilha) > 0) {
+        forge no: stone = ofs_array_pop(pilha);
+        if (melhor < 0 || _qt_ate(q, no, x, y) < md) {
+            forge i: stone = q.lista[no];
+            while (i >= 0) {
+                forge d: crystal = (q.px[i] - x) * (q.px[i] - x) + (q.py[i] - y) * (q.py[i] - y);
+                if (melhor < 0 || d < md) { melhor = i; md = d; }
+                i = q.prox[i];
+            }
+            forge f: stone = q.filho[no];
+            if (f >= 0) {
+                // o quadrante do proprio ponto sai primeiro da pilha e poda os outros
+                forge meu: stone = _qt_desce(q, no, x, y);
+                forge k: stone = 0;
+                while (k < 4) { if (f + k != meu) { ofs_array_push(pilha, f + k); } k = k + 1; }
+                ofs_array_push(pilha, meu);
+            }
+        }
+    }
+    return melhor;
+}

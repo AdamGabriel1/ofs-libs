@@ -1,0 +1,36 @@
+// Testes do trava-distribuida.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/trava_distribuida.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+core main() {
+    ofstest_iniciar();
+    forge porta: stone = ofs_obsidian_to_stone(ofs_getenv("REDIS_PORTA"));
+    forge a: RedisConn = redis_conectar("127.0.0.1", porta, redis_limites_padrao());
+    forge b: RedisConn = redis_conectar("127.0.0.1", porta, redis_limites_padrao());
+    forge t: Trava = trava_pega(a, "fechamento", 60000);
+    ofstest_check("pega", t.ok && trava_resta(t) > 59000 && ofs_str_len(t.marca) == 32);
+    forge u: Trava = trava_pega(b, "fechamento", 60000);
+    ofstest_check("outro nao pega", !u.ok && u.erro == "" && trava_resta(u) == 0);
+    ofstest_check("outro nome e livre", trava_pega(b, "outra", 1000).ok);
+    ofstest_check("quem nao pegou nao solta", !trava_solta(b, u) && !trava_pega(b, "fechamento", 1000).ok);
+    ofstest_check("solta uma vez", trava_solta(a, t) && !trava_solta(a, t));
+    u = trava_pega(b, "fechamento", 150);
+    ofstest_check("livre depois de solta", u.ok);
+    ofstest_check("espera vencer", trava_espera(a, "fechamento", 60000, 3000).ok);
+    ofstest_check("a vencida nao renova nem solta a do outro", trava_resta(u) == 0 && !trava_renova(b, u, 1000) && !u.ok && !trava_solta(b, u) && !trava_pega(b, "fechamento", 1000).ok);
+    ofstest_check("desiste de esperar", !trava_espera(b, "fechamento", 1000, 100).ok);
+    t = trava_pega(a, "longa", 300);
+    forge ok: bool = trava_renova(a, t, 60000);
+    chrono.sleep_ms(400);
+    ofstest_check("renovada", ok && trava_resta(t) > 50000 && !trava_pega(b, "longa", 1000).ok);
+    ofstest_igual("erro do servidor", trava_espera(a, "erro", 1000, 5000).erro, "falha no redis");
+    redis_fechar(a);
+    ofstest_check("conexao fechada", trava_pega(a, "x", 1000).erro != "" && !trava_renova(a, t, 1000) && t.ok);
+    redis_fechar(b);
+    forge erros: stone = 0;
+    tremor { trava_pega(b, "", 1); } catch (e) { erros = erros + 1; }
+    tremor { trava_pega(b, "x", 0); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 2);
+    ofstest_resumo();
+}

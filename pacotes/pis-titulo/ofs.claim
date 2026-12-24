@@ -1,0 +1,9 @@
+name = pis-titulo
+version = 0.1.0
+description = Validacao de PIS/PASEP/NIT e do titulo de eleitor
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/pis_titulo.ofs
+channel = beta
+tags = pis, nit, titulo de eleitor, brasil, validacao
+include = lib

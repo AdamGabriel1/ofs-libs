@@ -1,0 +1,40 @@
+// Testes do po.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/po.ofs}
+vein formas(expr: obsidian, ns: Array<stone>) -> obsidian {
+    forge p: Po = po_novo("x", "nplurals=9; plural=" + expr + ";");
+    forge r: obsidian = "";
+    cycle (n in ns) { r = r + po_forma(p, n) + " "; }
+    return r;
+}
+core main() {
+    ofstest_iniciar();
+    forge t: obsidian = "# Tradutor\nmsgid \"\"\nmsgstr \"\"\n\"Language: pt_BR\\n\"\n\"Plural-Forms: nplurals=2; plural=(n > 1);\\n\"\n\n#: src/a.ofs:10\nmsgid \"Open\"\nmsgstr \"Abrir\"\n\nmsgctxt \"adjetivo\"\nmsgid \"Open\"\nmsgstr \"Aberto\"\n\n#, fuzzy\nmsgid \"Close\"\nmsgstr \"Perto\"\n\nmsgid \"%d file\"\nmsgid_plural \"%d files\"\nmsgstr[0] \"%d arquivo\"\nmsgstr[1] \"%d arquivos\"\n\nmsgid \"\"\n\"linha 1\\n\"\n\"com \\\"aspas\\\"\"\nmsgstr \"\"\n\"um\\n\"\n\"dois\"\nmsgid \"vazia\"\nmsgstr \"\"\n#~ msgid \"velha\"\n#~ msgstr \"old\"\n";
+    forge p: Po = po_le(t);
+    ofstest_igual("le", p.erro, "");
+    ofstest_igual_num("entradas", ofs_array_len(p.entradas), 6);
+    ofstest_igual("traduz", po_traduz(p, "Open"), "Abrir");
+    ofstest_igual("contexto", po_traduz(p, "Open", "adjetivo"), "Aberto");
+    ofstest_check("incerta, vazia e ausente voltam o id", po_traduz(p, "Close") == "Close" && po_traduz(p, "vazia") == "vazia" && po_traduz(p, "nada") == "nada");
+    ofstest_check("plural", po_traduz_n(p, "%d file", "%d files", 1) == "%d arquivo" && po_traduz_n(p, "%d file", "%d files", 0) == "%d arquivo" && po_traduz_n(p, "%d file", "%d files", 2) == "%d arquivos" && po_traduz_n(p, "cat", "cats", 2) == "cats" && po_traduz_n(p, "cat", "cats", 1) == "cat");
+    ofstest_igual("varias linhas e escapes", po_traduz(p, "linha 1\ncom \"aspas\""), "um\ndois");
+    ofstest_igual("comentario", p.entradas[0].comentarios[0], "#: src/a.ofs:10");
+    forge q: Po = po_le(po_escreve(p));
+    ofstest_check("ida e volta", q.ok && po_escreve(q) == po_escreve(p) && po_traduz(q, "linha 1\ncom \"aspas\"") == "um\ndois" && q.entradas[2].incerta && q.cabecalho == p.cabecalho);
+    forge ns: Array<stone> = [0, 1, 2, 5, 11, 21, 22, 25, 101];
+    // russo e arabe, do manual do gettext
+    ofstest_igual("russo", formas("n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2", ns), "2 0 1 2 2 0 1 2 0 ");
+    ofstest_igual("arabe", formas("(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5)", ns), "0 1 2 3 4 4 4 4 5 ");
+    ofstest_igual("japones", formas("0", [0, 1, 7]), "0 0 0 ");
+    ofstest_igual("expressao invalida", formas("n%0", [1]) + formas("n >", [1]) + formas("(n", [1]) + formas("system(1)", [1]), "-1 -1 -1 -1 ");
+    forge ruins: Array<obsidian> = ["msgid \"a", "msgid a", "msgstr \"a\"", "msgid \"a\"\nmsgid_plural \"b\"\nmsgstr[1] \"c\"", "lixo", "\"solta\"", "msgid \"a\"", "msgid \"a\" x\nmsgstr \"b\"", "msgid \"a\"\nmsgstr \"b\"\nmsgid \"a\"\nmsgstr \"c\"", "msgid \"a\"\nmsgstr \"\\q\""];
+    forge ok: bool = true;
+    cycle (r in ruins) { forge x: Po = po_le(r); if (x.ok || x.linha == 0) { ok = false; echo("aceitou ", r); } }
+    ofstest_check("malformados", ok);
+    ofstest_check("vazio e CRLF", po_le("").ok && po_traduz(po_le("msgid \"a\"\r\nmsgstr \"b\"\r\n"), "a") == "b");
+    p = po_novo();
+    po_poe(p, po_entrada("Yes", "Sim"));
+    po_poe(p, po_entrada("Yes", "É"));
+    ofstest_check("monta", ofs_array_len(p.entradas) == 1 && po_traduz(p, "Yes") == "É" && po_forma(p, 2) == 1 && ofs_str_contains(po_escreve(p), "msgid \"Yes\"\nmsgstr \"É\"\n"));
+    ofstest_resumo();
+}

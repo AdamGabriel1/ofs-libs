@@ -1,0 +1,13 @@
+attach {F:../lib/tabelas_fiscais.ofs}
+
+core main() {
+    // em um programa, o texto vem de fs.read("ncm.csv")
+    forge t: TfTabela = tf_carrega("codigo;descricao\n09;Café, chá e especiarias\n0901.21.00;Café torrado\n");
+    echo(tf_acha(t, "0901.21.00").descricao);                 // Café torrado
+    forge lista: Array<TfItem> = tf_hierarquia(t, "0901.21.00");
+    forge i_x: stone = 0;
+    while (i_x < ofs_array_len(lista)) {
+        forge x: TfItem = lista[i_x];
+        i_x = i_x + 1; echo(x.codigo, " ", x.descricao); }
+    echo(cfop_operacao("6.102"));                             // saida interestadual
+}

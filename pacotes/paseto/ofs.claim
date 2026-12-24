@@ -1,0 +1,12 @@
+name = paseto
+version = 0.1.0
+description = Tokens PASETO v4.public assinados com Ed25519
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/paseto.ofs
+channel = beta
+tags = paseto, token, ed25519, autenticacao, seguranca
+include = lib
+
+[deps]
+ed25519 = ^0.1.0

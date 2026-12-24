@@ -1,0 +1,8 @@
+attach {F:../lib/gtin.ofs}
+
+core main() {
+    echo(gtin_valido("7891000315507"));      // true
+    echo(gtin_origem("7891000315507"));      // Brasil
+    echo(gtin_14("036000291452"));           // 00036000291452
+    echo(gtin_caixa("7891000315507", 1));    // 17891000315504
+}

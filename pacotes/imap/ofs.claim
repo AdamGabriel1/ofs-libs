@@ -1,0 +1,9 @@
+name = imap
+version = 0.1.0
+description = Leitura de caixas de e-mail por IMAP com TLS
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/imap.ofs
+channel = beta
+tags = imap, email, caixa, tls
+include = lib

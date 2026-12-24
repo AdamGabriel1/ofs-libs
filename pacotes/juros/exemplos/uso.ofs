@@ -1,0 +1,11 @@
+attach {F:../lib/juros.ofs}
+
+core main() {
+    // R$ 1.000,00 em 3 vezes a 2% ao mes
+    forge lista: Array<Parcela> = juros_price(100000, 0.02, 3);
+    forge i_p: stone = 0;
+    while (i_p < ofs_array_len(lista)) {
+        forge p: Parcela = lista[i_p];
+        i_p = i_p + 1; echo(p.numero, ": ", p.valor, " (juros ", p.juros, ", saldo ", p.saldo, ")"); }
+    echo(juros_montante(100000, 0.01, 12));    // 112683
+}

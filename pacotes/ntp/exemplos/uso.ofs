@@ -1,0 +1,7 @@
+attach {F:../lib/ntp.ofs}
+
+core main() {
+    forge r: NtpRes = ntp_consulta("a.ntp.br");
+    if (r.ok) { echo("o relogio local esta errado em ", 0 - r.desvio_ms, " ms"); }
+    else { echo(r.erro); }
+}

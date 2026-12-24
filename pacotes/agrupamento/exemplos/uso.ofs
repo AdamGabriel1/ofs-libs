@@ -1,0 +1,9 @@
+attach {F:../lib/agrupamento.ofs}
+
+core main() {
+    // idade e gasto mensal de quatro clientes
+    forge r: KmRes = km_agrupa([20.0, 100.0, 22.0, 120.0, 60.0, 900.0, 58.0, 870.0], 2, 2);
+    echo(r.grupo[0] == r.grupo[1]);                      // true
+    echo(r.grupo[0] == r.grupo[2]);                      // false
+    echo(km_classifica(r, [25.0, 90.0], 2) == r.grupo[0]);  // true
+}

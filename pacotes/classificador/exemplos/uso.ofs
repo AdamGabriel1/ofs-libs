@@ -1,0 +1,11 @@
+attach {F:../lib/classificador.ofs}
+
+core main() {
+    forge c: Classificador = clas_novo();
+    clas_ensina(c, "ganhe dinheiro rápido clique aqui", "spam");
+    clas_ensina(c, "oferta imperdível clique e ganhe", "spam");
+    clas_ensina(c, "reunião amanhã às dez", "normal");
+    clas_ensina(c, "segue a ata da reunião", "normal");
+    echo(clas_decide(c, "clique e ganhe um prêmio").classe);    // spam
+    echo(clas_decide(c, "ata de amanhã").classe);               // normal
+}

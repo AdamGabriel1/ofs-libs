@@ -1,0 +1,9 @@
+name = markov
+version = 0.1.0
+description = Gera texto no estilo de um corpus com cadeias de Markov de ordem n
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/markov.ofs
+channel = beta
+tags = markov, texto, gerador, algoritmos
+include = lib

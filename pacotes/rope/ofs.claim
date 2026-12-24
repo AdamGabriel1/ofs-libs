@@ -1,0 +1,9 @@
+name = rope
+version = 0.1.0
+description = Texto grande com insercao e remocao rapidas no meio, com acesso por linha
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/rope.ofs
+channel = beta
+tags = rope, texto, editor, estrutura de dados
+include = lib

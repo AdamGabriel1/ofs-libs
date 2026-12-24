@@ -1,0 +1,11 @@
+attach {F:../lib/gpx.ofs}
+
+core main() {
+    forge g: Gpx = gpx_novo("Corrida");
+    ofs_array_push(g.pontos, gpx_ponto(-23.5874, -46.6576, 1700000000));
+    ofs_array_push(g.pontos, gpx_ponto(-23.5884, -46.6586, 1700000060));
+    forge texto: obsidian = gpx_escreve(g);
+
+    forge lida: Gpx = gpx_le(texto);
+    echo(lida.nome, ": ", gpx_distancia(lida) as stone, " m em ", gpx_duracao(lida), " s");    // Corrida: 150 m em 60 s
+}

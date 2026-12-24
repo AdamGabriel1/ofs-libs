@@ -1,0 +1,191 @@
+// torrent: le os metadados de arquivos .torrent (BitTorrent v1) e os links magnet. Nao baixa nada.
+claim rift
+attach {strbuf}
+attach {F:../../bencode/lib/bencode.ofs}
+attach {F:../../codificacao/lib/codificacao.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+monolith TorrentArq { caminho: obsidian  tamanho: stone }
+// infohash: SHA-1 em hexadecimal, o identificador do torrent. privado: o autor pediu para nao usar DHT
+monolith Torrent { ok: bool  erro: obsidian  nome: obsidian  infohash: obsidian  comentario: obsidian  privado: bool  tamanho_peca: stone  pecas: stone  total: stone  rastreadores: Array<obsidian>  arquivos: Array<TorrentArq> }
+monolith Magnet { ok: bool  infohash: obsidian  nome: obsidian  rastreadores: Array<obsidian> }
+
+fracture vein _tor_sha1(b: Array<stone>) -> obsidian {
+    forge n: stone = ofs_array_len(b);
+    forge p: *stone = ofs_alloc(n + 8);
+    forge h: *stone = ofs_alloc(24);
+    forge i: stone = 0;
+    while (i < n) { cod_put8(p, i, b[i]); i = i + 1; }
+    cod_sha1(p, n, h);
+    forge r: obsidian = "";
+    i = 0;
+    while (i < 20) { forge x: stone = cod_get8(h, i); r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); i = i + 1; }
+    ofs_free(p);
+    ofs_free(h);
+    return r;
+}
+
+// Nome que pode virar arquivo sem sair da pasta: o .torrent vem de estranhos.
+vein _tor_nome_ok(s: obsidian) -> bool {
+    if (s == "" || s == "." || s == ".." || ofs_str_contains(s, "/") || ofs_str_contains(s, "\\")) { return false; }
+    return true;
+}
+
+vein _tor_junta(a: Array<obsidian>, s: obsidian) -> void { if (s == "") { return; } cycle (x in a) { if (x == s) { return; } } ofs_array_push(a, s); }
+
+// Le os bytes de um .torrent. Arquivo com caminho que sairia da pasta ("..", "/") e recusado.
+vein torrent_le(dados: Array<stone>) -> Torrent {
+    forge t: Torrent;
+    t.ok = false; t.erro = ""; t.nome = ""; t.infohash = ""; t.comentario = ""; t.privado = false; t.tamanho_peca = 0; t.pecas = 0; t.total = 0; t.rastreadores = []; t.arquivos = [];
+    forge b: Bencode = benc_le(dados);
+    if (!b.ok) { t.erro = b.erro + " na posicao " + b.posicao; return t; }
+    forge info: stone = benc_pega(b, 0, "info");
+    if (info < 0) { t.erro = "sem info"; return t; }
+    if (b.tipo[info] != 4) { t.erro = "sem info"; return t; }
+    t.nome = benc_texto(b, benc_pega(b, info, "name"));
+    if (!_tor_nome_ok(t.nome)) { t.erro = "nome invalido"; return t; }
+    t.tamanho_peca = benc_inteiro(b, benc_pega(b, info, "piece length"));
+    forge pecas: Array<stone> = benc_bytes(b, benc_pega(b, info, "pieces"));
+    t.pecas = ofs_array_len(pecas) / 20;
+    if (t.tamanho_peca <= 0 || ofs_array_len(pecas) == 0 || ofs_array_len(pecas) % 20 != 0) { t.erro = "pecas invalidas (o formato v2 nao e suportado)"; return t; }
+    t.privado = benc_inteiro(b, benc_pega(b, info, "private")) == 1;
+    t.comentario = benc_texto(b, benc_pega(b, 0, "comment"));
+    forge varios: stone = benc_pega(b, info, "files");
+    if (varios < 0) {
+        forge u: TorrentArq;
+        u.caminho = t.nome; u.tamanho = benc_inteiro(b, benc_pega(b, info, "length"), -1);
+        if (u.tamanho < 0) { t.erro = "sem tamanho"; return t; }
+        ofs_array_push(t.arquivos, u);
+        t.total = u.tamanho;
+    } else {
+        forge fs: Array<stone> = benc_filhos(b, varios);
+        cycle (f in fs) {
+            forge a: TorrentArq;
+            a.caminho = t.nome; a.tamanho = benc_inteiro(b, benc_pega(b, f, "length"), -1);
+            forge partes: Array<stone> = benc_filhos(b, benc_pega(b, f, "path"));
+            if (a.tamanho < 0 || ofs_array_len(partes) == 0) { t.erro = "arquivo invalido na lista"; return t; }
+            cycle (p in partes) {
+                forge s: obsidian = benc_texto(b, p);
+                if (!_tor_nome_ok(s)) { t.erro = "caminho perigoso na lista de arquivos"; return t; }
+                a.caminho = a.caminho + "/" + s;
+            }
+            ofs_array_push(t.arquivos, a);
+            t.total = t.total + a.tamanho;
+        }
+        if (ofs_array_len(fs) == 0) { t.erro = "lista de arquivos vazia"; return t; }
+    }
+    // confere a conta: pega .torrent cortado ou adulterado
+    if (t.total < 0 || (t.total + t.tamanho_peca - 1) / t.tamanho_peca != t.pecas) { t.erro = "numero de pecas nao bate com o tamanho"; return t; }
+    _tor_junta(t.rastreadores, benc_texto(b, benc_pega(b, 0, "announce")));
+    forge niveis: Array<stone> = benc_filhos(b, benc_pega(b, 0, "announce-list"));
+    cycle (n in niveis) {
+        forge us: Array<stone> = benc_filhos(b, n);
+        cycle (w in us) { _tor_junta(t.rastreadores, benc_texto(b, w)); }
+    }
+    t.infohash = _tor_sha1(benc_bytes(b, info));
+    t.ok = true;
+    return t;
+}
+
+// Le um arquivo .torrent do disco.
+vein torrent_abre(caminho: obsidian) -> Torrent {
+    forge d: Array<stone> = benc_arquivo(caminho);
+    forge t: Torrent = torrent_le(d);
+    if (ofs_array_len(d) == 0) { t.erro = "nao abriu " + caminho; }
+    return t;
+}
+
+vein _tor_pct(s: obsidian) -> obsidian {
+    forge r: StrBuf = strbuf.create(64);
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 46 || c == 95 || c == 126) { strbuf.append_char(r, c); }
+        else { strbuf.append(r, "%" + ofs_str_substr("0123456789ABCDEF", c / 16, 1) + ofs_str_substr("0123456789ABCDEF", c % 16, 1)); }
+        i = i + 1;
+    }
+    forge o: obsidian = strbuf.to_obsidian(r);
+    strbuf.release(r);
+    return o;
+}
+
+vein _tor_hex(c: stone) -> stone { if (c >= 48 && c <= 57) { return c - 48; } if (c >= 65 && c <= 70) { return c - 55; } if (c >= 97 && c <= 102) { return c - 87; } return -1; }
+
+vein _tor_despct(s: obsidian) -> obsidian {
+    forge r: StrBuf = strbuf.create(64);
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 43) { c = 32; }
+        else if (c == 37 && i + 2 < n) {
+            forge a: stone = _tor_hex(ofs_str_char_at(s, i + 1)); forge b: stone = _tor_hex(ofs_str_char_at(s, i + 2));
+            if (a >= 0 && b >= 0 && a + b > 0) { c = a * 16 + b; i = i + 2; }
+        }
+        strbuf.append_char(r, c);
+        i = i + 1;
+    }
+    forge o: obsidian = strbuf.to_obsidian(r);
+    strbuf.release(r);
+    return o;
+}
+
+// Link magnet de um torrent.
+vein torrent_magnet(t: Torrent) -> obsidian {
+    if (!t.ok) { return ""; }
+    forge r: obsidian = "magnet:?xt=urn:btih:" + t.infohash + "&dn=" + _tor_pct(t.nome);
+    cycle (x in t.rastreadores) { r = r + "&tr=" + _tor_pct(x); }
+    return r;
+}
+
+// Infohash em hexadecimal minusculo a partir de 40 digitos hexadecimais ou 32 em base32; "" se invalido.
+vein _tor_hash(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    if (n != 40 && n != 32) { return ""; }
+    forge r: obsidian = "";
+    forge v: stone = 0; forge bits: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        forge d: stone = _tor_hex(c);
+        forge t: stone = 4;
+        if (n == 32) {
+            t = 5; d = -1;
+            if (c >= 97 && c <= 122) { c = c - 32; }
+            if (c >= 65 && c <= 90) { d = c - 65; } else if (c >= 50 && c <= 55) { d = c - 24; }
+        }
+        if (d < 0) { return ""; }
+        v = (v << t) | d; bits = bits + t;
+        while (bits >= 4) { bits = bits - 4; r = r + ofs_str_substr("0123456789abcdef", (v >> bits) & 15, 1); }
+        v = v & 15;
+        i = i + 1;
+    }
+    return r;
+}
+
+// Le um link magnet. ok e false se nao houver um infohash v1 valido.
+vein magnet_le(link: obsidian) -> Magnet {
+    forge m: Magnet;
+    m.ok = false; m.infohash = ""; m.nome = ""; m.rastreadores = [];
+    forge n: stone = ofs_str_len(link);
+    if (n < 8) { return m; }
+    if (ofs_str_substr(link, 0, 8) != "magnet:?") { return m; }
+    forge i: stone = 8;
+    while (i < n) {
+        forge f: stone = i; forge ig: stone = -1;
+        while (f < n) { forge c: stone = ofs_str_char_at(link, f); if (c == 38) { break; } if (c == 61 && ig < 0) { ig = f; } f = f + 1; }
+        if (ig > 0) {
+            forge k: obsidian = ofs_str_substr(link, i, ig - i);
+            forge v: obsidian = _tor_despct(ofs_str_substr(link, ig + 1, f - ig - 1));
+            if (k == "dn") { m.nome = v; }
+            else if (k == "tr" || (ofs_str_len(k) > 3 && ofs_str_substr(k + "   ", 0, 3) == "tr.")) { _tor_junta(m.rastreadores, v); }
+            else if (ofs_str_substr(k + "  ", 0, 2) == "xt" && ofs_str_len(v) > 9 && m.infohash == "") { if (ofs_str_substr(v, 0, 9) == "urn:btih:") { m.infohash = _tor_hash(ofs_str_substr(v, 9, ofs_str_len(v) - 9)); } }
+        }
+        i = f + 1;
+    }
+    m.ok = m.infohash != "";
+    return m;
+}

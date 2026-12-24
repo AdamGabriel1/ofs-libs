@@ -1,0 +1,9 @@
+name = etag
+version = 0.1.0
+description = ETags no servidor e decisao de 304 e 412 por If-None-Match e If-Match
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/etag.ofs
+channel = beta
+tags = etag, http, cache, concorrencia
+include = lib

@@ -1,0 +1,38 @@
+// Testes do bitset.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/bitset.ofs}
+core main() {
+    ofstest_iniciar();
+    forge a: Bitset = bitset_novo(200);
+    ofstest_check("vazio", bitset_conta(a) == 0 && bitset_proximo(a, 0) == -1 && ofs_array_len(a.palavras) == 4);
+    bitset_liga(a, 0); bitset_liga(a, 63); bitset_liga(a, 64); bitset_liga(a, 199); bitset_liga(a, 199);
+    ofstest_igual_num("conta com o bit de sinal", bitset_conta(a), 4);
+    ofstest_check("tem", bitset_tem(a, 0) && bitset_tem(a, 63) && bitset_tem(a, 64) && bitset_tem(a, 199) && !bitset_tem(a, 62) && !bitset_tem(a, 200) && !bitset_tem(a, -1));
+    forge s: obsidian = "";
+    forge i: stone = bitset_proximo(a, -5);
+    while (i >= 0) { s = s + i + " "; i = bitset_proximo(a, i + 1); }
+    ofstest_igual("percorre", s, "0 63 64 199 ");
+    bitset_desliga(a, 63); bitset_desliga(a, 62);
+    ofstest_check("desliga", !bitset_tem(a, 63) && bitset_conta(a) == 3);
+    forge x: Bitset = bitset_novo(300); forge y: Bitset = bitset_novo(300);
+    i = 0;
+    while (i < 300) { if (i % 2 == 0) { bitset_liga(x, i); } if (i % 3 == 0) { bitset_liga(y, i); } i = i + 1; }
+    forge u: Bitset = bitset_uniao(x, y); forge n: Bitset = bitset_intersecao(x, y); forge d: Bitset = bitset_diferenca(x, y);
+    forge ok: bool = true;
+    i = 0;
+    while (i < 300) {
+        forge p: bool = i % 2 == 0; forge t: bool = i % 3 == 0;
+        if (bitset_tem(u, i) != (p || t) || bitset_tem(n, i) != (p && t) || bitset_tem(d, i) != (p && !t)) { ok = false; }
+        i = i + 1;
+    }
+    ofstest_check("uniao, intersecao e diferenca", ok && bitset_conta(u) == 200 && bitset_conta(n) == 50 && bitset_conta(d) == 100);
+    ofstest_check("igual", bitset_igual(bitset_uniao(n, d), x) && !bitset_igual(x, y) && !bitset_igual(x, a));
+    forge erros: stone = 0;
+    tremor { bitset_liga(a, 200); } catch (e) { erros = erros + 1; }
+    tremor { bitset_desliga(a, -1); } catch (e) { erros = erros + 1; }
+    tremor { bitset_uniao(a, x); } catch (e) { erros = erros + 1; }
+    tremor { bitset_novo(-1); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 4);
+    ofstest_igual_num("tamanho zero", bitset_proximo(bitset_novo(0), 0), -1);
+    ofstest_resumo();
+}

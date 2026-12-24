@@ -1,0 +1,8 @@
+attach {F:../lib/placa.ofs}
+
+core main() {
+    echo(placa_tipo("abc-1234"));                    // antiga
+    echo(placa_mercosul("abc-1234"));                // ABC1C34
+    echo(placa_mesma("ABC-1234", "ABC1C34"));        // true
+    echo(renavam_valido("00639884962"));             // true
+}

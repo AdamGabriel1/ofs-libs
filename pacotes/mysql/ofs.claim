@@ -1,0 +1,12 @@
+name = mysql
+version = 0.1.0
+description = Cliente MySQL e MariaDB pelo protocolo de rede, com parametros e TLS
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/mysql.ofs
+channel = beta
+tags = mysql, mariadb, banco, sql
+include = lib
+
+[deps]
+hmac = ^0.1.0

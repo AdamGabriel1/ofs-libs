@@ -1,0 +1,9 @@
+name = placa
+version = 0.1.0
+description = Placas de veiculos brasileiras (antiga e Mercosul), conversao entre elas e RENAVAM
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/placa.ofs
+channel = beta
+tags = placa, mercosul, renavam, brasil, veiculo
+include = lib

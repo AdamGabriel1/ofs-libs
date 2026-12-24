@@ -1,0 +1,113 @@
+// syslog: envia mensagens para um servidor syslog no formato RFC 5424, por UDP (RFC 5426).
+claim rift
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {xenolith:arpa/inet.h}
+attach {xenolith:unistd.h}
+attach {fs}
+attach {chrono}
+attach {strbuf}
+attach {utf8}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// UDP direto: o ofs 3.0.11 nao tem net.udp_*. Liga a um par IPv4 com prazo em segundos; -1 se falhar.
+fracture vein _udp_abre(ip: obsidian, porta: stone, prazo: stone) -> stone {
+    if (!net.is_ipv4(ip) || porta < 1 || porta > 65535) { return -1; }
+    forge s: stone = socket(2, 2, 0) as stone;
+    if (s < 0) { return -1; }
+    net.set_timeout(s, prazo);
+    forge addr: *stone = ofs_alloc(16);
+    fracture { *addr = 2 + (net.port_be(porta) * 65536) + (((inet_addr(ip) as stone) & 4294967295) * 4294967296); }
+    forge r: i32 = connect(s as i32, addr, 16);
+    ofs_free(addr);
+    if (r != 0) { close(s as i32); return -1; }
+    return s;
+}
+
+// fd -1: nao abriu
+monolith Syslog { fd: stone  maquina: obsidian  programa: obsidian  origem: stone }
+
+// So ASCII visivel, com no maximo `max` caracteres; "-" se ficar vazio.
+vein _sys_campo(s: obsidian, max: stone) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s) && i < max) { forge c: stone = ofs_str_char_at(s, i); if (c > 32 && c < 127) { r = r + ofs_str_substr(s, i, 1); } i = i + 1; }
+    if (r == "") { return "-"; }
+    return r;
+}
+
+// Abre o envio. `origem` e a facility: 1 programas de usuario, 3 servicos, 4 autenticacao, 16 a 23 locais (local0 a local7).
+vein syslog_abre(host: obsidian, programa: obsidian, origem: stone = 1, porta: stone = 514) -> Syslog {
+    if (origem < 0 || origem > 23) { quake "syslog: origem de 0 a 23"; }
+    forge s: Syslog;
+    forge ip: obsidian = host;
+    if (!net.is_ipv4(ip)) { ip = net.resolve(host); }
+    s.fd = _udp_abre(ip, porta, 3);
+    s.maquina = _sys_campo(fs.read("/etc/hostname"), 255);
+    s.programa = _sys_campo(programa, 48);
+    s.origem = origem;
+    return s;
+}
+
+// Monta a linha. `gravidade`: 0 emergencia, 1 alerta, 2 critico, 3 erro, 4 aviso, 5 notavel, 6 informacao, 7 depuracao. nomes[i] e valores[i] viram dados estruturados. `agora` em milissegundos.
+// Controles e quebras de linha da mensagem viram espaco, para um texto de fora nao forjar outra linha no registro.
+vein syslog_formata(s: Syslog, gravidade: stone, mensagem: obsidian, nomes: Array<obsidian>, valores: Array<obsidian>, agora: stone) -> obsidian {
+    if (gravidade < 0 || gravidade > 7) { quake "syslog: gravidade de 0 a 7"; }
+    if (ofs_array_len(nomes) != ofs_array_len(valores)) { quake "syslog: um valor para cada nome"; }
+    forge b: StrBuf = strbuf.create(256);
+    forge ms: obsidian = "" + (1000 + agora % 1000);
+    strbuf.append(b, "<" + (s.origem * 8 + gravidade) + ">1 " + chrono.format(agora / 1000, "%Y-%m-%dT%H:%M:%S.") + ofs_str_substr(ms, 1, 3) + "Z " + s.maquina + " " + s.programa + " - - ");
+    forge i: stone = 0;
+    if (ofs_array_len(nomes) == 0) { strbuf.append(b, "-"); }
+    else {
+        // 32473 e o numero reservado para exemplos e uso sem registro
+        strbuf.append(b, "[dados@32473");
+        while (i < ofs_array_len(nomes)) {
+            forge k: obsidian = _sys_campo(nomes[i], 32);
+            if (ofs_str_contains(k, "=") || ofs_str_contains(k, "]") || ofs_str_contains(k, "\"")) { quake "syslog: nome de dado invalido: " + k; }
+            strbuf.append(b, " " + k + "=\"");
+            _sys_texto(b, valores[i], true);
+            strbuf.append(b, "\"");
+            i = i + 1;
+        }
+        strbuf.append(b, "]");
+    }
+    strbuf.append(b, " ");
+    // marca de UTF-8, exigida quando ha acento
+    i = 0;
+    while (i < ofs_str_len(mensagem)) { if (ofs_str_char_at(mensagem, i) > 127) { strbuf.append(b, utf8.encode(65279)); break; } i = i + 1; }
+    _sys_texto(b, mensagem, false);
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    // 2048 bytes e o que todo servidor deve aceitar em UDP
+    forge n: stone = ofs_str_len(r);
+    if (n > 2048) { n = 2048; while ((ofs_str_char_at(r, n) & 192) == 128) { n = n - 1; } r = ofs_str_substr(r, 0, n); }
+    return r;
+}
+
+vein _sys_texto(b: StrBuf, s: obsidian, escapa: bool) -> void {
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(s);
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 32 || c == 127) { c = 32; }
+        if (escapa && (c == 34 || c == 92 || c == 93)) { strbuf.append_char(b, 92); }
+        strbuf.append_char(b, c);
+        i = i + 1;
+    }
+}
+
+// Envia com dados estruturados. true quer dizer que saiu daqui: o UDP nao confirma a chegada.
+vein syslog_envia_dados(s: Syslog, gravidade: stone, mensagem: obsidian, nomes: Array<obsidian>, valores: Array<obsidian>) -> bool {
+    forge l: obsidian = syslog_formata(s, gravidade, mensagem, nomes, valores, chrono.now_ms());
+    if (s.fd < 0) { return false; }
+    return send(s.fd as i32, l, ofs_str_len(l), 0) == ofs_str_len(l);
+}
+
+// Envia uma mensagem.
+vein syslog_envia(s: Syslog, gravidade: stone, mensagem: obsidian) -> bool { return syslog_envia_dados(s, gravidade, mensagem, [], []); }
+
+// Fecha.
+vein syslog_fecha(s: Syslog) -> void { if (s.fd >= 0) { close(s.fd as i32); } s.fd = -1; }

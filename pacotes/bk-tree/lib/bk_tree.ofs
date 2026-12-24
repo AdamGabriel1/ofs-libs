@@ -1,0 +1,65 @@
+// bk-tree: indice de palavras para busca aproximada. Acha as que estao a ate d edicoes sem comparar com o dicionario inteiro.
+attach {F:../../levenshtein/lib/levenshtein.ofs}
+
+// o no i tem a palavra[i]; filho e irmao ligam os nos (-1 = nenhum) e dist e a distancia ate o pai
+monolith BkTree { palavra: Array<obsidian>  dist: Array<stone>  filho: Array<stone>  irmao: Array<stone> }
+monolith BkAchado { palavra: obsidian  distancia: stone }
+
+// Arvore vazia.
+vein bk_nova() -> BkTree {
+    forge a: BkTree;
+    a.palavra = []; a.dist = []; a.filho = []; a.irmao = [];
+    return a;
+}
+
+// Inclui uma palavra. false se ela ja estava.
+vein bk_poe(a: BkTree, palavra: obsidian) -> bool {
+    forge novo: stone = ofs_array_len(a.palavra);
+    forge no: stone = 0;
+    forge d: stone = 0;
+    while (no < novo) {
+        d = levenshtein.distancia(a.palavra[no], palavra);
+        if (d == 0) { return false; }
+        forge f: stone = a.filho[no];
+        while (f >= 0) { if (a.dist[f] == d) { break; } f = a.irmao[f]; }
+        if (f < 0) { break; }
+        no = f;
+    }
+    ofs_array_push(a.palavra, palavra);
+    ofs_array_push(a.dist, d);
+    ofs_array_push(a.filho, -1);
+    ofs_array_push(a.irmao, -1);
+    if (novo > 0) { a.irmao[novo] = a.filho[no]; a.filho[no] = novo; }
+    return true;
+}
+
+// Quantas palavras ha na arvore.
+vein bk_tamanho(a: BkTree) -> stone { return ofs_array_len(a.palavra); }
+
+// Palavras a ate `max` edicoes de `alvo`, da mais proxima para a mais distante.
+vein bk_busca(a: BkTree, alvo: obsidian, max: stone) -> Array<BkAchado> {
+    forge r: Array<BkAchado> = [];
+    forge pilha: Array<stone> = [];
+    if (ofs_array_len(a.palavra) > 0) { ofs_array_push(pilha, 0); }
+    while (ofs_array_len(pilha) > 0) {
+        forge no: stone = ofs_array_pop(pilha);
+        forge d: stone = levenshtein.distancia(a.palavra[no], alvo);
+        if (d <= max) {
+            forge x: BkAchado;
+            x.palavra = a.palavra[no]; x.distancia = d;
+            ofs_array_push(r, x);
+            forge i: stone = ofs_array_len(r) - 1;
+            while (i > 0) {
+                forge ant: BkAchado = r[i - 1];
+                if (ant.distancia <= d) { break; }
+                r[i] = ant;
+                i = i - 1;
+            }
+            r[i] = x;
+        }
+        // desigualdade triangular: so estes ramos podem ter algo a ate max
+        forge f: stone = a.filho[no];
+        while (f >= 0) { if (a.dist[f] >= d - max && a.dist[f] <= d + max) { ofs_array_push(pilha, f); } f = a.irmao[f]; }
+    }
+    return r;
+}

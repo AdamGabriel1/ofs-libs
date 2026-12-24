@@ -1,0 +1,11 @@
+attach {F:../lib/docx.ofs}
+
+core main() {
+    forge d: Docx = docx_novo("Proposta");
+    docx_titulo(d, "Proposta comercial");
+    docx_paragrafo(d, "Prezada Ana,\nsegue a proposta combinada.");
+    docx_item(d, "Entrega em 10 dias");
+    docx_item(d, "Suporte por 1 ano");
+    docx_tabela(d, 2, ["Item", "Preço", "Projeto", "R$ 5.000,00"]);
+    echo(docx_salva(d, "/tmp/proposta-exemplo.docx"));    // true
+}

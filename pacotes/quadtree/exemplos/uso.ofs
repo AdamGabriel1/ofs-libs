@@ -1,0 +1,9 @@
+attach {F:../lib/quadtree.ofs}
+
+core main() {
+    forge q: Quadtree = qt_nova(0.0, 0.0, 1000.0);
+    qt_poe(q, 10.0, 20.0);      // ponto 0
+    qt_poe(q, 500.0, 500.0);    // ponto 1
+    echo(qt_proximo(q, 480.0, 510.0));                                // 1
+    echo(ofs_array_len(qt_retangulo(q, 0.0, 0.0, 100.0, 100.0)));     // 1
+}

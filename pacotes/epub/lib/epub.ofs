@@ -1,0 +1,91 @@
+// epub: gera livros EPUB 3 a partir de capitulos em Markdown ou XHTML, com sumario.
+attach {strbuf}
+attach {chrono}
+attach {random}
+attach {zip}
+attach {F:../../markdown/lib/markdown.ofs}
+attach {F:../../xml/lib/xml.ofs}
+
+monolith EpubCap { titulo: obsidian  corpo: obsidian }
+monolith Epub { titulo: obsidian  autor: obsidian  idioma: obsidian  id: obsidian  capitulos: Array<EpubCap> }
+
+// Livro sem capitulos. `id` identifica o livro nas bibliotecas: passe o ISBN ("urn:isbn:978...") ou deixe vazio para sortear um. Guarde o mesmo id ao lancar uma versao corrigida.
+vein epub_novo(titulo: obsidian, autor: obsidian, idioma: obsidian = "pt-BR", id: obsidian = "") -> Epub {
+    if (titulo == "") { quake "epub: livro sem titulo"; }
+    forge e: Epub;
+    e.titulo = titulo; e.autor = autor; e.idioma = idioma; e.capitulos = [];
+    if (id == "") {
+        forge h: obsidian = random.secure_bytes(16);
+        // UUID versao 4
+        id = "urn:uuid:" + ofs_str_substr(h, 0, 8) + "-" + ofs_str_substr(h, 8, 4) + "-4" + ofs_str_substr(h, 13, 3) + "-a" + ofs_str_substr(h, 17, 3) + "-" + ofs_str_substr(h, 20, 12);
+    }
+    e.id = id;
+    return e;
+}
+
+vein _epub_pagina(titulo: obsidian, idioma: obsidian, corpo: obsidian) -> obsidian {
+    forge l: obsidian = xml_escapa(idioma);
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" xml:lang=\"" + l + "\" lang=\"" + l + "\"><head><title>" + xml_escapa(titulo) + "</title></head><body>" + corpo + "</body></html>\n";
+}
+
+// Acrescenta um capitulo em XHTML, sem <html> nem <body>. Devolve "" ou o erro: um capitulo malformado faria o leitor recusar o livro.
+vein epub_capitulo_xhtml(e: Epub, titulo: obsidian, corpo: obsidian) -> obsidian {
+    if (titulo == "") { return "capitulo sem titulo"; }
+    if (corpo == "") { return "capitulo vazio"; }
+    forge d: Xml = xml_parse(_epub_pagina(titulo, e.idioma, corpo));
+    if (!d.ok) { return d.erro + " na linha " + d.linha; }
+    forge c: EpubCap;
+    c.titulo = titulo; c.corpo = corpo;
+    ofs_array_push(e.capitulos, c);
+    return "";
+}
+
+// Acrescenta um capitulo em Markdown; o titulo entra antes do texto. Imagens saem, porque o livro nao as carrega. Devolve "" ou o erro.
+vein epub_capitulo(e: Epub, titulo: obsidian, md: obsidian) -> obsidian {
+    forge h: obsidian = markdown_html(md);
+    forge b: StrBuf = strbuf.create(1024);
+    forge n: stone = ofs_str_len(h);
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i + 5 <= n) {
+        if (ofs_str_char_at(h, i) == 60 && ofs_str_substr(h, i, 5) == "<img ") {
+            strbuf.append(b, ofs_str_substr(h, ini, i - ini));
+            // o pacote markdown escapa ">" dentro dos atributos
+            while (i < n) { if (ofs_str_char_at(h, i) == 62) { break; } i = i + 1; }
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    if (ini < n) { strbuf.append(b, ofs_str_substr(h, ini, n - ini)); }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return epub_capitulo_xhtml(e, titulo, "<h1>" + xml_escapa(titulo) + "</h1>\n" + r);
+}
+
+// Grava o livro. `modificado` e o instante da edicao em segundos; -1 usa agora. false se nao der para gravar.
+vein epub_salva(e: Epub, caminho: obsidian, modificado: stone = -1) -> bool {
+    forge n: stone = ofs_array_len(e.capitulos);
+    if (n == 0) { quake "epub: livro sem capitulos"; }
+    if (modificado < 0) { modificado = chrono.unix(); }
+    if (!zip.create(caminho)) { return false; }
+    // tem de ser a primeira entrada e sem compressao; o zip so comprime a partir de 32 bytes
+    forge ok: bool = zip.add_text("mimetype", "application/epub+zip");
+    ok = zip.add_text("META-INF/container.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>\n") && ok;
+    forge opf: obsidian = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">" + xml_escapa(e.id) + "</dc:identifier><dc:title>" + xml_escapa(e.titulo) + "</dc:title><dc:language>" + xml_escapa(e.idioma) + "</dc:language>";
+    if (e.autor != "") { opf = opf + "<dc:creator>" + xml_escapa(e.autor) + "</dc:creator>"; }
+    opf = opf + "<meta property=\"dcterms:modified\">" + chrono.format(modificado, "%Y-%m-%dT%H:%M:%SZ") + "</meta></metadata><manifest><item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>";
+    forge ordem: obsidian = "";
+    forge nav: obsidian = "<nav epub:type=\"toc\"><h1>Sumário</h1><ol>";
+    forge i: stone = 1;
+    while (i <= n) {
+        forge c: EpubCap = e.capitulos[i - 1];
+        opf = opf + "<item id=\"c" + i + "\" href=\"c" + i + ".xhtml\" media-type=\"application/xhtml+xml\"/>";
+        ordem = ordem + "<itemref idref=\"c" + i + "\"/>";
+        nav = nav + "<li><a href=\"c" + i + ".xhtml\">" + xml_escapa(c.titulo) + "</a></li>";
+        ok = zip.add_text("OEBPS/c" + i + ".xhtml", _epub_pagina(c.titulo, e.idioma, c.corpo)) && ok;
+        i = i + 1;
+    }
+    ok = zip.add_text("OEBPS/nav.xhtml", _epub_pagina(e.titulo, e.idioma, nav + "</ol></nav>")) && ok;
+    ok = zip.add_text("OEBPS/content.opf", opf + "</manifest><spine>" + ordem + "</spine></package>\n") && ok;
+    return zip.finish() && ok;
+}

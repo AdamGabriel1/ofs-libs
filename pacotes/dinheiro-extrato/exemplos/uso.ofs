@@ -1,0 +1,14 @@
+attach {F:../lib/dinheiro_extrato.ofs}
+
+core main() {
+    // em um programa, o texto vem do arquivo .ofx do banco
+    forge x: OfxRes = ofx_ler("OFXHEADER:100\n\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST><STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20240305<TRNAMT>150.00<FITID>1<MEMO>PIX PEDIDO0042</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>");
+    forge conta: OfxConta = x.contas[0];
+    forge esperados: Array<ExtEsperado> = [ext_esperado("pedido 42", 15000, "2024-03-04", "PEDIDO0042"), ext_esperado("pedido 43", 9900, "2024-03-05")];
+    forge r: ExtRes = ext_concilia(conta.lancamentos, esperados);
+    forge i_p: stone = 0;
+    while (i_p < ofs_array_len(r.pares)) {
+        forge p: ExtPar = r.pares[i_p];
+        i_p = i_p + 1; echo(esperados[p.esperado].id, " pago (", p.motivo, ")"); }    // pedido 42 pago (documento)
+    cycle (i in r.sem_lancamento) { echo(esperados[i].id, " em aberto"); }                // pedido 43 em aberto
+}

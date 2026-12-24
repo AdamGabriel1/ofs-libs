@@ -1,0 +1,10 @@
+attach {F:../lib/amostragem.ofs}
+
+core main() {
+    random.seed(1);
+    forge r: Reservatorio = amostra_reservatorio(2);
+    amostra_ve(r, "ana"); amostra_ve(r, "bia"); amostra_ve(r, "caio");
+    echo(ofs_array_len(r.itens));                 // 2
+    echo(amostra_peso([0, 5, 0]));                // 1
+    echo(ofs_array_len(amostra_indices(60, 6)));  // 6
+}

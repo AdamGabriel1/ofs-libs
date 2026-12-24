@@ -1,0 +1,41 @@
+// Testes do graphql.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/graphql.ofs}
+vein dados() -> stone { return json.parse("{\"heroi\":{\"__typename\":\"Droide\",\"nome\":\"R2-D2\",\"amigos\":[{\"nome\":\"Luke\",\"idade\":19},{\"nome\":\"Leia\",\"idade\":19}],\"nada\":null},\"versao\":3}"); }
+vein q(c: obsidian) -> obsidian { return gql_executa(gql_le(c), dados(), gql_padrao); }
+vein r(obj: stone, campo: obsidian, args: stone) -> stone {
+    if (campo == "soma") { return json.int(json.as_int(json.get(args, "a")) + json.as_int(json.get(args, "b"))); }
+    if (campo == "eco") { return json.clone(args); }
+    if (campo == "ruim") { quake "sem permissao"; }
+    if (campo == "pessoa") { forge o: stone = json.obj(); json.put(o, "id", json.clone(json.get(args, "id"))); return o; }
+    if (campo == "nome" && json.has(obj, "id")) { return json.str("Pessoa " + json.as_int(json.get(obj, "id"))); }
+    if (campo == "eu") { return json.obj(); }
+    return -1;
+}
+vein f(c: obsidian, vars: obsidian = "{}") -> obsidian { return gql_executa(gql_le(c), json.obj(), r, json.parse(vars)); }
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("campos e listas", q("{ heroi { nome amigos { nome } } versao }"), "{\"data\":{\"heroi\":{\"nome\":\"R2-D2\",\"amigos\":[{\"nome\":\"Luke\"},{\"nome\":\"Leia\"}]},\"versao\":3}}");
+    ofstest_igual("apelido, comentario e null", q("query X { # oi\n a: versao, heroi { n: nome, nada } }"), "{\"data\":{\"a\":3,\"heroi\":{\"n\":\"R2-D2\",\"nada\":null}}}");
+    ofstest_igual("fragmentos", q("{ heroi { ...D ... on Humano { altura } ... on Droide { nome } } } fragment D on Droide { amigos { idade } }"), "{\"data\":{\"heroi\":{\"amigos\":[{\"idade\":19},{\"idade\":19}],\"nome\":\"R2-D2\"}}}");
+    ofstest_igual("selecoes repetidas se juntam", q("{ heroi { nome } heroi { amigos { nome } } heroi { amigos { idade } } }"), "{\"data\":{\"heroi\":{\"nome\":\"R2-D2\",\"amigos\":[{\"nome\":\"Luke\",\"idade\":19},{\"nome\":\"Leia\",\"idade\":19}]}}}");
+    ofstest_igual("campo desconhecido", q("{ versao heroi { cor } }"), "{\"data\":{\"versao\":3,\"heroi\":{\"cor\":null}},\"errors\":[{\"message\":\"campo desconhecido: cor\",\"path\":[\"heroi\",\"cor\"]}]}");
+    ofstest_check("selecao errada", ofs_str_contains(q("{ heroi }"), "diga quais quer") && ofs_str_contains(q("{ versao { x } }"), "tire a selecao"));
+    ofstest_igual("argumentos e variaveis", f("query($a: Int!, $b: Int = 5) { soma(a: $a, b: $b) }", "{\"a\":2}"), "{\"data\":{\"soma\":7}}");
+    ofstest_check("falta variavel", ofs_str_contains(f("query($a: Int!) { soma(a: $a, b: 1) }"), "falta a variavel $a") && !ofs_str_contains(f("query($a: Int!) { soma(a: $a, b: 1) }"), "data"));
+    ofstest_igual("funcao por objeto", f("{ p: pessoa(id: 7) { nome id } }"), "{\"data\":{\"p\":{\"nome\":\"Pessoa 7\",\"id\":7}}}");
+    ofstest_igual("todos os valores", f("query($l: [[Int!]!]!) { x: eco(s: \"a\\n\\u00e9\", f: -1.5, n: null, b: true, e: ALTO, l: [1, $l], o: {k: $l, falta: $nada}) { s f n b e o { k } } }", "{\"l\":[[2]]}"), "{\"data\":{\"x\":{\"s\":\"a\\né\",\"f\":-1.5,\"n\":null,\"b\":true,\"e\":\"ALTO\",\"o\":{\"k\":[[2]]}}}}");
+    ofstest_igual("erro da funcao", f("{ ruim soma(a: 1, b: 1) }"), "{\"data\":{\"ruim\":null,\"soma\":2},\"errors\":[{\"message\":\"sem permissao\",\"path\":[\"ruim\"]}]}");
+    ofstest_igual("skip e include", f("query($s: Boolean!) { a: soma(a: 1, b: 1) @skip(if: $s) b: soma(a: 1, b: 2) @include(if: $s) ... @skip(if: true) { ruim } }", "{\"s\":true}"), "{\"data\":{\"b\":3}}");
+    forge g: Gql = gql_le("query A { versao } mutation B { versao }");
+    ofstest_check("varias operacoes", gql_executa(g, dados(), gql_padrao, -1, "B") == "{\"data\":{\"versao\":3}}" && ofs_str_contains(gql_executa(g, dados(), gql_padrao), "diga qual") && gql_operacao(g, "B") == "mutation" && gql_operacao(g, "C") == "");
+    ofstest_check("fragmento em circulo", ofs_str_contains(f("{ eu { ...F } } fragment F on E { eu { ...F } }"), "profunda demais") && q("{ ...A } fragment A on Q { ...A versao }") == "{\"data\":{\"versao\":3}}");
+    ofstest_check("fragmento desconhecido e conflito", ofs_str_contains(q("{ ...Z versao }"), "fragmento desconhecido: Z") && ofs_str_contains(q("{ a: versao a: heroi { nome } }"), "mesmo nome no resultado"));
+    ofstest_check("limite de campos", ofs_str_contains(gql_executa(gql_le("{ a: versao b: versao c: versao }"), dados(), gql_padrao, -1, "", 2), "grande demais"));
+    forge ruins: Array<obsidian> = ["", "{", "{}", "{ a", "{ a( }", "{ a(b) }", "{ a(b: ) }", "{ a(b: 1, b: 2) }", "{ a { } }", "{ .. a }", "{ a @x }", "{ a @skip }", "query (", "query($a) { b }", "query($a: [Int) { b }", "fragment F { a }", "fragment F on T { a }", "{ a(b: \"x) }", "{ a(b: \"x\\", "subscription { a }", "{ a } x", "{ a(b: 1.2.3) }", "{ 1a }", "{ a(b: \"\"\"x\"\"\") }"];
+    forge ok: bool = true;
+    cycle (c in ruins) { if (gql_le(c).ok) { ok = false; echo("aceitou ", c); } }
+    ofstest_check("malformados", ok);
+    ofstest_igual("linha do erro", q("{\n  a\n  b(\n}"), "{\"errors\":[{\"message\":\"esperava um nome na linha 4\"}]}");
+    ofstest_resumo();
+}

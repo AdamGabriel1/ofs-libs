@@ -1,0 +1,7 @@
+attach {F:../lib/rateio.ofs}
+
+core main() {
+    // frete de R$ 50,00 dividido pelo peso dos pacotes, em gramas
+    forge r: Rateio = rateio_pesos(5000, [300, 300, 100]);
+    cycle (x in r.partes) { echo(x); }    // 2143, 2143 e 714: soma 5000
+}

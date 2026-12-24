@@ -1,0 +1,20 @@
+// Testes do placa.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/placa.ofs}
+core main() {
+    ofstest_iniciar();
+    ofstest_check("tipos", placa_tipo("abc-1234") == "antiga" && placa_tipo("ABC1D23") == "mercosul" && placa_tipo(" abc 1234") == "antiga");
+    ofstest_check("invalidas", !placa_valida("") && !placa_valida("AB12345") && !placa_valida("ABC12345") && !placa_valida("ABCD123") && !placa_valida("ABC1D2E") && !placa_valida("ÁBC1234"));
+    ofstest_igual("para mercosul", placa_mercosul("ABC-1234"), "ABC1C34");
+    ofstest_igual("extremos", placa_mercosul("AAA0009") + placa_mercosul("ZZZ-9999"), "AAA0A09ZZZ9J99");
+    ofstest_igual("ja e mercosul", placa_mercosul("abc1c34"), "ABC1C34");
+    ofstest_igual("para antiga", placa_antiga("ABC1C34"), "ABC-1234");
+    ofstest_check("mercosul nova sem antiga", placa_antiga("ABC1K34") == "" && placa_antiga("x") == "" && placa_mercosul("x") == "");
+    ofstest_check("mesma", placa_mesma("ABC-1234", "abc1c34") && !placa_mesma("ABC-1234", "ABC1D34") && !placa_mesma("x", "y"));
+    ofstest_check("renavam", renavam_valido("63977791195") == false && renavam_valido("00639884962") && renavam_valido("639884962") && !renavam_valido("639884963"));
+    forge n: stone = 0; forge d: stone = 0;
+    while (d < 10) { if (renavam_valido("1234567890" + d)) { n = n + 1; } d = d + 1; }
+    ofstest_igual_num("um digito serve para cada base", n, 1);
+    ofstest_check("renavam invalido", !renavam_valido("00000000000") && !renavam_valido("6398849a2") && !renavam_valido("") && !renavam_valido("639884962000"));
+    ofstest_resumo();
+}

@@ -1,0 +1,34 @@
+// Testes do geojson.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/geojson.ofs}
+core main() {
+    ofstest_iniciar();
+    forge props: stone = json.obj();
+    json.put(props, "nome", json.str("Praça"));
+    json.put(props, "vagas", json.int(12));
+    forge quad: Array<GeoPonto> = [geo_ponto(0.0, 0.0), geo_ponto(10.0, 0.0), geo_ponto(10.0, 10.0), geo_ponto(0.0, 10.0)];
+    forge fs: Array<stone> = [geojson_feature(geojson_ponto(geo_ponto(-23.55, -46.63)), props, "p1"), geojson_feature(geojson_area(quad))];
+    forge t: obsidian = geojson_escreve(fs);
+    ofstest_check("longitude primeiro", ofs_str_contains(t, "[-46.63,-23.55]"));
+    // o quadrado foi dado no sentido horario
+    ofstest_check("anti-horario e fechado", ofs_str_contains(t, "[[[0,0],[10,0],[10,10],[0,10],[0,0]]]"));
+    forge g: GeoJson = geojson_le(t);
+    ofstest_check("ida e volta", g.ok && ofs_array_len(g.itens) == 2 && g.itens[0].pontos[0].lat == -23.55 && g.itens[0].id == "p1" && geojson_prop(g.itens[0], "nome") == "Praça" && geojson_prop(g.itens[0], "vagas") == "12" && geojson_prop(g.itens[1], "x", "?") == "?");
+    ofstest_check("dentro", geojson_dentro(g.itens[1], geo_ponto(5.0, 5.0)) && !geojson_dentro(g.itens[1], geo_ponto(15.0, 5.0)) && !geojson_dentro(g.itens[0], geo_ponto(-23.55, -46.63)));
+    g = geojson_le("{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[10,0],[10,10],[0,10],[0,0]],[[4,4],[4,6],[6,6],[6,4],[4,4]]]}");
+    ofstest_check("buraco", g.ok && ofs_array_len(geojson_parte(g.itens[0], 1)) == 5 && !geojson_dentro(g.itens[0], geo_ponto(5.0, 5.0)) && geojson_dentro(g.itens[0], geo_ponto(2.0, 2.0)));
+    g = geojson_le("{\"type\":\"Feature\",\"id\":7,\"properties\":null,\"geometry\":{\"type\":\"GeometryCollection\",\"geometries\":[{\"type\":\"MultiPoint\",\"coordinates\":[[1,2],[3,4,99]]},{\"type\":\"LineString\",\"coordinates\":[[1,2],[3,4]]},{\"type\":\"MultiPolygon\",\"coordinates\":[[[[0,0],[1,0],[1,1],[0,0]]],[[[5,5],[6,5],[6,6],[5,5]]]]}]}}");
+    ofstest_check("multiplas viram itens", g.ok && ofs_array_len(g.itens) == 5 && g.itens[1].pontos[0].lat == 4.0 && g.itens[2].tipo == "LineString" && g.itens[4].tipo == "Polygon" && g.itens[4].id == "7");
+    g = geojson_le("{\"type\":\"Feature\",\"geometry\":null,\"properties\":{\"a\":true}}");
+    ofstest_check("sem geometria", g.ok && g.itens[0].tipo == "" && geojson_prop(g.itens[0], "a") == "true");
+    forge ruins: Array<obsidian> = ["", "[]", "{}", "{\"type\":\"Point\"}", "{\"type\":\"Point\",\"coordinates\":[1]}", "{\"type\":\"Point\",\"coordinates\":[\"a\",2]}", "{\"type\":\"Point\",\"coordinates\":[0,95]}", "{\"type\":\"LineString\",\"coordinates\":[[1,2]]}", "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[1,0],[1,1],[2,2]]]}", "{\"type\":\"Polygon\",\"coordinates\":[]}", "{\"type\":\"Polygon\",\"coordinates\":[3]}", "{\"type\":\"FeatureCollection\"}", "{\"type\":\"FeatureCollection\",\"features\":[1]}", "{\"type\":\"Feature\",\"geometry\":5}", "{\"type\":\"Circulo\",\"coordinates\":[1,2]}"];
+    forge ok: bool = true;
+    cycle (r in ruins) { if (geojson_le(r).ok) { ok = false; echo("aceitou ", r); } }
+    ofstest_check("malformados", ok);
+    forge erros: stone = 0;
+    tremor { geojson_ponto(geo_ponto(91.0, 0.0)); } catch (e) { erros = erros + 1; }
+    tremor { geojson_linha([geo_ponto(1.0, 1.0)]); } catch (e) { erros = erros + 1; }
+    tremor { geojson_area([geo_ponto(0.0, 0.0), geo_ponto(1.0, 1.0), geo_ponto(0.0, 0.0)]); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 3);
+    ofstest_resumo();
+}

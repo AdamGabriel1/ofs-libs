@@ -1,0 +1,14 @@
+attach {F:../lib/outbox.ofs}
+
+vein publica(id: obsidian, topico: obsidian, corpo: obsidian) -> bool { echo(id, " ", topico, " ", corpo); return true; }
+
+core main() {
+    forge db: *stone = sqlite_abre(":memory:");
+    outbox_cria(db);
+    outbox_transacao(db, geode () -> bool {
+        // aqui entram tambem os INSERT e UPDATE do seu dado
+        return outbox_poe(db, "pedido", "criado 42") == "";
+    });
+    echo(outbox_entrega(db, publica, 1700000000).entregues);    // 1
+    sqlite_fecha(db);
+}

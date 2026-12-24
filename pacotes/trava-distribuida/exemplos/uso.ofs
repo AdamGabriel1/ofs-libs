@@ -1,0 +1,12 @@
+attach {F:../lib/trava_distribuida.ofs}
+
+core main() {
+    forge c: RedisConn = redis_conectar("127.0.0.1", 6379, redis_limites_padrao());
+    // ate 30 s de trabalho, esperando no maximo 5 s pela vez
+    forge t: Trava = trava_espera(c, "fechamento-do-dia", 30000, 5000);
+    if (t.ok) {
+        echo("so um processo por vez chega aqui");
+        trava_solta(c, t);
+    }
+    redis_fechar(c);
+}

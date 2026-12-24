@@ -1,0 +1,81 @@
+// juros: juros compostos, parcelas pelas tabelas Price e SAC, valor presente liquido e taxa interna de retorno.
+// Dinheiro em centavos (inteiro); taxas por periodo em fracao: 0.02 e 2%.
+claim rift
+extern vein pow(x: crystal, y: crystal) -> crystal
+extern vein round(x: crystal) -> crystal
+
+monolith Parcela { numero: stone  valor: stone  juros: stone  amortizacao: stone  saldo: stone }
+monolith Taxa { ok: bool  valor: crystal }
+
+vein _juros_cent(x: crystal) -> stone { return round(x) as stone; }
+
+// Montante de `capital` depois de `n` periodos.
+vein juros_montante(capital: stone, taxa: crystal, n: stone) -> stone { return _juros_cent((capital as crystal) * pow(1.0 + taxa, n as crystal)); }
+
+// Taxa equivalente em outro periodo. De mensal para anual: vezes = 12. De anual para mensal: vezes = 1.0 / 12.0.
+vein juros_equivalente(taxa: crystal, vezes: crystal) -> crystal { return pow(1.0 + taxa, vezes) - 1.0; }
+
+// Valor da parcela fixa (Price) de um emprestimo em `n` vezes, com a primeira um periodo depois.
+vein juros_parcela(valor: stone, taxa: crystal, n: stone) -> stone {
+    if (n < 1 || valor < 0 || !(taxa >= 0.0)) { quake "juros: emprestimo invalido"; }
+    if (taxa == 0.0) { return _juros_cent((valor as crystal) / (n as crystal)); }
+    return _juros_cent((valor as crystal) * taxa / (1.0 - pow(1.0 + taxa, -(n as crystal))));
+}
+
+vein _juros_tabela(valor: stone, taxa: crystal, n: stone, fixa: stone) -> Array<Parcela> {
+    forge r: Array<Parcela> = [];
+    forge saldo: stone = valor;
+    forge i: stone = 1;
+    while (i <= n) {
+        forge p: Parcela;
+        p.numero = i;
+        p.juros = _juros_cent((saldo as crystal) * taxa);
+        if (fixa >= 0) { p.amortizacao = fixa - p.juros; } else { p.amortizacao = valor * i / n - valor * (i - 1) / n; }
+        // a ultima acerta os centavos do arredondamento
+        if (i == n || p.amortizacao > saldo) { p.amortizacao = saldo; }
+        p.valor = p.juros + p.amortizacao;
+        saldo = saldo - p.amortizacao;
+        p.saldo = saldo;
+        ofs_array_push(r, p);
+        i = i + 1;
+    }
+    return r;
+}
+
+// Tabela Price: parcelas iguais. A ultima muda alguns centavos para o saldo fechar em zero.
+vein juros_price(valor: stone, taxa: crystal, n: stone) -> Array<Parcela> { return _juros_tabela(valor, taxa, n, juros_parcela(valor, taxa, n)); }
+
+// Tabela SAC: amortizacao constante e parcelas que diminuem.
+vein juros_sac(valor: stone, taxa: crystal, n: stone) -> Array<Parcela> {
+    if (n < 1 || valor < 0 || !(taxa >= 0.0)) { quake "juros: emprestimo invalido"; }
+    return _juros_tabela(valor, taxa, n, -1);
+}
+
+vein _juros_vp(taxa: crystal, fluxos: Array<stone>) -> crystal {
+    forge v: crystal = 0.0;
+    forge i: stone = ofs_array_len(fluxos) - 1;
+    while (i >= 0) { v = v / (1.0 + taxa) + (fluxos[i] as crystal); i = i - 1; }
+    return v;
+}
+
+// Valor presente liquido. `fluxos[0]` e hoje, `fluxos[1]` daqui a um periodo, e assim por diante; saida de dinheiro e negativa.
+vein juros_vpl(taxa: crystal, fluxos: Array<stone>) -> stone { return _juros_cent(_juros_vp(taxa, fluxos)); }
+
+// Taxa interna de retorno: a taxa em que o valor presente e zero, entre -99% e 1000% por periodo.
+// ok=false se nao achar troca de sinal nessa faixa. Se o fluxo troca de sinal mais de uma vez pode haver varias; devolve uma delas.
+vein juros_tir(fluxos: Array<stone>) -> Taxa {
+    forge r: Taxa;
+    r.ok = false; r.valor = 0.0;
+    forge a: crystal = -0.99; forge b: crystal = 10.0;
+    forge fa: crystal = _juros_vp(a, fluxos); forge fb: crystal = _juros_vp(b, fluxos);
+    if (fa * fb > 0.0 || (fa == 0.0 && fb == 0.0)) { return r; }
+    forge i: stone = 0;
+    while (i < 100) {
+        forge m: crystal = (a + b) / 2.0;
+        forge fm: crystal = _juros_vp(m, fluxos);
+        if (fa * fm <= 0.0) { b = m; } else { a = m; fa = fm; }
+        i = i + 1;
+    }
+    r.ok = true; r.valor = (a + b) / 2.0;
+    return r;
+}

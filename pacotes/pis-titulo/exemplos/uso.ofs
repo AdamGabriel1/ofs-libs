@@ -1,0 +1,7 @@
+attach {F:../lib/pis_titulo.ofs}
+
+core main() {
+    echo(pis_formata("17033259504"));        // 170.33259.50-4
+    echo(titulo_valido("102385010671"));     // true
+    echo(titulo_uf("102385010671"));         // PR
+}

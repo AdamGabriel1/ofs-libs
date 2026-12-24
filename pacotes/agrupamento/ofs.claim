@@ -1,0 +1,9 @@
+name = agrupamento
+version = 0.1.0
+description = Agrupamento de pontos por proximidade com k-means, com resultado repetivel
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/agrupamento.ofs
+channel = beta
+tags = kmeans, cluster, agrupamento, estatistica
+include = lib

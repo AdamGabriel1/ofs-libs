@@ -1,0 +1,150 @@
+// memcached: cliente do cache memcached, pelo protocolo de texto.
+claim rift
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {chrono}
+attach {strbuf}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// Se aberta for false, erro diz o motivo e e preciso conectar de novo. erro tambem guarda a recusa do ultimo comando
+monolith Memcached { fd: stone  aberta: bool  erro: obsidian  buf: *stone  i: stone  n: stone }
+// marca identifica a versao do valor, para mc_troca
+monolith McValor { achou: bool  valor: obsidian  marca: stone }
+
+vein _mc_cai(c: Memcached, erro: obsidian) -> void { if (c.aberta) { net.tcp_close(c.fd); fracture { ofs_free(c.buf); } } c.aberta = false; c.erro = erro; }
+
+// Conecta. Confira c.aberta.
+fracture vein mc_conecta(host: obsidian = "127.0.0.1", porta: stone = 11211, prazo: stone = 5) -> Memcached {
+    forge c: Memcached;
+    c.aberta = false; c.erro = ""; c.i = 0; c.n = 0; c.buf = null;
+    c.fd = net.tcp_connect_host(host, porta);
+    if (c.fd < 0) { c.erro = "nao conectei em " + host + ":" + porta; return c; }
+    net.set_timeout(c.fd, prazo);
+    c.buf = ofs_alloc(8192);
+    c.aberta = true;
+    return c;
+}
+
+// Encerra a conexao.
+vein mc_fecha(c: Memcached) -> void { _mc_cai(c, "conexao fechada"); }
+
+fracture vein _mc_envia(c: Memcached, s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    c.erro = "";
+    if (!c.aberta) { c.erro = "conexao fechada"; }
+    while (c.aberta && i < n) {
+        // 16384 = MSG_NOSIGNAL: sem ele, escrever em conexao caida mata o processo
+        forge k: stone = send(c.fd as i32, ((s as stone) + i) as obsidian, n - i, 16384) as stone;
+        if (k <= 0) { _mc_cai(c, "envio falhou"); } else { i = i + k; }
+    }
+    return c.aberta;
+}
+
+fracture vein _mc_byte(c: Memcached) -> stone {
+    if (!c.aberta) { return -1; }
+    if (c.i >= c.n) {
+        c.i = 0;
+        c.n = recv(c.fd as i32, (c.buf as stone) as obsidian, 8191, 0) as stone;
+        if (c.n <= 0) { _mc_cai(c, "conexao encerrada ou prazo esgotado"); return -1; }
+    }
+    c.i = c.i + 1;
+    // ofs_str_char_at pararia no primeiro byte 0
+    forge p: *u8 = ((c.buf as stone) + c.i - 1) as *u8;
+    forge v: u8 = *p;
+    return (v as stone) & 255;
+}
+
+vein _mc_linha(c: Memcached) -> obsidian {
+    forge b: StrBuf = strbuf.create(64);
+    forge x: stone = _mc_byte(c);
+    while (x >= 0 && x != 10) {
+        if (x != 13) { strbuf.append_char(b, x); }
+        if (strbuf.length(b) > 2048) { _mc_cai(c, "resposta invalida"); x = -1; } else { x = _mc_byte(c); }
+    }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    if (x < 0) { return ""; }
+    return r;
+}
+
+// Resposta de uma linha: true se for `certo`. Recusa normal (chave ja existe, nao existe) da false com erro vazio.
+vein _mc_resposta(c: Memcached, certo: obsidian) -> bool {
+    forge l: obsidian = _mc_linha(c);
+    if (!c.aberta || l == certo) { return c.aberta; }
+    if (l != "NOT_STORED" && l != "NOT_FOUND" && l != "EXISTS") { c.erro = l; }
+    // depois de ERROR o servidor pode tratar o valor como outro comando: nao da para continuar
+    if (l == "ERROR" || l == "") { _mc_cai(c, "o servidor nao entendeu o comando"); }
+    return false;
+}
+
+vein _mc_chave(k: obsidian) -> void {
+    forge n: stone = ofs_str_len(k);
+    forge ok: bool = n > 0 && n <= 250;
+    forge i: stone = 0;
+    while (i < n && ok) { forge c: stone = ofs_str_char_at(k, i); if (c <= 32 || c == 127) { ok = false; } i = i + 1; }
+    if (!ok) { quake "memcached: chave invalida: de 1 a 250 bytes, sem espacos"; }
+}
+
+vein _mc_poe(c: Memcached, cmd: obsidian, chave: obsidian, valor: obsidian, segundos: stone, extra: obsidian) -> bool {
+    _mc_chave(chave);
+    if (segundos < 0) { quake "memcached: prazo negativo"; }
+    // acima de 30 dias o servidor entende o numero como data
+    if (segundos > 2592000) { segundos = chrono.unix() + segundos; }
+    if (!_mc_envia(c, cmd + " " + chave + " 0 " + segundos + " " + ofs_str_len(valor) + extra + "\r\n" + valor + "\r\n")) { return false; }
+    return _mc_resposta(c, "STORED");
+}
+
+// Guarda um texto por `segundos` (0 = ate faltar espaco). O padrao do servidor e recusar valores acima de 1 MB.
+vein mc_guarda(c: Memcached, chave: obsidian, valor: obsidian, segundos: stone = 0) -> bool { return _mc_poe(c, "set", chave, valor, segundos, ""); }
+
+// Guarda so se a chave nao existir. true se guardou.
+vein mc_cria(c: Memcached, chave: obsidian, valor: obsidian, segundos: stone = 0) -> bool { return _mc_poe(c, "add", chave, valor, segundos, ""); }
+
+// Guarda so se ninguem mudou o valor desde o mc_pega que deu a `marca`.
+vein mc_troca(c: Memcached, chave: obsidian, valor: obsidian, marca: stone, segundos: stone = 0) -> bool { return _mc_poe(c, "cas", chave, valor, segundos, " " + marca); }
+
+// Busca um valor. Se achou for false, olhe c.erro para separar ausencia (vazio) de falha.
+vein mc_pega(c: Memcached, chave: obsidian) -> McValor {
+    _mc_chave(chave);
+    forge r: McValor;
+    r.achou = false; r.valor = ""; r.marca = 0;
+    if (!_mc_envia(c, "gets " + chave + "\r\n")) { return r; }
+    forge l: obsidian = _mc_linha(c);
+    if (!c.aberta || l == "END") { return r; }
+    // VALUE chave flags bytes marca
+    forge ps: Array<obsidian> = [];
+    forge ini: stone = 0; forge i: stone = 0;
+    while (i <= ofs_str_len(l)) { forge x: stone = 32; if (i < ofs_str_len(l)) { x = ofs_str_char_at(l, i); } if (x == 32) { ofs_array_push(ps, ofs_str_substr(l, ini, i - ini)); ini = i + 1; } i = i + 1; }
+    forge ok: bool = ofs_array_len(ps) == 5;
+    if (ok) { ok = ps[0] == "VALUE" && ps[1] == chave; }
+    if (!ok) { _mc_cai(c, "resposta invalida: " + l); return r; }
+    forge n: stone = ofs_obsidian_to_stone(ps[3]);
+    if (n < 0 || n > 134217728) { _mc_cai(c, "valor grande demais"); return r; }
+    forge b: StrBuf = strbuf.create(n + 1);
+    while (n > 0 && c.aberta) { strbuf.append_char(b, _mc_byte(c)); n = n - 1; }
+    r.valor = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    if (_mc_linha(c) != "" || _mc_linha(c) != "END") { _mc_cai(c, "resposta invalida"); r.valor = ""; return r; }
+    r.marca = ofs_obsidian_to_stone(ps[4]);
+    r.achou = c.aberta;
+    return r;
+}
+
+// Apaga. true se a chave existia.
+vein mc_apaga(c: Memcached, chave: obsidian) -> bool { _mc_chave(chave); if (!_mc_envia(c, "delete " + chave + "\r\n")) { return false; } return _mc_resposta(c, "DELETED"); }
+
+// Soma `quanto` (pode ser negativo) a um valor numerico e devolve o novo, ou -1 se a chave nao existir ou nao for numero. O servidor nao desce de 0. Crie antes com mc_cria(c, chave, "0").
+vein mc_soma(c: Memcached, chave: obsidian, quanto: stone = 1) -> stone {
+    _mc_chave(chave);
+    forge cmd: obsidian = "incr ";
+    if (quanto < 0) { cmd = "decr "; quanto = 0 - quanto; }
+    if (!_mc_envia(c, cmd + chave + " " + quanto + "\r\n")) { return -1; }
+    forge l: obsidian = _mc_linha(c);
+    if (!c.aberta || l == "NOT_FOUND" || l == "") { return -1; }
+    forge d: stone = ofs_str_char_at(l, 0);
+    if (d < 48 || d > 57) { c.erro = l; return -1; }
+    return ofs_obsidian_to_stone(l);
+}

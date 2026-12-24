@@ -1,0 +1,8 @@
+attach {F:../lib/paseto.ofs}
+
+core main() {
+    forge c: PasetoChaves = paseto_chaves();
+    forge token: obsidian = paseto_assina(c.segredo, "{\"sub\":\"ana\",\"exp\":\"2099-01-01T00:00:00Z\"}");
+    forge r: PasetoRes = paseto_confere(c.publica, token);
+    if (r.ok && paseto_no_prazo(r.mensagem, 1700000000) == "") { echo(r.mensagem); }
+}

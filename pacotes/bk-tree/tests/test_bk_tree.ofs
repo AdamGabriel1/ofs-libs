@@ -1,0 +1,29 @@
+// Testes do bk-tree.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/bk_tree.ofs}
+core main() {
+    ofstest_iniciar();
+    forge a: BkTree = bk_nova();
+    ofstest_igual_num("vazia", ofs_array_len(bk_busca(a, "x", 5)), 0);
+    forge lista2: Array<obsidian> = ["livro", "livros", "libro", "vidro", "litro", "ação", "acao"];
+    cycle (p in lista2) { bk_poe(a, p); }
+    ofstest_check("repetida", !bk_poe(a, "vidro") && !bk_poe(a, "livro") && bk_tamanho(a) == 7);
+    forge r: Array<BkAchado> = bk_busca(a, "livro", 1);
+    ofstest_check("mais proxima primeiro", ofs_array_len(r) == 4 && r[0].palavra == "livro" && r[0].distancia == 0 && r[1].distancia == 1);
+    ofstest_igual_num("so exata", ofs_array_len(bk_busca(a, "libro", 0)), 1);
+    ofstest_igual_num("nenhuma", ofs_array_len(bk_busca(a, "xxxxxxxxxx", 3)), 0);
+    ofstest_check("conta caractere, nao byte", bk_busca(a, "açao", 1)[0].distancia == 1 && ofs_array_len(bk_busca(a, "açao", 1)) == 2);
+    // compara com a busca completa
+    forge b: BkTree = bk_nova();
+    forge todas: Array<obsidian> = [];
+    forge i: stone = 0;
+    while (i < 300) { forge w: obsidian = "" + (i * i * 7919 % 100003); if (bk_poe(b, w)) { ofs_array_push(todas, w); } i = i + 1; }
+    forge ok: bool = true;
+    forge lista3: Array<obsidian> = ["12345", "77", "99999", "40404"];
+    cycle (alvo in lista3) {
+        forge d: stone = 0;
+        while (d < 5) { if (ofs_array_len(bk_busca(b, alvo, d)) != ofs_array_len(levenshtein.proximos(todas, alvo, d))) { ok = false; } d = d + 1; }
+    }
+    ofstest_check("igual a busca completa", ok);
+    ofstest_resumo();
+}

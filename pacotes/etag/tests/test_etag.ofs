@@ -1,0 +1,28 @@
+// Testes do etag.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/etag.ofs}
+core main() {
+    ofstest_iniciar();
+    forge a: obsidian = etag_de("abc");
+    ofstest_igual("sha-256 cortado", a, "\"ba7816bf8f01cfea414140de5dae2223\"");
+    ofstest_check("muda com o conteudo", a != etag_de("abd") && a == etag_de("abc") && etag_de("") != a);
+    ofstest_igual("fraca", etag_fraca("v12"), "W/\"v12\"");
+    ofstest_igual_num("sem condicao", etag_decide("GET", a, "", ""), 200);
+    ofstest_igual_num("ja tem", etag_decide("GET", a, "", a), 304);
+    ofstest_igual_num("ja tem, na lista", etag_decide("HEAD", a, "", "\"x\", W/" + a + " , \"y\""), 304);
+    ofstest_igual_num("mudou", etag_decide("GET", a, "", "\"x\",\"y\""), 200);
+    ofstest_igual_num("fraca casa no GET", etag_decide("GET", etag_fraca("1"), "", "W/\"1\""), 304);
+    ofstest_igual_num("virgula dentro das aspas", etag_decide("GET", "\"a,b\"", "", "\"a,b\""), 304);
+    ofstest_igual_num("pedaco nao casa", etag_decide("GET", "\"b\"", "", "\"a,\"b\""), 200);
+    ofstest_igual_num("grava com a versao certa", etag_decide("PUT", a, a, ""), 200);
+    ofstest_igual_num("grava sobre versao velha", etag_decide("PUT", a, "\"velha\"", ""), 412);
+    ofstest_igual_num("fraca nao serve para gravar", etag_decide("PUT", etag_fraca("1"), "W/\"1\"", ""), 412);
+    ofstest_check("estrela em If-Match", etag_decide("PUT", a, "*", "") == 200 && etag_decide("PUT", "", "*", "") == 412);
+    ofstest_check("so cria se nao existir", etag_decide("PUT", "", "", "*") == 200 && etag_decide("PUT", a, "", " * ") == 412 && etag_decide("GET", a, "", "*") == 304);
+    ofstest_check("cabecalho malformado", etag_decide("GET", a, "", "\"aberta") == 200 && etag_decide("GET", a, "", "W/") == 200 && etag_decide("PUT", a, "abc", "") == 412);
+    forge erros: stone = 0;
+    tremor { etag_fraca("a\"b"); } catch (e) { erros = erros + 1; }
+    tremor { etag_fraca("a\r\nb"); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("versao invalida", erros, 2);
+    ofstest_resumo();
+}

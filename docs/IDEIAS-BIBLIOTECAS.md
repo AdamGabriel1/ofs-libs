@@ -50,6 +50,61 @@ Todas em 0.1.0, ainda não publicadas:
 - **hyperloglog**: Contagem aproximada de itens distintos com memoria fixa (HyperLogLog).
 - **geo**: Distancia, rumo e destino entre coordenadas, geohash e ponto em poligono.
 
+## Implementadas em 2026-12-24
+
+Todas em 0.1.0, ainda não publicadas:
+
+- **agrupamento**: Agrupamento de pontos por proximidade com k-means, com resultado repetivel.
+- **amostragem**: Amostra uniforme de um fluxo (reservatorio), sorteio com pesos e sorteio sem repeticao.
+- **bencode**: Leitura e escrita de bencode, o formato dos arquivos torrent.
+- **bitset**: Conjunto compacto de inteiros em bits, com uniao, intersecao, diferenca e contagem.
+- **bk-tree**: Indice de palavras para busca aproximada por distancia de edicao (BK-tree).
+- **cabecalhos-seguranca**: Cabecalhos HTTP de seguranca: Content-Security-Policy, HSTS e outros.
+- **chave-api**: Chaves de API com hash, validade, permissoes e revogacao.
+- **classificador**: Classificacao de textos por Bayes ingenuo: spam, assunto, sentimento.
+- **cnab**: Remessa CNAB 240 e retorno CNAB 240 e 400 de cobranca bancaria.
+- **count-min**: Contagem aproximada de frequencias com memoria fixa (count-min sketch).
+- **dinheiro-extrato**: Conciliacao bancaria: casa lancamentos de extrato OFX com boletos, Pix e contas esperadas.
+- **dns**: Consultas DNS: A, AAAA, CNAME, MX, TXT, NS, PTR e SRV.
+- **docx**: Geracao de documentos .docx com titulos, listas e tabelas.
+- **eml**: Montagem e leitura de mensagens de e-mail MIME com HTML e anexos.
+- **epub**: Livros EPUB 3 a partir de Markdown ou XHTML.
+- **etag**: ETags no servidor e decisao de 304 e 412 por If-None-Match e If-Match.
+- **geojson**: Leitura e escrita de GeoJSON com pontos, linhas e areas.
+- **gpx**: Trilhas de GPS em GPX: leitura, escrita, distancia, subida e duracao.
+- **graphql**: Leitura e execucao de consultas GraphQL sobre JSON ou funcoes proprias.
+- **gtin**: Validacao de codigos GTIN (EAN e UPC), GTIN-14 de caixa e origem pelo prefixo GS1.
+- **http-range**: Respostas HTTP parciais: leitura do cabecalho Range, Content-Range e If-Range.
+- **idempotencia**: Chaves de idempotencia: a mesma operacao repetida roda uma vez so.
+- **imap**: Leitura de caixas de e-mail por IMAP com TLS.
+- **inscricao-estadual**: Validacao da inscricao estadual (IE) das 27 unidades da federacao.
+- **juros**: Juros compostos, tabelas Price e SAC, valor presente liquido e taxa interna de retorno.
+- **markov**: Gera texto no estilo de um corpus com cadeias de Markov de ordem n.
+- **memcached**: Cliente memcached pelo protocolo de texto.
+- **merkle**: Arvore de Merkle com SHA-256 e provas de inclusao no formato da RFC 6962.
+- **mysql**: Cliente MySQL e MariaDB pelo protocolo de rede, com parametros e TLS.
+- **ntp**: Hora de um servidor NTP e desvio do relogio local.
+- **opml**: Listas de assinaturas de feeds em OPML.
+- **outbox**: Publicacao confiavel de eventos gravados na mesma transacao do dado (SQLite).
+- **partidas-dobradas**: Razao contabil por partidas dobradas, com hierarquia de contas, saldos e balancete.
+- **paseto**: Tokens PASETO v4.public assinados com Ed25519.
+- **pis-titulo**: Validacao de PIS/PASEP/NIT e do titulo de eleitor.
+- **placa**: Placas de veiculos brasileiras (antiga e Mercosul), conversao entre elas e RENAVAM.
+- **po**: Catalogos de traducao gettext (.po) com contexto e plurais.
+- **quadtree**: Indice espacial de pontos no plano com busca por retangulo e pelo mais proximo.
+- **rateio**: Divide valores em proporcao a pesos sem perder nem criar centavos.
+- **regressao**: Regressao linear simples e multipla por minimos quadrados, com R2.
+- **rope**: Texto grande com insercao e remocao rapidas no meio, com acesso por linha.
+- **saga**: Passos com compensacao: se um falha, os anteriores sao desfeitos na ordem inversa.
+- **snowflake**: Ids de 64 bits ordenaveis por tempo e unicos por maquina (Snowflake).
+- **sped**: Leitura, escrita e conferencia de contagens de arquivos do SPED.
+- **stomp**: Cliente de mensageria STOMP 1.2 para ActiveMQ, Artemis e RabbitMQ.
+- **syslog**: Envio de mensagens syslog RFC 5424 por UDP.
+- **tabelas-fiscais**: Consulta de tabelas NCM, CFOP, CST e afins carregadas de CSV, com vigencia e hierarquia.
+- **torrent**: Metadados de arquivos .torrent e links magnet.
+- **trava-distribuida**: Trava com prazo entre processos e maquinas, sobre Redis.
+- **xlsx**: Geracao de planilhas .xlsx com abas, formulas, datas e valores em reais.
+
 ## Descartadas por enquanto
 
 - **observa-arquivos**: a linguagem não tem `stat`/mtime (ver `static` e `datas`).

@@ -1,0 +1,28 @@
+// Testes do partidas-dobradas.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/partidas_dobradas.ofs}
+core main() {
+    ofstest_iniciar();
+    forge r: Razao = pd_novo();
+    ofstest_check("contas", pd_conta(r, "1", "Ativo", true) && pd_conta(r, "1.1", "Caixa", true) && pd_conta(r, "1.10", "Banco", true) && pd_conta(r, "2", "Capital", false) && pd_conta(r, "3", "Receita", false) && pd_conta(r, "4", "Despesa", true));
+    ofstest_check("conta repetida ou vazia", !pd_conta(r, "1.1", "x", true) && !pd_conta(r, "", "x", true));
+    ofstest_igual("capital", pd_lanca(r, "2024-01-02", "Aporte", [pd_debito("1.10", 100000), pd_credito("2", 100000)]), "");
+    ofstest_igual("venda em duas contas", pd_lanca(r, "2024-01-10", "Venda", [pd_debito("1.1", 3000), pd_debito("1.10", 2000), pd_credito("3", 5000)]), "");
+    ofstest_igual("despesa", pd_lanca(r, "2024-02-01", "Luz", [pd_debito("4", 700), pd_credito("1.1", 700)]), "");
+    ofstest_check("saldos", pd_saldo(r, "1.1") == 2300 && pd_saldo(r, "1.10") == 102000 && pd_saldo(r, "2") == 100000 && pd_saldo(r, "3") == 5000 && pd_saldo(r, "4") == 700);
+    ofstest_check("conta mae soma as filhas, e 1.1 nao pega 1.10", pd_saldo(r, "1") == 104300);
+    ofstest_check("ativo + despesa = capital + receita", pd_saldo(r, "1") + pd_saldo(r, "4") == pd_saldo(r, "2") + pd_saldo(r, "3"));
+    ofstest_check("ate uma data", pd_saldo(r, "1.1", "2024-01-31") == 3000 && pd_saldo(r, "1", "2024-01-01") == 0 && pd_saldo(r, "1", "2024-01-02") == 100000);
+    ofstest_igual("nao fecha", pd_lanca(r, "2024-02-02", "x", [pd_debito("4", 10), pd_credito("1.1", 9)]), "nao fecha: debitos menos creditos = 1");
+    ofstest_check("recusas", pd_lanca(r, "02/02/2024", "x", [pd_debito("4", 1), pd_credito("1.1", 1)]) != "" && pd_lanca(r, "2024-02-02", "x", [pd_debito("9", 1), pd_credito("1.1", 1)]) != "" && pd_lanca(r, "2024-02-02", "x", [pd_debito("1", 1), pd_credito("2", 1)]) != "" && pd_lanca(r, "2024-02-02", "x", [pd_debito("4", 1)]) != "");
+    ofstest_igual_num("recusado nao fica gravado", ofs_array_len(r.lancamentos), 3);
+    ofstest_check("estorno", pd_estorna(r, 2, "2024-02-03") == "" && pd_saldo(r, "4") == 0 && pd_saldo(r, "1.1") == 3000 && pd_estorna(r, 9, "2024-02-03") != "");
+    ofstest_check("balancete", ofs_array_len(pd_balancete(r)) == 6 && pd_balancete(r)[1] == "1.1 Caixa 3000");
+    forge erros: stone = 0;
+    tremor { pd_debito("4", 0); } catch (e) { erros = erros + 1; }
+    tremor { pd_credito("4", -5); } catch (e) { erros = erros + 1; }
+    tremor { pd_saldo(r, "7"); } catch (e) { erros = erros + 1; }
+    tremor { pd_saldo(r, "1", "hoje"); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 4);
+    ofstest_resumo();
+}

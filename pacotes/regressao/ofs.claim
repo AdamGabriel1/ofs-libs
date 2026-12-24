@@ -1,0 +1,9 @@
+name = regressao
+version = 0.1.0
+description = Regressao linear simples e multipla por minimos quadrados, com R2
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/regressao.ofs
+channel = beta
+tags = regressao, minimos quadrados, estatistica, previsao
+include = lib

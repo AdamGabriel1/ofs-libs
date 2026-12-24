@@ -5432,6 +5432,1429 @@
           }
         }
       }
+    },
+    {
+      "name": "bencode",
+      "description": "Leitura e escrita de bencode, o formato dos arquivos torrent",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bencode",
+        "torrent",
+        "bittorrent",
+        "formato"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/bencode.ofs",
+          "file": "bencode-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bencode-0.1.0/bencode-0.1.0.tar.gz",
+          "sha256": "dab258cf1c5547107073a3a3bf9b24734ee51acee80bf2a5e0a2c153c0bb9827",
+          "size": 7211
+        }
+      }
+    },
+    {
+      "name": "agrupamento",
+      "description": "Agrupamento de pontos por proximidade com k-means, com resultado repetivel",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "kmeans",
+        "cluster",
+        "agrupamento",
+        "estatistica"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/agrupamento.ofs",
+          "file": "agrupamento-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-agrupamento-0.1.0/agrupamento-0.1.0.tar.gz",
+          "sha256": "51983b12ead4074419ed28c4369ba13f864ed45a59023535733016d2347ffa99",
+          "size": 6231
+        }
+      }
+    },
+    {
+      "name": "amostragem",
+      "description": "Amostra uniforme de um fluxo (reservatorio), sorteio com pesos e sorteio sem repeticao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "amostragem",
+        "sorteio",
+        "reservatorio",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/amostragem.ofs",
+          "file": "amostragem-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-amostragem-0.1.0/amostragem-0.1.0.tar.gz",
+          "sha256": "a516cd9ef16218dbfdc9a8899e77740cbf5ab25c26e1af2104ec3464a3b6ae0b",
+          "size": 5614
+        }
+      }
+    },
+    {
+      "name": "bitset",
+      "description": "Conjunto compacto de inteiros em bits, com uniao, intersecao, diferenca e contagem",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bitset",
+        "bits",
+        "conjunto",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/bitset.ofs",
+          "file": "bitset-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bitset-0.1.0/bitset-0.1.0.tar.gz",
+          "sha256": "6be7a8b14785315d4d77a34ec89875e79c331182ab30843ad5fba862c96f4583",
+          "size": 5924
+        }
+      }
+    },
+    {
+      "name": "bk-tree",
+      "description": "Indice de palavras para busca aproximada por distancia de edicao (BK-tree)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bk-tree",
+        "busca aproximada",
+        "corretor",
+        "levenshtein"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/bk_tree.ofs",
+          "file": "bk-tree-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bk-tree-0.1.0/bk-tree-0.1.0.tar.gz",
+          "sha256": "159e0c535a3ef4349b1a80bf07db9f9d53b4abc9ba3ecbc4812c9c0a32acc479",
+          "size": 5699,
+          "deps": {
+            "levenshtein": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "cabecalhos-seguranca",
+      "description": "Cabecalhos HTTP de seguranca: Content-Security-Policy, HSTS e outros",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "csp",
+        "hsts",
+        "seguranca",
+        "http",
+        "cabecalhos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/cabecalhos_seguranca.ofs",
+          "file": "cabecalhos-seguranca-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cabecalhos-seguranca-0.1.0/cabecalhos-seguranca-0.1.0.tar.gz",
+          "sha256": "1b4492f595cb1c9bab73aca3bf2993845461a31f5fc50c498c6df0404049f967",
+          "size": 6595
+        }
+      }
+    },
+    {
+      "name": "chave-api",
+      "description": "Chaves de API com hash, validade, permissoes e revogacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "chave",
+        "api",
+        "token",
+        "autenticacao",
+        "seguranca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/chave_api.ofs",
+          "file": "chave-api-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-chave-api-0.1.0/chave-api-0.1.0.tar.gz",
+          "sha256": "b7bc58a2488b9299e76ffc5a4bf042f341261509573c38bd26069662a55855c5",
+          "size": 6487,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "classificador",
+      "description": "Classificacao de textos por Bayes ingenuo: spam, assunto, sentimento",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "classificador",
+        "bayes",
+        "texto",
+        "spam"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/classificador.ofs",
+          "file": "classificador-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-classificador-0.1.0/classificador-0.1.0.tar.gz",
+          "sha256": "98bb3aa1461d242bf3d3c14ad26d5c7b7459f28c7d54f08d5ceacb902d143f81",
+          "size": 6444
+        }
+      }
+    },
+    {
+      "name": "cnab",
+      "description": "Remessa CNAB 240 e retorno CNAB 240 e 400 de cobranca bancaria",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cnab",
+        "boleto",
+        "banco",
+        "remessa",
+        "retorno"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/cnab.ofs",
+          "file": "cnab-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cnab-0.1.0/cnab-0.1.0.tar.gz",
+          "sha256": "a10935961c4ce2f2c12efd00376f5a2e9609a28cd52313748df8d7ccd04a04cf",
+          "size": 10291
+        }
+      }
+    },
+    {
+      "name": "count-min",
+      "description": "Contagem aproximada de frequencias com memoria fixa (count-min sketch)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "count-min",
+        "frequencia",
+        "probabilistico",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/count_min.ofs",
+          "file": "count-min-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-count-min-0.1.0/count-min-0.1.0.tar.gz",
+          "sha256": "40325ebafa169341073c65dffa6c62b76b69c6bac7607a0eaaa91436583975dd",
+          "size": 5973
+        }
+      }
+    },
+    {
+      "name": "dinheiro-extrato",
+      "description": "Conciliacao bancaria: casa lancamentos de extrato OFX com boletos, Pix e contas esperadas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "conciliacao",
+        "extrato",
+        "ofx",
+        "pix",
+        "boleto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/dinheiro_extrato.ofs",
+          "file": "dinheiro-extrato-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dinheiro-extrato-0.1.0/dinheiro-extrato-0.1.0.tar.gz",
+          "sha256": "52e570503a9de52f13f221ddf0d87715d3fbc65c7d02a7d07fc1887a4eeaec21",
+          "size": 7018,
+          "deps": {
+            "ofx": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "dns",
+      "description": "Consultas DNS: A, AAAA, CNAME, MX, TXT, NS, PTR e SRV",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "dns",
+        "rede",
+        "mx",
+        "txt"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/dns.ofs",
+          "file": "dns-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dns-0.1.0/dns-0.1.0.tar.gz",
+          "sha256": "28153d54ff77312d1d2b478cdd3a2bb1d501ae4c0d6c2f571b1a1cb13f34d9fb",
+          "size": 8648,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "docx",
+      "description": "Geracao de documentos .docx com titulos, listas e tabelas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "docx",
+        "word",
+        "documento",
+        "relatorio"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/docx.ofs",
+          "file": "docx-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docx-0.1.0/docx-0.1.0.tar.gz",
+          "sha256": "05d2718198fee39bed790e48299f5e3c2c1a3d415e0baab6d0f61262398d56d6",
+          "size": 8004,
+          "deps": {
+            "xml": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "eml",
+      "description": "Montagem e leitura de mensagens de e-mail MIME com HTML e anexos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "eml",
+        "mime",
+        "email",
+        "anexo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/eml.ofs",
+          "file": "eml-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-eml-0.1.0/eml-0.1.0.tar.gz",
+          "sha256": "e896de5f17f3c8f34c4ae6360f8a5a501de273425ea12fea2fa5462456236ee4",
+          "size": 10865,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "epub",
+      "description": "Livros EPUB 3 a partir de Markdown ou XHTML",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "epub",
+        "livro",
+        "ebook",
+        "markdown"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/epub.ofs",
+          "file": "epub-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-epub-0.1.0/epub-0.1.0.tar.gz",
+          "sha256": "20f7f2514b23a2109e82ff6f2bda70b3fd5b49f7acb264c20d741716779e3df9",
+          "size": 6921,
+          "deps": {
+            "markdown": "^0.1.0",
+            "xml": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "etag",
+      "description": "ETags no servidor e decisao de 304 e 412 por If-None-Match e If-Match",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "etag",
+        "http",
+        "cache",
+        "concorrencia"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/etag.ofs",
+          "file": "etag-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-etag-0.1.0/etag-0.1.0.tar.gz",
+          "sha256": "bee3f51d5cd1edf14e865c71c74cb3fc9ba0ec5bda87e36c8d61fd86703c9672",
+          "size": 6068
+        }
+      }
+    },
+    {
+      "name": "geojson",
+      "description": "Leitura e escrita de GeoJSON com pontos, linhas e areas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "geojson",
+        "geo",
+        "mapa",
+        "json"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/geojson.ofs",
+          "file": "geojson-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-geojson-0.1.0/geojson-0.1.0.tar.gz",
+          "sha256": "04219c5e50475e10b657f6869849b7b4a422b53676696213247f6c7ccb9464e3",
+          "size": 7669,
+          "deps": {
+            "geo": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "gpx",
+      "description": "Trilhas de GPS em GPX: leitura, escrita, distancia, subida e duracao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "gpx",
+        "gps",
+        "trilha",
+        "mapa"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/gpx.ofs",
+          "file": "gpx-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-gpx-0.1.0/gpx-0.1.0.tar.gz",
+          "sha256": "d437bad2a74eeffd1a80dac13d8f96688004203ebd37893713f01520efcf7a1f",
+          "size": 7452,
+          "deps": {
+            "geo": "^0.1.0",
+            "xml": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "graphql",
+      "description": "Leitura e execucao de consultas GraphQL sobre JSON ou funcoes proprias",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "graphql",
+        "api",
+        "consulta",
+        "json"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/graphql.ofs",
+          "file": "graphql-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-graphql-0.1.0/graphql-0.1.0.tar.gz",
+          "sha256": "eca887996ce2271610455da3c201920aa8ea3a3cee27312e1958f67bc4d3cc12",
+          "size": 9993
+        }
+      }
+    },
+    {
+      "name": "gtin",
+      "description": "Validacao de codigos GTIN (EAN e UPC), GTIN-14 de caixa e origem pelo prefixo GS1",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "gtin",
+        "ean",
+        "upc",
+        "gs1",
+        "produto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/gtin.ofs",
+          "file": "gtin-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-gtin-0.1.0/gtin-0.1.0.tar.gz",
+          "sha256": "06c89cfb0feaa459dffc0181b751fa9579220a6f41c71c7cffad0c88f08f464c",
+          "size": 7022
+        }
+      }
+    },
+    {
+      "name": "http-range",
+      "description": "Respostas HTTP parciais: leitura do cabecalho Range, Content-Range e If-Range",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "http",
+        "range",
+        "download",
+        "video"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/http_range.ofs",
+          "file": "http-range-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-range-0.1.0/http-range-0.1.0.tar.gz",
+          "sha256": "a5fea6f53759dcae3410049052f8316745ee256857ff5b36e0351b2c81fe420e",
+          "size": 6522
+        }
+      }
+    },
+    {
+      "name": "idempotencia",
+      "description": "Chaves de idempotencia: a mesma operacao repetida roda uma vez so",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "idempotencia",
+        "api",
+        "pagamento",
+        "http"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/idempotencia.ofs",
+          "file": "idempotencia-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-idempotencia-0.1.0/idempotencia-0.1.0.tar.gz",
+          "sha256": "86f85746f4cd8cadd923c1f0e584a362e94c167f8f6fc977109bc12797c7c279",
+          "size": 6249
+        }
+      }
+    },
+    {
+      "name": "imap",
+      "description": "Leitura de caixas de e-mail por IMAP com TLS",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "imap",
+        "email",
+        "caixa",
+        "tls"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/imap.ofs",
+          "file": "imap-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imap-0.1.0/imap-0.1.0.tar.gz",
+          "sha256": "a74f9b577f80ef99af1a1094cb45383e2076b747c41b80f66aacdc157a6c7800",
+          "size": 10035
+        }
+      }
+    },
+    {
+      "name": "inscricao-estadual",
+      "description": "Validacao da inscricao estadual (IE) das 27 unidades da federacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "inscricao estadual",
+        "brasil",
+        "icms",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/inscricao_estadual.ofs",
+          "file": "inscricao-estadual-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-inscricao-estadual-0.1.0/inscricao-estadual-0.1.0.tar.gz",
+          "sha256": "fbe703a926176f68ecf9fd6bb7373d8a0458d3116ffa347bb5e42755bd6ee733",
+          "size": 6935
+        }
+      }
+    },
+    {
+      "name": "juros",
+      "description": "Juros compostos, tabelas Price e SAC, valor presente liquido e taxa interna de retorno",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "juros",
+        "price",
+        "sac",
+        "tir",
+        "vpl",
+        "financas"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/juros.ofs",
+          "file": "juros-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-juros-0.1.0/juros-0.1.0.tar.gz",
+          "sha256": "098d4d682add6f580d2783f31f83ae80396d60af0080e5f69eec6d1d834996ad",
+          "size": 6281
+        }
+      }
+    },
+    {
+      "name": "markov",
+      "description": "Gera texto no estilo de um corpus com cadeias de Markov de ordem n",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "markov",
+        "texto",
+        "gerador",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/markov.ofs",
+          "file": "markov-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markov-0.1.0/markov-0.1.0.tar.gz",
+          "sha256": "a6378a8dddf6bbc54487f250c3fd9ec42ca4b8d651c7799685982e7215249485",
+          "size": 5924
+        }
+      }
+    },
+    {
+      "name": "memcached",
+      "description": "Cliente memcached pelo protocolo de texto",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "memcached",
+        "cache",
+        "rede"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/memcached.ofs",
+          "file": "memcached-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-memcached-0.1.0/memcached-0.1.0.tar.gz",
+          "sha256": "1cf35f691e185ae32a0963a640c8db1d39655a566bdf1ab9b50d3031397aa101",
+          "size": 7345
+        }
+      }
+    },
+    {
+      "name": "merkle",
+      "description": "Arvore de Merkle com SHA-256 e provas de inclusao no formato da RFC 6962",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "merkle",
+        "hash",
+        "prova",
+        "integridade"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/merkle.ofs",
+          "file": "merkle-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-merkle-0.1.0/merkle-0.1.0.tar.gz",
+          "sha256": "57bb8498171b6bf2b434493511894f5c2d5bbc017f54a1568517f76308a525f9",
+          "size": 6421,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "mysql",
+      "description": "Cliente MySQL e MariaDB pelo protocolo de rede, com parametros e TLS",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "mysql",
+        "mariadb",
+        "banco",
+        "sql"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/mysql.ofs",
+          "file": "mysql-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mysql-0.1.0/mysql-0.1.0.tar.gz",
+          "sha256": "4e076d6035f797f3897d7e2b213cbd4e66bc3b7815aba497b303224dc99bc222",
+          "size": 11451,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "ntp",
+      "description": "Hora de um servidor NTP e desvio do relogio local",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ntp",
+        "hora",
+        "relogio",
+        "rede"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/ntp.ofs",
+          "file": "ntp-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ntp-0.1.0/ntp-0.1.0.tar.gz",
+          "sha256": "8970aaf23d48e0cd9fe610278776cdb3f021031e47c398c56e7727342b6a7c6c",
+          "size": 6374,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "opml",
+      "description": "Listas de assinaturas de feeds em OPML",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "opml",
+        "feed",
+        "rss",
+        "xml"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/opml.ofs",
+          "file": "opml-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-opml-0.1.0/opml-0.1.0.tar.gz",
+          "sha256": "e74dc43cf968cf7b6178b38177f1258ae4f178289ddd4939e03813be86cb11ea",
+          "size": 6537,
+          "deps": {
+            "xml": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "outbox",
+      "description": "Publicacao confiavel de eventos gravados na mesma transacao do dado (SQLite)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "outbox",
+        "eventos",
+        "sqlite",
+        "fila",
+        "transacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/outbox.ofs",
+          "file": "outbox-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-outbox-0.1.0/outbox-0.1.0.tar.gz",
+          "sha256": "9d8455b1fa3951ae977230a883cec00ee2d2ee4e98b12c8f8a9c0c7f0aff209f",
+          "size": 6856,
+          "deps": {
+            "sqlite": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "partidas-dobradas",
+      "description": "Razao contabil por partidas dobradas, com hierarquia de contas, saldos e balancete",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "contabilidade",
+        "razao",
+        "partidas dobradas",
+        "financas"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/partidas_dobradas.ofs",
+          "file": "partidas-dobradas-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-partidas-dobradas-0.1.0/partidas-dobradas-0.1.0.tar.gz",
+          "sha256": "9ec22516b44e945b582ae8939a1ae16890259b903bf001209c6391a1a4df173e",
+          "size": 6853
+        }
+      }
+    },
+    {
+      "name": "paseto",
+      "description": "Tokens PASETO v4.public assinados com Ed25519",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "paseto",
+        "token",
+        "ed25519",
+        "autenticacao",
+        "seguranca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/paseto.ofs",
+          "file": "paseto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-paseto-0.1.0/paseto-0.1.0.tar.gz",
+          "sha256": "b27a8f9da6458fd2f7ed0f8da1a09d8f843cde7c5d2b27d9142d2b1f15ce1979",
+          "size": 7398,
+          "deps": {
+            "ed25519": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "pis-titulo",
+      "description": "Validacao de PIS/PASEP/NIT e do titulo de eleitor",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "pis",
+        "nit",
+        "titulo de eleitor",
+        "brasil",
+        "validacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/pis_titulo.ofs",
+          "file": "pis-titulo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pis-titulo-0.1.0/pis-titulo-0.1.0.tar.gz",
+          "sha256": "674bf5e6ca68894dd50391aed78dd4f974dcb6a4444e6820a5fd5b573499a449",
+          "size": 5618
+        }
+      }
+    },
+    {
+      "name": "placa",
+      "description": "Placas de veiculos brasileiras (antiga e Mercosul), conversao entre elas e RENAVAM",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "placa",
+        "mercosul",
+        "renavam",
+        "brasil",
+        "veiculo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/placa.ofs",
+          "file": "placa-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-placa-0.1.0/placa-0.1.0.tar.gz",
+          "sha256": "7778370b163378745a1e613caab3c2c61d72b03ff472c89bd43caa89e222a053",
+          "size": 5811
+        }
+      }
+    },
+    {
+      "name": "po",
+      "description": "Catalogos de traducao gettext (.po) com contexto e plurais",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "po",
+        "gettext",
+        "traducao",
+        "i18n"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/po.ofs",
+          "file": "po-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-po-0.1.0/po-0.1.0.tar.gz",
+          "sha256": "b450498e175d654747cf6b93146e9d4114717cbf081cee816445b68263c93483",
+          "size": 9015
+        }
+      }
+    },
+    {
+      "name": "quadtree",
+      "description": "Indice espacial de pontos no plano com busca por retangulo e pelo mais proximo",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "quadtree",
+        "espacial",
+        "pontos",
+        "jogos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/quadtree.ofs",
+          "file": "quadtree-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-quadtree-0.1.0/quadtree-0.1.0.tar.gz",
+          "sha256": "6c1a4c88957e48a33f819312e466a5fb19783594c2260db853f894ae4f3726c9",
+          "size": 6347
+        }
+      }
+    },
+    {
+      "name": "rateio",
+      "description": "Divide valores em proporcao a pesos sem perder nem criar centavos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rateio",
+        "dinheiro",
+        "centavos",
+        "proporcao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/rateio.ofs",
+          "file": "rateio-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-rateio-0.1.0/rateio-0.1.0.tar.gz",
+          "sha256": "04f729245b80ff81cc9591704324ebb47922653d77ff92d022900eeaa1731e89",
+          "size": 5814
+        }
+      }
+    },
+    {
+      "name": "regressao",
+      "description": "Regressao linear simples e multipla por minimos quadrados, com R2",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "regressao",
+        "minimos quadrados",
+        "estatistica",
+        "previsao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/regressao.ofs",
+          "file": "regressao-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-regressao-0.1.0/regressao-0.1.0.tar.gz",
+          "sha256": "8e68c7a9ea3c04b04a6dff0f0f4850eabd63ef25eeb0442b2d73407d2b1845f4",
+          "size": 6180
+        }
+      }
+    },
+    {
+      "name": "rope",
+      "description": "Texto grande com insercao e remocao rapidas no meio, com acesso por linha",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "rope",
+        "texto",
+        "editor",
+        "estrutura de dados"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/rope.ofs",
+          "file": "rope-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-rope-0.1.0/rope-0.1.0.tar.gz",
+          "sha256": "a32db7926868eddfd98d9b93b5b6adc8a87f9ad0c879fde9c316ea33877d6b2d",
+          "size": 7350
+        }
+      }
+    },
+    {
+      "name": "saga",
+      "description": "Passos com compensacao: se um falha, os anteriores sao desfeitos na ordem inversa",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "saga",
+        "compensacao",
+        "transacao",
+        "distribuido"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/saga.ofs",
+          "file": "saga-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-saga-0.1.0/saga-0.1.0.tar.gz",
+          "sha256": "765fdce09507b66b089c125bf7492fd07739fe6ff8e26cd6d1d3168f13b0b5be",
+          "size": 5773
+        }
+      }
+    },
+    {
+      "name": "snowflake",
+      "description": "Ids de 64 bits ordenaveis por tempo e unicos por maquina (Snowflake)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "snowflake",
+        "id",
+        "distribuido",
+        "chave"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/snowflake.ofs",
+          "file": "snowflake-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-snowflake-0.1.0/snowflake-0.1.0.tar.gz",
+          "sha256": "791984adeebe2464a9905bfb3b0663964d7cd1f01ea3d33dc8b959334c10ef03",
+          "size": 5678
+        }
+      }
+    },
+    {
+      "name": "sped",
+      "description": "Leitura, escrita e conferencia de contagens de arquivos do SPED",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "sped",
+        "efd",
+        "ecd",
+        "fiscal",
+        "brasil"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/sped.ofs",
+          "file": "sped-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sped-0.1.0/sped-0.1.0.tar.gz",
+          "sha256": "3dcd6db0d08adde00b4eff4e9767e5b4676c5357e3ec2ea1f6364786ebb39152",
+          "size": 7149
+        }
+      }
+    },
+    {
+      "name": "stomp",
+      "description": "Cliente de mensageria STOMP 1.2 para ActiveMQ, Artemis e RabbitMQ",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "stomp",
+        "fila",
+        "mensageria",
+        "activemq",
+        "rabbitmq"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/stomp.ofs",
+          "file": "stomp-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-stomp-0.1.0/stomp-0.1.0.tar.gz",
+          "sha256": "48bcbea40eb2aa535223422af418e291332ed0d4e07e61073bbf8f52f0da2006",
+          "size": 8538
+        }
+      }
+    },
+    {
+      "name": "syslog",
+      "description": "Envio de mensagens syslog RFC 5424 por UDP",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "syslog",
+        "log",
+        "rede",
+        "rfc5424"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/syslog.ofs",
+          "file": "syslog-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-syslog-0.1.0/syslog-0.1.0.tar.gz",
+          "sha256": "30a2246ce4ef47d0c0541c863836d8743cb5a2bc24cca0adf267ce916b0e338d",
+          "size": 6595
+        }
+      }
+    },
+    {
+      "name": "tabelas-fiscais",
+      "description": "Consulta de tabelas NCM, CFOP, CST e afins carregadas de CSV, com vigencia e hierarquia",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ncm",
+        "cfop",
+        "cst",
+        "fiscal",
+        "brasil"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/tabelas_fiscais.ofs",
+          "file": "tabelas-fiscais-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-tabelas-fiscais-0.1.0/tabelas-fiscais-0.1.0.tar.gz",
+          "sha256": "bdfc9314b8bc1a9ad10f0b556de827a63f5f52d5f3ae5bc23a0b668596912252",
+          "size": 7076,
+          "deps": {
+            "csv": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "torrent",
+      "description": "Metadados de arquivos .torrent e links magnet",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "torrent",
+        "magnet",
+        "bittorrent",
+        "infohash"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/torrent.ofs",
+          "file": "torrent-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-torrent-0.1.0/torrent-0.1.0.tar.gz",
+          "sha256": "64373345d1d4d4e86c2165f4243506b05fdca2e7929b43a493bd79aef5adafac",
+          "size": 7525,
+          "deps": {
+            "bencode": "^0.1.0",
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "trava-distribuida",
+      "description": "Trava com prazo entre processos e maquinas, sobre Redis",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "trava",
+        "lock",
+        "redis",
+        "distribuido"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/trava_distribuida.ofs",
+          "file": "trava-distribuida-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-trava-distribuida-0.1.0/trava-distribuida-0.1.0.tar.gz",
+          "sha256": "c7a6eb1e8046f857ceb2927a16f9a12bfb6798c027b52a416caa8f1ec8317403",
+          "size": 6396,
+          "deps": {
+            "redis": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "xlsx",
+      "description": "Geracao de planilhas .xlsx com abas, formulas, datas e valores em reais",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "xlsx",
+        "excel",
+        "planilha",
+        "relatorio"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/xlsx.ofs",
+          "file": "xlsx-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xlsx-0.1.0/xlsx-0.1.0.tar.gz",
+          "sha256": "00aeefeae98e3ebd082c48f7004532375fc58097ebc81cea9fbf1a1b36d6ba7f",
+          "size": 8574,
+          "deps": {
+            "xml": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }

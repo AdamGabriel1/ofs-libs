@@ -1,0 +1,10 @@
+attach {F:../lib/chave_api.ofs}
+
+core main() {
+    forge n: ChaveNova = capi_nova("loja", "cliente 7", ["pedidos:ler"]);
+    // guarde n.registro no banco e mostre n.chave uma unica vez
+    echo(capi_mascara(n.chave));
+    // na requisicao: busque o registro por capi_id(chave) e confira
+    echo(capi_confere(n.chave, n.registro, 1700000000) == "");    // true
+    echo(capi_pode(n.registro, "pedidos:apagar"));                // false
+}

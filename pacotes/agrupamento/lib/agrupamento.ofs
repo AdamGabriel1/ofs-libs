@@ -1,0 +1,83 @@
+// agrupamento: divide pontos em k grupos por proximidade (k-means). O resultado e sempre o mesmo para os mesmos dados.
+// Os pontos vao em uma lista so, um depois do outro: [x0, y0, x1, y1, ...] com dim = 2.
+
+monolith KmRes { ok: bool  erro: obsidian  grupo: Array<stone>  centros: Array<crystal>  soma: crystal  voltas: stone }
+
+vein _km_dist(a: Array<crystal>, i: stone, b: Array<crystal>, j: stone, dim: stone) -> crystal {
+    forge s: crystal = 0.0;
+    forge d: stone = 0;
+    while (d < dim) { forge x: crystal = a[i * dim + d] - b[j * dim + d]; s = s + x * x; d = d + 1; }
+    return s;
+}
+
+// Agrupa em `k` grupos. `grupo[i]` e o grupo do ponto i, `centros` tem os k centros (dim numeros cada) e `soma` e a soma das distancias ao quadrado ate o centro.
+// Os centros comecam no primeiro ponto e nos mais distantes dos ja escolhidos. Para quando ninguem muda de grupo ou depois de `max` voltas.
+vein km_agrupa(dados: Array<crystal>, dim: stone, k: stone, max: stone = 100) -> KmRes {
+    forge r: KmRes;
+    r.ok = false; r.erro = ""; r.grupo = []; r.centros = []; r.soma = 0.0; r.voltas = 0;
+    if (dim < 1) { r.erro = "dimensao invalida"; return r; }
+    if (ofs_array_len(dados) % dim != 0) { r.erro = "a quantidade de numeros nao e multipla da dimensao"; return r; }
+    forge n: stone = ofs_array_len(dados) / dim;
+    if (k < 1 || k > n) { r.erro = "k precisa ficar entre 1 e o numero de pontos"; return r; }
+    cycle (x in dados) { if (!(x - x == 0.0)) { r.erro = "ponto com NaN ou infinito"; return r; } }
+    forge i: stone = 0;
+    forge d: stone = 0;
+    forge g: stone = 0;
+    forge perto: Array<crystal> = [];
+    while (i < n) { ofs_array_push(r.grupo, -1); ofs_array_push(perto, 0.0); i = i + 1; }
+    forge novo: stone = 0;
+    while (g < k) {
+        d = 0;
+        while (d < dim) { ofs_array_push(r.centros, dados[novo * dim + d]); d = d + 1; }
+        forge longe: crystal = -1.0;
+        i = 0;
+        while (i < n) {
+            forge q: crystal = _km_dist(dados, i, r.centros, g, dim);
+            if (g == 0 || q < perto[i]) { perto[i] = q; }
+            if (perto[i] > longe) { longe = perto[i]; novo = i; }
+            i = i + 1;
+        }
+        g = g + 1;
+    }
+    forge mudou: bool = true;
+    while (mudou && r.voltas < max) {
+        mudou = false;
+        r.voltas = r.voltas + 1;
+        r.soma = 0.0;
+        forge somas: Array<crystal> = [];
+        forge qtd: Array<stone> = [];
+        g = 0;
+        while (g < k) { ofs_array_push(qtd, 0); d = 0; while (d < dim) { ofs_array_push(somas, 0.0); d = d + 1; } g = g + 1; }
+        i = 0;
+        while (i < n) {
+            forge melhor: stone = 0;
+            forge md: crystal = _km_dist(dados, i, r.centros, 0, dim);
+            g = 1;
+            while (g < k) { forge e: crystal = _km_dist(dados, i, r.centros, g, dim); if (e < md) { md = e; melhor = g; } g = g + 1; }
+            if (r.grupo[i] != melhor) { r.grupo[i] = melhor; mudou = true; }
+            r.soma = r.soma + md;
+            qtd[melhor] = qtd[melhor] + 1;
+            d = 0;
+            while (d < dim) { somas[melhor * dim + d] = somas[melhor * dim + d] + dados[i * dim + d]; d = d + 1; }
+            i = i + 1;
+        }
+        // grupo que ficou vazio mantem o centro anterior
+        g = 0;
+        while (g < k) {
+            d = 0;
+            while (d < dim) { if (qtd[g] > 0) { r.centros[g * dim + d] = somas[g * dim + d] / (qtd[g] as crystal); } d = d + 1; }
+            g = g + 1;
+        }
+    }
+    r.ok = true;
+    return r;
+}
+
+// Grupo do centro mais proximo de um ponto novo, ou -1 se o ponto nao tiver `dim` numeros.
+vein km_classifica(r: KmRes, ponto: Array<crystal>, dim: stone) -> stone {
+    if (!r.ok || dim < 1 || ofs_array_len(ponto) != dim) { return -1; }
+    forge m: stone = 0;
+    forge g: stone = 1;
+    while (g * dim < ofs_array_len(r.centros)) { if (_km_dist(ponto, 0, r.centros, g, dim) < _km_dist(ponto, 0, r.centros, m, dim)) { m = g; } g = g + 1; }
+    return m;
+}

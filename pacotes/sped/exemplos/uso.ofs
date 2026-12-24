@@ -1,0 +1,10 @@
+attach {F:../lib/sped.ofs}
+
+core main() {
+    forge regs: Array<SpedReg> = [];
+    ofs_array_push(regs, sped_reg(["0000", "017", "0", "01012024", "31012024", "EMPRESA LTDA"]));
+    ofs_array_push(regs, sped_reg(["0001", "1"]));
+    forge texto: obsidian = sped_monta(regs);
+    echo(texto);
+    echo(ofs_array_len(sped_confere(sped_le(texto).registros)));    // 0 problemas
+}

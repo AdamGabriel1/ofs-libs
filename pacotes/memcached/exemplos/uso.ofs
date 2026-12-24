@@ -1,0 +1,10 @@
+attach {F:../lib/memcached.ofs}
+
+core main() {
+    forge c: Memcached = mc_conecta("127.0.0.1");
+    if (!c.aberta) { quake c.erro; }
+    mc_guarda(c, "usuario:7", "Ana", 300);
+    forge v: McValor = mc_pega(c, "usuario:7");
+    if (v.achou) { echo(v.valor); }
+    mc_fecha(c);
+}

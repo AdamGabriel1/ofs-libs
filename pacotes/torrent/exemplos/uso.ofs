@@ -1,0 +1,10 @@
+attach {F:../lib/torrent.ofs}
+
+core main() {
+    forge m: Magnet = magnet_le("magnet:?xt=urn:btih:000102030405060708090a0b0c0d0e0f10111213&dn=distro.iso&tr=udp%3A%2F%2Ftracker.exemplo%3A80");
+    echo(m.nome, " ", m.infohash);
+    echo(m.rastreadores[0]);                       // udp://tracker.exemplo:80
+    // de um arquivo: Torrent com nome, arquivos, tamanhos e infohash
+    forge t: Torrent = torrent_abre("distro.torrent");
+    if (!t.ok) { echo(t.erro); }                   // nao abriu distro.torrent
+}

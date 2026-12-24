@@ -1,0 +1,50 @@
+// saga: sequencia de passos em sistemas diferentes, em que cada um sabe se desfazer. Se um falha, os anteriores sao desfeitos na ordem inversa.
+// Roda na memoria: se o processo cair no meio, nada e desfeito. Para isso, grave o andamento em um banco.
+
+monolith SagaPasso { nome: obsidian  faz: vein() -> bool  desfaz: vein() -> bool }
+monolith Saga { passos: Array<SagaPasso> }
+// falhou: nome do passo que falhou. desfeitos: na ordem em que foram desfeitos. pendentes: os que nao deu para desfazer e precisam de uma pessoa
+monolith SagaRes { ok: bool  falhou: obsidian  erro: obsidian  desfeitos: Array<obsidian>  pendentes: Array<obsidian> }
+
+// Saga vazia.
+vein saga_nova() -> Saga { forge s: Saga; s.passos = []; return s; }
+
+// Acrescenta um passo. `faz` devolve false ou lanca erro (quake) se falhar, e nesse caso nao pode ter deixado efeito. `desfaz` devolve true se conseguiu desfazer.
+vein saga_passo(s: Saga, nome: obsidian, faz: vein() -> bool, desfaz: vein() -> bool) -> void {
+    forge p: SagaPasso;
+    p.nome = nome; p.faz = faz; p.desfaz = desfaz;
+    ofs_array_push(s.passos, p);
+}
+
+// Para passo que nao tem o que desfazer: use como `desfaz`.
+vein saga_nada() -> bool { return true; }
+
+// Roda os passos na ordem. Cada `desfaz` e tentado ate `tentativas` vezes, e um que falhe nao impede os outros.
+vein saga_roda(s: Saga, tentativas: stone = 3) -> SagaRes {
+    forge r: SagaRes;
+    r.ok = false; r.falhou = ""; r.erro = ""; r.desfeitos = []; r.pendentes = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(s.passos)) {
+        forge p: SagaPasso = s.passos[i];
+        forge faz: vein() -> bool = p.faz;
+        forge ok: bool = false;
+        tremor { ok = faz(); } catch (e) { r.erro = "" + e; }
+        if (!ok) { r.falhou = p.nome; break; }
+        i = i + 1;
+    }
+    if (i == ofs_array_len(s.passos)) { r.ok = true; return r; }
+    i = i - 1;
+    while (i >= 0) {
+        forge q: SagaPasso = s.passos[i];
+        forge desfaz: vein() -> bool = q.desfaz;
+        forge feito: bool = false;
+        forge t: stone = 0;
+        while (!feito && t < tentativas) {
+            tremor { feito = desfaz(); } catch (e) { feito = false; }
+            t = t + 1;
+        }
+        if (feito) { ofs_array_push(r.desfeitos, q.nome); } else { ofs_array_push(r.pendentes, q.nome); }
+        i = i - 1;
+    }
+    return r;
+}

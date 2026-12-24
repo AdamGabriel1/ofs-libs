@@ -1,0 +1,9 @@
+name = gtin
+version = 0.1.0
+description = Validacao de codigos GTIN (EAN e UPC), GTIN-14 de caixa e origem pelo prefixo GS1
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/gtin.ofs
+channel = beta
+tags = gtin, ean, upc, gs1, produto
+include = lib

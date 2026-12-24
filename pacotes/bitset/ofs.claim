@@ -1,0 +1,9 @@
+name = bitset
+version = 0.1.0
+description = Conjunto compacto de inteiros em bits, com uniao, intersecao, diferenca e contagem
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/bitset.ofs
+channel = beta
+tags = bitset, bits, conjunto, algoritmos
+include = lib

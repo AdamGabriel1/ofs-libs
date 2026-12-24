@@ -1,0 +1,12 @@
+attach {F:../lib/geojson.ofs}
+
+core main() {
+    forge props: stone = json.obj();
+    json.put(props, "nome", json.str("Marco zero"));
+    forge ponto: stone = geojson_ponto(geo_ponto(-23.5505, -46.6333));
+    forge texto: obsidian = geojson_escreve([geojson_feature(ponto, props)]);
+    echo(texto);
+
+    forge g: GeoJson = geojson_le(texto);
+    echo(geojson_prop(g.itens[0], "nome"), " ", g.itens[0].pontos[0].lat);    // Marco zero -23.5505
+}

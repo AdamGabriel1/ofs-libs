@@ -1,0 +1,79 @@
+// chave-api: cria, confere, expira e revoga chaves de API no formato prefixo_id_segredo. O servidor guarda so o hash do segredo.
+// O segredo tem 256 bits aleatorios, entao SHA-256 simples basta: nao ha senha fraca para adivinhar.
+attach {random}
+attach {sha256}
+attach {F:../../hmac/lib/hmac.ofs}
+
+// o que vai para o banco, com `id` como chave. expira e em segundos desde 1970; 0 = nunca
+monolith ChaveApi { id: obsidian  hash: obsidian  dono: obsidian  permissoes: Array<obsidian>  expira: stone  revogada: bool }
+// `chave` e o texto para entregar ao cliente. Aparece so aqui: nao da para recuperar depois.
+monolith ChaveNova { chave: obsidian  registro: ChaveApi }
+
+vein _capi_sha(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    fracture { r = sha256.bytes(s as stone, ofs_str_len(s)); }
+    return r;
+}
+
+vein _capi_letras(s: obsidian, de: stone, ate: stone, hex: bool) -> bool {
+    while (de < ate) {
+        forge c: stone = ofs_str_char_at(s, de);
+        forge ok: bool = (c >= 48 && c <= 57) || (c >= 97 && c <= 102);
+        if (!hex && c >= 97 && c <= 122) { ok = true; }
+        if (!ok) { return false; }
+        de = de + 1;
+    }
+    return true;
+}
+
+// Chave nova. O `prefixo` (letras minusculas e numeros) ajuda a reconhecer a chave em um vazamento: use o nome do produto e do ambiente, como "lojaprod".
+vein capi_nova(prefixo: obsidian, dono: obsidian, permissoes: Array<obsidian>, expira: stone = 0) -> ChaveNova {
+    if (prefixo == "" || !_capi_letras(prefixo, 0, ofs_str_len(prefixo), false)) { quake "chave-api: prefixo invalido: use letras minusculas e numeros"; }
+    forge n: ChaveNova;
+    forge r: ChaveApi;
+    forge segredo: obsidian = random.secure_bytes(32);
+    r.id = random.secure_bytes(8); r.hash = _capi_sha(segredo); r.dono = dono; r.permissoes = permissoes; r.expira = expira; r.revogada = false;
+    n.chave = prefixo + "_" + r.id + "_" + segredo;
+    n.registro = r;
+    return n;
+}
+
+// Id dentro da chave recebida, para buscar o registro no banco. "" se o texto nao tiver o formato.
+vein capi_id(chave: obsidian) -> obsidian {
+    // _ + 16 do id + _ + 64 do segredo no fim
+    forge n: stone = ofs_str_len(chave);
+    if (n < 83 || n > 200) { return ""; }
+    if (ofs_str_char_at(chave, n - 82) != 95 || ofs_str_char_at(chave, n - 65) != 95) { return ""; }
+    if (!_capi_letras(chave, 0, n - 82, false) || !_capi_letras(chave, n - 81, n - 65, true) || !_capi_letras(chave, n - 64, n, true)) { return ""; }
+    return ofs_str_substr(chave, n - 81, 16);
+}
+
+// Confere a chave recebida contra o registro. Devolve "" se vale ou o motivo: "invalida", "revogada" ou "expirada". `agora` em segundos.
+// Para o cliente, responda sempre o mesmo 401; o motivo e para o log.
+vein capi_confere(chave: obsidian, r: ChaveApi, agora: stone) -> obsidian {
+    if (capi_id(chave) == "" || capi_id(chave) != r.id) { return "invalida"; }
+    if (!hmac_igual_ct(_capi_sha(ofs_str_substr(chave, ofs_str_len(chave) - 64, 64)), r.hash)) { return "invalida"; }
+    if (r.revogada) { return "revogada"; }
+    if (r.expira > 0 && agora >= r.expira) { return "expirada"; }
+    return "";
+}
+
+// O registro tem essa permissao? "*" vale para todas e "pedidos:*" para as que comecam com "pedidos:".
+vein capi_pode(r: ChaveApi, permissao: obsidian) -> bool {
+    if (permissao == "") { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(r.permissoes)) {
+        forge p: obsidian = r.permissoes[i];
+        forge n: stone = ofs_str_len(p);
+        if (p == permissao || p == "*") { return true; }
+        if (n > 2 && ofs_str_len(permissao) >= n) { if (ofs_str_substr(p, n - 2, 2) == ":*" && ofs_str_substr(p, 0, n - 1) == ofs_str_substr(permissao, 0, n - 1)) { return true; } }
+        i = i + 1;
+    }
+    return false;
+}
+
+// Forma curta para telas e logs: prefixo e id, sem o segredo. "" se nao for uma chave.
+vein capi_mascara(chave: obsidian) -> obsidian {
+    if (capi_id(chave) == "") { return ""; }
+    return ofs_str_substr(chave, 0, ofs_str_len(chave) - 64) + "...";
+}

@@ -1,0 +1,74 @@
+// cabecalhos-seguranca: cabecalhos HTTP de protecao do navegador: Content-Security-Policy, HSTS e os demais recomendados pela OWASP.
+// As funcoes devolvem linhas "Nome: valor", prontas para a resposta.
+attach {random}
+
+// fontes[i] sao as origens permitidas da diretiva[i], separadas por espaco
+monolith Csp { diretivas: Array<obsidian>  fontes: Array<obsidian> }
+
+vein _seg_limpo(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c <= 32 || c >= 127 || c == 59 || c == 44) { return false; } i = i + 1; }
+    return i > 0;
+}
+
+// Politica fechada: so o proprio site, sem plugins, sem scripts embutidos e sem ser posta em iframe. Abra o que precisar com csp_permite.
+vein csp_nova() -> Csp {
+    forge c: Csp;
+    c.diretivas = ["default-src", "base-uri", "form-action", "object-src", "frame-ancestors"];
+    c.fontes = ["'self'", "'self'", "'self'", "'none'", "'none'"];
+    return c;
+}
+
+// Acrescenta uma origem a uma diretiva: csp_permite(c, "img-src", "https://cdn.exemplo.com"). Palavras-chave levam aspas simples: "'self'".
+// Uma diretiva nova comeca com 'self', para nao perder o que default-src ja permitia. Espaco, virgula ou ponto e virgula na origem e erro de programa: mudariam a politica.
+vein csp_permite(c: Csp, diretiva: obsidian, fonte: obsidian) -> void {
+    if (!_seg_limpo(diretiva) || !_seg_limpo(fonte)) { quake "cabecalhos-seguranca: diretiva ou origem invalida: " + diretiva + " " + fonte; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.diretivas)) { if (c.diretivas[i] == diretiva) { break; } i = i + 1; }
+    if (i == ofs_array_len(c.diretivas)) { ofs_array_push(c.diretivas, diretiva); ofs_array_push(c.fontes, "'self'"); }
+    // 'none' so vale sozinho
+    if (fonte == "'none'" || c.fontes[i] == "'none'") { c.fontes[i] = fonte; }
+    else if (!ofs_str_contains(" " + c.fontes[i] + " ", " " + fonte + " ")) { c.fontes[i] = c.fontes[i] + " " + fonte; }
+}
+
+// Nonce novo de 128 bits. Gere um por resposta e ponha o mesmo em <script nonce="...">.
+vein csp_nonce() -> obsidian { return random.secure_bytes(16); }
+
+// Permite os scripts da pagina que tiverem o atributo nonce com este valor.
+vein csp_permite_nonce(c: Csp, nonce: obsidian) -> void { csp_permite(c, "script-src", "'nonce-" + nonce + "'"); }
+
+// O cabecalho. Com `so_relata` = true, o navegador avisa no console o que bloquearia, sem bloquear: use para testar uma politica nova.
+vein csp_cabecalho(c: Csp, so_relata: bool = false) -> obsidian {
+    forge r: obsidian = "Content-Security-Policy: ";
+    if (so_relata) { r = "Content-Security-Policy-Report-Only: "; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.diretivas)) {
+        if (i > 0) { r = r + "; "; }
+        r = r + c.diretivas[i] + " " + c.fontes[i];
+        i = i + 1;
+    }
+    return r;
+}
+
+// HSTS: por `dias` o navegador so acessa o site por HTTPS. Comece com poucos dias; nao ha como desfazer antes do prazo em quem ja recebeu.
+// `subdominios` estende a todos os subdominios: confira se todos tem HTTPS.
+vein seg_hsts(dias: stone = 365, subdominios: bool = false) -> obsidian {
+    if (dias < 0) { quake "cabecalhos-seguranca: prazo negativo"; }
+    forge r: obsidian = "Strict-Transport-Security: max-age=" + (dias * 86400);
+    if (subdominios) { r = r + "; includeSubDomains"; }
+    return r;
+}
+
+// Conjunto recomendado para uma resposta: a politica `c` e os cabecalhos fixos. HSTS fica de fora, porque so vale em HTTPS: junte com seg_hsts.
+vein seg_cabecalhos(c: Csp) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    ofs_array_push(r, csp_cabecalho(c));
+    ofs_array_push(r, "X-Content-Type-Options: nosniff");
+    // para navegadores que nao conhecem frame-ancestors
+    if (ofs_str_contains(csp_cabecalho(c), "frame-ancestors 'none'")) { ofs_array_push(r, "X-Frame-Options: DENY"); }
+    ofs_array_push(r, "Referrer-Policy: strict-origin-when-cross-origin");
+    ofs_array_push(r, "Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()");
+    ofs_array_push(r, "Cross-Origin-Opener-Policy: same-origin");
+    ofs_array_push(r, "Cross-Origin-Resource-Policy: same-origin");
+    return r;
+}

@@ -1,0 +1,9 @@
+name = idempotencia
+version = 0.1.0
+description = Chaves de idempotencia: a mesma operacao repetida roda uma vez so
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/idempotencia.ofs
+channel = beta
+tags = idempotencia, api, pagamento, http
+include = lib

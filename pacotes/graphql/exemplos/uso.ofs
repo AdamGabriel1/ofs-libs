@@ -1,0 +1,17 @@
+attach {F:../lib/graphql.ofs}
+
+// dados em um lugar, calculo em outro: a funcao so trata os campos que precisa
+vein campo(obj: stone, nome: obsidian, args: stone) -> stone {
+    if (nome == "livro") {
+        forge l: stone = json.obj();
+        json.put(l, "id", json.clone(json.get(args, "id")));
+        json.put(l, "titulo", json.str("Dom Casmurro"));
+        return l;
+    }
+    return -1;    // o resto sai do proprio objeto
+}
+
+core main() {
+    forge g: Gql = gql_le("query($id: Int!) { livro(id: $id) { titulo } }");
+    echo(gql_executa(g, json.obj(), campo, json.parse("{\"id\": 1}")));    // {"data":{"livro":{"titulo":"Dom Casmurro"}}}
+}

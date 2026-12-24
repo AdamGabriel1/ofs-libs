@@ -1,0 +1,40 @@
+// Testes do amostragem.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/amostragem.ofs}
+core main() {
+    ofstest_iniciar();
+    random.seed(7);
+    forge c: Array<stone> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (v < 5000) {
+        forge r: Reservatorio = amostra_reservatorio(3);
+        i = 0;
+        while (i < 10) { amostra_ve(r, "" + i); i = i + 1; }
+        cycle (x in r.itens) { forge p: stone = ofs_obsidian_to_stone(x); c[p] = c[p] + 1; }
+        v = v + 1;
+    }
+    // esperado 1500 por item, desvio padrao 32
+    forge ok: bool = true;
+    cycle (x in c) { if (x < 1330 || x > 1670) { ok = false; } }
+    ofstest_check("reservatorio uniforme", ok);
+    forge q: Reservatorio = amostra_reservatorio(5);
+    amostra_ve(q, "a"); amostra_ve(q, "b");
+    ofstest_check("fluxo menor que k", ofs_array_len(q.itens) == 2 && q.vistos == 2 && q.itens[1] == "b");
+    forge d: Array<stone> = [0, 0, 0, 0];
+    i = 0;
+    while (i < 10000) { forge k: stone = amostra_peso([1, 0, 3, 6]); d[k] = d[k] + 1; i = i + 1; }
+    ofstest_check("pesos", d[1] == 0 && d[0] > 850 && d[0] < 1150 && d[2] > 2750 && d[2] < 3250 && d[3] > 5700 && d[3] < 6300);
+    forge nada: Array<stone> = [];
+    ofstest_check("sem peso", amostra_peso([0, 0]) == -1 && amostra_peso(nada) == -1);
+    forge t: Array<stone> = amostra_indices(50, 50);
+    forge soma: stone = 0; forge vistos: stone = 0;
+    cycle (x in t) { soma = soma + x; vistos = vistos | (1 << x); }
+    ofstest_check("indices sem repeticao", soma == 1225 && vistos == (1 << 50) - 1);
+    ofstest_check("indices: limites", ofs_array_len(amostra_indices(3, 9)) == 3 && ofs_array_len(amostra_indices(0, 2)) == 0 && ofs_array_len(amostra_indices(5, 0)) == 0 && ofs_array_len(amostra_indices(5, -1)) == 0);
+    forge erros: stone = 0;
+    tremor { amostra_peso([1, -1]); } catch (e) { erros = erros + 1; }
+    tremor { amostra_reservatorio(0); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 2);
+    ofstest_resumo();
+}

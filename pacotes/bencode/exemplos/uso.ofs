@@ -1,0 +1,13 @@
+attach {F:../lib/bencode.ofs}
+
+core main() {
+    forge saida: Array<stone> = [];
+    benc_abre_dic(saida);
+    benc_poe_texto(saida, "idade"); benc_poe_inteiro(saida, 30);
+    benc_poe_texto(saida, "nome"); benc_poe_texto(saida, "Ana");
+    benc_fecha(saida);                                       // d5:idadei30e4:nome3:Anae
+
+    forge b: Bencode = benc_le(saida);
+    echo(benc_texto(b, benc_pega(b, 0, "nome")));            // Ana
+    echo(benc_inteiro(b, benc_pega(b, 0, "idade")));         // 30
+}

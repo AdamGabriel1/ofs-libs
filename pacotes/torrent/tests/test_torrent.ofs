@@ -1,0 +1,43 @@
+// Testes do torrent.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/torrent.ofs}
+vein zeros(n: stone) -> Array<stone> { forge a: Array<stone> = []; while (n > 0) { ofs_array_push(a, n % 256); n = n - 1; } return a; }
+// caminho: partes do segundo arquivo
+vein monta(caminho: obsidian, pecas: stone) -> Array<stone> {
+    forge s: Array<stone> = [];
+    benc_abre_dic(s);
+    benc_poe_texto(s, "announce"); benc_poe_texto(s, "http://a.exemplo/x?y=1");
+    benc_poe_texto(s, "announce-list"); benc_abre_lista(s); benc_abre_lista(s); benc_poe_texto(s, "http://a.exemplo/x?y=1"); benc_poe_texto(s, "udp://b.exemplo:80"); benc_fecha(s); benc_fecha(s);
+    benc_poe_texto(s, "info"); benc_abre_dic(s);
+    benc_poe_texto(s, "files"); benc_abre_lista(s);
+    benc_abre_dic(s); benc_poe_texto(s, "length"); benc_poe_inteiro(s, 10); benc_poe_texto(s, "path"); benc_abre_lista(s); benc_poe_texto(s, "um.txt"); benc_fecha(s); benc_fecha(s);
+    benc_abre_dic(s); benc_poe_texto(s, "length"); benc_poe_inteiro(s, 30); benc_poe_texto(s, "path"); benc_abre_lista(s); benc_poe_texto(s, "sub"); benc_poe_texto(s, caminho); benc_fecha(s); benc_fecha(s);
+    benc_fecha(s);
+    benc_poe_texto(s, "name"); benc_poe_texto(s, "Coleção & fotos");
+    benc_poe_texto(s, "piece length"); benc_poe_inteiro(s, 16);
+    benc_poe_texto(s, "pieces"); benc_poe_bytes(s, zeros(20 * pecas));
+    benc_fecha(s); benc_fecha(s);
+    return s;
+}
+core main() {
+    ofstest_iniciar();
+    forge t: Torrent = torrent_le(monta("dois.txt", 3));
+    ofstest_igual("le", t.erro, "");
+    ofstest_check("arquivos", ofs_array_len(t.arquivos) == 2 && t.arquivos[1].caminho == "Coleção & fotos/sub/dois.txt" && t.arquivos[1].tamanho == 30 && t.total == 40 && t.pecas == 3 && !t.privado);
+    ofstest_check("rastreadores sem repetir", ofs_array_len(t.rastreadores) == 2 && t.rastreadores[1] == "udp://b.exemplo:80");
+    // calculado com hashlib.sha1 do Python sobre os mesmos bytes de info
+    ofstest_igual("infohash", t.infohash, "7919db2332d67c33bbcae9ba7282aef0a066b618");
+    forge link: obsidian = torrent_magnet(t);
+    forge m: Magnet = magnet_le(link);
+    ofstest_check("magnet ida e volta", m.ok && m.infohash == t.infohash && m.nome == t.nome && ofs_array_len(m.rastreadores) == 2 && m.rastreadores[0] == "http://a.exemplo/x?y=1");
+    ofstest_check("caminho perigoso", !torrent_le(monta("..", 3)).ok && !torrent_le(monta("a/../../b", 3)).ok && !torrent_le(monta("", 3)).ok);
+    ofstest_igual("pecas a menos", torrent_le(monta("x", 2)).erro, "numero de pecas nao bate com o tamanho");
+    // um arquivo so
+    forge s: Array<stone> = benc_bytes_de("d4:infod6:lengthi5e4:name5:a.txt12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaa7:privatei1eee");
+    t = torrent_le(s);
+    ofstest_check("arquivo unico", t.ok && t.arquivos[0].caminho == "a.txt" && t.total == 5 && t.privado && ofs_array_len(t.rastreadores) == 0);
+    ofstest_check("malformados", !torrent_le(benc_bytes_de("de")).ok && !torrent_le(benc_bytes_de("i1e")).ok && !torrent_le(benc_bytes_de("d4:infoi1ee")).ok && !torrent_le(benc_bytes_de("lixo")).ok && torrent_abre("/nao/existe").erro == "nao abriu /nao/existe");
+    ofstest_igual("magnet em base32", magnet_le("magnet:?dn=a+b&xt=urn:btih:AAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQT").infohash, "000102030405060708090a0b0c0d0e0f10111213");
+    ofstest_check("magnet ruim", !magnet_le("").ok && !magnet_le("http://x").ok && !magnet_le("magnet:?xt=urn:btih:123").ok && !magnet_le("magnet:?dn=a").ok);
+    ofstest_resumo();
+}

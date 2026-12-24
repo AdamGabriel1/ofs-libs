@@ -1,0 +1,11 @@
+attach {F:../lib/xlsx.ofs}
+
+core main() {
+    forge x: Xlsx = xlsx_nova();
+    xlsx_aba(x, "Vendas", [25, 14, 12]);
+    xlsx_linha(x, [xlsx_titulo("Produto"), xlsx_titulo("Valor"), xlsx_titulo("Data")]);
+    xlsx_linha(x, [xlsx_t("Café"), xlsx_r(1990), xlsx_d("2024-03-05")]);
+    xlsx_linha(x, [xlsx_t("Pão"), xlsx_r(850), xlsx_d("2024-03-06")]);
+    xlsx_linha(x, [xlsx_t("Total"), xlsx_f("SUM(B2:B3)", true)]);
+    echo(xlsx_salva(x, "/tmp/vendas-exemplo.xlsx"));    // true
+}

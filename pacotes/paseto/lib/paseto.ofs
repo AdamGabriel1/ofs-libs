@@ -1,0 +1,157 @@
+// paseto: tokens PASETO v4.public, assinados com Ed25519. Diferente do JWT, nao ha campo de algoritmo que o atacante possa trocar.
+// O conteudo e assinado, nao cifrado: qualquer um consegue ler. Chaves e segredos em hexadecimal.
+attach {json}
+attach {chrono}
+attach {strbuf}
+attach {F:../../ed25519/lib/ed25519.ofs}
+
+monolith PasetoChaves { ok: bool  segredo: obsidian  publica: obsidian }
+monolith PasetoRes { ok: bool  erro: obsidian  mensagem: obsidian  rodape: obsidian }
+
+vein _pas_hex(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); }
+    return r;
+}
+
+// Bytes do hexadecimal; lista vazia se for invalido.
+vein _pas_dehex(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge nada: Array<stone> = [];
+    if (ofs_str_len(s) % 2 != 0) { return nada; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge a: stone = ed_hex_val(ofs_str_char_at(s, i));
+        forge b: stone = ed_hex_val(ofs_str_char_at(s, i + 1));
+        if (a < 0 || b < 0) { return nada; }
+        ofs_array_push(r, a * 16 + b);
+        i = i + 2;
+    }
+    return r;
+}
+
+vein _pas_b64(b: Array<stone>) -> obsidian {
+    forge t: obsidian = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    forge s: StrBuf = strbuf.create(64);
+    forge v: stone = 0; forge bits: stone = 0;
+    cycle (x in b) {
+        v = (v << 8) | x; bits = bits + 8;
+        while (bits >= 6) { bits = bits - 6; strbuf.append_char(s, ofs_str_char_at(t, (v >> bits) & 63)); }
+        v = v & 255;
+    }
+    if (bits > 0) { strbuf.append_char(s, ofs_str_char_at(t, (v << (6 - bits)) & 63)); }
+    forge r: obsidian = strbuf.to_obsidian(s);
+    strbuf.release(s);
+    return r;
+}
+
+// Decodifica base64url sem "=" em `r`. false se houver outro caractere, tamanho impossivel ou bits sobrando: cada token tem uma escrita so.
+vein _pas_deb64(s: obsidian, ini: stone, fim: stone, r: Array<stone>) -> bool {
+    if ((fim - ini) % 4 == 1) { return false; }
+    forge v: stone = 0; forge bits: stone = 0;
+    while (ini < fim) {
+        forge c: stone = ofs_str_char_at(s, ini);
+        forge d: stone = -1;
+        if (c >= 65 && c <= 90) { d = c - 65; } else if (c >= 97 && c <= 122) { d = c - 71; } else if (c >= 48 && c <= 57) { d = c + 4; } else if (c == 45) { d = 62; } else if (c == 95) { d = 63; }
+        if (d < 0) { return false; }
+        v = (v << 6) | d; bits = bits + 6;
+        if (bits >= 8) { bits = bits - 8; ofs_array_push(r, (v >> bits) & 255); v = v & ((1 << bits) - 1); }
+        ini = ini + 1;
+    }
+    return v == 0;
+}
+
+// Pre-autenticacao: cada parte leva o tamanho antes, em 8 bytes, para nao dar para mover bytes de uma para outra.
+vein _pas_le64(r: Array<stone>, n: stone) -> void { forge i: stone = 0; while (i < 8) { ofs_array_push(r, (n >> (8 * i)) & 255); i = i + 1; } }
+vein _pas_txt(r: Array<stone>, s: obsidian) -> void { _pas_le64(r, ofs_str_len(s)); forge i: stone = 0; while (i < ofs_str_len(s)) { ofs_array_push(r, ofs_str_char_at(s, i)); i = i + 1; } }
+
+vein _pas_pae(mensagem: obsidian, rodape: obsidian, implicito: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    _pas_le64(r, 4);
+    _pas_txt(r, "v4.public."); _pas_txt(r, mensagem); _pas_txt(r, rodape); _pas_txt(r, implicito);
+    return r;
+}
+
+vein _pas_texto(b: Array<stone>, n: stone) -> obsidian {
+    forge s: StrBuf = strbuf.create(n + 1);
+    forge i: stone = 0;
+    while (i < n) { strbuf.append_char(s, b[i]); i = i + 1; }
+    forge r: obsidian = strbuf.to_obsidian(s);
+    strbuf.release(s);
+    return r;
+}
+
+// Par de chaves novo. O segredo (32 bytes) assina; a publica confere e pode ser distribuida.
+vein paseto_chaves() -> PasetoChaves {
+    forge c: PasetoChaves;
+    forge e: EdChaves = ed25519_gerar_chaves();
+    c.ok = e.ok; c.segredo = _pas_hex(e.segredo); c.publica = _pas_hex(e.publico);
+    return c;
+}
+
+// Token v4.public com a `mensagem` (normalmente JSON com "exp"). `rodape` vai no token, em claro, por exemplo com o id da chave.
+// `implicito` nao vai no token, mas entra na assinatura: quem confere precisa informar o mesmo. "" se o segredo for invalido.
+vein paseto_assina(segredo: obsidian, mensagem: obsidian, rodape: obsidian = "", implicito: obsidian = "") -> obsidian {
+    forge k: Array<stone> = _pas_dehex(segredo);
+    if (ofs_array_len(k) != 32) { return ""; }
+    forge a: EdAssinatura = ed25519_assinar(k, _pas_pae(mensagem, rodape, implicito));
+    if (!a.ok) { return ""; }
+    forge b: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(mensagem)) { ofs_array_push(b, ofs_str_char_at(mensagem, i)); i = i + 1; }
+    i = 0;
+    while (i < 64) { ofs_array_push(b, a.assinatura[i]); i = i + 1; }
+    forge t: obsidian = "v4.public." + _pas_b64(b);
+    if (rodape == "") { return t; }
+    forge f: Array<stone> = [];
+    i = 0;
+    while (i < ofs_str_len(rodape)) { ofs_array_push(f, ofs_str_char_at(rodape, i)); i = i + 1; }
+    return t + "." + _pas_b64(f);
+}
+
+// Confere a assinatura e devolve a mensagem e o rodape. Nao olha as datas: chame paseto_no_prazo em seguida.
+vein paseto_confere(publica: obsidian, token: obsidian, implicito: obsidian = "") -> PasetoRes {
+    forge r: PasetoRes;
+    r.ok = false; r.erro = "token invalido"; r.mensagem = ""; r.rodape = "";
+    forge k: Array<stone> = _pas_dehex(publica);
+    if (ofs_array_len(k) != 32) { r.erro = "chave publica invalida"; return r; }
+    forge n: stone = ofs_str_len(token);
+    if (n < 96) { return r; }
+    if (ofs_str_substr(token, 0, 10) != "v4.public.") { r.erro = "o token nao e v4.public"; return r; }
+    forge p: stone = 10;
+    while (p < n) { if (ofs_str_char_at(token, p) == 46) { break; } p = p + 1; }
+    forge b: Array<stone> = [];
+    forge f: Array<stone> = [];
+    if (!_pas_deb64(token, 10, p, b)) { return r; }
+    if (p < n) { if (p + 1 == n || !_pas_deb64(token, p + 1, n, f)) { return r; } }
+    forge m: stone = ofs_array_len(b) - 64;
+    if (m < 0) { return r; }
+    forge s: Array<stone> = [];
+    forge i: stone = 0;
+    // o texto do OFS acaba no byte 0: recusa em vez de cortar
+    while (i < m) { if (b[i] == 0) { return r; } i = i + 1; }
+    while (i < m + 64) { ofs_array_push(s, b[i]); i = i + 1; }
+    cycle (x in f) { if (x == 0) { return r; } }
+    forge msg: obsidian = _pas_texto(b, m);
+    forge rod: obsidian = _pas_texto(f, ofs_array_len(f));
+    if (!ed25519_verificar(k, s, _pas_pae(msg, rod, implicito))) { r.erro = "assinatura nao confere"; return r; }
+    r.ok = true; r.erro = ""; r.mensagem = msg; r.rodape = rod;
+    return r;
+}
+
+// Olha as datas "exp" e "nbf" da mensagem JSON ja conferida. Devolve "" se vale agora ou o motivo. Sem "exp" a mensagem e recusada: token eterno costuma ser engano.
+vein paseto_no_prazo(mensagem: obsidian, agora: stone) -> obsidian {
+    forge o: stone = json.parse(mensagem);
+    if (o < 0 || !json.is_obj(o)) { return "a mensagem nao e um objeto JSON"; }
+    if (!json.has(o, "exp") || !json.is_str(json.get(o, "exp"))) { return "sem exp"; }
+    // data invalida volta como um numero muito negativo
+    forge exp: stone = chrono.parse_iso(json.as_str(json.get(o, "exp")));
+    if (exp <= agora) { return "expirado"; }
+    if (json.has(o, "nbf")) {
+        if (!json.is_str(json.get(o, "nbf"))) { return "nbf invalido"; }
+        forge nbf: stone = chrono.parse_iso(json.as_str(json.get(o, "nbf")));
+        if (nbf < 0) { return "nbf invalido"; }
+        if (nbf > agora) { return "ainda nao vale"; }
+    }
+    return "";
+}

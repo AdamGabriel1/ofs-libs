@@ -1,0 +1,31 @@
+// Testes do classificador.
+claim rift
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/classificador.ofs}
+extern vein fabs(x: crystal) -> crystal
+core main() {
+    ofstest_iniciar();
+    forge c: Classificador = clas_novo();
+    ofstest_check("sem exemplos", clas_decide(c, "oi").classe == "" && ofs_array_len(clas_todas(c, "oi")) == 0);
+    // exemplo de Manning, Raghavan e Schutze, "Introduction to Information Retrieval", 13.1
+    clas_ensina(c, "Chinese Beijing Chinese", "china");
+    clas_ensina(c, "Chinese Chinese Shanghai", "china");
+    clas_ensina(c, "Chinese Macao", "china");
+    clas_ensina(c, "Tokyo Japan Chinese", "outro");
+    forge r: ClasseRes = clas_decide(c, "Chinese Chinese Chinese Tokyo Japan");
+    // 0,0003012 contra 0,0001355
+    ofstest_check("exemplo do livro", r.classe == "china" && fabs(r.certeza - 0.68976) < 0.0001);
+    ofstest_check("palavras novas nao pesam", fabs(clas_decide(c, "zzz").certeza - 0.75) < 0.000001);
+    ofstest_check("a soma e 1 e vem em ordem", fabs(clas_todas(c, "Tokyo")[0].certeza + clas_todas(c, "Tokyo")[1].certeza - 1.0) < 0.000001 && clas_todas(c, "Tokyo Tokyo Japan Japan")[0].classe == "outro");
+    forge p: Array<obsidian> = clas_palavras("Olá, MUNDO! Ação-2x");
+    ofstest_check("palavras", ofs_array_len(p) == 4 && p[0] == "olá" && p[1] == "mundo" && p[2] == "ação" && p[3] == "2x");
+    forge longo: obsidian = "";
+    forge i: stone = 0;
+    while (i < 3000) { longo = longo + "Tokyo "; i = i + 1; }
+    r = clas_decide(c, longo);
+    ofstest_check("texto longo nao zera a conta", r.classe == "outro" && r.certeza > 0.99);
+    forge erros: stone = 0;
+    tremor { clas_ensina(c, "x", ""); } catch (e) { erros = 1; }
+    ofstest_igual_num("classe vazia", erros, 1);
+    ofstest_resumo();
+}

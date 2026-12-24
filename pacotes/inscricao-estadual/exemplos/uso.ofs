@@ -1,0 +1,7 @@
+attach {F:../lib/inscricao_estadual.ofs}
+
+core main() {
+    echo(ie_valida("SP", "110.042.490.114"));    // true
+    echo(ie_valida("SP", "110.042.490.115"));    // false
+    echo(ie_valida("MG", "062.307.904/0081"));   // true
+}

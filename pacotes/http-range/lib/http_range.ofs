@@ -1,0 +1,89 @@
+// http-range: respostas parciais (RFC 9110, secao 14): le o cabecalho Range e diz quais bytes mandar. E o que permite retomar download e avancar video.
+
+// posicoes incluidas nas duas pontas
+monolith Faixa { ini: stone  fim: stone }
+// status 200 (mande tudo), 206 (mande as faixas) ou 416 (nenhuma cabe no arquivo)
+monolith RangeRes { status: stone  faixas: Array<Faixa> }
+
+vein _range_num(s: obsidian, ini: stone, fim: stone) -> stone {
+    if (fim <= ini || fim - ini > 18) { return -1; }
+    forge v: stone = 0;
+    while (ini < fim) { forge c: stone = ofs_str_char_at(s, ini); if (c < 48 || c > 57) { return -1; } v = v * 10 + c - 48; ini = ini + 1; }
+    return v;
+}
+
+// Le o cabecalho Range ("" se nao veio) para um conteudo de `tamanho` bytes. Cabecalho que nao da para entender vale como ausente, como manda a RFC.
+// Mais de `max` faixas ou faixas sobrepostas tambem dao 200: seriam um jeito barato de fazer o servidor trabalhar demais.
+vein range_le(cabecalho: obsidian, tamanho: stone, max: stone = 8) -> RangeRes {
+    forge r: RangeRes;
+    r.status = 200; r.faixas = [];
+    forge n: stone = ofs_str_len(cabecalho);
+    if (n < 7 || tamanho < 0) { return r; }
+    if (ofs_str_substr(cabecalho, 0, 6) != "bytes=") { return r; }
+    forge fs: Array<Faixa> = [];
+    forge pedidas: stone = 0;
+    forge i: stone = 6;
+    while (i <= n) {
+        forge f: stone = i;
+        forge traco: stone = -1;
+        while (f < n) { forge c: stone = ofs_str_char_at(cabecalho, f); if (c == 44) { break; } if (c == 45 && traco < 0) { traco = f; } f = f + 1; }
+        forge a: stone = i; forge b: stone = f;
+        while (a < b) { if (ofs_str_char_at(cabecalho, a) != 32) { break; } a = a + 1; }
+        while (b > a) { if (ofs_str_char_at(cabecalho, b - 1) != 32) { break; } b = b - 1; }
+        if (traco < 0) { return r; }
+        forge x: Faixa;
+        x.ini = _range_num(cabecalho, a, traco); x.fim = _range_num(cabecalho, traco + 1, b);
+        if (traco == a) {
+            // "-500": os ultimos 500 bytes
+            if (x.fim < 0) { return r; }
+            x.ini = tamanho - x.fim;
+            if (x.ini < 0) { x.ini = 0; }
+            // zero bytes do fim nao e satisfazivel
+            if (x.fim == 0) { x.ini = tamanho; }
+            x.fim = tamanho - 1;
+        } else {
+            if (x.ini < 0) { return r; }
+            if (traco + 1 == b) { x.fim = tamanho - 1; } else if (x.fim < x.ini) { return r; }
+            if (x.fim >= tamanho) { x.fim = tamanho - 1; }
+        }
+        pedidas = pedidas + 1;
+        if (x.ini < tamanho) { ofs_array_push(fs, x); }
+        i = f + 1;
+    }
+    if (pedidas > max) { return r; }
+    forge p: stone = 0;
+    while (p < ofs_array_len(fs)) {
+        forge q: stone = p + 1;
+        while (q < ofs_array_len(fs)) { if (fs[p].ini <= fs[q].fim && fs[q].ini <= fs[p].fim) { return r; } q = q + 1; }
+        p = p + 1;
+    }
+    r.status = 416;
+    if (ofs_array_len(fs) > 0) { r.status = 206; r.faixas = fs; }
+    return r;
+}
+
+// Valor do cabecalho Content-Range de uma faixa: "bytes 0-99/1000".
+vein range_conteudo(f: Faixa, tamanho: stone) -> obsidian { return "bytes " + f.ini + "-" + f.fim + "/" + tamanho; }
+
+// Quantos bytes tem a faixa (o Content-Length).
+vein range_bytes(f: Faixa) -> stone { return f.fim - f.ini + 1; }
+
+// Cabecalhos da resposta, no formato "Nome: valor", para 200, 416 ou 206 de uma faixa. Com varias faixas o corpo precisa ser multipart/byteranges: quem nao quiser montar isso pode responder 200.
+vein range_cabecalhos(r: RangeRes, tamanho: stone) -> Array<obsidian> {
+    forge h: Array<obsidian> = ["Accept-Ranges: bytes"];
+    if (r.status == 416) { ofs_array_push(h, "Content-Range: bytes */" + tamanho); ofs_array_push(h, "Content-Length: 0"); }
+    else if (r.status == 206 && ofs_array_len(r.faixas) == 1) {
+        forge f: Faixa = r.faixas[0];
+        ofs_array_push(h, "Content-Range: " + range_conteudo(f, tamanho));
+        ofs_array_push(h, "Content-Length: " + range_bytes(f));
+    } else if (r.status == 200) { ofs_array_push(h, "Content-Length: " + tamanho); }
+    return h;
+}
+
+// O Range deve ser obedecido, dado o cabecalho If-Range? Vale se ele nao veio ou se for igual ao ETag forte ou ao Last-Modified atuais. Se der false, mande tudo com 200: o arquivo mudou.
+vein range_se(if_range: obsidian, etag: obsidian, modificado: obsidian) -> bool {
+    if (if_range == "") { return true; }
+    // ETag fraco (W/"...") nao garante os mesmos bytes
+    if (ofs_str_char_at(if_range, 0) == 34) { return if_range == etag; }
+    return if_range == modificado && ofs_str_char_at(if_range, 0) != 87;
+}

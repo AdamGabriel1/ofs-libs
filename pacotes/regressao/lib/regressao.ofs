@@ -1,0 +1,97 @@
+// regressao: ajuste de reta e de varias variaveis por minimos quadrados, com R2.
+claim rift
+extern vein fabs(x: crystal) -> crystal
+
+// coef[0] e o valor quando tudo e zero; coef[1..] acompanham as variaveis
+monolith Regressao { ok: bool  erro: obsidian  coef: Array<crystal>  r2: crystal }
+
+// Ajusta y = coef[0] + coef[1] * x.
+vein reg_reta(x: Array<crystal>, y: Array<crystal>) -> Regressao { return reg_multipla(x, 1, y); }
+
+// Ajusta y = coef[0] + coef[1] * x1 + ... com `vars` variaveis. `x` tem as linhas uma depois da outra: [x1, x2, x1, x2, ...].
+vein reg_multipla(x: Array<crystal>, vars: stone, y: Array<crystal>) -> Regressao {
+    forge r: Regressao;
+    r.ok = false; r.erro = ""; r.coef = []; r.r2 = 0.0;
+    forge n: stone = ofs_array_len(y);
+    if (vars < 1 || ofs_array_len(x) != n * vars) { r.erro = "x e y tem tamanhos que nao combinam"; return r; }
+    if (n < vars + 1) { r.erro = "pontos de menos"; return r; }
+    forge i: stone = 0; forge j: stone = 0; forge l: stone = 0;
+    // desconta as medias: sem isso, valores grandes como anos perdem precisao
+    forge m: Array<crystal> = [];
+    forge my: crystal = 0.0;
+    while (j < vars) { forge s: crystal = 0.0; i = 0; while (i < n) { s = s + x[i * vars + j]; i = i + 1; } ofs_array_push(m, s / (n as crystal)); j = j + 1; }
+    cycle (v in y) { my = my + v; }
+    my = my / (n as crystal);
+    if (!(my - my == 0.0)) { r.erro = "valor NaN ou infinito"; return r; }
+    // equacoes normais em a, com o lado direito na ultima coluna
+    forge w: stone = vars + 1;
+    forge a: Array<crystal> = [];
+    j = 0;
+    while (j < vars) {
+        l = 0;
+        while (l < w) {
+            forge t: crystal = 0.0;
+            i = 0;
+            while (i < n) {
+                forge u: crystal = y[i] - my;
+                if (l < vars) { u = x[i * vars + l] - m[l]; }
+                t = t + (x[i * vars + j] - m[j]) * u;
+                i = i + 1;
+            }
+            if (!(t - t == 0.0)) { r.erro = "valor NaN ou infinito"; return r; }
+            ofs_array_push(a, t);
+            l = l + 1;
+        }
+        j = j + 1;
+    }
+    forge diag: Array<crystal> = [];
+    j = 0;
+    while (j < vars) { ofs_array_push(diag, a[j * w + j]); j = j + 1; }
+    // Gauss-Jordan; a matriz e simetrica e positiva, entao o pivo pode ficar na diagonal
+    j = 0;
+    while (j < vars) {
+        forge p: crystal = a[j * w + j];
+        if (p <= diag[j] * 0.000000000001) { r.erro = "variavel constante ou combinacao das outras"; return r; }
+        i = 0;
+        while (i < vars) {
+            if (i != j) {
+                forge f: crystal = a[i * w + j] / p;
+                l = j;
+                while (l < w) { a[i * w + l] = a[i * w + l] - f * a[j * w + l]; l = l + 1; }
+            }
+            i = i + 1;
+        }
+        j = j + 1;
+    }
+    ofs_array_push(r.coef, my);
+    j = 0;
+    while (j < vars) {
+        ofs_array_push(r.coef, a[j * w + vars] / a[j * w + j]);
+        r.coef[0] = r.coef[0] - r.coef[j + 1] * m[j];
+        j = j + 1;
+    }
+    forge res: crystal = 0.0; forge tot: crystal = 0.0;
+    i = 0;
+    while (i < n) {
+        forge e: crystal = y[i] - my;
+        tot = tot + e * e;
+        j = 0;
+        while (j < vars) { e = e - r.coef[j + 1] * (x[i * vars + j] - m[j]); j = j + 1; }
+        res = res + e * e;
+        i = i + 1;
+    }
+    // y constante: a reta horizontal passa por todos os pontos
+    r.r2 = 1.0;
+    if (tot > 0.0) { r.r2 = 1.0 - res / tot; }
+    r.ok = true;
+    return r;
+}
+
+// Valor previsto para as variaveis `x`. O ajuste precisa ter dado certo e `x` ter uma entrada por variavel; fora disso e erro de programa.
+vein reg_preve(r: Regressao, x: Array<crystal>) -> crystal {
+    if (!r.ok || ofs_array_len(x) + 1 != ofs_array_len(r.coef)) { quake "regressao: previsao com ajuste ou variaveis invalidos"; }
+    forge s: crystal = r.coef[0];
+    forge j: stone = 0;
+    while (j < ofs_array_len(x)) { s = s + r.coef[j + 1] * x[j]; j = j + 1; }
+    return s;
+}

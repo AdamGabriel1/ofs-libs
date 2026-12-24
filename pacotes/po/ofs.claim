@@ -1,0 +1,9 @@
+name = po
+version = 0.1.0
+description = Catalogos de traducao gettext (.po) com contexto e plurais
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/po.ofs
+channel = beta
+tags = po, gettext, traducao, i18n
+include = lib

@@ -1,0 +1,9 @@
+name = snowflake
+version = 0.1.0
+description = Ids de 64 bits ordenaveis por tempo e unicos por maquina (Snowflake)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/snowflake.ofs
+channel = beta
+tags = snowflake, id, distribuido, chave
+include = lib

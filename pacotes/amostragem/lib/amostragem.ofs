@@ -1,0 +1,51 @@
+// amostragem: sorteio uniforme de um fluxo de tamanho desconhecido (reservatorio), sorteio com pesos e sorteio sem repeticao.
+// Usa o gerador da stdlib: chame random.seed(n) para repetir os mesmos sorteios. Nao serve para segredo nem premiacao com valor.
+attach {random}
+
+monolith Reservatorio { k: stone  vistos: stone  itens: Array<obsidian> }
+
+// Reservatorio que guarda no maximo `k` itens.
+vein amostra_reservatorio(k: stone) -> Reservatorio {
+    if (k < 1) { quake "amostragem: k precisa ser 1 ou mais"; }
+    forge r: Reservatorio;
+    r.k = k; r.vistos = 0; r.itens = [];
+    return r;
+}
+
+// Mostra mais um item do fluxo. Ao final, cada item visto tem a mesma chance de estar em `r.itens`. A ordem de `r.itens` nao e aleatoria.
+vein amostra_ve(r: Reservatorio, item: obsidian) -> void {
+    r.vistos = r.vistos + 1;
+    if (ofs_array_len(r.itens) < r.k) { ofs_array_push(r.itens, item); return; }
+    forge j: stone = random.int(0, r.vistos - 1);
+    if (j < r.k) { r.itens[j] = item; }
+}
+
+// Sorteia uma posicao de `pesos` com chance proporcional ao peso. -1 se nao houver peso positivo. Peso negativo e erro de programa.
+vein amostra_peso(pesos: Array<stone>) -> stone {
+    forge total: stone = 0;
+    forge i: stone = 0;
+    forge n: stone = ofs_array_len(pesos);
+    while (i < n) { if (pesos[i] < 0) { quake "amostragem: peso negativo"; } total = total + pesos[i]; i = i + 1; }
+    if (total <= 0) { return -1; }
+    forge x: stone = random.int(0, total - 1);
+    i = 0;
+    while (x >= pesos[i]) { x = x - pesos[i]; i = i + 1; }
+    return i;
+}
+
+// `k` numeros diferentes de 0 a `n`-1, em ordem sorteada. Se `k` passar de `n`, devolve os `n`.
+vein amostra_indices(n: stone, k: stone) -> Array<stone> {
+    forge v: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(v, i); i = i + 1; }
+    forge r: Array<stone> = [];
+    if (k > n) { k = n; }
+    i = 0;
+    while (i < k) {
+        forge j: stone = random.int(i, n - 1);
+        forge t: stone = v[i]; v[i] = v[j]; v[j] = t;
+        ofs_array_push(r, v[i]);
+        i = i + 1;
+    }
+    return r;
+}

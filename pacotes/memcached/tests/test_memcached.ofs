@@ -1,0 +1,40 @@
+// Testes do memcached.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/memcached.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+core main() {
+    ofstest_iniciar();
+    forge porta: stone = ofs_obsidian_to_stone(ofs_getenv("MEMCACHED_PORTA"));
+    forge c: Memcached = mc_conecta("127.0.0.1", porta);
+    ofstest_check("conecta", c.aberta);
+    ofstest_check("guarda e pega", mc_guarda(c, "nome", "José\r\nEND\r\n") && mc_pega(c, "nome").achou && mc_pega(c, "nome").valor == "José\r\nEND\r\n");
+    ofstest_check("ausente", !mc_pega(c, "nada").achou && c.erro == "" && c.aberta);
+    ofstest_check("vazio", mc_guarda(c, "v", "") && mc_pega(c, "v").achou && mc_pega(c, "v").valor == "");
+    ofstest_check("cria uma vez", mc_cria(c, "unica", "1") && !mc_cria(c, "unica", "2") && c.erro == "" && mc_pega(c, "unica").valor == "1");
+    forge m: stone = mc_pega(c, "nome").marca;
+    ofstest_check("troca so sem mudanca", mc_troca(c, "nome", "Ana", m) && !mc_troca(c, "nome", "Bia", m) && mc_pega(c, "nome").valor == "Ana" && !mc_troca(c, "nada", "x", 1));
+    ofstest_check("soma", mc_soma(c, "unica") == 2 && mc_soma(c, "unica", 40) == 42 && mc_soma(c, "unica", -50) == 0 && mc_soma(c, "nada") == -1 && c.erro == "");
+    ofstest_check("soma em texto", mc_soma(c, "nome") == -1 && ofs_str_contains(c.erro, "non-numeric") && c.aberta);
+    ofstest_check("apaga", mc_apaga(c, "nome") && !mc_apaga(c, "nome"));
+    ofstest_check("prazo longo", mc_guarda(c, "longa", "x", 5000000) && mc_pega(c, "longa").achou);
+    mc_guarda(c, "curta", "x", 1);
+    forge antes: bool = mc_pega(c, "curta").achou;
+    chrono.sleep_ms(1200);
+    ofstest_check("vence", antes && !mc_pega(c, "curta").achou);
+    forge g: obsidian = "0123456789";
+    while (ofs_str_len(g) < 100000) { g = g + g; }
+    ofstest_check("valor grande", mc_guarda(c, "g", g) && mc_pega(c, "g").valor == g);
+    ofstest_check("recusa do servidor", !mc_guarda(c, "cheio", "x") && ofs_str_contains(c.erro, "too large") && c.aberta);
+    forge erros: stone = 0;
+    forge ruins: Array<obsidian> = ["", "a b", "a\r\nflush_all"];
+    cycle (r in ruins) { tremor { mc_pega(c, r); } catch (e) { erros = erros + 1; } }
+    tremor { mc_guarda(c, "a", "b", -1); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("erros de uso", erros, 4);
+    ofstest_check("resposta trocada fecha", !mc_pega(c, "mentira").achou && !c.aberta && !mc_guarda(c, "a", "b"));
+    c = mc_conecta("127.0.0.1", porta);
+    ofstest_check("queda no meio", !mc_pega(c, "cai").achou && !c.aberta && c.erro != "");
+    mc_fecha(c);
+    ofstest_check("porta fechada", !mc_conecta("127.0.0.1", 1).aberta);
+    ofstest_resumo();
+}

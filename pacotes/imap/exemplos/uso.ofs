@@ -1,0 +1,12 @@
+attach {F:../lib/imap.ofs}
+
+core main() {
+    forge c: Imap = imap_conecta("imap.exemplo.com");
+    if (!c.aberta) { quake c.erro; }
+    if (!imap_entra(c, "ana@exemplo.com", "senha-de-aplicativo")) { quake c.erro; }
+    echo(imap_abre(c, "INBOX"), " mensagens");
+    cycle (uid in imap_busca(c, "UNSEEN")) {
+        echo(imap_cabecalhos(c, uid));    // ou eml_le(imap_mensagem(c, uid)), com o pacote eml
+    }
+    imap_fecha(c);
+}

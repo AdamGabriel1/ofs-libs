@@ -1,0 +1,13 @@
+name = gpx
+version = 0.1.0
+description = Trilhas de GPS em GPX: leitura, escrita, distancia, subida e duracao
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/gpx.ofs
+channel = beta
+tags = gpx, gps, trilha, mapa
+include = lib
+
+[deps]
+geo = ^0.1.0
+xml = ^0.1.0
