@@ -5486,6 +5486,33 @@
           "size": 6231
         }
       }
+    },
+    {
+      "name": "amostragem",
+      "description": "Amostra uniforme de um fluxo (reservatorio), sorteio com pesos e sorteio sem repeticao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "amostragem",
+        "sorteio",
+        "reservatorio",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/amostragem.ofs",
+          "file": "amostragem-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-amostragem-0.1.0/amostragem-0.1.0.tar.gz",
+          "sha256": "a516cd9ef16218dbfdc9a8899e77740cbf5ab25c26e1af2104ec3464a3b6ae0b",
+          "size": 5614
+        }
+      }
     }
   ]
 }
