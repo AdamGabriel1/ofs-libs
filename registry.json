@@ -5598,6 +5598,37 @@
           "size": 6595
         }
       }
+    },
+    {
+      "name": "chave-api",
+      "description": "Chaves de API com hash, validade, permissoes e revogacao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "chave",
+        "api",
+        "token",
+        "autenticacao",
+        "seguranca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/chave_api.ofs",
+          "file": "chave-api-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-chave-api-0.1.0/chave-api-0.1.0.tar.gz",
+          "sha256": "b7bc58a2488b9299e76ffc5a4bf042f341261509573c38bd26069662a55855c5",
+          "size": 6487,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
