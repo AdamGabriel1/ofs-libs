@@ -1,10 +1,30 @@
 // syslog: envia mensagens para um servidor syslog no formato RFC 5424, por UDP (RFC 5426).
 claim rift
 attach {net}
+attach {xenolith:sys/socket.h}
+attach {xenolith:arpa/inet.h}
+attach {xenolith:unistd.h}
 attach {fs}
 attach {chrono}
 attach {strbuf}
 attach {utf8}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// UDP direto: o ofs 3.0.11 nao tem net.udp_*. Liga a um par IPv4 com prazo em segundos; -1 se falhar.
+fracture vein _udp_abre(ip: obsidian, porta: stone, prazo: stone) -> stone {
+    if (!net.is_ipv4(ip) || porta < 1 || porta > 65535) { return -1; }
+    forge s: stone = socket(2, 2, 0) as stone;
+    if (s < 0) { return -1; }
+    net.set_timeout(s, prazo);
+    forge addr: *stone = ofs_alloc(16);
+    fracture { *addr = 2 + (net.port_be(porta) * 65536) + (((inet_addr(ip) as stone) & 4294967295) * 4294967296); }
+    forge r: i32 = connect(s as i32, addr, 16);
+    ofs_free(addr);
+    if (r != 0) { close(s as i32); return -1; }
+    return s;
+}
 
 // fd -1: nao abriu
 monolith Syslog { fd: stone  maquina: obsidian  programa: obsidian  origem: stone }
@@ -24,7 +44,7 @@ vein syslog_abre(host: obsidian, programa: obsidian, origem: stone = 1, porta: s
     forge s: Syslog;
     forge ip: obsidian = host;
     if (!net.is_ipv4(ip)) { ip = net.resolve(host); }
-    s.fd = net.udp_connect(ip, porta);
+    s.fd = _udp_abre(ip, porta, 3);
     s.maquina = _sys_campo(fs.read("/etc/hostname"), 255);
     s.programa = _sys_campo(programa, 48);
     s.origem = origem;
@@ -83,11 +103,11 @@ vein _sys_texto(b: StrBuf, s: obsidian, escapa: bool) -> void {
 vein syslog_envia_dados(s: Syslog, gravidade: stone, mensagem: obsidian, nomes: Array<obsidian>, valores: Array<obsidian>) -> bool {
     forge l: obsidian = syslog_formata(s, gravidade, mensagem, nomes, valores, chrono.now_ms());
     if (s.fd < 0) { return false; }
-    return net.udp_send(s.fd, l) == ofs_str_len(l);
+    return send(s.fd as i32, l, ofs_str_len(l), 0) == ofs_str_len(l);
 }
 
 // Envia uma mensagem.
 vein syslog_envia(s: Syslog, gravidade: stone, mensagem: obsidian) -> bool { return syslog_envia_dados(s, gravidade, mensagem, [], []); }
 
 // Fecha.
-vein syslog_fecha(s: Syslog) -> void { if (s.fd >= 0) { net.udp_close(s.fd); } s.fd = -1; }
+vein syslog_fecha(s: Syslog) -> void { if (s.fd >= 0) { close(s.fd as i32); } s.fd = -1; }

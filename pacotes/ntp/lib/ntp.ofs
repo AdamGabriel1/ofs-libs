@@ -2,12 +2,28 @@
 claim rift
 attach {net}
 attach {xenolith:sys/socket.h}
+attach {xenolith:arpa/inet.h}
+attach {xenolith:unistd.h}
 attach {chrono}
 attach {random}
 attach {F:../../codificacao/lib/codificacao.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
+
+// UDP direto: o ofs 3.0.11 nao tem net.udp_*. Liga a um par IPv4 com prazo em segundos; -1 se falhar.
+fracture vein _udp_abre(ip: obsidian, porta: stone, prazo: stone) -> stone {
+    if (!net.is_ipv4(ip) || porta < 1 || porta > 65535) { return -1; }
+    forge s: stone = socket(2, 2, 0) as stone;
+    if (s < 0) { return -1; }
+    net.set_timeout(s, prazo);
+    forge addr: *stone = ofs_alloc(16);
+    fracture { *addr = 2 + (net.port_be(porta) * 65536) + (((inet_addr(ip) as stone) & 4294967295) * 4294967296); }
+    forge r: i32 = connect(s as i32, addr, 16);
+    ofs_free(addr);
+    if (r != 0) { close(s as i32); return -1; }
+    return s;
+}
 
 // desvio_ms: quanto somar ao relogio local para chegar a hora do servidor. atraso_ms: ida e volta na rede; o erro do desvio e de ate metade dele. estrato: 1 e ligado a um relogio de referencia
 monolith NtpRes { ok: bool  erro: obsidian  desvio_ms: stone  atraso_ms: stone  estrato: stone }
@@ -29,10 +45,7 @@ fracture vein ntp_consulta(servidor: obsidian = "pool.ntp.br", porta: stone = 12
     r.ok = false; r.erro = ""; r.desvio_ms = 0; r.atraso_ms = 0; r.estrato = 0;
     forge ip: obsidian = servidor;
     if (!net.is_ipv4(ip)) { ip = net.resolve(servidor); }
-    forge antes: stone = net.timeout_s;
-    net.timeout_s = prazo;
-    forge fd: stone = net.udp_connect(ip, porta);
-    net.timeout_s = antes;
+    forge fd: stone = _udp_abre(ip, porta, prazo);
     if (fd < 0) { return _ntp_falha(r, "servidor nao encontrado: " + servidor); }
     forge p: *stone = ofs_alloc(520);
     cod_zero(p, 48);
@@ -45,7 +58,7 @@ fracture vein ntp_consulta(servidor: obsidian = "pool.ntp.br", porta: stone = 12
     forge t1: stone = chrono.now_ms();
     forge m1: stone = chrono.mono_ms();
     forge k: stone = -1;
-    if (net.udp_send_bytes(fd, p, 48) == 48) {
+    if (send(fd as i32, (p as stone) as obsidian, 48, 0) == 48) {
         forge voltas: stone = 0;
         while (voltas < 8) {
             k = recv(fd as i32, (p as stone) as obsidian, 512, 0) as stone;
@@ -60,7 +73,7 @@ fracture vein ntp_consulta(servidor: obsidian = "pool.ntp.br", porta: stone = 12
     }
     // pelo relogio monotonico, para um acerto do sistema no meio nao estragar a conta
     forge t4: stone = t1 + chrono.mono_ms() - m1;
-    net.udp_close(fd);
+    close(fd as i32);
     forge modo: stone = cod_get8(p, 0) & 7;
     forge aviso: stone = cod_get8(p, 0) >> 6;
     r.estrato = cod_get8(p, 1);

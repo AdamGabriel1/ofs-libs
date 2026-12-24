@@ -2,6 +2,8 @@
 claim rift
 attach {net}
 attach {xenolith:sys/socket.h}
+attach {xenolith:arpa/inet.h}
+attach {xenolith:unistd.h}
 attach {fs}
 attach {random}
 attach {strbuf}
@@ -10,6 +12,20 @@ attach {F:../../codificacao/lib/codificacao.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
+
+// UDP direto: o ofs 3.0.11 nao tem net.udp_*. Liga a um par IPv4 com prazo em segundos; -1 se falhar.
+fracture vein _udp_abre(ip: obsidian, porta: stone, prazo: stone) -> stone {
+    if (!net.is_ipv4(ip) || porta < 1 || porta > 65535) { return -1; }
+    forge s: stone = socket(2, 2, 0) as stone;
+    if (s < 0) { return -1; }
+    net.set_timeout(s, prazo);
+    forge addr: *stone = ofs_alloc(16);
+    fracture { *addr = 2 + (net.port_be(porta) * 65536) + (((inet_addr(ip) as stone) & 4294967295) * 4294967296); }
+    forge r: i32 = connect(s as i32, addr, 16);
+    ofs_free(addr);
+    if (r != 0) { close(s as i32); return -1; }
+    return s;
+}
 
 // valor: IP, nome ou texto. prioridade so em MX e SRV; peso e porta so em SRV. ttl em segundos
 monolith DnsRegistro { nome: obsidian  tipo: obsidian  ttl: stone  valor: obsidian  prioridade: stone  peso: stone  porta: stone }
@@ -190,7 +206,7 @@ fracture vein _dns_fala(q: Array<stone>, ip: obsidian, porta: stone, tcp: bool) 
     forge r: Array<stone> = [];
     forge n: stone = ofs_array_len(q);
     forge fd: stone = -1;
-    if (tcp) { fd = net.tcp_connect(ip, porta); } else { fd = net.udp_connect(ip, porta); }
+    if (tcp) { fd = net.tcp_connect(ip, porta); } else { fd = _udp_abre(ip, porta, 5); }
     if (fd < 0) { return r; }
     forge b: *stone = ofs_alloc(65544);
     forge pre: stone = 0;
