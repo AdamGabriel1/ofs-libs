@@ -4866,6 +4866,36 @@
           "size": 5561
         }
       }
+    },
+    {
+      "name": "arvore-intervalos",
+      "description": "Intervalos de inteiros com busca por ponto ou faixa (reservas, agendas, versoes)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "intervalos",
+        "arvore",
+        "agenda",
+        "busca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/arvore_intervalos.ofs",
+          "file": "arvore-intervalos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-arvore-intervalos-0.1.0/arvore-intervalos-0.1.0.tar.gz",
+          "sha256": "e59fcda95a19d5d9bc3a953e42447ed8650a56a201a72accd6a4dca09bc8d265",
+          "size": 6105,
+          "deps": {
+            "ordenacao": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
