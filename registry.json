@@ -5890,6 +5890,36 @@
           "size": 6068
         }
       }
+    },
+    {
+      "name": "geojson",
+      "description": "Leitura e escrita de GeoJSON com pontos, linhas e areas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "geojson",
+        "geo",
+        "mapa",
+        "json"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/geojson.ofs",
+          "file": "geojson-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-geojson-0.1.0/geojson-0.1.0.tar.gz",
+          "sha256": "04219c5e50475e10b657f6869849b7b4a422b53676696213247f6c7ccb9464e3",
+          "size": 7669,
+          "deps": {
+            "geo": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
