@@ -6374,6 +6374,37 @@
           "size": 6853
         }
       }
+    },
+    {
+      "name": "paseto",
+      "description": "Tokens PASETO v4.public assinados com Ed25519",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "paseto",
+        "token",
+        "ed25519",
+        "autenticacao",
+        "seguranca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/paseto.ofs",
+          "file": "paseto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-paseto-0.1.0/paseto-0.1.0.tar.gz",
+          "sha256": "b27a8f9da6458fd2f7ed0f8da1a09d8f843cde7c5d2b27d9142d2b1f15ce1979",
+          "size": 7398,
+          "deps": {
+            "ed25519": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
