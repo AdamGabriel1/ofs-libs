@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Corrige a compilação com `ofs build`, que falhava; no interpretador nada muda. O compilador perde o
+  tipo de `ofs_array_get(m, i)` usado como argumento de outra função `ofs_array_*`; a biblioteca passa a usar `m[i]`.
+
 ## 0.1.0
 
 - Primeira versão: `qr_gerar` (modo byte, UTF-8, níveis L/M/Q/H, versões 1–10,

@@ -14,7 +14,7 @@
    o prazo por operacao cobre o caso de servidor parado. Upgrade: prazo total se houver caso real.
 4. **Connect com 15 s fixos.** O `net` nao expoe o prazo de connect por chamada. Upgrade: aceitar um prazo
    de connect quando o `net` oferecer essa opcao.
-5. **Sem chunked.** Resposta com `Transfer-Encoding` gera erro explicito em vez de corpo cru. Upgrade: decodificar
+5. **Sem chunked** (mudou na 0.1.1: `chunked` passou a ser decodificado para `oauth2` e `s3`). Resposta com `Transfer-Encoding` gera erro explicito em vez de corpo cru. Upgrade: decodificar
    chunked quando um consumidor precisar.
 6. **Corpo textual.** O corpo e um `obsidian`; bytes NUL truncam. Upgrade: corpo binario quando houver
    consumidor de arquivos.

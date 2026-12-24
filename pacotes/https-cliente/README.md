@@ -38,7 +38,7 @@ if (r.ok) {
 cheque `status`. Erros em `erro`: `url_invalida`, `timeout_invalido`, `conexao`, `prazo_invalido`,
 `cabecalho_invalido`, `tls_contexto`, `tls_ca` (PEM da CA nao carregou), `tls_handshake` (inclui certificado
 recusado), `envio`, `resposta_grande`, `resposta_invalida`,
-`chunked_nao_suportado`.
+`chunked_invalido`, `transferencia_nao_suportada`.
 
 ## Seguranca
 
@@ -51,7 +51,7 @@ recusado), `envio`, `resposta_grande`, `resposta_invalida`,
 - Linux only (herdado do `http-cliente`: constantes de socket do Linux).
 - Sem redirecionamento: 3xx volta como resposta, com `status`.
 - Sem keep-alive; todo pedido envia `Connection: close`.
-- Sem `Transfer-Encoding: chunked` (erro explicito).
+- `Transfer-Encoding: chunked` e decodificado pelo `http-cliente`; outra codificacao de transferencia gera erro.
 - Corpo textual; bytes NUL cortam o corpo.
 - Resposta limitada a 16 MiB (`http.max_resposta`), sem crescimento de buffer.
 - Sem `close_notify` o fim da resposta e aceito; um prazo vencido pode truncar a resposta sem erro.

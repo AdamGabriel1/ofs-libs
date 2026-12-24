@@ -3,6 +3,7 @@
 // com SO_RCVTIMEO/SO_SNDTIMEO em milissegundos. Ver docs/adr/0001-escopo.md.
 claim rift
 attach {net}
+attach {strbuf}
 attach {xenolith:sys/socket.h}
 attach {xenolith:string.h}
 
@@ -232,6 +233,35 @@ namespace http {
     }
 
     // Interpreta a resposta crua (texto terminado em NUL). Corpo com NUL e cortado no NUL.
+    // Junta em `b` os pedacos de um corpo chunked (RFC 9112, 7.1). false se um tamanho for invalido ou faltar o pedaco final.
+    // Extensoes e trailers sao ignorados.
+    vein junta_chunks(s: obsidian, b: StrBuf) -> bool {
+        forge n: stone = ofs_str_len(s);
+        forge i: stone = 0;
+        while (true) {
+            forge tam: stone = 0;
+            forge ini: stone = i;
+            while (i < n) {
+                forge c: stone = minusc(ofs_str_char_at(s, i));
+                forge v: stone = -1;
+                if (c >= 48 && c <= 57) { v = c - 48; } else if (c >= 97 && c <= 102) { v = c - 87; }
+                if (v < 0) { break; }
+                tam = tam * 16 + v;
+                if (tam > max_resposta) { return false; }
+                i = i + 1;
+            }
+            if (i == ini) { return false; }
+            while (i < n && ofs_str_char_at(s, i) != 10) { i = i + 1; }
+            if (i >= n) { return false; }
+            i = i + 1;
+            if (tam == 0) { return true; }
+            if (i + tam + 2 > n || ofs_str_char_at(s, i + tam) != 13 || ofs_str_char_at(s, i + tam + 1) != 10) { return false; }
+            strbuf.append(b, ofs_str_substr(s, i, tam));
+            i = i + tam + 2;
+        }
+        return false;
+    }
+
     vein interpreta(txt: obsidian) -> HttpResposta {
         forge n: stone = ofs_str_len(txt);
         if (n < 7 || !ofs_str_eq(ofs_str_substr(txt, 0, 7), "HTTP/1.")) { return erro("resposta_invalida"); }
@@ -256,12 +286,21 @@ namespace http {
             ofs_array_push(cabs, ofs_array_get(linhas, j));
             j = j + 1;
         }
-        if (ofs_str_len(cab_valor(cabs, "Transfer-Encoding")) > 0) { return erro("chunked_nao_suportado"); }
+        forge corpo: obsidian = ofs_str_substr(txt, fim + 4, n - fim - 4);
+        forge te: obsidian = cab_valor(cabs, "Transfer-Encoding");
+        if (ofs_str_len(te) > 0) {
+            if (!ci_eq(te, "chunked")) { return erro("transferencia_nao_suportada"); }
+            forge b: StrBuf = strbuf.create(ofs_str_len(corpo) + 1);
+            forge inteiro: bool = junta_chunks(corpo, b);
+            corpo = strbuf.to_obsidian(b);
+            strbuf.release(b);
+            if (!inteiro) { return erro("chunked_invalido"); }
+        }
         forge r: HttpResposta;
         r.ok = true;
         r.status = st;
         r.cabecalhos = cabs;
-        r.corpo = ofs_str_substr(txt, fim + 4, n - fim - 4);
+        r.corpo = corpo;
         r.erro = "";
         return r;
     }
@@ -294,7 +333,7 @@ namespace http {
             req = req + ofs_array_get(cabs, i) + "\r\n";
             i = i + 1;
         }
-        if (ofs_str_eq(metodo, "POST")) {
+        if (!ofs_str_eq(metodo, "GET") || ofs_str_len(corpo) > 0) {
             req = req + "Content-Length: " + ofs_stone_to_obsidian(ofs_str_len(corpo)) + "\r\n";
         }
         req = req + "Connection: close\r\n\r\n" + corpo;
@@ -360,7 +399,7 @@ namespace http {
         forge i: stone = 0;
         while (i < ofs_array_len(cabs)) {
             forge l: obsidian = ofs_array_get(cabs, i);
-            // Content-Length e calculado pelo cliente (POST); aceitar o do chamador duplicaria o cabecalho.
+            // Content-Length e calculado pelo cliente; aceitar o do chamador duplicaria o cabecalho.
             if (ofs_str_contains(l, "\r") || ofs_str_contains(l, "\n") || ci_eq(cab_nome(l), "Content-Length")) {
                 return erro("cabecalho_invalido");
             }

@@ -1,5 +1,5 @@
 name = qrcode
-version = 0.1.0
+version = 0.1.1
 description = Geracao de QR Code (ISO/IEC 18004) em modo byte, niveis L/M/Q/H, versoes 1 a 10, com matriz, ASCII e SVG
 author = AdamGabriel1
 license = Apache-2.0

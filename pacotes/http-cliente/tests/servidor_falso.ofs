@@ -5,7 +5,7 @@ claim rift
 //   /redir     302 -> /ok                 /redir303  303 -> /eco
 //   /r307      307 -> /eco                /abs       301 -> URL absoluta /ok no mesmo servidor
 //   /loop      302 -> /loop               /lento     200 apos 1 s (estoura o prazo de 200 ms do teste)
-//   /chunked   200 com Transfer-Encoding: chunked
+//   /chunked   200 em pedacos ("ola mundo")  /cortado   200 em pedacos sem o pedaco final
 //   /cruza     302 -> http://localhost:<porta>/eco (outro host, mesmo servidor)   /cruza_mesmo  302 -> /eco
 //   outros: 404
 // Envio com MSG_NOSIGNAL: cliente que fechou cedo nao derruba o servidor.
@@ -35,6 +35,10 @@ vein srv_envia(fd: stone, s: obsidian) -> void {
 vein srv_resp(fd: stone, status: obsidian, extra: obsidian, corpo: obsidian) -> void {
     srv_envia(fd, "HTTP/1.1 " + status + "\r\n" + extra + "Content-Length: "
         + ofs_stone_to_obsidian(ofs_str_len(corpo)) + "\r\nConnection: close\r\n\r\n" + corpo);
+}
+
+vein srv_chunked(fd: stone, corpo: obsidian) -> void {
+    srv_envia(fd, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n" + corpo);
 }
 
 vein srv_redir(fd: stone, status: obsidian, loc: obsidian) -> void {
@@ -81,7 +85,10 @@ fracture vein srv_trata(fd: stone, porta: obsidian) -> void {
         srv_resp(fd, "200 OK", "", "tarde");
     }
     else if (ofs_str_eq(caminho, "/chunked")) {
-        srv_resp(fd, "200 OK", "Transfer-Encoding: chunked\r\n", "0\r\n\r\n");
+        srv_chunked(fd, "3;x=1\r\nola\r\n6\r\n mundo\r\n0\r\nX-Fim: 1\r\n\r\n");
+    }
+    else if (ofs_str_eq(caminho, "/cortado")) {
+        srv_chunked(fd, "3\r\nola\r\n");
     }
     else { srv_resp(fd, "404 Not Found", "", "nao achei"); }
     sock.tcp_close(fd);
