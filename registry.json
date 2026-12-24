@@ -5570,6 +5570,34 @@
           }
         }
       }
+    },
+    {
+      "name": "cabecalhos-seguranca",
+      "description": "Cabecalhos HTTP de seguranca: Content-Security-Policy, HSTS e outros",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "csp",
+        "hsts",
+        "seguranca",
+        "http",
+        "cabecalhos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/cabecalhos_seguranca.ofs",
+          "file": "cabecalhos-seguranca-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cabecalhos-seguranca-0.1.0/cabecalhos-seguranca-0.1.0.tar.gz",
+          "sha256": "1b4492f595cb1c9bab73aca3bf2993845461a31f5fc50c498c6df0404049f967",
+          "size": 6595
+        }
+      }
     }
   ]
 }

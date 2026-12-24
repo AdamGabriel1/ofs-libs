@@ -1,9 +1,5 @@
 [
   {
-    "name": "cabecalhos-seguranca",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "chave-api",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
