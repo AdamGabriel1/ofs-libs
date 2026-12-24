@@ -1,9 +1,5 @@
 [
   {
-    "name": "gpx",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "graphql",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
