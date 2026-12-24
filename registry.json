@@ -6825,6 +6825,36 @@
           }
         }
       }
+    },
+    {
+      "name": "xlsx",
+      "description": "Geracao de planilhas .xlsx com abas, formulas, datas e valores em reais",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "xlsx",
+        "excel",
+        "planilha",
+        "relatorio"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/xlsx.ofs",
+          "file": "xlsx-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xlsx-0.1.0/xlsx-0.1.0.tar.gz",
+          "sha256": "00aeefeae98e3ebd082c48f7004532375fc58097ebc81cea9fbf1a1b36d6ba7f",
+          "size": 8574,
+          "deps": {
+            "xml": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
