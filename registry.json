@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-22",
+  "updated": "2026-12-24",
   "packages": [
     {
       "name": "regex",
@@ -1395,8 +1395,8 @@
         "timeout"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1407,6 +1407,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.0/http-cliente-0.1.0.tar.gz",
           "sha256": "5e702a22ae49f75b09cd3ff2216b42a4bb50104dc0b5581f87269e4baf8599b3",
           "size": 9410
+        },
+        "0.1.1": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/http_cliente.ofs",
+          "file": "http-cliente-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.1/http-cliente-0.1.1.tar.gz",
+          "sha256": "ebc997f44794ec8f8e18601b20db5a8648e9d4a451be25e387a4f0428e0e53b3",
+          "size": 9853
         }
       }
     },
@@ -1562,8 +1571,8 @@
         "openssl"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1576,6 +1585,18 @@
           "size": 7972,
           "deps": {
             "http-cliente": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/https_cliente.ofs",
+          "file": "https-cliente-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-https-cliente-0.1.1/https-cliente-0.1.1.tar.gz",
+          "sha256": "9af838e56ed868c9bf716a9d53a0589941990ad92f2c8b370d6c8911561442a4",
+          "size": 8003,
+          "deps": {
+            "http-cliente": "^0.1.1"
           }
         }
       }
@@ -2748,8 +2769,8 @@
         "svg"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2760,6 +2781,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-qrcode-0.1.0/qrcode-0.1.0.tar.gz",
           "sha256": "b8e7f0cde09f6357cd38ba246ee40c3e8d1461c86a54f58e23ddeeae608857d2",
           "size": 13554
+        },
+        "0.1.1": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/qrcode.ofs",
+          "file": "qrcode-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-qrcode-0.1.1/qrcode-0.1.1.tar.gz",
+          "sha256": "33a7a48ab05cc6b256ebb3db1e52624ebcfdda3cd76c19af60b44c577737fc51",
+          "size": 13535
         }
       }
     },
@@ -4807,6 +4837,599 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-x25519-0.1.0/x25519-0.1.0.tar.gz",
           "sha256": "e798b0895d7bc4a18ae483bb76178443dca598a8042c329d817ffa3575478d2a",
           "size": 6523
+        }
+      }
+    },
+    {
+      "name": "union-find",
+      "description": "Conjuntos disjuntos (union-find) com uniao por tamanho e compressao de caminho",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "union-find",
+        "conjuntos",
+        "grafo",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/union_find.ofs",
+          "file": "union-find-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-union-find-0.1.0/union-find-0.1.0.tar.gz",
+          "sha256": "b10ebce55887d3d4ab4d63e7db3a290a159d0797f716736dc7b8a256af9d77dc",
+          "size": 5561
+        }
+      }
+    },
+    {
+      "name": "arvore-intervalos",
+      "description": "Intervalos de inteiros com busca por ponto ou faixa (reservas, agendas, versoes)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "intervalos",
+        "arvore",
+        "agenda",
+        "busca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/arvore_intervalos.ofs",
+          "file": "arvore-intervalos-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-arvore-intervalos-0.1.0/arvore-intervalos-0.1.0.tar.gz",
+          "sha256": "e59fcda95a19d5d9bc3a953e42447ed8650a56a201a72accd6a4dca09bc8d265",
+          "size": 6105,
+          "deps": {
+            "ordenacao": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "hash-consistente",
+      "description": "Anel de hash consistente para dividir chaves entre servidores, com pesos e copias",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "hash",
+        "sharding",
+        "cache",
+        "distribuido"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/hash_consistente.ofs",
+          "file": "hash-consistente-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hash-consistente-0.1.0/hash-consistente-0.1.0.tar.gz",
+          "sha256": "68782f8299919c4f701f5c6e974e8c8ab2823ab5a0425087ad5e069ac1d4a019",
+          "size": 6175
+        }
+      }
+    },
+    {
+      "name": "hyperloglog",
+      "description": "Contagem aproximada de itens distintos com memoria fixa (HyperLogLog)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "hyperloglog",
+        "contagem",
+        "estatistica",
+        "probabilistico"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/hyperloglog.ofs",
+          "file": "hyperloglog-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hyperloglog-0.1.0/hyperloglog-0.1.0.tar.gz",
+          "sha256": "4c3c211144852ca97ba3bde8f066cb7c81abe3ed047a019e2295fbab0b591785",
+          "size": 6242
+        }
+      }
+    },
+    {
+      "name": "geo",
+      "description": "Distancia, rumo e destino entre coordenadas, geohash e ponto em poligono",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "geo",
+        "coordenadas",
+        "geohash",
+        "distancia",
+        "mapa"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/geo.ofs",
+          "file": "geo-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-geo-0.1.0/geo-0.1.0.tar.gz",
+          "sha256": "0f343e5f4a82a6011e15a3ca410526f4af688a9bd6ee613ba54bcafce35d9ebd",
+          "size": 7125
+        }
+      }
+    },
+    {
+      "name": "legendas",
+      "description": "Leitura, escrita, conversao e deslocamento de legendas SRT e WebVTT",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "legendas",
+        "srt",
+        "vtt",
+        "video",
+        "legenda"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/legendas.ofs",
+          "file": "legendas-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-legendas-0.1.0/legendas-0.1.0.tar.gz",
+          "sha256": "91099b9abcc5a372aa2af2eeb3e03e967585f76e6bb317967928fcb4ecd2d74a",
+          "size": 7482
+        }
+      }
+    },
+    {
+      "name": "grafico",
+      "description": "Graficos de linhas e barras em SVG, e sparkline e barras em texto para o terminal",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "grafico",
+        "svg",
+        "sparkline",
+        "terminal",
+        "chart"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/grafico.ofs",
+          "file": "grafico-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-grafico-0.1.0/grafico-0.1.0.tar.gz",
+          "sha256": "85c7b7f8723e06dbd2aa374ec85625be0ffeedaca6e1fa52dd0019772d05bc08",
+          "size": 8229
+        }
+      }
+    },
+    {
+      "name": "json-pointer",
+      "description": "JSON Pointer (RFC 6901) e JSON Patch (RFC 6902) sobre os nos da stdlib json",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "json",
+        "pointer",
+        "patch",
+        "rfc6901",
+        "rfc6902"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/json_pointer.ofs",
+          "file": "json-pointer-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-pointer-0.1.0/json-pointer-0.1.0.tar.gz",
+          "sha256": "551f0127bb55469cb84ac7aa14875806aac899d99dd779e5b16580e3b1c6316e",
+          "size": 7468
+        }
+      }
+    },
+    {
+      "name": "cbor",
+      "description": "Leitura e escrita de CBOR (RFC 8949) sobre Array<stone> de bytes",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cbor",
+        "binario",
+        "serializacao",
+        "iot",
+        "webauthn"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/cbor.ofs",
+          "file": "cbor-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cbor-0.1.0/cbor-0.1.0.tar.gz",
+          "sha256": "29d1f575f65246c6fabe3c2ae75d2e2a73bba63df79487717e7e4e446251625f",
+          "size": 8058
+        }
+      }
+    },
+    {
+      "name": "protobuf",
+      "description": "Leitura e escrita do formato binario do Protocol Buffers, campo a campo, sem compilador",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "protobuf",
+        "binario",
+        "serializacao",
+        "grpc"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/protobuf.ofs",
+          "file": "protobuf-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-protobuf-0.1.0/protobuf-0.1.0.tar.gz",
+          "sha256": "532f11e077622d967a93a7638c008f340b3bf9b4439a007482369e3f52f6f56c",
+          "size": 7408
+        }
+      }
+    },
+    {
+      "name": "webhook",
+      "description": "Assinatura e verificacao de webhooks no padrao Standard Webhooks, com janela contra repeticao",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "webhook",
+        "hmac",
+        "assinatura",
+        "seguranca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/webhook.ofs",
+          "file": "webhook-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-webhook-0.1.0/webhook-0.1.0.tar.gz",
+          "sha256": "fa13da2d7311a98f675955749a55efbc40495766ff87b414530f532bf41b140a",
+          "size": 6627,
+          "deps": {
+            "codificacao": "^0.2.0",
+            "hmac": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "boleto",
+      "description": "Linha digitavel e codigo de barras de boletos bancarios e de arrecadacao, com vencimento e valor",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "boleto",
+        "febraban",
+        "codigo-de-barras",
+        "brasil",
+        "pagamento"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/boleto.ofs",
+          "file": "boleto-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-boleto-0.1.0/boleto-0.1.0.tar.gz",
+          "sha256": "876efc444dbb037ed2440c7db74474aa544e68f9c6237eedb6070d8ba551b6bd",
+          "size": 7327
+        }
+      }
+    },
+    {
+      "name": "nfe",
+      "description": "Chave de acesso de NF-e, NFC-e e CT-e e leitura dos dados principais do XML da NF-e",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "nfe",
+        "nfce",
+        "fiscal",
+        "brasil",
+        "xml"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/nfe.ofs",
+          "file": "nfe-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-nfe-0.1.0/nfe-0.1.0.tar.gz",
+          "sha256": "64161ed31d2365c8cd4a23912027daa1c76d030603c365f072dee947093f089f",
+          "size": 7912,
+          "deps": {
+            "docs-br": "^0.1.0",
+            "xml": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "codigo-barras",
+      "description": "Gera EAN-13, EAN-8, Code 128 e ITF (boleto) em SVG ou PNG",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "codigo-de-barras",
+        "ean",
+        "code128",
+        "itf",
+        "svg"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/codigo_barras.ofs",
+          "file": "codigo-barras-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-codigo-barras-0.1.0/codigo-barras-0.1.0.tar.gz",
+          "sha256": "19439c46e81a16dc1a2eed66dc33ae5632b5a9c0b8db3bd541f93fad3f720be9",
+          "size": 8011,
+          "deps": {
+            "imagem-png": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "jsonrpc",
+      "description": "Servidor e cliente JSON-RPC 2.0, com lotes e transporte por entrada e saida padrao (MCP e LSP)",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "jsonrpc",
+        "rpc",
+        "mcp",
+        "lsp",
+        "protocolo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/jsonrpc.ofs",
+          "file": "jsonrpc-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jsonrpc-0.1.0/jsonrpc-0.1.0.tar.gz",
+          "sha256": "d70b18d64d5faf1bf968946eca607e94315e67d37cb69524ccfe28aa128cce30",
+          "size": 8030
+        }
+      }
+    },
+    {
+      "name": "openapi",
+      "description": "Gera a descricao OpenAPI 3.1 a partir das rotas do ofsweb e dos esquemas do pacote schema",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "openapi",
+        "swagger",
+        "api",
+        "documentacao",
+        "ofsweb"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/openapi.ofs",
+          "file": "openapi-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-openapi-0.1.0/openapi-0.1.0.tar.gz",
+          "sha256": "b7e0d9aaa7adbfbe8af6e1e783d33f0300de2dede2812224f402d37de1e86697",
+          "size": 7752,
+          "deps": {
+            "ofsweb": "^0.1.0",
+            "schema": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "postgres",
+      "description": "Cliente PostgreSQL pelo protocolo de rede 3.0: consultas com parametros, transacoes, SCRAM e MD5",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "postgres",
+        "banco",
+        "sql",
+        "scram",
+        "cliente"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/postgres.ofs",
+          "file": "postgres-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-postgres-0.1.0/postgres-0.1.0.tar.gz",
+          "sha256": "e4e2c8795fa907eceaff65e8423ac1bb505bd902c7add3af2b92000033c6588a",
+          "size": 12557,
+          "deps": {
+            "hmac": "^0.1.0",
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "pix",
+      "description": "Codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "pix",
+        "brcode",
+        "qrcode",
+        "brasil",
+        "pagamento"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/pix.ofs",
+          "file": "pix-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pix-0.1.0/pix-0.1.0.tar.gz",
+          "sha256": "2e9f9ed61bc2d490da128564861310d00a3b2bd86964b041816e7ccd8fb58d36",
+          "size": 8006,
+          "deps": {
+            "crc": "^0.1.0",
+            "docs-br": "^0.1.0",
+            "qrcode": "^0.1.1"
+          }
+        }
+      }
+    },
+    {
+      "name": "s3",
+      "description": "Cliente de armazenamento compativel com S3 (AWS, MinIO, R2): envia, baixa, apaga, lista e assina URLs",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "s3",
+        "aws",
+        "minio",
+        "armazenamento",
+        "sigv4"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/s3.ofs",
+          "file": "s3-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-s3-0.1.0/s3-0.1.0.tar.gz",
+          "sha256": "0a20e7c66535dd9c5fc8fa245f38fe101dd798ae9b04f99b5b1e71e613a39007",
+          "size": 9063,
+          "deps": {
+            "codificacao": "^0.2.0",
+            "hmac": "^0.1.0",
+            "https-cliente": "^0.1.1",
+            "url": "^0.1.1",
+            "xml": "^0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "oauth2",
+      "description": "Login com conta de terceiros por OAuth 2.0 (authorization code com PKCE) e renovacao de token",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "oauth2",
+        "pkce",
+        "login",
+        "openid",
+        "autenticacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/oauth2.ofs",
+          "file": "oauth2-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-oauth2-0.1.0/oauth2-0.1.0.tar.gz",
+          "sha256": "8e8f00eaa0cf099d0df3ff21b6ae5d1a8ddcac4d55931f9256fbe82a30676c4e",
+          "size": 7888,
+          "deps": {
+            "codificacao": "^0.2.0",
+            "https-cliente": "^0.1.1",
+            "url": "^0.1.1"
+          }
         }
       }
     }
