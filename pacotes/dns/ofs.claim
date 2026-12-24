@@ -1,5 +1,5 @@
 name = dns
-version = 0.1.0
+version = 0.1.1
 description = Consultas DNS: A, AAAA, CNAME, MX, TXT, NS, PTR e SRV
 author = AdamGabriel1
 license = Apache-2.0

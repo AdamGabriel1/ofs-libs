@@ -1,5 +1,5 @@
 name = syslog
-version = 0.1.0
+version = 0.1.1
 description = Envio de mensagens syslog RFC 5424 por UDP
 author = AdamGabriel1
 license = Apache-2.0

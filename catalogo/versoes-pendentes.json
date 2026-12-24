@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "name": "dns",
+    "versao": "0.1.1",
+    "motivo": "Publicação em andamento: troca net.udp_* por socket direto"
+  },
+  {
+    "name": "ntp",
+    "versao": "0.1.1",
+    "motivo": "Publicação em andamento: troca net.udp_* por socket direto"
+  },
+  {
+    "name": "syslog",
+    "versao": "0.1.1",
+    "motivo": "Publicação em andamento: troca net.udp_* por socket direto"
+  }
+]
