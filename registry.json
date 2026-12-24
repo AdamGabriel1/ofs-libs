@@ -6795,6 +6795,36 @@
           }
         }
       }
+    },
+    {
+      "name": "trava-distribuida",
+      "description": "Trava com prazo entre processos e maquinas, sobre Redis",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "trava",
+        "lock",
+        "redis",
+        "distribuido"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/trava_distribuida.ofs",
+          "file": "trava-distribuida-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-trava-distribuida-0.1.0/trava-distribuida-0.1.0.tar.gz",
+          "sha256": "c7a6eb1e8046f857ceb2927a16f9a12bfb6798c027b52a416caa8f1ec8317403",
+          "size": 6396,
+          "deps": {
+            "redis": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
