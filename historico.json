@@ -264,6 +264,18 @@
     "url_roundtrip.ofs": 108.399
    },
    "total_ms": 352.876
+  },
+  {
+   "commit": "3e29210e3d68c83a43609bc99c7b578e1d8292fc",
+   "data": "2026-12-23T23:53:36-04:00",
+   "ofs": "ofs ci",
+   "runs": 5,
+   "programas": {
+    "csv_roundtrip.ofs": 140.079,
+    "semver_cmp.ofs": 134.016,
+    "url_roundtrip.ofs": 130.988
+   },
+   "total_ms": 405.083
   }
  ]
 }
