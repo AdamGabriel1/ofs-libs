@@ -6286,6 +6286,36 @@
           }
         }
       }
+    },
+    {
+      "name": "opml",
+      "description": "Listas de assinaturas de feeds em OPML",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "opml",
+        "feed",
+        "rss",
+        "xml"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/opml.ofs",
+          "file": "opml-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-opml-0.1.0/opml-0.1.0.tar.gz",
+          "sha256": "e74dc43cf968cf7b6178b38177f1258ae4f178289ddd4939e03813be86cb11ea",
+          "size": 6537,
+          "deps": {
+            "xml": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
