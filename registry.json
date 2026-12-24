@@ -6256,6 +6256,36 @@
           }
         }
       }
+    },
+    {
+      "name": "ntp",
+      "description": "Hora de um servidor NTP e desvio do relogio local",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "ntp",
+        "hora",
+        "relogio",
+        "rede"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/ntp.ofs",
+          "file": "ntp-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ntp-0.1.0/ntp-0.1.0.tar.gz",
+          "sha256": "8970aaf23d48e0cd9fe610278776cdb3f021031e47c398c56e7727342b6a7c6c",
+          "size": 6374,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
     }
   ]
 }

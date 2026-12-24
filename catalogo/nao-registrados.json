@@ -1,9 +1,5 @@
 [
   {
-    "name": "ntp",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "opml",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },
