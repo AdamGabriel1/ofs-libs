@@ -5802,6 +5802,36 @@
           }
         }
       }
+    },
+    {
+      "name": "eml",
+      "description": "Montagem e leitura de mensagens de e-mail MIME com HTML e anexos",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "eml",
+        "mime",
+        "email",
+        "anexo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/eml.ofs",
+          "file": "eml-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-eml-0.1.0/eml-0.1.0.tar.gz",
+          "sha256": "e896de5f17f3c8f34c4ae6360f8a5a501de273425ea12fea2fa5462456236ee4",
+          "size": 10865,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
     }
   ]
 }
