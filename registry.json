@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "packages": [
     {
       "name": "regex",
@@ -5004,6 +5004,34 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-legendas-0.1.0/legendas-0.1.0.tar.gz",
           "sha256": "91099b9abcc5a372aa2af2eeb3e03e967585f76e6bb317967928fcb4ecd2d74a",
           "size": 7482
+        }
+      }
+    },
+    {
+      "name": "grafico",
+      "description": "Graficos de linhas e barras em SVG, e sparkline e barras em texto para o terminal",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "grafico",
+        "svg",
+        "sparkline",
+        "terminal",
+        "chart"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/grafico.ofs",
+          "file": "grafico-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-grafico-0.1.0/grafico-0.1.0.tar.gz",
+          "sha256": "85c7b7f8723e06dbd2aa374ec85625be0ffeedaca6e1fa52dd0019772d05bc08",
+          "size": 8229
         }
       }
     }
