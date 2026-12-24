@@ -5399,6 +5399,39 @@
           }
         }
       }
+    },
+    {
+      "name": "oauth2",
+      "description": "Login com conta de terceiros por OAuth 2.0 (authorization code com PKCE) e renovacao de token",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "oauth2",
+        "pkce",
+        "login",
+        "openid",
+        "autenticacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/oauth2.ofs",
+          "file": "oauth2-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-oauth2-0.1.0/oauth2-0.1.0.tar.gz",
+          "sha256": "8e8f00eaa0cf099d0df3ff21b6ae5d1a8ddcac4d55931f9256fbe82a30676c4e",
+          "size": 7888,
+          "deps": {
+            "codificacao": "^0.2.0",
+            "https-cliente": "^0.1.1",
+            "url": "^0.1.1"
+          }
+        }
+      }
     }
   ]
 }
