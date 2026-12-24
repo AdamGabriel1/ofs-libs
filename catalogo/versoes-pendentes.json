@@ -1,5 +1,12 @@
 [
-  { "name": "http-cliente", "versao": "0.1.1", "motivo": "aguardando release pelo mantenedor" },
-  { "name": "https-cliente", "versao": "0.1.1", "motivo": "aguardando release pelo mantenedor" },
-  { "name": "qrcode", "versao": "0.1.1", "motivo": "aguardando release pelo mantenedor" }
+  {
+    "name": "https-cliente",
+    "versao": "0.1.1",
+    "motivo": "aguardando release pelo mantenedor"
+  },
+  {
+    "name": "qrcode",
+    "versao": "0.1.1",
+    "motivo": "aguardando release pelo mantenedor"
+  }
 ]
