@@ -6347,6 +6347,33 @@
           }
         }
       }
+    },
+    {
+      "name": "partidas-dobradas",
+      "description": "Razao contabil por partidas dobradas, com hierarquia de contas, saldos e balancete",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "contabilidade",
+        "razao",
+        "partidas dobradas",
+        "financas"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/partidas_dobradas.ofs",
+          "file": "partidas-dobradas-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-partidas-dobradas-0.1.0/partidas-dobradas-0.1.0.tar.gz",
+          "sha256": "9ec22516b44e945b582ae8939a1ae16890259b903bf001209c6391a1a4df173e",
+          "size": 6853
+        }
+      }
     }
   ]
 }
