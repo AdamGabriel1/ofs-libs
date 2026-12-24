@@ -6226,6 +6226,36 @@
           }
         }
       }
+    },
+    {
+      "name": "mysql",
+      "description": "Cliente MySQL e MariaDB pelo protocolo de rede, com parametros e TLS",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "mysql",
+        "mariadb",
+        "banco",
+        "sql"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/mysql.ofs",
+          "file": "mysql-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mysql-0.1.0/mysql-0.1.0.tar.gz",
+          "sha256": "4e076d6035f797f3897d7e2b213cbd4e66bc3b7815aba497b303224dc99bc222",
+          "size": 11451,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
