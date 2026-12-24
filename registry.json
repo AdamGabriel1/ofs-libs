@@ -6542,6 +6542,33 @@
           "size": 5814
         }
       }
+    },
+    {
+      "name": "regressao",
+      "description": "Regressao linear simples e multipla por minimos quadrados, com R2",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "regressao",
+        "minimos quadrados",
+        "estatistica",
+        "previsao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/regressao.ofs",
+          "file": "regressao-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-regressao-0.1.0/regressao-0.1.0.tar.gz",
+          "sha256": "8e68c7a9ea3c04b04a6dff0f0f4850eabd63ef25eeb0442b2d73407d2b1845f4",
+          "size": 6180
+        }
+      }
     }
   ]
 }
