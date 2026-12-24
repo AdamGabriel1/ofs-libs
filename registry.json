@@ -5711,6 +5711,37 @@
           "size": 5973
         }
       }
+    },
+    {
+      "name": "dinheiro-extrato",
+      "description": "Conciliacao bancaria: casa lancamentos de extrato OFX com boletos, Pix e contas esperadas",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "conciliacao",
+        "extrato",
+        "ofx",
+        "pix",
+        "boleto"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/dinheiro_extrato.ofs",
+          "file": "dinheiro-extrato-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dinheiro-extrato-0.1.0/dinheiro-extrato-0.1.0.tar.gz",
+          "sha256": "52e570503a9de52f13f221ddf0d87715d3fbc65c7d02a7d07fc1887a4eeaec21",
+          "size": 7018,
+          "deps": {
+            "ofx": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
