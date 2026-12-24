@@ -5208,6 +5208,37 @@
           }
         }
       }
+    },
+    {
+      "name": "codigo-barras",
+      "description": "Gera EAN-13, EAN-8, Code 128 e ITF (boleto) em SVG ou PNG",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "codigo-de-barras",
+        "ean",
+        "code128",
+        "itf",
+        "svg"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/codigo_barras.ofs",
+          "file": "codigo-barras-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-codigo-barras-0.1.0/codigo-barras-0.1.0.tar.gz",
+          "sha256": "19439c46e81a16dc1a2eed66dc33ae5632b5a9c0b8db3bd541f93fad3f720be9",
+          "size": 8011,
+          "deps": {
+            "imagem-png": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
