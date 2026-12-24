@@ -14,22 +14,26 @@
   {
     "name": "agrupamento",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "amostragem",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "arquivo-atomico",
@@ -142,12 +146,14 @@
   {
     "name": "bencode",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "bigint",
@@ -176,22 +182,26 @@
   {
     "name": "bitset",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "bk-tree",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "blake2",
@@ -256,12 +266,14 @@
   {
     "name": "cabecalhos-seguranca",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "cache-http",
@@ -326,12 +338,14 @@
   {
     "name": "chave-api",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "circuit-breaker",
@@ -348,12 +362,14 @@
   {
     "name": "classificador",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "cli",
@@ -370,12 +386,14 @@
   {
     "name": "cnab",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "codificacao",
@@ -477,12 +495,14 @@
   {
     "name": "count-min",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "crc",
@@ -619,22 +639,26 @@
   {
     "name": "dinheiro-extrato",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "dns",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "docs-br",
@@ -663,12 +687,14 @@
   {
     "name": "docx",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "ed25519",
@@ -685,12 +711,14 @@
   {
     "name": "eml",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "entrada-terminal",
@@ -719,12 +747,14 @@
   {
     "name": "epub",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "estatistica",
@@ -741,12 +771,14 @@
   {
     "name": "etag",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "etl",
@@ -931,12 +963,14 @@
   {
     "name": "geojson",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "glob",
@@ -953,12 +987,14 @@
   {
     "name": "gpx",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "grafico",
@@ -987,22 +1023,26 @@
   {
     "name": "graphql",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "gtin",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "hash-consistente",
@@ -1092,12 +1132,14 @@
   {
     "name": "http-range",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "https-cliente",
@@ -1175,12 +1217,14 @@
   {
     "name": "idempotencia",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "imagem-png",
@@ -1197,12 +1241,14 @@
   {
     "name": "imap",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "imutavel",
@@ -1231,12 +1277,14 @@
   {
     "name": "inscricao-estadual",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "ip-rede",
@@ -1313,12 +1361,14 @@
   {
     "name": "juros",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "jwt",
@@ -1467,12 +1517,14 @@
   {
     "name": "markov",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "matriz",
@@ -1489,22 +1541,26 @@
   {
     "name": "memcached",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "merkle",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "metricas",
@@ -1618,12 +1674,14 @@
   {
     "name": "mysql",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "negociacao-http",
@@ -1664,12 +1722,14 @@
   {
     "name": "ntp",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "numero-extenso",
@@ -1806,12 +1866,14 @@
   {
     "name": "opml",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "ordenacao",
@@ -1840,32 +1902,38 @@
   {
     "name": "outbox",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "partidas-dobradas",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "paseto",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "patch",
@@ -1906,12 +1974,14 @@
   {
     "name": "pis-titulo",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "pix",
@@ -1928,12 +1998,14 @@
   {
     "name": "placa",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "plural-pt",
@@ -1950,12 +2022,14 @@
   {
     "name": "po",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "pool-conexoes",
@@ -2045,12 +2119,14 @@
   {
     "name": "quadtree",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "radical-pt",
@@ -2091,12 +2167,14 @@
   {
     "name": "rateio",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "ratelimit",
@@ -2150,12 +2228,14 @@
   {
     "name": "regressao",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "retry",
@@ -2185,12 +2265,14 @@
   {
     "name": "rope",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "s3",
@@ -2207,12 +2289,14 @@
   {
     "name": "saga",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "schema",
@@ -2326,22 +2410,26 @@
   {
     "name": "snowflake",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "sped",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "sql-construtor",
@@ -2419,22 +2507,26 @@
   {
     "name": "stomp",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "syslog",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "tabela",
@@ -2451,12 +2543,14 @@
   {
     "name": "tabelas-fiscais",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "tar",
@@ -2569,12 +2663,14 @@
   {
     "name": "torrent",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "totp",
@@ -2591,12 +2687,14 @@
   {
     "name": "trava-distribuida",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "trie",
@@ -2735,12 +2833,14 @@
   {
     "name": "xlsx",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+    "motivo": ""
   },
   {
     "name": "xml",
