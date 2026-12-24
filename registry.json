@@ -5951,6 +5951,33 @@
           }
         }
       }
+    },
+    {
+      "name": "graphql",
+      "description": "Leitura e execucao de consultas GraphQL sobre JSON ou funcoes proprias",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "graphql",
+        "api",
+        "consulta",
+        "json"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/graphql.ofs",
+          "file": "graphql-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-graphql-0.1.0/graphql-0.1.0.tar.gz",
+          "sha256": "eca887996ce2271610455da3c201920aa8ea3a3cee27312e1958f67bc4d3cc12",
+          "size": 9993
+        }
+      }
     }
   ]
 }
