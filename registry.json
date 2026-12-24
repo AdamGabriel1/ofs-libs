@@ -4839,6 +4839,33 @@
           "size": 6523
         }
       }
+    },
+    {
+      "name": "union-find",
+      "description": "Conjuntos disjuntos (union-find) com uniao por tamanho e compressao de caminho",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "union-find",
+        "conjuntos",
+        "grafo",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-23",
+          "channel": "beta",
+          "main": "lib/union_find.ofs",
+          "file": "union-find-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-union-find-0.1.0/union-find-0.1.0.tar.gz",
+          "sha256": "b10ebce55887d3d4ab4d63e7db3a290a159d0797f716736dc7b8a256af9d77dc",
+          "size": 5561
+        }
+      }
     }
   ]
 }
