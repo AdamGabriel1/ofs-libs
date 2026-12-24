@@ -1,0 +1,17 @@
+attach {F:../lib/protobuf.ofs}
+
+// message Pessoa { string nome = 1; int32 idade = 2; }
+core main() {
+    forge b: Array<stone> = [];
+    pb_texto(b, 1, "Ana");
+    pb_inteiro(b, 2, 30);
+
+    forge l: PbLeitor = pb_leitor(b);
+    forge c: PbCampo = pb_le(l);
+    while (c.ok && !c.fim) {
+        if (c.numero == 1) { forge t: PbTexto = pb_de_texto(c.bytes); echo(t.valor); }    // Ana
+        else if (c.numero == 2) { echo(c.v); }                                           // 30
+        c = pb_le(l);
+    }
+    if (!c.ok) { echo(c.erro); }
+}

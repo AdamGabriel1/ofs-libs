@@ -1,0 +1,227 @@
+// s3: envia, baixa, apaga e lista objetos em armazenamento compativel com S3 (AWS, MinIO, R2, B2), com assinatura AWS Signature V4.
+// So objetos de texto: conteudo com byte zero nao passa por obsidian. Para binario, gere um endereco com s3_url e use outro cliente.
+// O endereco da conta ja inclui o bucket: "https://BUCKET.s3.REGIAO.amazonaws.com" ou "https://host/BUCKET".
+claim rift
+attach {chrono}
+attach {sha256}
+attach {codificacao}
+attach {F:../../hmac/lib/hmac.ofs}
+attach {F:../../https-cliente/lib/https_cliente.ofs}
+attach {F:../../url/lib/url.ofs}
+attach {F:../../xml/lib/xml.ofs}
+
+// token: so para credenciais temporarias. http:// so e aceito em 127.0.0.1 e localhost.
+monolith S3Conta { endereco: obsidian  regiao: obsidian  chave: obsidian  segredo: obsidian  token: obsidian  ms: stone  ca: obsidian }
+monolith S3Res { ok: bool  erro: obsidian  status: stone  corpo: obsidian }
+// proxima: passe em `continua` para a pagina seguinte; vazia quando acabou
+monolith S3Lista { ok: bool  erro: obsidian  chaves: Array<obsidian>  tamanhos: Array<stone>  proxima: obsidian }
+monolith _S3Alvo { ok: bool  https: bool  host: obsidian  base: obsidian }
+
+// Conta. Em servicos que nao usam regiao, "us-east-1" ou "auto" costuma servir.
+vein s3_conta(endereco: obsidian, regiao: obsidian, chave: obsidian, segredo: obsidian) -> S3Conta {
+    forge c: S3Conta;
+    c.endereco = endereco; c.regiao = regiao; c.chave = chave; c.segredo = segredo; c.token = ""; c.ms = 30000; c.ca = "";
+    return c;
+}
+
+vein _s3_alvo(c: S3Conta) -> _S3Alvo {
+    forge a: _S3Alvo;
+    a.ok = false; a.https = true; a.host = ""; a.base = "";
+    forge u: UrlPartes = url_divide(c.endereco);
+    if (!u.ok || u.query != "" || u.fragmento != "") { return a; }
+    if (u.esquema == "http") {
+        a.https = false;
+        if (u.host != "127.0.0.1" && u.host != "localhost") { return a; }
+    } else if (u.esquema != "https") { return a; }
+    a.host = u.host;
+    // igual ao Host que os clientes HTTP enviam: sem a porta padrao
+    if (u.porta > 0 && !((a.https && u.porta == 443) || (!a.https && u.porta == 80))) { a.host = a.host + ":" + u.porta; }
+    a.base = u.caminho;
+    while (ofs_str_len(a.base) > 0 && ofs_str_char_at(a.base, ofs_str_len(a.base) - 1) == 47) { a.base = ofs_str_substr(a.base, 0, ofs_str_len(a.base) - 1); }
+    a.ok = true;
+    return a;
+}
+
+// Nome do objeto no caminho: tudo codificado, menos a barra.
+vein _s3_caminho(objeto: obsidian) -> obsidian {
+    forge r: obsidian = "/";
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(objeto)) {
+        if (ofs_str_char_at(objeto, i) == 47) { r = r + url_codifica(ofs_str_substr(objeto, ini, i - ini)) + "/"; ini = i + 1; }
+        i = i + 1;
+    }
+    return r + url_codifica(ofs_str_substr(objeto, ini, i - ini));
+}
+
+vein _s3_sha(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    fracture { r = sha256.bytes(s as stone, ofs_str_len(s)); }
+    return r;
+}
+
+// HMAC de `texto` com a chave `k`, gravado em `saida` (32 bytes).
+fracture vein _s3_mac(k: *stone, nk: stone, texto: obsidian, saida: *stone) -> void {
+    forge m: *stone = hmac_buf_de_texto(texto);
+    hmac_sha256_raw(k, nk, m, ofs_str_len(texto), saida);
+    ofs_free(m);
+}
+
+// Assinatura V4 em hexadecimal. `cabecalhos` sao as linhas "nome:valor\n" em minusculas e em ordem; `assinados`, os nomes separados por ";". `instante` tem a forma 20130524T000000Z.
+fracture vein s3_assinatura(c: S3Conta, metodo: obsidian, caminho: obsidian, query: obsidian, cabecalhos: obsidian, assinados: obsidian, hash_corpo: obsidian, instante: obsidian) -> obsidian {
+    forge dia: obsidian = ofs_str_substr(instante, 0, 8);
+    forge canonico: obsidian = metodo + "\n" + caminho + "\n" + query + "\n" + cabecalhos + "\n" + assinados + "\n" + hash_corpo;
+    forge texto: obsidian = "AWS4-HMAC-SHA256\n" + instante + "\n" + dia + "/" + c.regiao + "/s3/aws4_request\n" + _s3_sha(canonico);
+    forge k0: *stone = hmac_buf_de_texto("AWS4" + c.segredo);
+    forge n0: stone = ofs_str_len(c.segredo) + 4;
+    forge a: *stone = ofs_alloc(33);
+    forge b: *stone = ofs_alloc(33);
+    _s3_mac(k0, n0, dia, a);
+    _s3_mac(a, 32, c.regiao, b);
+    _s3_mac(b, 32, "s3", a);
+    _s3_mac(a, 32, "aws4_request", b);
+    _s3_mac(b, 32, texto, a);
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < 32) {
+        forge v: stone = cod_get8(a, i);
+        r = r + ofs_str_substr("0123456789abcdef", v >> 4, 1) + ofs_str_substr("0123456789abcdef", v & 15, 1);
+        i = i + 1;
+    }
+    cod_zero(k0, n0); cod_zero(a, 33); cod_zero(b, 33);
+    ofs_free(k0); ofs_free(a); ofs_free(b);
+    return r;
+}
+
+vein _s3_instante(t: stone) -> obsidian { return chrono.format(t, "%Y%m%dT%H%M%SZ"); }
+
+vein _s3_erro(erro: obsidian, status: stone) -> S3Res {
+    forge r: S3Res;
+    r.ok = false; r.erro = erro; r.status = status; r.corpo = "";
+    return r;
+}
+
+// Texto do primeiro elemento com esse nome cujo pai e `pai` (-2 = qualquer pai).
+vein _s3_tag(d: Xml, nome: obsidian, pai: stone) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_array_len(d.tipo)) {
+        if (d.tipo[i] == 0 && d.nome[i] == nome && (pai == -2 || d.pai[i] == pai)) {
+            if (i + 1 < ofs_array_len(d.tipo) && d.tipo[i + 1] == 1 && d.pai[i + 1] == i) { return d.texto[i + 1]; }
+            return "";
+        }
+        i = i + 1;
+    }
+    return "";
+}
+
+vein _s3_pede(c: S3Conta, metodo: obsidian, objeto: obsidian, query: obsidian, corpo: obsidian, extras: Array<obsidian>) -> S3Res {
+    forge a: _S3Alvo = _s3_alvo(c);
+    if (!a.ok) { return _s3_erro("endereco invalido", 0); }
+    forge t: obsidian = _s3_instante(chrono.unix());
+    forge h: obsidian = _s3_sha(corpo);
+    forge cab: obsidian = "host:" + a.host + "\nx-amz-content-sha256:" + h + "\nx-amz-date:" + t + "\n";
+    forge nomes: obsidian = "host;x-amz-content-sha256;x-amz-date";
+    forge cabs: Array<obsidian> = ["x-amz-content-sha256: " + h, "x-amz-date: " + t];
+    if (c.token != "") {
+        cab = cab + "x-amz-security-token:" + c.token + "\n";
+        nomes = nomes + ";x-amz-security-token";
+        ofs_array_push(cabs, "x-amz-security-token: " + c.token);
+    }
+    forge caminho: obsidian = a.base + _s3_caminho(objeto);
+    forge s: obsidian = "";
+    fracture { s = s3_assinatura(c, metodo, caminho, query, cab, nomes, h, t); }
+    ofs_array_push(cabs, "Authorization: AWS4-HMAC-SHA256 Credential=" + c.chave + "/" + ofs_str_substr(t, 0, 8) + "/" + c.regiao + "/s3/aws4_request, SignedHeaders=" + nomes + ", Signature=" + s);
+    cycle (x in extras) { ofs_array_push(cabs, x); }
+    forge alvo: obsidian = a.host + caminho;
+    if (query != "") { alvo = alvo + "?" + query; }
+    forge r: HttpResposta;
+    if (a.https) { fracture { r = https.pedido(metodo, "https://" + alvo, corpo, cabs, c.ms, c.ca); } }
+    // sem seguir redirecionamento: a assinatura so vale para este endereco
+    else { r = http.pedido(metodo, "http://" + alvo, corpo, cabs, c.ms, 0); }
+    if (!r.ok) { return _s3_erro("rede: " + r.erro, 0); }
+    if (r.status >= 200 && r.status < 300) { forge o: S3Res = _s3_erro("", r.status); o.ok = true; o.corpo = r.corpo; return o; }
+    forge d: Xml = xml_parse(r.corpo);
+    forge cod: obsidian = "";
+    if (d.ok) { cod = _s3_tag(d, "Code", 0); }
+    if (cod == "") { cod = "status " + r.status; }
+    return _s3_erro(cod, r.status);
+}
+
+vein _s3_objeto_ok(o: obsidian) -> bool { return o != "" && ofs_str_len(o) <= 1024; }
+
+vein _s3_inteiro(s: obsidian) -> stone {
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { v = v * 10 + ofs_str_char_at(s, i) - 48; i = i + 1; }
+    return v;
+}
+
+// Grava um objeto de texto, trocando o que existir com o mesmo nome.
+vein s3_envia(c: S3Conta, objeto: obsidian, corpo: obsidian, tipo: obsidian = "text/plain; charset=utf-8") -> S3Res {
+    if (!_s3_objeto_ok(objeto)) { return _s3_erro("nome de objeto invalido", 0); }
+    return _s3_pede(c, "PUT", objeto, "", corpo, ["Content-Type: " + tipo]);
+}
+
+// Le um objeto de texto. Se nao existir, erro "NoSuchKey".
+vein s3_baixa(c: S3Conta, objeto: obsidian) -> S3Res {
+    if (!_s3_objeto_ok(objeto)) { return _s3_erro("nome de objeto invalido", 0); }
+    forge nada: Array<obsidian> = [];
+    return _s3_pede(c, "GET", objeto, "", "", nada);
+}
+
+// Apaga um objeto. O S3 responde sucesso mesmo se ele nao existir.
+vein s3_apaga(c: S3Conta, objeto: obsidian) -> S3Res {
+    // nome vazio viraria um pedido para apagar o bucket
+    if (!_s3_objeto_ok(objeto)) { return _s3_erro("nome de objeto invalido", 0); }
+    forge nada: Array<obsidian> = [];
+    return _s3_pede(c, "DELETE", objeto, "", "", nada);
+}
+
+// Lista objetos cujo nome comeca com `prefixo`, em paginas de ate `max` (1 a 1000). `continua` e a `proxima` da pagina anterior.
+vein s3_lista(c: S3Conta, prefixo: obsidian = "", continua: obsidian = "", max: stone = 100) -> S3Lista {
+    forge l: S3Lista;
+    l.ok = false; l.erro = ""; l.chaves = []; l.tamanhos = []; l.proxima = "";
+    if (max < 1 || max > 1000) { l.erro = "max deve ficar entre 1 e 1000"; return l; }
+    // a assinatura exige os parametros em ordem alfabetica
+    forge q: obsidian = "list-type=2&max-keys=" + max;
+    if (continua != "") { q = "continuation-token=" + url_codifica(continua) + "&" + q; }
+    if (prefixo != "") { q = q + "&prefix=" + url_codifica(prefixo); }
+    forge nada: Array<obsidian> = [];
+    forge r: S3Res = _s3_pede(c, "GET", "", q, "", nada);
+    if (!r.ok) { l.erro = r.erro; return l; }
+    forge d: Xml = xml_parse(r.corpo);
+    if (!d.ok || d.nome[0] != "ListBucketResult") { l.erro = "resposta que nao e uma listagem"; return l; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(d.tipo)) {
+        // texto de Key e Size dentro de Contents
+        if (d.tipo[i] == 1) {
+            forge e: stone = d.pai[i];
+            if (d.pai[e] >= 0 && d.nome[d.pai[e]] == "Contents") {
+                if (d.nome[e] == "Key") { ofs_array_push(l.chaves, d.texto[i]); }
+                if (d.nome[e] == "Size") { ofs_array_push(l.tamanhos, _s3_inteiro(d.texto[i])); }
+            }
+        }
+        i = i + 1;
+    }
+    if (ofs_array_len(l.chaves) != ofs_array_len(l.tamanhos)) { l.erro = "listagem incompleta"; return l; }
+    l.proxima = _s3_tag(d, "NextContinuationToken", 0);
+    l.ok = true;
+    return l;
+}
+
+// Endereco assinado, que qualquer um pode usar ate vencer: "GET" para baixar ou "PUT" para enviar sem conhecer as credenciais.
+// `segundos` de 1 a 604800 (7 dias); `agora` e o relogio em segundos Unix. "" se algo for invalido.
+vein s3_url(c: S3Conta, metodo: obsidian, objeto: obsidian, segundos: stone, agora: stone) -> obsidian {
+    forge a: _S3Alvo = _s3_alvo(c);
+    if (!a.ok || !_s3_objeto_ok(objeto) || segundos < 1 || segundos > 604800) { return ""; }
+    forge t: obsidian = _s3_instante(agora);
+    forge q: obsidian = "X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=" + url_codifica(c.chave + "/" + ofs_str_substr(t, 0, 8) + "/" + c.regiao + "/s3/aws4_request") + "&X-Amz-Date=" + t + "&X-Amz-Expires=" + segundos;
+    if (c.token != "") { q = q + "&X-Amz-Security-Token=" + url_codifica(c.token); }
+    q = q + "&X-Amz-SignedHeaders=host";
+    forge caminho: obsidian = a.base + _s3_caminho(objeto);
+    forge s: obsidian = "";
+    fracture { s = s3_assinatura(c, metodo, caminho, q, "host:" + a.host + "\n", "host", "UNSIGNED-PAYLOAD", t); }
+    forge esquema: obsidian = "https://";
+    if (!a.https) { esquema = "http://"; }
+    return esquema + a.host + caminho + "?" + q + "&X-Amz-Signature=" + s;
+}

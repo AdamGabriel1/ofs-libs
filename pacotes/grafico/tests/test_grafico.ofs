@@ -1,0 +1,63 @@
+// Testes do grafico. O XML do SVG e conferido com o pacote xml.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../../xml/lib/xml.ofs}
+attach {F:../lib/grafico.ofs}
+
+vein tem(s: obsidian, t: obsidian) -> bool { return ofs_str_contains(s, t); }
+
+vein conta(s: obsidian, t: obsidian) -> stone {
+    forge n: stone = 0;
+    forge i: stone = 0;
+    while (i + ofs_str_len(t) <= ofs_str_len(s)) { if (ofs_str_substr(s, i, ofs_str_len(t)) == t) { n = n + 1; } i = i + 1; }
+    return n;
+}
+
+vein escala(lo: crystal, hi: crystal) -> obsidian {
+    forge e: GrafEscala = graf_escala(lo, hi);
+    return "" + e.min + " " + e.max + " " + e.passo;
+}
+
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("faisca", graf_faisca([0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]), "▁▂▃▄▅▆▇█");
+    ofstest_igual("faisca de iguais", graf_faisca([3.0, 3.0]), "▁▁");
+    forge nada: Array<crystal> = [];
+    ofstest_igual("faisca vazia", graf_faisca(nada), "");
+    ofstest_igual("faisca com negativos", graf_faisca([-1.0, 1.0]), "▁█");
+    ofstest_igual("barras em texto", graf_barras_texto(["a", "ção"], [2.0, 1.5], 4), "a   ████ 2\nção ███ 1.5\n");
+    ofstest_igual("barras zeradas", graf_barras_texto(["a"], [0.0], 4), "a  0\n");
+    ofstest_igual("escala", escala(0.0, 100.0), "0.0 100.0 20.0");
+    ofstest_igual("escala com negativos", escala(-3.0, 7.0), "-4.0 8.0 2.0");
+    ofstest_igual("escala de um valor so", escala(5.0, 5.0), "5.0 6.0 0.2");
+
+    forge g: Grafico = graf_novo("Vendas <2026> & \"metas\"", ["jan", "fev", "mar"]);
+    graf_serie(g, "loja", [10.0, 20.0, 15.0]);
+    graf_serie(g, "site", [5.0, -5.0, 30.0]);
+    forge l: obsidian = graf_linhas(g);
+    forge b: obsidian = graf_barras(g);
+    forge xl: Xml = xml_parse(l);
+    forge xb: Xml = xml_parse(b);
+    ofstest_check("svg de linhas e XML valido", xl.ok);
+    ofstest_check("svg de barras e XML valido", xb.ok);
+    ofstest_igual_num("uma linha por serie", conta(l, "<polyline"), 2);
+    ofstest_igual_num("uma barra por valor", conta(b, "</title></rect>"), 6);
+    ofstest_check("titulo escapado", tem(l, "Vendas &lt;2026&gt; &amp; &quot;metas&quot;") && !tem(l, "<2026>"));
+    ofstest_check("legenda", tem(l, ">loja</text>") && tem(l, ">site</text>"));
+    // eixo de -10 a 30 em passos de 10: -5 fica abaixo da linha do zero
+    ofstest_check("eixo cobre o negativo", tem(b, ">-10</text>") && tem(b, ">0</text>") && tem(b, ">30</text>"));
+    forge p: Grafico = graf_novo("x", ["a", "b"], 200, 120);
+    graf_serie(p, "s", [50.0, 60.0]);
+    // area util de y=36 a y=72; linhas: eixo 50..60, barras: eixo 0..60
+    ofstest_check("pontos nas coordenadas certas", tem(graf_linhas(p), "points=\"91,72 153,36\""));
+    ofstest_check("barras partem do zero", tem(graf_barras(p), "y=\"36\" width=\"49.6\" height=\"36\""));
+    forge erros: stone = 0;
+    tremor { graf_serie(p, "curta", [1.0]); } catch (e) { erros = erros + 1; }
+    tremor { graf_linhas(graf_novo("x", ["a"])); } catch (e) { erros = erros + 1; }
+    forge z: crystal = 0.0;
+    tremor { graf_faisca([1.0, z / z]); } catch (e) { erros = erros + 1; }
+    tremor { graf_faisca([1.0, 1.0 / z]); } catch (e) { erros = erros + 1; }
+    tremor { graf_barras_texto(["a"], [-1.0], 4); } catch (e) { erros = erros + 1; }
+    tremor { graf_novo("x", ["a"], 10, 10); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("entradas invalidas", erros, 6);
+    ofstest_resumo();
+}

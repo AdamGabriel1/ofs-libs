@@ -1,0 +1,43 @@
+// Testes do legendas.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/legendas.ofs}
+
+core main() {
+    ofstest_iniciar();
+    ofstest_igual_num("tempo srt", leg_tempo("01:02:03,004"), 3723004);
+    ofstest_igual_num("tempo vtt sem hora", leg_tempo("02:03.004"), 123004);
+    ofstest_igual_num("mais de 99 horas", leg_tempo("100:00:00.000"), 360000000);
+    ofstest_check("tempos invalidos", leg_tempo("") == -1 && leg_tempo("00:60:00,000") == -1 && leg_tempo("00:00:60,000") == -1
+        && leg_tempo("0:00:01,000") == -1 && leg_tempo("00:00:01") == -1 && leg_tempo("00:00:0a,000") == -1 && leg_tempo("00:00:01,0x0") == -1 && leg_tempo("100:00.000") == -1);
+    ofstest_igual("tempo em texto", leg_tempo_texto(3723004, ",") + " " + leg_tempo_texto(-5, "."), "01:02:03,004 00:00:00.000");
+
+    forge srt: obsidian = "1\r\n00:00:01,000 --> 00:00:02,500\r\nOla\r\nmundo\r\n\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\n<i>fim</i>";
+    forge r: LegRes = leg_le_srt(srt);
+    ofstest_check("le srt", r.ok && ofs_array_len(r.itens) == 2);
+    forge a: Legenda = r.itens[0];
+    forge b: Legenda = r.itens[1];
+    ofstest_igual("texto de duas linhas", a.texto, "Ola\nmundo");
+    ofstest_check("tempos", a.inicio == 1000 && a.fim == 2500 && b.inicio == 3000);
+    ofstest_igual("ida e volta", leg_escreve_srt(r.itens), "1\n00:00:01,000 --> 00:00:02,500\nOla\nmundo\n\n2\n00:00:03,000 --> 00:00:04,000\n<i>fim</i>\n\n");
+    forge v: LegRes = leg_le_vtt("WEBVTT - titulo\nKind: captions\n\nNOTE um\ncomentario\n\nSTYLE\n::cue { color: red }\n\nabre\n00:01.000 --> 00:02.000 align:start line:0\nOi\n\n00:03.000 --> 00:04.000\nTchau\n");
+    ofstest_check("le vtt", v.ok && ofs_array_len(v.itens) == 2);
+    forge c: Legenda = v.itens[0];
+    ofstest_igual("id e ajustes", c.id + "|" + c.ajustes + "|" + c.texto, "abre|align:start line:0|Oi");
+    ofstest_igual("escreve vtt", leg_escreve_vtt(v.itens), "WEBVTT\n\nabre\n00:00:01.000 --> 00:00:02.000 align:start line:0\nOi\n\n00:00:03.000 --> 00:00:04.000\nTchau\n\n");
+    forge s2: LegRes = leg_le_vtt("\xEF\xBB\xBFWEBVTT\n");
+    ofstest_check("vtt so com cabecalho", s2.ok && ofs_array_len(s2.itens) == 0);
+    forge e1: LegRes = leg_le_vtt("1\n00:01.000 --> 00:02.000\nx");
+    forge e2: LegRes = leg_le_srt("1\ntexto solto\n");
+    forge e3: LegRes = leg_le_srt("1\n00:00:05,000 --> 00:00:04,000\nx");
+    ofstest_igual("erros com a linha", e1.erro + "; " + e2.erro + "; " + e3.erro, "linha 1: falta o cabecalho WEBVTT; linha 2: esperava os tempos (inicio --> fim); linha 2: tempo invalido");
+    forge d: Array<Legenda> = leg_desloca(r.itens, -1500);
+    forge d0: Legenda = d[0];
+    ofstest_check("desloca corta em zero", ofs_array_len(d) == 2 && d0.inicio == 0 && d0.fim == 1000);
+    ofstest_check("desloca descarta o que ficou antes de zero", ofs_array_len(leg_desloca(r.itens, -2500)) == 1);
+    ofstest_check("o original nao muda", a.inicio == 1000);
+    forge t: Array<Legenda> = [leg_nova(0, 1000, "a\n\nb --> c")];
+    forge volta: LegRes = leg_le_srt(leg_escreve_srt(t));
+    forge v0: Legenda = volta.itens[0];
+    ofstest_check("texto nao quebra o arquivo", ofs_array_len(volta.itens) == 1 && v0.texto == "a\nb --&gt; c");
+    ofstest_resumo();
+}

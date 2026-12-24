@@ -1,0 +1,9 @@
+name = union-find
+version = 0.1.0
+description = Conjuntos disjuntos (union-find) com uniao por tamanho e compressao de caminho
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/union_find.ofs
+channel = beta
+tags = union-find, conjuntos, grafo, algoritmos
+include = lib

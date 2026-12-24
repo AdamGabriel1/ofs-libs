@@ -1,1 +1,82 @@
-[]
+[
+  {
+    "name": "pix",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "boleto",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "nfe",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "codigo-barras",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "jsonrpc",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "openapi",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "oauth2",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "webhook",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "s3",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "postgres",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "json-pointer",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "cbor",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "protobuf",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "legendas",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "grafico",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "union-find",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "arvore-intervalos",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "hash-consistente",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "hyperloglog",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  },
+  {
+    "name": "geo",
+    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
+  }
+]

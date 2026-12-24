@@ -1,0 +1,17 @@
+attach {F:../lib/openapi.ofs}
+
+vein cria(r: Request) -> Response { return ofsweb.json(201, "{\"id\":1}"); }
+
+core main() {
+    forge a: App = ofsweb.app();
+    ofsweb.post(a, "/clientes", cria);
+
+    forge d: OaDoc = oa_novo("Loja", "1.0.0");
+    forge r: OaRota = oa_rota(d, "POST", "/clientes", "Cadastra um cliente");
+    oa_corpo(r, [schema_campo("nome", "texto", true)]);
+    oa_resposta(r, 201, "Criado", [schema_campo("id", "inteiro", true)]);
+    oa_do_app(d, a);        // completa com as rotas ainda nao descritas
+    forge texto: obsidian = oa_json(d);
+    ofsweb.get(a, "/openapi.json", geode (q: Request) -> Response { return ofsweb.json(200, texto); });
+    echo(texto);
+}

@@ -87,7 +87,15 @@ core main() {
     forge r11: HttpResposta = http.obter(base + "/lento", sem_cab(), 200, 5);
     chk("prazo de 200 ms estoura em /lento", !r11.ok);
     forge r12: HttpResposta = http.obter(base + "/chunked", sem_cab(), 2000, 5);
-    chk("chunked recusado com erro explicito", !r12.ok && ofs_str_eq(r12.erro, "chunked_nao_suportado"));
+    chk("chunked e remontado", r12.ok && ofs_str_eq(r12.corpo, "ola mundo"));
+    forge r12b: HttpResposta = http.obter(base + "/cortado", sem_cab(), 2000, 5);
+    chk("chunked sem o fim e erro", !r12b.ok && ofs_str_eq(r12b.erro, "chunked_invalido"));
+    forge cz: obsidian = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    chk("chunked com tamanho ruim e erro", !http.interpreta(cz + "zz\r\nola\r\n0\r\n\r\n").ok && !http.interpreta(cz + "9\r\nola\r\n0\r\n\r\n").ok
+        && !http.interpreta(cz + "ffffffffffffffff1\r\nola\r\n0\r\n\r\n").ok && !http.interpreta(cz).ok);
+    chk("outra codificacao de transferencia e recusada", ofs_str_eq(http.interpreta("HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nx").erro, "transferencia_nao_suportada"));
+    forge pt: HttpResposta = http.pedido("PUT", base + "/eco", "dados", sem_cab(), 2000, 0);
+    chk("PUT envia Content-Length", pt.ok && ofs_str_contains(pt.corpo, "PUT /eco HTTP/1.1") && ofs_str_contains(pt.corpo, "Content-Length: 5"));
     forge r13: HttpResposta = http.obter("http://127.0.0.1:1/", sem_cab(), 2000, 5);
     chk("conexao recusada devolve erro conexao", !r13.ok && ofs_str_eq(r13.erro, "conexao"));
 

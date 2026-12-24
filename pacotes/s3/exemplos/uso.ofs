@@ -1,0 +1,13 @@
+attach {chrono}
+attach {F:../lib/s3.ofs}
+
+core main() {
+    // em producao, leia a chave e o segredo do ambiente
+    forge c: S3Conta = s3_conta("https://meu-bucket.s3.sa-east-1.amazonaws.com", "sa-east-1", "CHAVE", "SEGREDO");
+    // forge r: S3Res = s3_envia(c, "relatorios/hoje.csv", "a;b\n1;2\n", "text/csv");
+    // if (!r.ok) { echo(r.erro); }
+
+    // endereco que baixa o arquivo sem credenciais durante 10 minutos
+    forge u: obsidian = s3_url(c, "GET", "relatorios/hoje.csv", 600, chrono.unix());
+    echo(ofs_str_contains(u, "X-Amz-Signature="));    // true
+}

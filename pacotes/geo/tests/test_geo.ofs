@@ -1,0 +1,45 @@
+// Testes do geo. Geohash de referencia: exemplos ezs42 e u4pruydqqvj (Wikipedia).
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/geo.ofs}
+
+vein perto(a: crystal, b: crystal, tol: crystal) -> bool { return a - b <= tol && b - a <= tol; }
+
+core main() {
+    ofstest_iniciar();
+    forge sp: GeoPonto = geo_ponto(-23.5505, -46.6333);
+    forge rj: GeoPonto = geo_ponto(-22.9068, -43.1729);
+    forge zero: GeoPonto = geo_ponto(0.0, 0.0);
+    // um quarto de volta: pi/2 * raio
+    ofstest_check("equador ao polo", perto(geo_distancia(zero, geo_ponto(90.0, 0.0)), 10007557.2, 1.0));
+    ofstest_check("pontos opostos", perto(geo_distancia(zero, geo_ponto(0.0, 180.0)), 20015114.4, 1.0));
+    ofstest_check("Sao Paulo ao Rio, cerca de 361 km", perto(geo_distancia(sp, rj), 360750.0, 1000.0));
+    ofstest_check("simetrica", perto(geo_distancia(sp, rj), geo_distancia(rj, sp), 0.001));
+    ofstest_check("mesmo ponto", geo_distancia(sp, sp) == 0.0);
+    ofstest_check("cruza o meridiano 180", geo_distancia(geo_ponto(0.0, 179.9), geo_ponto(0.0, -179.9)) < 23000.0);
+    ofstest_check("rumo norte e leste", perto(geo_rumo(zero, geo_ponto(1.0, 0.0)), 0.0, 0.000001) && perto(geo_rumo(zero, geo_ponto(0.0, 1.0)), 90.0, 0.000001));
+    ofstest_check("rumo oeste", perto(geo_rumo(zero, geo_ponto(0.0, -1.0)), 270.0, 0.000001));
+    forge d: GeoPonto = geo_destino(sp, geo_rumo(sp, rj), geo_distancia(sp, rj));
+    ofstest_check("destino volta ao ponto", perto(d.lat, rj.lat, 0.000001) && perto(d.lon, rj.lon, 0.000001));
+    forge w: GeoPonto = geo_destino(geo_ponto(0.0, 179.9), 90.0, 100000.0);
+    ofstest_check("destino passa de 180", w.lon < -179.0 && w.lon >= -180.0);
+    ofstest_igual("geohash", geo_hash(geo_ponto(57.64911, 10.40744), 11), "u4pruydqqvj");
+    ofstest_igual("geohash invalido", geo_hash(geo_ponto(91.0, 0.0), 5) + geo_hash(zero, 0) + geo_hash(zero, 13), "");
+    forge c: GeoCaixa = geo_hash_caixa("ezs42");
+    forge m: GeoPonto = geo_centro(c);
+    ofstest_check("caixa de ezs42", c.ok && perto(m.lat, 42.605, 0.001) && perto(m.lon, -5.603, 0.001));
+    ofstest_igual("ida e volta", geo_hash(m, 5), "ezs42");
+    forge a: GeoCaixa = geo_hash_caixa("ezs4a");
+    forge v: GeoCaixa = geo_hash_caixa("");
+    ofstest_check("caixa invalida", !a.ok && !v.ok);
+    // vizinhos de ezs42 (referencia: geohash.org)
+    forge vz: Array<obsidian> = geo_hash_vizinhos("ezs42");
+    ofstest_igual("vizinhos", vz[0] + " " + vz[1] + " " + vz[2] + " " + vz[3] + " " + vz[4] + " " + vz[5] + " " + vz[6] + " " + vz[7], "ezefx ezs48 ezs49 ezefr ezs43 ezefp ezs40 ezs41");
+    ofstest_igual_num("vizinhos no polo", ofs_array_len(geo_hash_vizinhos("u")) , 5);
+    forge q: Array<GeoPonto> = [geo_ponto(0.0, 0.0), geo_ponto(0.0, 10.0), geo_ponto(10.0, 10.0), geo_ponto(10.0, 0.0), geo_ponto(5.0, 5.0)];
+    ofstest_check("dentro", geo_dentro(geo_ponto(2.0, 5.0), q) && geo_dentro(geo_ponto(5.0, 8.0), q));
+    ofstest_check("fora, na parte concava", !geo_dentro(geo_ponto(5.0, 2.0), q) && !geo_dentro(geo_ponto(-1.0, 5.0), q));
+    forge nan: crystal = 0.0;
+    nan = nan / nan;
+    ofstest_check("validacao", geo_valido(sp) && !geo_valido(geo_ponto(0.0, 181.0)) && !geo_valido(geo_ponto(nan, 0.0)));
+    ofstest_resumo();
+}

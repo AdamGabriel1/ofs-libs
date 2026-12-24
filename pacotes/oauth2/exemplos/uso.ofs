@@ -1,0 +1,13 @@
+attach {F:../lib/oauth2.ofs}
+
+core main() {
+    forge c: O2Cliente = o2_cliente("https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
+        "id-do-cliente", "segredo-do-ambiente", "https://app.exemplo.com/volta", "openid email");
+    // 1. mande o navegador para p.url e guarde p.estado e p.verificador na sessao
+    forge p: O2Pedido = o2_inicia(c);
+    // 2. na rota /volta, confira a query recebida
+    forge v: O2Volta = o2_volta("code=abc&state=" + p.estado, p.estado);
+    echo(v.ok);    // true
+    // 3. troque o codigo pelos tokens
+    // forge t: O2Token = o2_troca(c, v.codigo, p.verificador);
+}

@@ -1,0 +1,39 @@
+// Testes do codigo-barras. As sequencias fixas foram lidas de volta com o zbarimg (zbar) quando o pacote foi escrito.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/codigo_barras.ofs}
+
+vein m(c: CodigoBarras) -> obsidian { if (c.ok) { return c.modulos; } return c.erro; }
+
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("EAN-13", m(cb_ean13("4006381333931")), "10100011010100111010111101111010001001011001101010100001010000101000010111010010000101100110101");
+    ofstest_igual("EAN-8", m(cb_ean8("96385074")), "1010001011010111101111010110111010101001110111001010001001011100101");
+    ofstest_igual("ITF", m(cb_itf("1234")), "101011101000101011100011101110100010100011101");
+    ofstest_igual("Code 128 com troca para o conjunto C", m(cb_code128("AB12345678")), "1101001000010100011000100010110001011101111010110011100100010110001110001011011000010100111011010001100011101011");
+    ofstest_igual("Code 128 simples", m(cb_code128("Ab1")), "11010010000101000110001001000011010011100110110001001001100011101011");
+    forge c: CodigoBarras = cb_ean13("789123456789");
+    ofstest_igual("calcula o verificador", c.texto, "7891234567895");
+    ofstest_check("verificador de EAN", cb_ean_dv("400638133393") == 1 && cb_ean_dv("9638507") == 4 && cb_ean_dv("12x") == -1 && cb_ean_dv("") == -1);
+    ofstest_igual("verificador errado", m(cb_ean13("4006381333932")), "digito verificador nao confere");
+    ofstest_igual("EAN de tamanho errado", m(cb_ean13("123")) + "; " + m(cb_ean8("12345678901")), "EAN-13 precisa de 12 ou 13 digitos; EAN-8 precisa de 7 ou 8 digitos");
+    ofstest_igual("ITF impar", m(cb_itf("123")), "ITF precisa de uma quantidade par de digitos");
+    ofstest_igual("Code 128 com acento", m(cb_code128("ção")), "Code 128 aqui aceita so ASCII de 32 a 126");
+    ofstest_igual("Code 128 vazio", m(cb_code128("")), "texto vazio");
+    // larguras totais: EAN-13 = 95; Code 128 = 11 por simbolo + 13 do fim; boleto = 4 + 22 pares * 18 + 5
+    forge b: CodigoBarras = cb_itf("00193373700000001000500940144816060680935031");
+    ofstest_check("larguras", ofs_str_len(c.modulos) == 95 && ofs_str_len(m(cb_code128("123456"))) == 11 * 5 + 13 && ofs_str_len(b.modulos) == 405);
+
+    forge s: obsidian = cb_svg(cb_code128("a<b&c"), 1, 40);
+    ofstest_check("svg", ofs_str_contains(s, "a&lt;b&amp;c</text>") && ofs_str_contains(s, "M11 10h2v40h-2z"));
+    ofstest_check("svg sem texto", !ofs_str_contains(cb_svg(c, 2, 80, false), "<text"));
+    ofstest_igual("svg de codigo invalido", cb_svg(cb_itf("1")), "");
+    forge i: PngImagem = cb_imagem(c, 2, 30);
+    forge preto: stone = png_cor(0, 0, 0);
+    forge igual: bool = i.ok && i.largura == (95 + 22) * 2 && i.altura == 50;
+    forge x: stone = 0;
+    while (x < 95) { forge cor: stone = 48; if (png_pega(i, (x + 11) * 2 + 1, 25) == preto) { cor = 49; } if (cor != ofs_str_char_at(c.modulos, x)) { igual = false; } x = x + 1; }
+    ofstest_check("imagem segue os modulos", igual && png_pega(i, 0, 25) != preto && png_pega(i, 22, 5) != preto);
+    forge r: PngImagem = cb_imagem(cb_itf("1"));
+    ofstest_check("imagem de codigo invalido", !r.ok);
+    ofstest_resumo();
+}

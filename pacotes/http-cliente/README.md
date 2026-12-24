@@ -34,7 +34,7 @@ Uma resposta 4xx ou 5xx vem com `ok = true` e `status` com o codigo; cheque `sta
 `ok = false` so com erro de transporte ou de protocolo, e entao `erro` traz o motivo.
 
 Erros em `erro`: `url_invalida`, `conexao`, `envio`, `leitura_ou_prazo`, `prazo_invalido`, `resposta_invalida`,
-`chunked_nao_suportado`, `redirecionamento_excedido`, `redirecionamento_invalido`,
+`chunked_invalido`, `transferencia_nao_suportada`, `redirecionamento_excedido`, `redirecionamento_invalido`,
 `cabecalho_invalido`, `timeout_invalido`, `resposta_grande`.
 
 ## Limites
@@ -42,7 +42,7 @@ Erros em `erro`: `url_invalida`, `conexao`, `envio`, `leitura_ou_prazo`, `prazo_
 - Linux only. O prazo usa as constantes de socket do Linux (`SOL_SOCKET`, `SO_RCVTIMEO`, `SO_SNDTIMEO`) e
   `MSG_NOSIGNAL` do Linux; em outros sistemas os valores estao errados.
 - So `http://`. HTTPS nao e suportado (ver `docs/adr/0001-escopo.md`).
-- `Transfer-Encoding: chunked` gera erro; nao ha decodificacao.
+- `Transfer-Encoding: chunked` e decodificado (trailers ignorados); outra codificacao de transferencia gera erro.
 - O corpo e texto: bytes NUL cortam o corpo.
 - O prazo vale por operacao de envio e de recebimento, nao como prazo total. O connect usa 15 s fixos do `net`.
 - Redirecionamento so segue `Location` absoluto (`http://`) ou de caminho (`/...`).

@@ -1,0 +1,10 @@
+attach {F:../lib/codigo_barras.ofs}
+
+core main() {
+    forge c: CodigoBarras = cb_ean13("789123456789");
+    if (!c.ok) { echo(c.erro); return; }
+    echo(c.texto);                       // 7891234567895
+    forge svg: obsidian = cb_svg(c);     // pronto para uma pagina
+    echo(ofs_str_len(svg) > 0);          // true
+    // png_grava(cb_imagem(c), "produto.png");
+}

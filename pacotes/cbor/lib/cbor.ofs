@@ -1,0 +1,236 @@
+// cbor: le e escreve CBOR (RFC 8949), o formato binario usado em WebAuthn, COSE e IoT, sobre Array<stone> de bytes.
+// Escrita: cada cbor_* anexa ao fim do buffer; lista e mapa gravam so o cabecalho e os itens vem depois. Leitura: um item por vez.
+// Inteiros vao de -2^63 a 2^63-1; fora disso a leitura da erro. Texto com byte zero tambem da erro (obsidian termina em NUL).
+claim rift
+attach {strbuf}
+attach {utf8}
+
+forge CBOR_INTEIRO: stone = 1;
+forge CBOR_BYTES: stone = 2;
+forge CBOR_TEXTO: stone = 3;
+forge CBOR_LISTA: stone = 4;
+forge CBOR_MAPA: stone = 5;
+forge CBOR_ETIQUETA: stone = 6;
+forge CBOR_DECIMAL: stone = 7;
+forge CBOR_BOOL: stone = 8;
+forge CBOR_NULO: stone = 9;
+forge CBOR_INDEFINIDO: stone = 10;
+forge CBOR_SIMPLES: stone = 11;
+forge CBOR_FIM: stone = 12;
+
+monolith CborLeitor { buf: Array<stone>  pos: stone }
+// i: inteiro, valor simples, numero da etiqueta ou 0/1 do booleano. n: itens da lista ou pares do mapa, -1 se o tamanho for indefinido (termina em CBOR_FIM).
+monolith CborItem { ok: bool  erro: obsidian  tipo: stone  i: stone  f: crystal  s: obsidian  bytes: Array<stone>  n: stone }
+
+// Cabecalho: tipo maior e argumento, no menor tamanho que couber.
+vein _cbor_cab(b: Array<stone>, maior: stone, v: stone) -> void {
+    forge m: stone = maior << 5;
+    forge n: stone = 0;
+    if (v < 24) { ofs_array_push(b, m | v); return; }
+    if (v < 256) { ofs_array_push(b, m | 24); n = 1; }
+    else if (v < 65536) { ofs_array_push(b, m | 25); n = 2; }
+    else if (v < 4294967296) { ofs_array_push(b, m | 26); n = 4; }
+    else { ofs_array_push(b, m | 27); n = 8; }
+    while (n > 0) { n = n - 1; ofs_array_push(b, (v >> (n * 8)) & 255); }
+}
+
+// Inteiro.
+vein cbor_inteiro(b: Array<stone>, v: stone) -> void {
+    if (v >= 0) { _cbor_cab(b, 0, v); } else { _cbor_cab(b, 1, -1 - v); }
+}
+
+// Texto. Deve ser UTF-8 valido, como o formato exige; se nao for, quake.
+vein cbor_texto(b: Array<stone>, s: obsidian) -> void {
+    if (!utf8.valid(s)) { quake "cbor: texto nao e UTF-8 valido"; }
+    _cbor_cab(b, 3, ofs_str_len(s));
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { ofs_array_push(b, ofs_str_char_at(s, i)); i = i + 1; }
+}
+
+// Bytes crus. Valor fora de 0..255 e quake.
+vein cbor_bytes(b: Array<stone>, d: Array<stone>) -> void {
+    cycle (x in d) { if (x < 0 || x > 255) { quake "cbor: byte fora de 0..255"; } }
+    _cbor_cab(b, 2, ofs_array_len(d));
+    cycle (y in d) { ofs_array_push(b, y); }
+}
+
+// Cabecalho de lista com `n` itens; escreva os n itens em seguida.
+vein cbor_lista(b: Array<stone>, n: stone) -> void { if (n < 0) { quake "cbor: tamanho negativo"; } _cbor_cab(b, 4, n); }
+
+// Cabecalho de mapa com `n` pares; escreva chave, valor, chave, valor... em seguida.
+vein cbor_mapa(b: Array<stone>, n: stone) -> void { if (n < 0) { quake "cbor: tamanho negativo"; } _cbor_cab(b, 5, n); }
+
+// Etiqueta (ex.: 1 = data em segundos), seguida do item etiquetado.
+vein cbor_etiqueta(b: Array<stone>, n: stone) -> void { if (n < 0) { quake "cbor: etiqueta negativa"; } _cbor_cab(b, 6, n); }
+
+// Verdadeiro ou falso.
+vein cbor_bool(b: Array<stone>, v: bool) -> void { if (v) { ofs_array_push(b, 0xf5); } else { ofs_array_push(b, 0xf4); } }
+
+// Nulo.
+vein cbor_nulo(b: Array<stone>) -> void { ofs_array_push(b, 0xf6); }
+
+// Numero com casas decimais, sempre em 64 bits.
+vein cbor_decimal(b: Array<stone>, v: crystal) -> void {
+    forge c: crystal = v;
+    forge bits: stone = 0;
+    fracture { forge p: *stone = (&c) as *stone; bits = *p; }
+    ofs_array_push(b, 0xfb);
+    forge n: stone = 8;
+    while (n > 0) { n = n - 1; ofs_array_push(b, (bits >> (n * 8)) & 255); }
+}
+
+// Leitor no comeco dos bytes.
+vein cbor_leitor(bytes: Array<stone>) -> CborLeitor {
+    forge l: CborLeitor;
+    l.buf = bytes; l.pos = 0;
+    return l;
+}
+
+// Acabaram os bytes?
+vein cbor_fim(l: CborLeitor) -> bool { return l.pos >= ofs_array_len(l.buf); }
+
+vein _cbor_novo(tipo: stone) -> CborItem {
+    forge r: CborItem;
+    r.ok = true; r.erro = ""; r.tipo = tipo; r.i = 0; r.f = 0.0; r.s = ""; r.bytes = []; r.n = 0;
+    return r;
+}
+
+vein _cbor_erro(l: CborLeitor, erro: obsidian) -> CborItem {
+    forge r: CborItem = _cbor_novo(0);
+    r.ok = false; r.erro = erro + " (byte " + l.pos + ")";
+    // um erro encerra a leitura: seguir daqui leria lixo
+    l.pos = ofs_array_len(l.buf);
+    return r;
+}
+
+// Numero de 16 ou 32 bits a partir dos bits.
+vein _cbor_flutua(v: stone, be: stone, bm: stone) -> crystal {
+    forge e: stone = (v >> bm) & ((1 << be) - 1);
+    forge m: crystal = (v & ((1 << bm) - 1)) as crystal;
+    forge vies: stone = (1 << (be - 1)) - 1;
+    forge r: crystal = 0.0;
+    if (e == (1 << be) - 1) { forge z: crystal = 0.0; if (m == 0.0) { r = 1.0 / z; } else { r = z / z; } }
+    else {
+        forge x: stone = e - vies - bm;
+        if (e == 0) { x = x + 1; } else { m = m + ((1 << bm) as crystal); }
+        r = m;
+        while (x > 0) { r = r * 2.0; x = x - 1; }
+        while (x < 0) { r = r / 2.0; x = x + 1; }
+    }
+    if ((v >> (be + bm)) & 1 == 1) { return -r; }
+    return r;
+}
+
+vein _cbor_pedaco(l: CborLeitor, n: stone, r: Array<stone>) -> void {
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(r, l.buf[l.pos + i]); i = i + 1; }
+    l.pos = l.pos + n;
+}
+
+// Le o proximo item. Em lista e mapa, `n` diz quantos itens ou pares vem depois. Em erro, ok=false e o leitor vai para o fim.
+vein cbor_le(l: CborLeitor) -> CborItem {
+    forge total: stone = ofs_array_len(l.buf);
+    if (l.pos >= total) { return _cbor_erro(l, "fim dos bytes"); }
+    forge b0: stone = l.buf[l.pos];
+    forge maior: stone = b0 >> 5;
+    forge info: stone = b0 & 31;
+    if (info > 27 && info < 31) { return _cbor_erro(l, "cabecalho reservado"); }
+    if (info == 31 && (maior < 2 || maior == 6)) { return _cbor_erro(l, "tamanho indefinido nao permitido"); }
+    forge arg: stone = info;
+    forge nb: stone = 0;
+    if (info >= 24 && info <= 27) {
+        nb = 1 << (info - 24);
+        if (total - l.pos - 1 < nb) { return _cbor_erro(l, "fim dos bytes"); }
+        arg = 0;
+        forge k: stone = 1;
+        while (k <= nb) { arg = (arg << 8) | l.buf[l.pos + k]; k = k + 1; }
+    }
+    // so os 64 bits de um decimal podem usar o bit de sinal
+    if (nb == 8 && arg < 0 && maior != 7) { return _cbor_erro(l, "numero acima de 2^63-1"); }
+    if (maior == 7) {
+        if (info == 24 && arg < 32) { return _cbor_erro(l, "valor simples invalido"); }
+        l.pos = l.pos + 1 + nb;
+        if (info == 31) { return _cbor_novo(CBOR_FIM); }
+        if (info == 20 || info == 21) { forge t: CborItem = _cbor_novo(CBOR_BOOL); t.i = info - 20; return t; }
+        if (info == 22) { return _cbor_novo(CBOR_NULO); }
+        if (info == 23) { return _cbor_novo(CBOR_INDEFINIDO); }
+        if (info <= 24) { forge q: CborItem = _cbor_novo(CBOR_SIMPLES); q.i = arg; return q; }
+        forge d: CborItem = _cbor_novo(CBOR_DECIMAL);
+        if (info == 25) { d.f = _cbor_flutua(arg, 5, 10); }
+        else if (info == 26) { d.f = _cbor_flutua(arg, 8, 23); }
+        else { forge c: crystal = 0.0; fracture { forge p: *stone = (&c) as *stone; *p = arg; } d.f = c; }
+        return d;
+    }
+    if (maior == 0 || maior == 1) {
+        l.pos = l.pos + 1 + nb;
+        forge n: CborItem = _cbor_novo(CBOR_INTEIRO);
+        n.i = arg;
+        if (maior == 1) { n.i = -1 - arg; }
+        return n;
+    }
+    if (maior >= 4) {
+        // cada item ocupa ao menos 1 byte: um tamanho maior que o resto e mentira
+        forge minimo: stone = 1;
+        if (maior == 5) { minimo = 2; }
+        if (info != 31 && maior != 6 && arg > (total - l.pos - 1 - nb) / minimo) { return _cbor_erro(l, "tamanho maior que os bytes restantes"); }
+        l.pos = l.pos + 1 + nb;
+        forge g: CborItem = _cbor_novo(CBOR_ETIQUETA);
+        if (maior == 6) { g.i = arg; return g; }
+        if (maior == 4) { g.tipo = CBOR_LISTA; } else { g.tipo = CBOR_MAPA; }
+        g.n = arg;
+        if (info == 31) { g.n = -1; }
+        return g;
+    }
+    forge r: CborItem = _cbor_novo(CBOR_BYTES);
+    if (info != 31) {
+        if (arg > total - l.pos - 1 - nb) { return _cbor_erro(l, "tamanho maior que os bytes restantes"); }
+        l.pos = l.pos + 1 + nb;
+        _cbor_pedaco(l, arg, r.bytes);
+    } else {
+        // pedacos de tamanho definido, do mesmo tipo, ate o byte 0xff
+        l.pos = l.pos + 1;
+        while (true) {
+            if (l.pos >= total) { return _cbor_erro(l, "fim dos bytes"); }
+            if (l.buf[l.pos] == 255) { l.pos = l.pos + 1; break; }
+            if ((l.buf[l.pos] >> 5) != maior || (l.buf[l.pos] & 31) == 31) { return _cbor_erro(l, "pedaco invalido"); }
+            forge x: CborItem = cbor_le(l);
+            if (!x.ok) { return x; }
+            forge partes: Array<stone> = x.bytes;
+            cycle (y in partes) { ofs_array_push(r.bytes, y); }
+        }
+    }
+    if (maior == 3) {
+        r.tipo = CBOR_TEXTO;
+        forge sb: StrBuf = strbuf.create(ofs_array_len(r.bytes) + 1);
+        cycle (z in r.bytes) {
+            if (z == 0) { strbuf.release(sb); return _cbor_erro(l, "texto com byte zero"); }
+            strbuf.append_char(sb, z);
+        }
+        r.s = strbuf.to_obsidian(sb);
+        strbuf.release(sb);
+        if (!utf8.valid(r.s)) { return _cbor_erro(l, "texto nao e UTF-8 valido"); }
+    }
+    return r;
+}
+
+// Pula o proximo item inteiro, com tudo o que houver dentro. false se houver erro ou mais de 100 niveis.
+vein cbor_pula(l: CborLeitor, nivel: stone = 0) -> bool {
+    if (nivel > 100) { return false; }
+    forge x: CborItem = cbor_le(l);
+    if (!x.ok || x.tipo == CBOR_FIM) { return false; }
+    if (x.tipo == CBOR_ETIQUETA) { return cbor_pula(l, nivel + 1); }
+    if (x.tipo != CBOR_LISTA && x.tipo != CBOR_MAPA) { return true; }
+    forge n: stone = x.n;
+    if (x.tipo == CBOR_MAPA && n > 0) { n = n * 2; }
+    forge i: stone = 0;
+    while (n < 0 || i < n) {
+        if (n < 0 && l.pos < ofs_array_len(l.buf) && l.buf[l.pos] == 255) {
+            l.pos = l.pos + 1;
+            // mapa indefinido precisa de pares completos
+            return x.tipo == CBOR_LISTA || i % 2 == 0;
+        }
+        if (!cbor_pula(l, nivel + 1)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}

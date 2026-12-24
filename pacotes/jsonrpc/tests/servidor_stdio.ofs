@@ -1,0 +1,12 @@
+// Servidor de eco para o teste de entrada e saida padrao. RPC_LSP=1 usa Content-Length.
+claim rift
+attach {F:../lib/jsonrpc.ofs}
+
+extern vein getenv(nome: obsidian) -> obsidian
+extern vein exit(c: i32) -> void
+
+core main() {
+    forge s: RpcServidor = rpc_novo();
+    rpc_metodo(s, "eco", geode (p: stone) -> RpcSaida { return rpc_certo(p); });
+    if (!rpc_stdio(s, getenv("RPC_LSP") == "1", 200)) { exit(3 as i32); }
+}

@@ -1,0 +1,101 @@
+// Testes do cbor. Vetores do apendice A da RFC 8949.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/cbor.ofs}
+
+vein hexa(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); }
+    return r;
+}
+
+vein dig(c: stone) -> stone { if (c >= 97) { return c - 87; } return c - 48; }
+
+vein de_hexa(s: obsidian) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { ofs_array_push(r, dig(ofs_str_char_at(s, i)) * 16 + dig(ofs_str_char_at(s, i + 1))); i = i + 2; }
+    return r;
+}
+
+// Notacao de diagnostico simplificada do proximo item.
+vein mostra(l: CborLeitor) -> obsidian {
+    forge x: CborItem = cbor_le(l);
+    if (!x.ok) { return "ERRO " + x.erro; }
+    if (x.tipo == CBOR_INTEIRO) { return "" + x.i; }
+    if (x.tipo == CBOR_TEXTO) { return "'" + x.s + "'"; }
+    if (x.tipo == CBOR_BYTES) { return "h" + hexa(x.bytes); }
+    if (x.tipo == CBOR_DECIMAL) { return "" + x.f; }
+    if (x.tipo == CBOR_BOOL) { if (x.i == 1) { return "true"; } return "false"; }
+    if (x.tipo == CBOR_NULO) { return "null"; }
+    if (x.tipo == CBOR_INDEFINIDO) { return "undefined"; }
+    if (x.tipo == CBOR_SIMPLES) { return "simple" + x.i; }
+    if (x.tipo == CBOR_FIM) { return "FIM"; }
+    if (x.tipo == CBOR_ETIQUETA) { return "" + x.i + "(" + mostra(l) + ")"; }
+    forge n: stone = x.n;
+    if (x.tipo == CBOR_MAPA && n > 0) { n = n * 2; }
+    forge r: obsidian = "[";
+    if (x.tipo == CBOR_MAPA) { r = "{"; }
+    forge i: stone = 0;
+    while (n < 0 || i < n) {
+        forge t: obsidian = mostra(l);
+        if (t == "FIM") { break; }
+        if (i > 0) { r = r + ","; }
+        r = r + t;
+        if (ofs_str_contains(t, "ERRO")) { return r; }
+        i = i + 1;
+    }
+    if (x.tipo == CBOR_MAPA) { return r + "}"; }
+    return r + "]";
+}
+
+vein le(h: obsidian) -> obsidian {
+    forge l: CborLeitor = cbor_leitor(de_hexa(h));
+    forge r: obsidian = mostra(l);
+    if (!cbor_fim(l)) { return r + " SOBROU"; }
+    return r;
+}
+
+vein inteiro(v: stone) -> obsidian { forge b: Array<stone> = []; cbor_inteiro(b, v); return hexa(b); }
+
+core main() {
+    ofstest_iniciar();
+    // inteiros: escrita e leitura
+    forge vs: Array<stone> = [0, 23, 24, 100, 1000, 1000000, 1000000000000, -1, -10, -100, -1000, 9223372036854775807, -9223372036854775807 - 1];
+    forge hs: Array<obsidian> = ["00", "17", "1818", "1864", "1903e8", "1a000f4240", "1b000000e8d4a51000", "20", "29", "3863", "3903e7", "1b7fffffffffffffff", "3b7fffffffffffffff"];
+    forge i: stone = 0;
+    while (i < ofs_array_len(vs)) {
+        ofstest_igual("escreve " + vs[i], inteiro(vs[i]), hs[i]);
+        ofstest_igual("le " + vs[i], le(hs[i]), "" + vs[i]);
+        i = i + 1;
+    }
+    // apendice A, leitura
+    forge a: Array<obsidian> = ["f90000", "0.0", "f93c00", "1.0", "f93e00", "1.5", "f97bff", "65504.0", "f90001", "5.96046447753906e-08", "f9c400", "-4.0",
+        "fa47c35000", "100000.0", "fa7f7fffff", "3.40282346638529e+38", "fb3ff199999999999a", "1.1", "fbc010666666666666", "-4.1", "f4", "false", "f5", "true", "f6", "null", "f7", "undefined",
+        "f0", "simple16", "f8ff", "simple255", "c11a514b67b0", "1(1363896240)", "40", "h", "4401020304", "h01020304", "60", "''", "6449455446", "'IETF'", "62c3bc", "'ü'", "80", "[]", "83010203", "[1,2,3]",
+        "8301820203820405", "[1,[2,3],[4,5]]", "a0", "{}", "a201020304", "{1,2,3,4}", "a26161016162820203", "{'a',1,'b',[2,3]}",
+        "5f42010243030405ff", "h0102030405", "7f657374726561646d696e67ff", "'streaming'", "9fff", "[]", "9f018202039f0405ffff", "[1,[2,3],[4,5]]", "bf6161019f0203ffff", "{'a',1,[2,3]}"];
+    i = 0;
+    while (i < ofs_array_len(a)) { ofstest_igual("le " + a[i], le(a[i]), a[i + 1]); i = i + 2; }
+    forge b: Array<stone> = [];
+    cbor_mapa(b, 2); cbor_texto(b, "a"); cbor_inteiro(b, 1); cbor_texto(b, "b"); cbor_lista(b, 2); cbor_bool(b, true); cbor_nulo(b);
+    ofstest_igual("escreve mapa", hexa(b), "a261610161" + "6282f5f6");
+    forge c: Array<stone> = [];
+    cbor_decimal(c, 1.1); cbor_bytes(c, [1, 2, 3, 4]); cbor_etiqueta(c, 1); cbor_inteiro(c, 1363896240); cbor_bool(c, false);
+    ofstest_igual("escreve decimal, bytes e etiqueta", hexa(c), "fb3ff199999999999a4401020304c11a514b67b0f4");
+    forge inf: CborItem = cbor_le(cbor_leitor(de_hexa("f97c00")));
+    forge nan: CborItem = cbor_le(cbor_leitor(de_hexa("f97e00")));
+    ofstest_check("infinito e NaN", inf.f > 1.0e308 && nan.f != nan.f);
+    // entradas ruins: nenhuma pode travar ou ler fora do buffer
+    forge ruins: Array<obsidian> = ["", "18", "19ff", "1bffffffffffffffff", "3bffffffffffffffff", "1c", "1f", "df", "f818", "41", "5f", "5f01ff", "5f6161ff", "5f5f4100ffff", "61ff", "6100", "9affffffff00", "bb7fffffffffffffff00", "5b7fffffffffffffff00"];
+    cycle (r in ruins) { ofstest_check("recusa '" + r + "'", ofs_str_contains(le(r), "ERRO")); }
+    forge p: CborLeitor = cbor_leitor(de_hexa("a26161" + "9f018202039f0405ffff" + "6162" + "c100" + "07"));
+    ofstest_check("pula item composto", cbor_pula(p) && mostra(p) == "7" && cbor_fim(p));
+    ofstest_check("mapa indefinido sem valor", !cbor_pula(cbor_leitor(de_hexa("bf01ff"))));
+    ofstest_check("lista sem fim", !cbor_pula(cbor_leitor(de_hexa("9f01"))));
+    forge fundo: Array<stone> = [];
+    i = 0;
+    while (i < 5000) { ofs_array_push(fundo, 0x81); i = i + 1; }
+    ofs_array_push(fundo, 0);
+    ofstest_check("limite de niveis", !cbor_pula(cbor_leitor(fundo)));
+    ofstest_resumo();
+}

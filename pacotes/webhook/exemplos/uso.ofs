@@ -1,0 +1,17 @@
+attach {chrono}
+attach {F:../lib/webhook.ofs}
+
+core main() {
+    forge segredo: obsidian = wh_segredo();    // combine uma vez com quem recebe e guarde
+    forge corpo: obsidian = "{\"pedido\":42}";
+    forge agora: stone = chrono.unix();
+
+    // quem envia
+    forge assinatura: obsidian = wh_assina(segredo, "msg_1", agora, corpo);
+
+    // quem recebe
+    forge r: WhRes = wh_confere(segredo, "msg_1", "" + agora, assinatura, corpo, chrono.unix());
+    echo(r.ok);        // true
+    r = wh_confere(segredo, "msg_1", "" + agora, assinatura, "{\"pedido\":43}", chrono.unix());
+    echo(r.erro);      // assinatura nao confere
+}

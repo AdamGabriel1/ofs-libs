@@ -118,6 +118,26 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 | `snapshot` | publicado, 0.1.0 (beta) | Testes de snapshot com arquivo de referência: comparação com diff na falha e atualização apenas explícita | `pacotes/snapshot/` | `bash pacotes/snapshot/tests/run.sh` |
 | `temporario` | publicado, 0.1.0 (beta) | Arquivos e diretórios temporários com nomes únicos (entropia) e remoção restrita ao próprio escopo | `pacotes/temporario/` | `bash pacotes/temporario/tests/run.sh` |
 | `trie` | publicado, 0.1.0 (beta) | Árvore de prefixos para busca exata e autocomplete por prefixo | `pacotes/trie/` | `bash pacotes/trie/tests/run.sh` |
+| `pix` | não publicado, 0.1.0 (beta) | Codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code | `pacotes/pix/` | `bash pacotes/pix/tests/run.sh` |
+| `boleto` | não publicado, 0.1.0 (beta) | Linha digitavel e codigo de barras de boletos bancarios e de arrecadacao, com vencimento e valor | `pacotes/boleto/` | `bash pacotes/boleto/tests/run.sh` |
+| `nfe` | não publicado, 0.1.0 (beta) | Chave de acesso de NF-e, NFC-e e CT-e e leitura dos dados principais do XML da NF-e | `pacotes/nfe/` | `bash pacotes/nfe/tests/run.sh` |
+| `codigo-barras` | não publicado, 0.1.0 (beta) | Gera EAN-13, EAN-8, Code 128 e ITF (boleto) em SVG ou PNG | `pacotes/codigo-barras/` | `bash pacotes/codigo-barras/tests/run.sh` |
+| `jsonrpc` | não publicado, 0.1.0 (beta) | Servidor e cliente JSON-RPC 2.0, com lotes e transporte por entrada e saida padrao (MCP e LSP) | `pacotes/jsonrpc/` | `bash pacotes/jsonrpc/tests/run.sh` |
+| `openapi` | não publicado, 0.1.0 (beta) | Gera a descricao OpenAPI 3.1 a partir das rotas do ofsweb e dos esquemas do pacote schema | `pacotes/openapi/` | `bash pacotes/openapi/tests/run.sh` |
+| `oauth2` | não publicado, 0.1.0 (beta) | Login com conta de terceiros por OAuth 2.0 (authorization code com PKCE) e renovacao de token | `pacotes/oauth2/` | `bash pacotes/oauth2/tests/run.sh` |
+| `webhook` | não publicado, 0.1.0 (beta) | Assinatura e verificacao de webhooks no padrao Standard Webhooks, com janela contra repeticao | `pacotes/webhook/` | `bash pacotes/webhook/tests/run.sh` |
+| `s3` | não publicado, 0.1.0 (beta) | Cliente de armazenamento compativel com S3 (AWS, MinIO, R2): envia, baixa, apaga, lista e assina URLs | `pacotes/s3/` | `bash pacotes/s3/tests/run.sh` |
+| `postgres` | não publicado, 0.1.0 (beta) | Cliente PostgreSQL pelo protocolo de rede 3.0: consultas com parametros, transacoes, SCRAM e MD5 | `pacotes/postgres/` | `bash pacotes/postgres/tests/run.sh` |
+| `json-pointer` | não publicado, 0.1.0 (beta) | JSON Pointer (RFC 6901) e JSON Patch (RFC 6902) sobre os nos da stdlib json | `pacotes/json-pointer/` | `bash pacotes/json-pointer/tests/run.sh` |
+| `cbor` | não publicado, 0.1.0 (beta) | Leitura e escrita de CBOR (RFC 8949) sobre Array<stone> de bytes | `pacotes/cbor/` | `bash pacotes/cbor/tests/run.sh` |
+| `protobuf` | não publicado, 0.1.0 (beta) | Leitura e escrita do formato binario do Protocol Buffers, campo a campo, sem compilador | `pacotes/protobuf/` | `bash pacotes/protobuf/tests/run.sh` |
+| `legendas` | não publicado, 0.1.0 (beta) | Leitura, escrita, conversao e deslocamento de legendas SRT e WebVTT | `pacotes/legendas/` | `bash pacotes/legendas/tests/run.sh` |
+| `grafico` | não publicado, 0.1.0 (beta) | Graficos de linhas e barras em SVG, e sparkline e barras em texto para o terminal | `pacotes/grafico/` | `bash pacotes/grafico/tests/run.sh` |
+| `union-find` | não publicado, 0.1.0 (beta) | Conjuntos disjuntos (union-find) com uniao por tamanho e compressao de caminho | `pacotes/union-find/` | `bash pacotes/union-find/tests/run.sh` |
+| `arvore-intervalos` | não publicado, 0.1.0 (beta) | Intervalos de inteiros com busca por ponto ou faixa (reservas, agendas, versoes) | `pacotes/arvore-intervalos/` | `bash pacotes/arvore-intervalos/tests/run.sh` |
+| `hash-consistente` | não publicado, 0.1.0 (beta) | Anel de hash consistente para dividir chaves entre servidores, com pesos e copias | `pacotes/hash-consistente/` | `bash pacotes/hash-consistente/tests/run.sh` |
+| `hyperloglog` | não publicado, 0.1.0 (beta) | Contagem aproximada de itens distintos com memoria fixa (HyperLogLog) | `pacotes/hyperloglog/` | `bash pacotes/hyperloglog/tests/run.sh` |
+| `geo` | não publicado, 0.1.0 (beta) | Distancia, rumo e destino entre coordenadas, geohash e ponto em poligono | `pacotes/geo/` | `bash pacotes/geo/tests/run.sh` |
 
 Rodar tudo: `bash tests/run_all.sh`. Os testes de `websocket` e `redis` abrem portas fixas em 127.0.0.1;
 se alguma estiver ocupada, o teste correspondente falha.

@@ -1,0 +1,12 @@
+name = arvore-intervalos
+version = 0.1.0
+description = Intervalos de inteiros com busca por ponto ou faixa (reservas, agendas, versoes)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/arvore_intervalos.ofs
+channel = beta
+tags = intervalos, arvore, agenda, busca
+include = lib
+
+[deps]
+ordenacao = ^0.1.0

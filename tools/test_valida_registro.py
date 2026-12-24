@@ -166,3 +166,22 @@ def test_valida_pastas_e_fora_usam_raiz_passada(repo_minimo):
     (repo_minimo / "pacotes" / "solta").mkdir()
     assert any("solta" in e for e in v.valida_pastas(repo_minimo))
     assert v.valida_fora_do_registro(repo_minimo) == []
+
+
+def test_versao_pendente_so_passa_se_declarada_maior_e_igual_ao_claim(repo_minimo):
+    regex = next(p for p in REG["packages"] if p["name"] == "regex")
+    escreve_registro(repo_minimo, [regex])
+    pasta = repo_minimo / "pacotes" / "regex"
+    pasta.mkdir()
+    (pasta / "ofs.claim").write_text("version = 9.0.0\n", encoding="utf-8")
+    arq = repo_minimo / "catalogo" / "versoes-pendentes.json"
+
+    def erros(versao):
+        arq.write_text(json.dumps([{"name": "regex", "versao": versao, "motivo": "x"}]), encoding="utf-8")
+        return v.valida_pendentes(repo_minimo)
+
+    assert erros("9.0.0") == []
+    assert any("difere do ofs.claim" in e for e in erros("9.0.1"))
+    assert any("já está no registro" in e for e in erros(regex["channels"]["latest"]))
+    (pasta / "ofs.claim").write_text("version = 0.0.1\n", encoding="utf-8")
+    assert any("não é maior" in e for e in erros("0.0.1"))

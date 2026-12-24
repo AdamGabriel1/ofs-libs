@@ -1,0 +1,51 @@
+// Testes do openapi.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/openapi.ofs}
+
+vein pagina(r: Request) -> Response { return ofsweb.text(200, "ok"); }
+
+core main() {
+    ofstest_iniciar();
+    forge nada: Array<SchemaCampo> = [];
+    forge vazio: OaDoc = oa_novo("API", "1.0.0");
+    ofstest_igual("documento sem rotas", oa_json(vazio), "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"API\",\"version\":\"1.0.0\"},\"paths\":{}}");
+
+    forge a: App = ofsweb.app();
+    ofsweb.get(a, "/", pagina);
+    ofsweb.get(a, "/clientes/:id", pagina);
+    ofsweb.post(a, "/clientes", pagina);
+    ofsweb.get_re(a, "/x[0-9]+", pagina);
+    forge d: OaDoc = oa_novo("Loja \"X\"", "2", "https://api.exemplo.com");
+    forge novo: OaRota = oa_rota(d, "POST", "/clientes", "Cadastra um cliente");
+    forge campos: Array<SchemaCampo> = [schema_campo("nome", "texto", true), schema_campo("idade", "inteiro", false), schema_campo("endereco.cidade", "texto", true), schema_campo("endereco.numero", "inteiro", false), schema_campo("extra.vip", "booleano", false), schema_lista("tags", "texto", false)];
+    oa_corpo(novo, campos);
+    oa_resposta(novo, 201, "Criado", [schema_campo("id", "inteiro", true)]);
+    oa_resposta(novo, 400, "Dados invalidos", nada);
+    ofstest_igual_num("inclui as rotas do app que faltam, sem regex", oa_do_app(d, a), 2);
+    ofstest_igual_num("de novo nao inclui nada", oa_do_app(d, a), 0);
+    forge j: stone = json.parse(oa_json(d));
+    ofstest_check("JSON valido", j >= 0);
+    ofstest_igual("titulo e servidor", json.as_str(json.get(json.get(j, "info"), "title")) + " " + json.as_str(json.get(json.at(json.get(j, "servers"), 0), "url")), "Loja \"X\" https://api.exemplo.com");
+    forge ps: stone = json.get(j, "paths");
+    ofstest_igual_num("caminhos", json.len(ps), 3);
+    ofstest_igual("parametro no caminho", json.stringify(json.get(json.get(ps, "/clientes/{id}"), "get")),
+        "{\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"OK\"}}}");
+    forge op: stone = json.get(json.get(ps, "/clientes"), "post");
+    ofstest_igual("resumo", json.as_str(json.get(op, "summary")), "Cadastra um cliente");
+    ofstest_igual("respostas", json.stringify(json.get(op, "responses")),
+        "{\"201\":{\"description\":\"Criado\",\"content\":{\"application/json\":{\"schema\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"integer\",\"format\":\"int64\"}},\"additionalProperties\":false,\"required\":[\"id\"]}}}},\"400\":{\"description\":\"Dados invalidos\"}}");
+    forge e: stone = json.get(json.get(json.get(json.get(op, "requestBody"), "content"), "application/json"), "schema");
+    ofstest_igual("objeto dentro de objeto", json.stringify(json.get(json.get(e, "properties"), "endereco")),
+        "{\"type\":\"object\",\"properties\":{\"cidade\":{\"type\":\"string\"},\"numero\":{\"type\":\"integer\",\"format\":\"int64\"}},\"additionalProperties\":false,\"required\":[\"cidade\"]}");
+    ofstest_igual("obrigatorios", json.stringify(json.get(e, "required")), "[\"nome\",\"endereco\"]");
+    ofstest_igual("lista", json.stringify(json.get(json.get(e, "properties"), "tags")), "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}");
+    forge dois: OaDoc = oa_novo("x", "1");
+    oa_rota(dois, "GET", "/a/:b/c/:d", "um"); oa_rota(dois, "get", "/a/:b/c/:d", "dois"); oa_rota(dois, "PUT", "/a/:b/c/:d", "tres");
+    forge j2: stone = json.get(json.parse(oa_json(dois)), "paths");
+    forge cam: stone = json.get(j2, "/a/{b}/c/{d}");
+    ofstest_check("mesmo caminho, dois metodos", json.len(j2) == 1 && json.len(cam) == 2 && json.len(json.get(json.get(cam, "get"), "parameters")) == 2 && json.as_str(json.get(json.get(cam, "get"), "summary")) == "dois");
+    forge erro: bool = false;
+    tremor { oa_resposta(novo, 99, "x", nada); } catch (x) { erro = true; }
+    ofstest_check("status invalido", erro);
+    ofstest_resumo();
+}

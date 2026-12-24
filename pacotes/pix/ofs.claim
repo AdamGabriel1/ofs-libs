@@ -1,0 +1,14 @@
+name = pix
+version = 0.1.0
+description = Codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/pix.ofs
+channel = beta
+tags = pix, brcode, qrcode, brasil, pagamento
+include = lib
+
+[deps]
+crc = ^0.1.0
+docs-br = ^0.1.0
+qrcode = ^0.1.1

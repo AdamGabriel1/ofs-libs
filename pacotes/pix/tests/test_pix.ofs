@@ -1,0 +1,60 @@
+// Testes do pix. O codigo de referencia e o exemplo do manual de padroes do Pix, do Banco Central.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/pix.ofs}
+
+vein erro(p: Pix) -> obsidian { forge r: PixRes = pix_codigo(p); if (r.ok) { return "ok"; } return r.erro; }
+
+core main() {
+    ofstest_iniciar();
+    forge uuid: obsidian = "123e4567-e12b-12d1-a456-426655440000";
+    forge manual: obsidian = "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D";
+    forge r: PixRes = pix_codigo(pix_novo(uuid, "Fulano de Tal", "BRASILIA"));
+    ofstest_igual("exemplo do manual", r.codigo, manual);
+    forge l: Pix = pix_le(manual);
+    ofstest_check("le o exemplo", l.ok && l.chave == uuid && l.nome == "Fulano de Tal" && l.cidade == "BRASILIA" && l.valor == 0 && l.txid == "***" && l.url == "" && l.descricao == "");
+
+    forge p: Pix = pix_novo("ana@exemplo.com.br", "Ana Lima", "Recife", 1005);
+    p.txid = "PEDIDO42"; p.descricao = "Pedido 42";
+    r = pix_codigo(p);
+    ofstest_check("valor em reais", r.ok && ofs_str_contains(r.codigo, "540510.05"));
+    l = pix_le(r.codigo);
+    ofstest_check("ida e volta", l.ok && l.valor == 1005 && l.txid == "PEDIDO42" && l.descricao == "Pedido 42" && l.chave == "ana@exemplo.com.br");
+    forge u: Pix = pix_novo("", "Loja", "Natal", 1);
+    u.url = "pix.exemplo.com/v2/abc123";
+    r = pix_codigo(u);
+    l = pix_le(r.codigo);
+    ofstest_check("cobranca dinamica", r.ok && ofs_str_contains(r.codigo, "010212") && ofs_str_contains(r.codigo, "54040.01") && l.ok && l.url == u.url && l.chave == "");
+
+    ofstest_igual("tipos de chave", pix_tipo_chave("52998224725") + " " + pix_tipo_chave("11222333000181") + " " + pix_tipo_chave("+5511987654321") + " " + pix_tipo_chave("a@b.co") + " " + pix_tipo_chave(uuid), "cpf cnpj telefone email aleatoria");
+    forge ruins: Array<obsidian> = ["", "52998224726", "529.982.247-25", "11987654321", "+1555123456789", "a@b", "@b.co", "a@@b.co", "A@b.co", "a b@c.co", "a@b.", "123E4567-e12b-12d1-a456-426655440000", "texto"];
+    forge aceitas: obsidian = "";
+    cycle (k in ruins) { if (pix_tipo_chave(k) != "") { aceitas = aceitas + k + ";"; } }
+    ofstest_igual("chaves invalidas", aceitas, "");
+
+    // qualquer caractere trocado e percebido
+    forge i: stone = 0;
+    forge passou: stone = 0;
+    while (i < ofs_str_len(manual)) {
+        forge x: Pix = pix_le(ofs_str_substr(manual, 0, i) + "#" + ofs_str_substr(manual, i + 1, ofs_str_len(manual) - i - 1));
+        if (x.ok) { passou = passou + 1; }
+        forge y: Pix = pix_le(ofs_str_substr(manual, 0, i));
+        if (y.ok) { passou = passou + 1; }
+        i = i + 1;
+    }
+    ofstest_igual_num("alterado ou cortado e aceito", passou, 0);
+    l = pix_le(ofs_str_substr(manual, 0, ofs_str_len(manual) - 4) + "1d3d");
+    ofstest_check("CRC em minusculas", l.ok);
+
+    ofstest_igual("nome com acento", erro(pix_novo(uuid, "José", "Natal")), "nome deve ter de 1 a 25 caracteres sem acento");
+    ofstest_igual("nome longo", erro(pix_novo(uuid, "abcdefghijklmnopqrstuvwxyz", "Natal")), "nome deve ter de 1 a 25 caracteres sem acento");
+    ofstest_igual("cidade longa", erro(pix_novo(uuid, "Ana", "Sao Jose dos Campos")), "cidade deve ter de 1 a 15 caracteres sem acento");
+    ofstest_igual("chave errada", erro(pix_novo("x", "Ana", "Natal")), "chave Pix invalida");
+    ofstest_igual("valor negativo", erro(pix_novo(uuid, "Ana", "Natal", -1)), "valor invalido");
+    forge t: Pix = pix_novo(uuid, "Ana", "Natal");
+    t.txid = "com espaco";
+    ofstest_igual("txid", erro(t), "txid deve ter de 1 a 25 letras e numeros");
+    t.txid = "***"; t.descricao = "descricao comprida demais para caber junto com a chave aleatoria";
+    ofstest_igual("descricao longa", erro(t), "descricao longa demais para esta chave");
+    ofstest_check("svg", ofs_str_contains(pix_svg(manual), "<svg") && pix_svg("") == "");
+    ofstest_resumo();
+}

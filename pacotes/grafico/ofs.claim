@@ -1,0 +1,9 @@
+name = grafico
+version = 0.1.0
+description = Graficos de linhas e barras em SVG, e sparkline e barras em texto para o terminal
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/grafico.ofs
+channel = beta
+tags = grafico, svg, sparkline, terminal, chart
+include = lib

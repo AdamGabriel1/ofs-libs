@@ -1,0 +1,176 @@
+// boleto: linha digitavel e codigo de barras de boletos bancarios (47 digitos) e de contas de arrecadacao (48 digitos, comecam com 8).
+// Confere todos os digitos verificadores. Nao consulta o banco: numero valido nao quer dizer boleto registrado nem em aberto.
+// Valores em centavos. Para desenhar as barras, use cb_itf do pacote codigo-barras com os 44 digitos.
+attach {chrono}
+
+// tipo: "banco" ou "arrecadacao". Em arrecadacao, banco e fator nao se aplicam e valor -1 quer dizer que o codigo nao traz valor em reais.
+monolith Boleto { ok: bool  erro: obsidian  tipo: obsidian  barras: obsidian  linha: obsidian  banco: obsidian  valor: stone  fator: stone  livre: obsidian }
+
+vein _bol_digitos(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 48 && c <= 57) { r = r + ofs_str_substr(s, i, 1); }
+        else if (c != 32 && c != 45 && c != 46) { return ""; }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _bol_num(s: obsidian) -> stone {
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { v = v * 10 + ofs_str_char_at(s, i) - 48; i = i + 1; }
+    return v;
+}
+
+vein _bol_casas(v: stone, n: stone) -> obsidian {
+    forge r: obsidian = "" + v;
+    while (ofs_str_len(r) < n) { r = "0" + r; }
+    return r;
+}
+
+// Digito verificador modulo 10 (pesos 2 e 1 a partir da direita, somando os algarismos).
+vein boleto_mod10(d: obsidian) -> stone {
+    forge s: stone = 0;
+    forge peso: stone = 2;
+    forge i: stone = ofs_str_len(d) - 1;
+    while (i >= 0) {
+        forge v: stone = (ofs_str_char_at(d, i) - 48) * peso;
+        s = s + v / 10 + v % 10;
+        peso = 3 - peso;
+        i = i - 1;
+    }
+    return (10 - s % 10) % 10;
+}
+
+// Resto do modulo 11 com pesos de 2 a 9 a partir da direita.
+vein _bol_resto11(d: obsidian) -> stone {
+    forge s: stone = 0;
+    forge peso: stone = 2;
+    forge i: stone = ofs_str_len(d) - 1;
+    while (i >= 0) {
+        s = s + (ofs_str_char_at(d, i) - 48) * peso;
+        peso = peso + 1;
+        if (peso > 9) { peso = 2; }
+        i = i - 1;
+    }
+    return s % 11;
+}
+
+// Digito verificador geral do boleto bancario (modulo 11; 0, 10 e 11 viram 1).
+vein boleto_mod11(d: obsidian) -> stone {
+    forge v: stone = 11 - _bol_resto11(d);
+    if (v > 9) { return 1; }
+    return v;
+}
+
+// Digito de arrecadacao: o 3o algarismo do codigo escolhe modulo 10 (6 e 7) ou modulo 11 (8 e 9, restos 0 e 1 viram 0).
+vein _bol_dv_arrec(ident: stone, d: obsidian) -> stone {
+    if (ident == 54 || ident == 55) { return boleto_mod10(d); }
+    forge r: stone = _bol_resto11(d);
+    if (r < 2) { return 0; }
+    return 11 - r;
+}
+
+vein _bol_linha(b: obsidian) -> obsidian {
+    if (ofs_str_char_at(b, 0) == 56) {
+        forge r: obsidian = "";
+        forge i: stone = 0;
+        while (i < 4) {
+            forge c: obsidian = ofs_str_substr(b, i * 11, 11);
+            r = r + c + _bol_dv_arrec(ofs_str_char_at(b, 2), c);
+            i = i + 1;
+        }
+        return r;
+    }
+    forge c1: obsidian = ofs_str_substr(b, 0, 4) + ofs_str_substr(b, 19, 5);
+    forge c2: obsidian = ofs_str_substr(b, 24, 10);
+    forge c3: obsidian = ofs_str_substr(b, 34, 10);
+    return c1 + boleto_mod10(c1) + c2 + boleto_mod10(c2) + c3 + boleto_mod10(c3) + ofs_str_substr(b, 4, 1) + ofs_str_substr(b, 5, 14);
+}
+
+vein _bol_ruim(erro: obsidian) -> Boleto {
+    forge r: Boleto;
+    r.ok = false; r.erro = erro; r.tipo = ""; r.barras = ""; r.linha = ""; r.banco = ""; r.valor = -1; r.fator = 0; r.livre = "";
+    return r;
+}
+
+// Le a linha digitavel (47 ou 48 digitos) ou o codigo de barras (44). Pontos, espacos e hifens sao ignorados.
+vein boleto_le(texto: obsidian) -> Boleto {
+    forge d: obsidian = _bol_digitos(texto);
+    forge n: stone = ofs_str_len(d);
+    forge b: obsidian = d;
+    if (n == 47 && ofs_str_char_at(d, 0) != 56) {
+        b = ofs_str_substr(d, 0, 4) + ofs_str_substr(d, 32, 15) + ofs_str_substr(d, 4, 5) + ofs_str_substr(d, 10, 10) + ofs_str_substr(d, 21, 10);
+    } else if (n == 48 && ofs_str_char_at(d, 0) == 56) {
+        b = ofs_str_substr(d, 0, 11) + ofs_str_substr(d, 12, 11) + ofs_str_substr(d, 24, 11) + ofs_str_substr(d, 36, 11);
+    } else if (n != 44) { return _bol_ruim("esperava 44, 47 ou 48 digitos"); }
+    forge r: Boleto = _bol_ruim("");
+    r.barras = b;
+    if (ofs_str_char_at(b, 0) == 56) {
+        forge ident: stone = ofs_str_char_at(b, 2);
+        if (ident < 54) { return _bol_ruim("identificador de valor invalido"); }
+        r.tipo = "arrecadacao";
+        if (_bol_dv_arrec(ident, ofs_str_substr(b, 0, 3) + ofs_str_substr(b, 4, 40)) != ofs_str_char_at(b, 3) - 48) { return _bol_ruim("digito verificador geral nao confere"); }
+        // 6 e 8 trazem valor em reais; 7 e 9 trazem uma quantidade em outra unidade
+        if (ident == 54 || ident == 56) { r.valor = _bol_num(ofs_str_substr(b, 4, 11)); }
+        r.livre = ofs_str_substr(b, 15, 29);
+    } else {
+        r.tipo = "banco";
+        r.banco = ofs_str_substr(b, 0, 3);
+        if (boleto_mod11(ofs_str_substr(b, 0, 4) + ofs_str_substr(b, 5, 39)) != ofs_str_char_at(b, 4) - 48) { return _bol_ruim("digito verificador geral nao confere"); }
+        r.fator = _bol_num(ofs_str_substr(b, 5, 4));
+        r.valor = _bol_num(ofs_str_substr(b, 9, 10));
+        r.livre = ofs_str_substr(b, 19, 25);
+    }
+    r.linha = _bol_linha(b);
+    if (n != 44 && r.linha != d) { return _bol_ruim("digito verificador de um campo nao confere"); }
+    r.ok = true;
+    return r;
+}
+
+// Monta um boleto bancario: `banco` com 3 digitos, fator de vencimento (0 = sem vencimento), valor em centavos (0 = sem valor) e campo livre de 25 digitos, definido por cada banco.
+vein boleto_monta(banco: obsidian, fator: stone, valor: stone, livre: obsidian) -> Boleto {
+    if (ofs_str_len(banco) != 3 || _bol_digitos(banco) != banco || ofs_str_char_at(banco, 0) == 56) { return _bol_ruim("banco invalido"); }
+    if (fator < 0 || fator > 9999) { return _bol_ruim("fator de vencimento invalido"); }
+    if (valor < 0 || valor > 9999999999) { return _bol_ruim("valor invalido"); }
+    if (ofs_str_len(livre) != 25 || _bol_digitos(livre) != livre) { return _bol_ruim("o campo livre precisa de 25 digitos"); }
+    forge resto: obsidian = _bol_casas(fator, 4) + _bol_casas(valor, 10) + livre;
+    // 9 = real
+    return boleto_le(banco + "9" + boleto_mod11(banco + "9" + resto) + resto);
+}
+
+// Fator de vencimento de uma data. Conta dias desde 07/10/1997 e, a partir de 22/02/2025, recomeca em 1000 a cada 9000 dias. -1 antes de 03/07/2000 (fator 1000).
+vein boleto_fator(ano: stone, mes: stone, dia: stone) -> stone {
+    forge d: stone = chrono.days_from_civil(ano, mes, dia) - chrono.days_from_civil(1997, 10, 7);
+    if (d < 1000) { return -1; }
+    return (d - 1000) % 9000 + 1000;
+}
+
+// Vencimento "AAAA-MM-DD" do fator. O fator se repete a cada 9000 dias, entao vale a data mais proxima de `agora` (segundos Unix). "" se o fator for menor que 1000.
+vein boleto_vencimento(fator: stone, agora: stone) -> obsidian {
+    if (fator < 1000 || fator > 9999) { return ""; }
+    forge dia: stone = chrono.days_from_civil(1997, 10, 7) + fator;
+    forge hoje: stone = agora / 86400;
+    while (hoje - dia > 4500) { dia = dia + 9000; }
+    return chrono.format(dia * 86400, "%Y-%m-%d");
+}
+
+// Linha digitavel com pontos e espacos, como vem impressa. "" se o boleto nao for valido.
+vein boleto_formata(b: Boleto) -> obsidian {
+    if (!b.ok) { return ""; }
+    forge l: obsidian = b.linha;
+    if (b.tipo == "arrecadacao") {
+        forge r: obsidian = "";
+        forge i: stone = 0;
+        while (i < 4) {
+            if (i > 0) { r = r + " "; }
+            r = r + ofs_str_substr(l, i * 12, 11) + "-" + ofs_str_substr(l, i * 12 + 11, 1);
+            i = i + 1;
+        }
+        return r;
+    }
+    return ofs_str_substr(l, 0, 5) + "." + ofs_str_substr(l, 5, 5) + " " + ofs_str_substr(l, 10, 5) + "." + ofs_str_substr(l, 15, 6) + " " + ofs_str_substr(l, 21, 5) + "." + ofs_str_substr(l, 26, 6) + " " + ofs_str_substr(l, 32, 1) + " " + ofs_str_substr(l, 33, 14);
+}

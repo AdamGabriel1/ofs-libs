@@ -1,0 +1,14 @@
+name = oauth2
+version = 0.1.0
+description = Login com conta de terceiros por OAuth 2.0 (authorization code com PKCE) e renovacao de token
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/oauth2.ofs
+channel = beta
+tags = oauth2, pkce, login, openid, autenticacao
+include = lib
+
+[deps]
+codificacao = ^0.2.0
+https-cliente = ^0.1.1
+url = ^0.1.1

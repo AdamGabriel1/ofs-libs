@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-12-23
+
+- Decodifica `Transfer-Encoding: chunked`. Antes a resposta virava o erro `chunked_nao_suportado`, que deixou de existir; pedaço malformado ou cortado agora é `chunked_invalido`.
+- `Content-Length` vai em todo pedido que não seja GET (antes só em POST).
+
 ## 0.1.0
 
 - Cliente HTTP/1.1 em texto: `http.obter` (GET) e `http.enviar` (POST).

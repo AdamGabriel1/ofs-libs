@@ -1,0 +1,209 @@
+// json-pointer: localiza um valor dentro de um JSON por caminho (RFC 6901) e aplica alteracoes em lista, o JSON Patch (RFC 6902).
+// Trabalha com os nos da stdlib json: json.parse devolve o no, json.stringify escreve de volta.
+attach {json}
+
+monolith JpRes { ok: bool  erro: obsidian  doc: stone }
+monolith JpCaminho { ok: bool  partes: Array<obsidian> }
+
+// Separa "/a/b~1c" em ["a", "b/c"]. ok=false se nao comecar com "/" (o vazio aponta o documento todo) ou tiver "~" sem 0 ou 1 depois.
+vein jp_divide(p: obsidian) -> JpCaminho {
+    forge r: JpCaminho;
+    r.ok = false; r.partes = [];
+    forge n: stone = ofs_str_len(p);
+    if (n == 0) { r.ok = true; return r; }
+    if (ofs_str_char_at(p, 0) != 47) { return r; }
+    forge a: obsidian = "";
+    forge i: stone = 1;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(p, i);
+        if (c == 47) { ofs_array_push(r.partes, a); a = ""; }
+        else if (c == 126) {
+            i = i + 1;
+            forge d: stone = 0;
+            if (i < n) { d = ofs_str_char_at(p, i); }
+            if (d == 48) { a = a + "~"; } else if (d == 49) { a = a + "/"; } else { return r; }
+        } else { a = a + ofs_str_substr(p, i, 1); }
+        i = i + 1;
+    }
+    ofs_array_push(r.partes, a);
+    r.ok = true;
+    return r;
+}
+
+// Escapa uma chave para usar em um caminho ("~" vira "~0" e "/" vira "~1").
+vein jp_escapa(chave: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(chave)) {
+        forge c: stone = ofs_str_char_at(chave, i);
+        if (c == 126) { r = r + "~0"; } else if (c == 47) { r = r + "~1"; } else { r = r + ofs_str_substr(chave, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Indice de lista: so digitos, sem zero a esquerda. -1 se invalido.
+vein _jp_indice(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0 || n > 9 || (n > 1 && ofs_str_char_at(s, 0) == 48)) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return -1; }
+        v = v * 10 + c - 48;
+        i = i + 1;
+    }
+    return v;
+}
+
+vein _jp_filho(no: stone, parte: obsidian) -> stone {
+    if (json.is_obj(no)) { return json.get(no, parte); }
+    if (json.is_arr(no)) {
+        forge i: stone = _jp_indice(parte);
+        if (i >= 0 && i < json.len(no)) { return json.at(no, i); }
+    }
+    return -1;
+}
+
+// No apontado pelo caminho, ou -1 se nao existir ou o caminho for invalido.
+vein jp_pega(doc: stone, caminho: obsidian) -> stone {
+    forge c: JpCaminho = jp_divide(caminho);
+    if (!c.ok) { return -1; }
+    forge no: stone = doc;
+    cycle (p in c.partes) {
+        no = _jp_filho(no, p);
+        if (no < 0) { return -1; }
+    }
+    return no;
+}
+
+// Os dois valores sao iguais? A ordem das chaves nao importa, e 1 e igual a 1.0.
+vein jp_igual(a: stone, b: stone) -> bool {
+    if (json.is_num(a) && json.is_num(b)) {
+        if (json.kind(a) == json.kind(b) && json.as_str(a) == json.as_str(b)) { return true; }
+        // dois inteiros diferentes podem cair no mesmo crystal
+        if (json.kind(a) == json.K_INT && json.kind(b) == json.K_INT) { return false; }
+        return json.as_num(a) == json.as_num(b);
+    }
+    if (json.kind(a) != json.kind(b)) { return false; }
+    if (json.is_str(a)) { return json.as_str(a) == json.as_str(b); }
+    if (json.is_arr(a)) {
+        if (json.len(a) != json.len(b)) { return false; }
+        forge x: stone = json.first(a);
+        forge y: stone = json.first(b);
+        while (x >= 0) { if (!jp_igual(x, y)) { return false; } x = json.next(x); y = json.next(y); }
+        return true;
+    }
+    if (json.is_obj(a)) {
+        if (json.len(a) != json.len(b)) { return false; }
+        forge c: stone = json.first(a);
+        while (c >= 0) {
+            forge o: stone = json.get(b, json.key(c));
+            if (o < 0 || !jp_igual(c, o)) { return false; }
+            c = json.next(c);
+        }
+    }
+    return true;
+}
+
+// Refaz a lista com `val` inserido (add), trocado (replace) ou sem o item (remove) na posicao k.
+vein _jp_lista(no: stone, k: stone, op: obsidian, val: stone) -> stone {
+    forge ids: Array<stone> = [];
+    forge c: stone = json.first(no);
+    // a lista antiga se desfaz ao mover os nos, por isso os ids sao guardados antes
+    while (c >= 0) { ofs_array_push(ids, c); c = json.next(c); }
+    forge r: stone = json.arr();
+    forge i: stone = 0;
+    while (i < ofs_array_len(ids)) {
+        if (i == k && op != "remove") { json.push(r, val); }
+        if (i != k || op == "add") { json.push(r, ids[i]); }
+        i = i + 1;
+    }
+    if (k == ofs_array_len(ids)) { json.push(r, val); }
+    return r;
+}
+
+// Aplica add, replace ou remove abaixo de `no` e devolve o no que fica no lugar dele; -1 se o caminho nao servir.
+vein _jp_edita(no: stone, partes: Array<obsidian>, i: stone, op: obsidian, val: stone) -> stone {
+    if (i == ofs_array_len(partes)) { if (op == "remove") { return -1; } return val; }
+    forge p: obsidian = partes[i];
+    forge ultima: bool = i == ofs_array_len(partes) - 1;
+    forge f: stone = _jp_filho(no, p);
+    if (!ultima) {
+        if (f < 0) { return -1; }
+        forge novo: stone = _jp_edita(f, partes, i + 1, op, val);
+        if (novo < 0) { return -1; }
+        if (json.is_obj(no)) { json.put(no, p, novo); return no; }
+        if (novo == f) { return no; }
+        return _jp_lista(no, _jp_indice(p), "replace", novo);
+    }
+    if (json.is_obj(no)) {
+        if (op != "add" && f < 0) { return -1; }
+        if (op == "remove") { json.remove(no, p); } else { json.put(no, p, val); }
+        return no;
+    }
+    if (!json.is_arr(no)) { return -1; }
+    forge k: stone = _jp_indice(p);
+    if (op == "add" && p == "-") { k = json.len(no); }
+    if (k < 0 || k > json.len(no) || (k == json.len(no) && op != "add")) { return -1; }
+    return _jp_lista(no, k, op, val);
+}
+
+vein _jp_falha(i: stone, erro: obsidian) -> JpRes {
+    forge r: JpRes;
+    r.ok = false; r.erro = "operacao " + i + ": " + erro; r.doc = -1;
+    return r;
+}
+
+// Aplica o patch (lista de operacoes add, remove, replace, move, copy e test) em uma copia do documento. Tudo ou nada: em erro `doc` e -1 e o original continua igual.
+vein jp_aplica(doc: stone, patch: stone) -> JpRes {
+    forge r: JpRes;
+    r.ok = false; r.erro = "o patch precisa ser uma lista"; r.doc = -1;
+    if (!json.is_arr(patch)) { return r; }
+    forge d: stone = json.clone(doc);
+    forge o: stone = json.first(patch);
+    forge i: stone = 0;
+    while (o >= 0) {
+        if (!json.is_obj(o) || !json.is_str(json.get(o, "op")) || !json.is_str(json.get(o, "path"))) { return _jp_falha(i, "faltam op e path"); }
+        forge op: obsidian = json.as_str(json.get(o, "op"));
+        forge path: obsidian = json.as_str(json.get(o, "path"));
+        forge c: JpCaminho = jp_divide(path);
+        if (!c.ok) { return _jp_falha(i, "path invalido: " + path); }
+        forge val: stone = -1;
+        if (op == "add" || op == "replace" || op == "test") {
+            val = json.get(o, "value");
+            if (val < 0) { return _jp_falha(i, "falta value"); }
+        } else if (op == "move" || op == "copy") {
+            if (!json.is_str(json.get(o, "from"))) { return _jp_falha(i, "falta from"); }
+            forge de: obsidian = json.as_str(json.get(o, "from"));
+            val = jp_pega(d, de);
+            if (val < 0) { return _jp_falha(i, "from nao existe: " + de); }
+            if (op == "move" && de != path) {
+                forge n: stone = ofs_str_len(de);
+                if (ofs_str_len(path) > n && ofs_str_substr(path, 0, n + 1) == de + "/") { return _jp_falha(i, "nao da para mover para dentro de si mesmo"); }
+                val = json.clone(val);
+                forge dc: JpCaminho = jp_divide(de);
+                d = _jp_edita(d, dc.partes, 0, "remove", -1);
+                if (d < 0) { return _jp_falha(i, "nao da para mover: " + de); }
+            }
+        } else if (op != "remove") { return _jp_falha(i, "op desconhecida: " + op); }
+        if (op == "test") {
+            forge atual: stone = jp_pega(d, path);
+            if (atual < 0 || !jp_igual(atual, val)) { return _jp_falha(i, "test falhou em " + path); }
+        } else {
+            forge acao: obsidian = op;
+            if (op == "move" || op == "copy") { acao = "add"; }
+            // mover para o mesmo lugar nao muda nada
+            if (op != "move" || json.as_str(json.get(o, "from")) != path) {
+                if (val >= 0) { val = json.clone(val); }
+                d = _jp_edita(d, c.partes, 0, acao, val);
+                if (d < 0) { return _jp_falha(i, op + " nao se aplica em " + path); }
+            }
+        }
+        o = json.next(o);
+        i = i + 1;
+    }
+    r.ok = true; r.erro = ""; r.doc = d;
+    return r;
+}

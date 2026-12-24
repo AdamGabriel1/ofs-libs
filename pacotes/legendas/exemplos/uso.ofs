@@ -1,0 +1,8 @@
+attach {F:../lib/legendas.ofs}
+
+core main() {
+    forge r: LegRes = leg_le_srt("1\n00:00:01,000 --> 00:00:02,500\nOla\n");
+    if (!r.ok) { echo(r.erro); return; }
+    // meio segundo mais tarde, em WebVTT
+    echo(leg_escreve_vtt(leg_desloca(r.itens, 500)));    // ... 00:00:01.500 --> 00:00:03.000 ...
+}

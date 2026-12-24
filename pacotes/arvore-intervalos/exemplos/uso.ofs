@@ -1,0 +1,13 @@
+attach {F:../lib/arvore_intervalos.ofs}
+
+core main() {
+    // reservas de uma sala, em minutos do dia
+    forge a: ArvoreIntervalos = ai_nova();
+    ai_insere(a, 540, 600, 1);     // 9h as 10h
+    ai_insere(a, 630, 720, 2);     // 10h30 as 12h
+    echo(ai_livre(a, 600, 630));   // true
+    echo(ai_livre(a, 590, 640));   // false
+    forge r: Array<AiItem> = ai_ponto(a, 700);
+    forge x: AiItem = r[0];
+    echo(x.id);                    // 2
+}

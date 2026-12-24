@@ -4,7 +4,7 @@
 claim rift
 attach {net}
 attach {xenolith:string.h}
-attach {http_cliente}
+attach {F:../../http-cliente/lib/http_cliente.ofs}
 
 extern vein ofs_alloc(size: stone) -> *stone
 extern vein ofs_free(ptr: *stone) -> void
@@ -99,7 +99,7 @@ namespace https {
             req = req + ofs_array_get(cabs, j) + "\r\n";
             j = j + 1;
         }
-        if (ofs_str_eq(metodo, "POST")) {
+        if (!ofs_str_eq(metodo, "GET") || ofs_str_len(corpo) > 0) {
             req = req + "Content-Length: " + ofs_stone_to_obsidian(ofs_str_len(corpo)) + "\r\n";
         }
         req = req + "Connection: close\r\n\r\n" + corpo;

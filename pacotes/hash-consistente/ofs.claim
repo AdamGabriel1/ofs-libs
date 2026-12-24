@@ -1,0 +1,9 @@
+name = hash-consistente
+version = 0.1.0
+description = Anel de hash consistente para dividir chaves entre servidores, com pesos e copias
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/hash_consistente.ofs
+channel = beta
+tags = hash, sharding, cache, distribuido
+include = lib

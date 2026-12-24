@@ -1,0 +1,13 @@
+attach {F:../lib/pix.ofs}
+
+core main() {
+    forge p: Pix = pix_novo("ana@exemplo.com.br", "Ana Lima", "Recife", 1990);    // R$ 19,90
+    p.txid = "PEDIDO42";
+    forge r: PixRes = pix_codigo(p);
+    if (!r.ok) { echo(r.erro); return; }
+    echo(r.codigo);                       // o texto copia e cola
+    forge svg: obsidian = pix_svg(r.codigo);    // o QR Code, pronto para uma pagina
+
+    forge lido: Pix = pix_le(r.codigo);
+    echo(lido.nome + " " + lido.valor);   // Ana Lima 1990
+}

@@ -1,0 +1,50 @@
+// Testes da arvore-intervalos. O ultimo compara com a busca linear em casos pseudoaleatorios.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/arvore_intervalos.ofs}
+
+vein ids(r: Array<AiItem>) -> obsidian {
+    forge s: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(r)) { forge x: AiItem = r[i]; s = s + x.id + ","; i = i + 1; }
+    return s;
+}
+
+core main() {
+    ofstest_iniciar();
+    forge a: ArvoreIntervalos = ai_nova();
+    ofstest_igual("vazia", ids(ai_ponto(a, 1)), "");
+    ofstest_check("insere", ai_insere(a, 20, 30, 2) && ai_insere(a, 10, 20, 1) && ai_insere(a, 5, 100, 3));
+    ofstest_check("recusa vazio e invertido", !ai_insere(a, 5, 5, 9) && !ai_insere(a, 6, 5, 9));
+    ofstest_igual_num("tamanho", ai_tamanho(a), 3);
+    ofstest_igual("ponto", ids(ai_ponto(a, 15)), "3,1,");
+    ofstest_igual("fim fica de fora", ids(ai_ponto(a, 20)), "3,2,");
+    ofstest_igual("faixa", ids(ai_cruza(a, 19, 21)), "3,1,2,");
+    ofstest_igual("antes de tudo", ids(ai_cruza(a, 0, 5)), "");
+    ofstest_igual("depois de tudo", ids(ai_cruza(a, 100, 200)), "");
+    ofstest_igual("faixa vazia", ids(ai_cruza(a, 15, 15)), "");
+    ofstest_igual_num("remove", ai_remove(a, 3), 1);
+    ofstest_igual_num("remove inexistente", ai_remove(a, 3), 0);
+    ofstest_check("livre depois", ai_livre(a, 30, 100));
+    ofstest_check("ocupada", !ai_livre(a, 29, 100));
+    ofstest_check("negativos", ai_insere(a, -10, -5, 7) && ids(ai_ponto(a, -6)) == "7,");
+    forge b: ArvoreIntervalos = ai_nova();
+    forge s: stone = 12345;
+    forge ok: bool = true;
+    forge k: stone = 0;
+    while (k < 300) {
+        s = (s * 1103515245 + 12345) & 2147483647;
+        forge ini: stone = (s >> 8) % 1000;
+        s = (s * 1103515245 + 12345) & 2147483647;
+        ai_insere(b, ini, ini + 1 + (s >> 8) % 60, k);
+        if (k % 10 == 0) {
+            forge q: stone = (s >> 4) % 1000;
+            forge n: stone = 0;
+            forge j: stone = 0;
+            while (j < ai_tamanho(b)) { forge x: AiItem = b.itens[j]; if (x.inicio < q + 25 && x.fim > q) { n = n + 1; } j = j + 1; }
+            if (ofs_array_len(ai_cruza(b, q, q + 25)) != n) { ok = false; }
+        }
+        k = k + 1;
+    }
+    ofstest_check("igual a busca linear", ok);
+    ofstest_resumo();
+}

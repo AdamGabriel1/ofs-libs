@@ -1,0 +1,57 @@
+// Testes do oauth2. O desafio PKCE e o vetor do apendice B da RFC 7636.
+claim rift
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/oauth2.ofs}
+
+extern vein getenv(nome: obsidian) -> obsidian
+
+vein volta(q: obsidian) -> obsidian { forge v: O2Volta = o2_volta(q, "abc"); if (v.ok) { return "ok " + v.codigo; } return v.erro + v.codigo; }
+vein token(st: stone, c: obsidian) -> obsidian { forge t: O2Token = o2_le_token(st, c); if (t.ok) { return "ok"; } return t.erro + t.acesso; }
+
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("desafio da RFC 7636", o2_desafio("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+    forge c: O2Cliente = o2_cliente("https://p.exemplo.com/auth", "https://localhost:" + getenv("O2_PORTA") + "/token", "meu id", "s:egredo", "https://app.exemplo.com/volta?a=1", "openid email");
+    forge p: O2Pedido = o2_inicia(c);
+    ofstest_igual("endereco de login", p.url, "https://p.exemplo.com/auth?response_type=code&client_id=meu%20id&redirect_uri=https%3A%2F%2Fapp.exemplo.com%2Fvolta%3Fa%3D1&state=" + p.estado + "&code_challenge=" + o2_desafio(p.verificador) + "&code_challenge_method=S256&scope=openid%20email");
+    forge q: O2Pedido = o2_inicia(c);
+    ofstest_check("estado e verificador novos a cada pedido", p.estado != q.estado && p.verificador != q.verificador && p.estado != p.verificador && ofs_str_len(p.verificador) == 64);
+    c.autorizacao = "https://p.exemplo.com/auth?tenant=1";
+    q = o2_inicia(c);
+    ofstest_check("endereco que ja tem query", ofs_str_contains(q.url, "?tenant=1&response_type=code"));
+
+    ofstest_igual("volta certa", volta("code=c%261&state=abc"), "ok c&1");
+    ofstest_igual("estado errado", volta("code=x&state=abd"), "estado nao confere");
+    ofstest_igual("sem estado", volta("code=x"), "estado nao confere");
+    ofstest_igual("usuario negou", volta("error=access_denied&state=abc"), "access_denied");
+    ofstest_igual("sem codigo", volta("state=abc"), "falta code");
+    forge v0: O2Volta = o2_volta("code=x&state=", "");
+    ofstest_check("estado guardado vazio nunca serve", !v0.ok);
+
+    ofstest_igual("token sem tipo", token(200, "{\"access_token\":\"a\"}"), "resposta sem access_token ou token_type");
+    ofstest_igual("erro com status 200", token(200, "{\"error\":\"bad\",\"access_token\":\"a\"}"), "bad");
+    ofstest_igual("pagina de erro", token(502, "<html>"), "resposta 502 que nao e JSON");
+    ofstest_igual("status de erro sem motivo", token(500, "{}"), "status 500");
+
+    forge ca: obsidian = getenv("O2_CA");
+    forge t: O2Token = o2_troca(c, "c&1", p.verificador, 5000, ca);
+    ofstest_igual("troca o codigo", t.erro + t.acesso, "acesso-" + p.verificador);
+    ofstest_check("campos do token", t.ok && t.tipo == "Bearer" && t.renovacao == "r1" && t.id_token == "a.b.c" && t.expira == 3600);
+    ofstest_igual("segredo no cabecalho, codificado", t.escopo, "meu%20id:s%3Aegredo");
+    c.basico = false;
+    t = o2_troca(c, "c&1", p.verificador, 5000, ca);
+    ofstest_igual("segredo no corpo", t.escopo, "meu id/s:egredo");
+    c.segredo = "";
+    t = o2_troca(c, "c&1", p.verificador, 5000, ca);
+    ofstest_igual("cliente publico", t.escopo, "meu id/None");
+    t = o2_troca(c, "outro", p.verificador, 5000, ca);
+    ofstest_igual("codigo recusado", t.erro, "invalid_grant: codigo vencido");
+    t = o2_renova(c, "r1", 5000, ca);
+    ofstest_igual("renova", t.acesso, "novo-r1");
+    t = o2_renova(c, "r1", 5000);
+    ofstest_igual("certificado desconhecido e recusado", t.erro, "rede: tls_handshake");
+    c.token = "http://localhost:" + getenv("O2_PORTA") + "/token";
+    t = o2_renova(c, "r1", 5000, ca);
+    ofstest_igual("http sem TLS e recusado", t.erro, "rede: url_invalida");
+    ofstest_resumo();
+}

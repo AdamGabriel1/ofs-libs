@@ -1,0 +1,13 @@
+name = nfe
+version = 0.1.0
+description = Chave de acesso de NF-e, NFC-e e CT-e e leitura dos dados principais do XML da NF-e
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/nfe.ofs
+channel = beta
+tags = nfe, nfce, fiscal, brasil, xml
+include = lib
+
+[deps]
+docs-br = ^0.1.0
+xml = ^0.1.0

@@ -1,0 +1,9 @@
+name = cbor
+version = 0.1.0
+description = Leitura e escrita de CBOR (RFC 8949) sobre Array<stone> de bytes
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/cbor.ofs
+channel = beta
+tags = cbor, binario, serializacao, iot, webauthn
+include = lib

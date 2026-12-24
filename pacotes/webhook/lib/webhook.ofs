@@ -1,0 +1,96 @@
+// webhook: assina e confere webhooks no padrao Standard Webhooks: HMAC-SHA256 de "id.instante.corpo" e recusa de mensagem velha.
+// Cabecalhos: webhook-id, webhook-timestamp e webhook-signature. O segredo tem a forma "whsec_" + base64 de 24 a 64 bytes.
+// Dentro da tolerancia o mesmo webhook ainda pode ser repetido: guarde os ids ja tratados para recusar a repeticao.
+claim rift
+attach {random}
+attach {codificacao}
+attach {F:../../hmac/lib/hmac.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+monolith WhRes { ok: bool  erro: obsidian }
+
+// Segredo novo, de 32 bytes aleatorios.
+fracture vein wh_segredo() -> obsidian {
+    forge p: *stone = ofs_alloc(33);
+    if (!random.secure_fill(p, 32)) { ofs_free(p); quake "webhook: sem entropia"; }
+    forge r: obsidian = "whsec_" + cod_b64_encode(p, 32);
+    cod_zero(p, 33);
+    ofs_free(p);
+    return r;
+}
+
+// Assinatura "v1,<base64>" do conteudo. "" se o segredo ou o id forem invalidos. O id nao pode ter ponto nem espaco: isso confundiria o que foi assinado.
+fracture vein wh_assina(segredo: obsidian, id: obsidian, instante: stone, corpo: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(id);
+    if (n == 0) { return ""; }
+    forge i: stone = 0;
+    while (i < n) { forge c: stone = ofs_str_char_at(id, i); if (c <= 32 || c >= 127 || c == 46) { return ""; } i = i + 1; }
+    if (ofs_str_len(segredo) > 6 && ofs_str_substr(segredo, 0, 6) == "whsec_") { segredo = ofs_str_substr(segredo, 6, ofs_str_len(segredo) - 6); }
+    forge cap: stone = ofs_str_len(segredo) + 1;
+    forge k: *stone = ofs_alloc(cap);
+    forge nk: stone = cod_b64_decode_cap(segredo, k, cap);
+    if (nk < 24 || nk > 64) { cod_zero(k, cap); ofs_free(k); return ""; }
+    forge msg: obsidian = id + "." + instante + "." + corpo;
+    forge m: *stone = hmac_buf_de_texto(msg);
+    forge out: *stone = ofs_alloc(33);
+    hmac_sha256_raw(k, nk, m, ofs_str_len(msg), out);
+    forge r: obsidian = "v1," + cod_b64_encode(out, 32);
+    cod_zero(k, cap);
+    ofs_free(k); ofs_free(m); ofs_free(out);
+    return r;
+}
+
+vein _wh_numero(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0 || n > 12) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c < 48 || c > 57) { return -1; }
+        v = v * 10 + c - 48;
+        i = i + 1;
+    }
+    return v;
+}
+
+// Confere um webhook recebido. `instante` e `assinatura` sao os textos dos cabecalhos, `corpo` e o corpo exatamente como chegou e `agora` e o relogio em segundos.
+// O cabecalho pode ter varias assinaturas separadas por espaco (troca de segredo): basta uma servir. `tolerancia` vale para o passado e para o futuro.
+vein wh_confere(segredo: obsidian, id: obsidian, instante: obsidian, assinatura: obsidian, corpo: obsidian, agora: stone, tolerancia: stone = 300) -> WhRes {
+    forge r: WhRes;
+    r.ok = false; r.erro = "";
+    forge t: stone = _wh_numero(instante);
+    if (t < 0) { r.erro = "instante invalido"; return r; }
+    // assina com o numero lido; "007" viraria "7" e a assinatura nao bateria, o que tambem e recusa
+    forge certa: obsidian = wh_assina(segredo, id, t, corpo);
+    if (certa == "") { r.erro = "segredo ou id invalido"; return r; }
+    forge serviu: bool = false;
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(assinatura);
+    while (i <= n) {
+        if (i == n || ofs_str_char_at(assinatura, i) == 32) {
+            if (hmac_igual_ct(certa, ofs_str_substr(assinatura, ini, i - ini))) { serviu = true; }
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    if (!serviu) { r.erro = "assinatura nao confere"; return r; }
+    if (t < agora - tolerancia) { r.erro = "mensagem velha"; return r; }
+    if (t > agora + tolerancia) { r.erro = "mensagem do futuro"; return r; }
+    r.ok = true;
+    return r;
+}
+
+// Os tres cabecalhos para enviar, no formato "Nome: valor" que o http-cliente usa. Lista vazia se o segredo ou o id forem invalidos.
+vein wh_cabecalhos(segredo: obsidian, id: obsidian, instante: stone, corpo: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge a: obsidian = wh_assina(segredo, id, instante, corpo);
+    if (a == "") { return r; }
+    ofs_array_push(r, "webhook-id: " + id);
+    ofs_array_push(r, "webhook-timestamp: " + instante);
+    ofs_array_push(r, "webhook-signature: " + a);
+    return r;
+}

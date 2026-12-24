@@ -1,0 +1,73 @@
+// Testes do boleto. O boleto bancario e um exemplo publico do Banco do Brasil (vencimento 31/12/2007, R$ 1,00).
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/boleto.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge impresso: obsidian = "00190.50095 40144.816069 06809.350314 3 37370000000100";
+    forge b: Boleto = boleto_le(impresso);
+    ofstest_igual("le a linha", b.erro, "");
+    ofstest_igual("codigo de barras", b.barras, "00193373700000001000500940144816060680935031");
+    ofstest_check("campos", b.ok && b.tipo == "banco" && b.banco == "001" && b.valor == 100 && b.fator == 3737 && b.livre == "0500940144816060680935031");
+    ofstest_igual("formata", boleto_formata(b), impresso);
+    forge c: Boleto = boleto_le(b.barras);
+    ofstest_igual("do codigo para a linha", boleto_formata(c), impresso);
+    forge m: Boleto = boleto_monta("001", 3737, 100, "0500940144816060680935031");
+    ofstest_igual("monta", m.barras, b.barras);
+    forge agora: stone = chrono.make_utc(2008, 1, 10, 0, 0, 0);
+    ofstest_igual("vencimento", boleto_vencimento(3737, agora), "2007-12-31");
+    // virada do fator (comunicado da Febraban): 9999 em 21/02/2025 e 1000 em 22/02/2025
+    forge a25: stone = chrono.make_utc(2025, 3, 1, 0, 0, 0);
+    ofstest_igual("antes da virada", boleto_vencimento(9999, a25), "2025-02-21");
+    ofstest_igual("depois da virada", boleto_vencimento(1000, a25), "2025-02-22");
+    ofstest_igual("primeiro ciclo", boleto_vencimento(1000, chrono.make_utc(2000, 7, 3, 0, 0, 0)), "2000-07-03");
+    ofstest_igual("sem vencimento", boleto_vencimento(0, a25), "");
+    ofstest_check("fator de uma data", boleto_fator(2007, 12, 31) == 3737 && boleto_fator(2025, 2, 21) == 9999 && boleto_fator(2025, 2, 22) == 1000 && boleto_fator(2000, 7, 3) == 1000 && boleto_fator(1999, 1, 1) == -1);
+
+    // todo erro de um algarismo na linha tem que ser recusado
+    forge i: stone = 0;
+    forge passou: stone = 0;
+    while (i < 47) {
+        forge d: stone = 0;
+        while (d < 10) {
+            forge t: obsidian = ofs_str_substr(b.linha, 0, i) + d + ofs_str_substr(b.linha, i + 1, 46 - i);
+            forge x: Boleto = boleto_le(t);
+            if (x.ok && t != b.linha) { passou = passou + 1; }
+            d = d + 1;
+        }
+        i = i + 1;
+    }
+    ofstest_igual_num("troca de um algarismo aceita", passou, 0);
+
+    // arrecadacao: monta o geral, gera a linha e le de volta, nos quatro identificadores
+    forge id: stone = 6;
+    while (id <= 9) {
+        forge corpo: obsidian = "00000012345" + "00482013012312345678901234567";
+        forge achou: stone = 0;
+        forge dv: stone = 0;
+        while (dv < 10) {
+            forge y: Boleto = boleto_le("84" + id + dv + corpo);
+            if (y.ok) {
+                achou = achou + 1;
+                forge z: Boleto = boleto_le(boleto_formata(y));
+                forge esperado: stone = -1;
+                if (id == 6 || id == 8) { esperado = 12345; }
+                ofstest_check("arrecadacao " + id + " ida e volta", z.ok && z.barras == y.barras && z.tipo == "arrecadacao" && z.valor == esperado && ofs_str_len(z.linha) == 48);
+            }
+            dv = dv + 1;
+        }
+        ofstest_igual_num("arrecadacao " + id + " tem um so digito certo", achou, 1);
+        id = id + 1;
+    }
+    // exemplo do layout Febraban para o modulo 10: 01230067896 -> 3
+    ofstest_igual_num("modulo 10", boleto_mod10("01230067896"), 3);
+    ofstest_check("entradas ruins", !boleto_ok("") && !boleto_ok("123") && !boleto_ok("0019x") && !boleto_ok("00190.50095 40144.816069 06809.350314 4 37370000000100"));
+    forge e1: Boleto = boleto_monta("01", 0, 0, "0500940144816060680935031");
+    forge e2: Boleto = boleto_monta("001", 10000, 0, "0500940144816060680935031");
+    forge e3: Boleto = boleto_monta("001", 0, -1, "0500940144816060680935031");
+    forge e4: Boleto = boleto_monta("001", 0, 0, "05");
+    ofstest_check("montagem invalida", !e1.ok && !e2.ok && !e3.ok && !e4.ok);
+    ofstest_resumo();
+}
+
+vein boleto_ok(s: obsidian) -> bool { forge b: Boleto = boleto_le(s); return b.ok; }

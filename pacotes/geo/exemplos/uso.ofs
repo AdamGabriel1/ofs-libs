@@ -1,0 +1,9 @@
+attach {F:../lib/geo.ofs}
+
+core main() {
+    forge sp: GeoPonto = geo_ponto(-23.5505, -46.6333);
+    forge rj: GeoPonto = geo_ponto(-22.9068, -43.1729);
+    echo((geo_distancia(sp, rj) / 1000.0) as stone);            // 360
+    echo(geo_hash(geo_ponto(57.64911, 10.40744), 6));           // u4pruy
+    echo(ofs_array_len(geo_hash_vizinhos("u4pruy")));           // 8
+}

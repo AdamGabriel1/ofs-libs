@@ -1,0 +1,9 @@
+name = protobuf
+version = 0.1.0
+description = Leitura e escrita do formato binario do Protocol Buffers, campo a campo, sem compilador
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/protobuf.ofs
+channel = beta
+tags = protobuf, binario, serializacao, grpc
+include = lib

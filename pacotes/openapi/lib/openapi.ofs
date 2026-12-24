@@ -1,0 +1,229 @@
+// openapi: gera a descricao OpenAPI 3.1 de uma API, em JSON, a partir das rotas do ofsweb e dos esquemas do pacote schema.
+// So descreve: nao valida pedidos (use schema_valida) nem mostra uma pagina. O JSON abre no Swagger UI e em geradores de cliente.
+attach {json}
+attach {F:../../schema/lib/schema.ofs}
+attach {F:../../ofsweb/lib/ofsweb.ofs}
+
+monolith OaResposta { status: stone  descricao: obsidian  esquema: Array<SchemaCampo> }
+monolith OaRota { metodo: obsidian  caminho: obsidian  resumo: obsidian  corpo: Array<SchemaCampo>  respostas: Array<OaResposta> }
+monolith OaDoc { titulo: obsidian  versao: obsidian  servidor: obsidian  rotas: Array<OaRota> }
+
+// Documento sem rotas. `versao` e a da sua API; `servidor` e o endereco base, se quiser informar.
+vein oa_novo(titulo: obsidian, versao: obsidian, servidor: obsidian = "") -> OaDoc {
+    forge d: OaDoc;
+    d.titulo = titulo; d.versao = versao; d.servidor = servidor; d.rotas = [];
+    return d;
+}
+
+// "/a/:id" vira "/a/{id}"; os nomes vao para `nomes`.
+vein _oa_caminho(padrao: obsidian, nomes: Array<obsidian>) -> obsidian {
+    forge r: obsidian = "";
+    forge n: stone = ofs_str_len(padrao);
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(padrao, i) == 58 && i > 0 && ofs_str_char_at(padrao, i - 1) == 47) {
+            forge j: stone = i + 1;
+            while (j < n && ofs_str_char_at(padrao, j) != 47) { j = j + 1; }
+            forge nome: obsidian = ofs_str_substr(padrao, i + 1, j - i - 1);
+            ofs_array_push(nomes, nome);
+            r = r + "{" + nome + "}";
+            i = j;
+        } else { r = r + ofs_str_substr(padrao, i, 1); i = i + 1; }
+    }
+    if (r == "" || ofs_str_char_at(r, 0) != 47) { r = "/" + r; }
+    return r;
+}
+
+vein _oa_minusculas(s: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c >= 65 && c <= 90) { r = r + ofs_str_substr("abcdefghijklmnopqrstuvwxyz", c - 65, 1); } else { r = r + ofs_str_substr(s, i, 1); }
+        i = i + 1;
+    }
+    return r;
+}
+
+// Descreve uma rota, com o mesmo padrao do ofsweb ("/clientes/:id"). Repetir metodo e caminho devolve a rota que ja existe, com o resumo novo.
+vein oa_rota(d: OaDoc, metodo: obsidian, padrao: obsidian, resumo: obsidian) -> OaRota {
+    metodo = _oa_minusculas(metodo);
+    forge i: stone = 0;
+    while (i < ofs_array_len(d.rotas)) {
+        forge x: OaRota = d.rotas[i];
+        if (x.metodo == metodo && x.caminho == padrao) { x.resumo = resumo; d.rotas[i] = x; return x; }
+        i = i + 1;
+    }
+    forge r: OaRota;
+    r.metodo = metodo; r.caminho = padrao; r.resumo = resumo; r.corpo = []; r.respostas = [];
+    ofs_array_push(d.rotas, r);
+    return r;
+}
+
+// Esquema do corpo JSON que a rota recebe: o mesmo que voce passa a schema_valida.
+vein oa_corpo(r: OaRota, esquema: Array<SchemaCampo>) -> void {
+    // a rota ja esta copiada dentro do documento; so o conteudo do array e compartilhado
+    while (ofs_array_len(r.corpo) > 0) { ofs_array_pop(r.corpo); }
+    forge i: stone = 0;
+    while (i < ofs_array_len(esquema)) { ofs_array_push(r.corpo, esquema[i]); i = i + 1; }
+}
+
+// Resposta possivel da rota. `esquema` descreve o corpo JSON; lista vazia se nao houver corpo.
+vein oa_resposta(r: OaRota, status: stone, descricao: obsidian, esquema: Array<SchemaCampo>) -> void {
+    if (status < 100 || status > 599) { quake "openapi: status invalido: " + status; }
+    forge x: OaResposta;
+    x.status = status; x.descricao = descricao; x.esquema = esquema;
+    ofs_array_push(r.respostas, x);
+}
+
+// Inclui as rotas do app que ainda nao foram descritas, com o resumo vazio. Rotas por expressao regular ficam de fora: OpenAPI nao as representa. Devolve quantas incluiu.
+vein oa_do_app(d: OaDoc, a: App) -> stone {
+    forge antes: stone = ofs_array_len(d.rotas);
+    forge i: stone = 0;
+    while (i < ofs_array_len(a.routes)) {
+        forge r: Route = a.routes[i];
+        i = i + 1;
+        if (r.usa_rx) { continue; }
+        forge m: obsidian = _oa_minusculas(r.method);
+        forge tem: bool = false;
+        forge k: stone = 0;
+        while (k < ofs_array_len(d.rotas)) { forge x: OaRota = d.rotas[k]; if (x.metodo == m && x.caminho == r.pattern) { tem = true; } k = k + 1; }
+        if (!tem) { oa_rota(d, m, r.pattern, ""); }
+    }
+    return ofs_array_len(d.rotas) - antes;
+}
+
+vein _oa_objeto() -> stone {
+    forge o: stone = json.obj();
+    json.put(o, "type", json.str("object"));
+    json.put(o, "properties", json.obj());
+    // o pacote schema recusa campo desconhecido
+    json.put(o, "additionalProperties", json.boolean(false));
+    return o;
+}
+
+vein _oa_tipo(t: obsidian) -> stone {
+    forge o: stone = json.obj();
+    if (t == "inteiro") { json.put(o, "type", json.str("integer")); json.put(o, "format", json.str("int64")); }
+    else if (t == "booleano") { json.put(o, "type", json.str("boolean")); }
+    else { json.put(o, "type", json.str("string")); }
+    return o;
+}
+
+vein _oa_exige(o: stone, nome: obsidian) -> void {
+    if (!json.has(o, "required")) { json.put(o, "required", json.arr()); }
+    forge l: stone = json.get(o, "required");
+    forge c: stone = json.first(l);
+    while (c >= 0) { if (json.as_str(c) == nome) { return; } c = json.next(c); }
+    json.push(l, json.str(nome));
+}
+
+// JSON Schema (no da stdlib json) de um esquema do pacote schema. "cliente.nome" vira um objeto dentro do outro.
+vein oa_esquema(campos: Array<SchemaCampo>) -> stone {
+    forge raiz: stone = _oa_objeto();
+    forge i: stone = 0;
+    while (i < ofs_array_len(campos)) {
+        forge c: SchemaCampo = campos[i];
+        forge o: stone = raiz;
+        forge ini: stone = 0;
+        forge k: stone = 0;
+        forge n: stone = ofs_str_len(c.caminho);
+        while (k <= n) {
+            if (k == n || ofs_str_char_at(c.caminho, k) == 46) {
+                forge parte: obsidian = ofs_str_substr(c.caminho, ini, k - ini);
+                // campo obrigatorio la dentro obriga os objetos em volta
+                if (c.obrigatorio) { _oa_exige(o, parte); }
+                forge props: stone = json.get(o, "properties");
+                if (k == n) {
+                    forge t: stone = _oa_tipo(c.tipo);
+                    if (c.tipo == "lista") {
+                        t = json.obj();
+                        json.put(t, "type", json.str("array"));
+                        json.put(t, "items", _oa_tipo(c.item));
+                    }
+                    json.put(props, parte, t);
+                } else {
+                    if (!json.has(json.get(props, parte), "properties")) { json.put(props, parte, _oa_objeto()); }
+                    o = json.get(props, parte);
+                }
+                ini = k + 1;
+            }
+            k = k + 1;
+        }
+        i = i + 1;
+    }
+    return raiz;
+}
+
+vein _oa_conteudo(campos: Array<SchemaCampo>) -> stone {
+    forge m: stone = json.obj();
+    json.put(m, "schema", oa_esquema(campos));
+    forge c: stone = json.obj();
+    json.put(c, "application/json", m);
+    return c;
+}
+
+// O documento OpenAPI em JSON. Rota sem resposta descrita recebe uma 200 "OK", porque o formato exige ao menos uma.
+vein oa_json(d: OaDoc) -> obsidian {
+    forge o: stone = json.obj();
+    json.put(o, "openapi", json.str("3.1.0"));
+    forge info: stone = json.obj();
+    json.put(info, "title", json.str(d.titulo));
+    json.put(info, "version", json.str(d.versao));
+    json.put(o, "info", info);
+    if (d.servidor != "") {
+        forge sv: stone = json.obj();
+        json.put(sv, "url", json.str(d.servidor));
+        forge svs: stone = json.arr();
+        json.push(svs, sv);
+        json.put(o, "servers", svs);
+    }
+    forge caminhos: stone = json.obj();
+    json.put(o, "paths", caminhos);
+    forge i: stone = 0;
+    while (i < ofs_array_len(d.rotas)) {
+        forge r: OaRota = d.rotas[i];
+        forge nomes: Array<obsidian> = [];
+        forge cam: obsidian = _oa_caminho(r.caminho, nomes);
+        if (!json.has(caminhos, cam)) { json.put(caminhos, cam, json.obj()); }
+        forge op: stone = json.obj();
+        json.put(json.get(caminhos, cam), r.metodo, op);
+        if (r.resumo != "") { json.put(op, "summary", json.str(r.resumo)); }
+        if (ofs_array_len(nomes) > 0) {
+            forge ps: stone = json.arr();
+            cycle (nome in nomes) {
+                forge p: stone = json.obj();
+                json.put(p, "name", json.str(nome));
+                json.put(p, "in", json.str("path"));
+                json.put(p, "required", json.boolean(true));
+                json.put(p, "schema", _oa_tipo("texto"));
+                json.push(ps, p);
+            }
+            json.put(op, "parameters", ps);
+        }
+        if (ofs_array_len(r.corpo) > 0) {
+            forge b: stone = json.obj();
+            json.put(b, "required", json.boolean(true));
+            json.put(b, "content", _oa_conteudo(r.corpo));
+            json.put(op, "requestBody", b);
+        }
+        forge rs: stone = json.obj();
+        forge k: stone = 0;
+        while (k < ofs_array_len(r.respostas)) {
+            forge x: OaResposta = r.respostas[k];
+            forge e: stone = json.obj();
+            json.put(e, "description", json.str(x.descricao));
+            if (ofs_array_len(x.esquema) > 0) { json.put(e, "content", _oa_conteudo(x.esquema)); }
+            json.put(rs, "" + x.status, e);
+            k = k + 1;
+        }
+        if (k == 0) {
+            forge ok: stone = json.obj();
+            json.put(ok, "description", json.str("OK"));
+            json.put(rs, "200", ok);
+        }
+        json.put(op, "responses", rs);
+        i = i + 1;
+    }
+    return json.stringify(o);
+}

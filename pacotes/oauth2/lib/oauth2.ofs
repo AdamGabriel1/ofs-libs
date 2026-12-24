@@ -1,0 +1,152 @@
+// oauth2: entrar com conta de terceiros (Google, GitHub, etc.) pelo fluxo authorization code com PKCE (RFC 6749 e RFC 7636).
+// Usa o https-cliente, que precisa do OpenSSL do sistema. Guarde o O2Pedido na sessao do usuario entre a ida e a volta.
+// Nao confere a assinatura do id_token do OpenID Connect; recebido direto do endpoint de token por TLS, ele pode ser lido sem isso.
+claim rift
+attach {json}
+attach {random}
+attach {sha256}
+attach {codificacao}
+attach {F:../../https-cliente/lib/https_cliente.ofs}
+attach {F:../../url/lib/url.ofs}
+
+// segredo vazio = cliente publico (app instalado). basico=true manda o segredo no cabecalho Authorization; false, no corpo.
+monolith O2Cliente { autorizacao: obsidian  token: obsidian  id: obsidian  segredo: obsidian  retorno: obsidian  escopo: obsidian  basico: bool }
+monolith O2Pedido { url: obsidian  estado: obsidian  verificador: obsidian }
+monolith O2Volta { ok: bool  erro: obsidian  codigo: obsidian }
+// expira: segundos de validade a partir de agora, 0 se o servidor nao disse
+monolith O2Token { ok: bool  erro: obsidian  acesso: obsidian  tipo: obsidian  renovacao: obsidian  escopo: obsidian  id_token: obsidian  expira: stone }
+
+// Dados do cliente. `autorizacao` e `token` sao os enderecos do provedor; `retorno` e o seu endereco cadastrado nele.
+vein o2_cliente(autorizacao: obsidian, token: obsidian, id: obsidian, segredo: obsidian, retorno: obsidian, escopo: obsidian) -> O2Cliente {
+    forge c: O2Cliente;
+    c.autorizacao = autorizacao; c.token = token; c.id = id; c.segredo = segredo; c.retorno = retorno; c.escopo = escopo; c.basico = true;
+    return c;
+}
+
+vein _o2_hex(c: stone) -> stone { if (c >= 97) { return c - 87; } return c - 48; }
+
+// Desafio PKCE S256: base64url do SHA-256 do verificador.
+vein o2_desafio(verificador: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    fracture {
+        forge h: obsidian = sha256.bytes(verificador as stone, ofs_str_len(verificador));
+        forge p: *stone = ofs_alloc(33);
+        forge i: stone = 0;
+        while (i < 32) { cod_put8(p, i, _o2_hex(ofs_str_char_at(h, i * 2)) * 16 + _o2_hex(ofs_str_char_at(h, i * 2 + 1))); i = i + 1; }
+        forge b: obsidian = cod_b64_encode(p, 32);
+        ofs_free(p);
+        i = 0;
+        // 32 bytes dao 43 caracteres e um "=", que o base64url dispensa
+        while (i < 43) {
+            forge c: stone = ofs_str_char_at(b, i);
+            if (c == 43) { r = r + "-"; } else if (c == 47) { r = r + "_"; } else { r = r + ofs_str_substr(b, i, 1); }
+            i = i + 1;
+        }
+    }
+    return r;
+}
+
+// Comeca o login: endereco para onde mandar o navegador, com estado e verificador novos e secretos.
+vein o2_inicia(c: O2Cliente) -> O2Pedido {
+    forge p: O2Pedido;
+    p.estado = random.secure_bytes(32);
+    p.verificador = random.secure_bytes(32);
+    if (ofs_str_len(p.estado) != 64 || ofs_str_len(p.verificador) != 64) { quake "oauth2: sem entropia"; }
+    forge sep: obsidian = "?";
+    if (ofs_str_contains(c.autorizacao, "?")) { sep = "&"; }
+    p.url = c.autorizacao + sep + "response_type=code&client_id=" + url_codifica(c.id) + "&redirect_uri=" + url_codifica(c.retorno)
+        + "&state=" + p.estado + "&code_challenge=" + o2_desafio(p.verificador) + "&code_challenge_method=S256";
+    if (c.escopo != "") { p.url = p.url + "&scope=" + url_codifica(c.escopo); }
+    return p;
+}
+
+// Le a query string com que o navegador voltou (sem o "?"). Estado diferente do guardado e recusado: e a defesa contra CSRF no login.
+vein o2_volta(query: obsidian, estado: obsidian) -> O2Volta {
+    forge r: O2Volta;
+    r.ok = false; r.erro = ""; r.codigo = "";
+    forge ks: Array<obsidian> = [];
+    forge vs: Array<obsidian> = [];
+    if (!url_query(query, ks, vs)) { r.erro = "query invalida"; return r; }
+    forge st: obsidian = "";
+    forge erro: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(ks)) {
+        if (ks[i] == "state") { st = vs[i]; }
+        if (ks[i] == "error") { erro = vs[i]; }
+        if (ks[i] == "code") { r.codigo = vs[i]; }
+        i = i + 1;
+    }
+    if (estado == "" || st != estado) { r.codigo = ""; r.erro = "estado nao confere"; return r; }
+    if (erro != "") { r.codigo = ""; r.erro = erro; return r; }
+    if (r.codigo == "") { r.erro = "falta code"; return r; }
+    r.ok = true;
+    return r;
+}
+
+vein _o2_falha(erro: obsidian) -> O2Token {
+    forge t: O2Token;
+    t.ok = false; t.erro = erro; t.acesso = ""; t.tipo = ""; t.renovacao = ""; t.escopo = ""; t.id_token = ""; t.expira = 0;
+    return t;
+}
+
+vein _o2_texto(o: stone, k: obsidian) -> obsidian {
+    forge v: stone = json.get(o, k);
+    if (json.is_str(v)) { return json.as_str(v); }
+    return "";
+}
+
+// Interpreta a resposta do endpoint de token. Serve tambem se voce fizer o pedido com outro cliente HTTP.
+vein o2_le_token(status: stone, corpo: obsidian) -> O2Token {
+    forge o: stone = json.parse(corpo);
+    if (!json.is_obj(o)) { return _o2_falha("resposta " + status + " que nao e JSON"); }
+    forge erro: obsidian = _o2_texto(o, "error");
+    // o GitHub responde erro com status 200
+    if (erro != "") {
+        forge desc: obsidian = _o2_texto(o, "error_description");
+        if (desc != "") { erro = erro + ": " + desc; }
+        return _o2_falha(erro);
+    }
+    if (status != 200) { return _o2_falha("status " + status); }
+    forge t: O2Token = _o2_falha("");
+    t.acesso = _o2_texto(o, "access_token");
+    t.tipo = _o2_texto(o, "token_type");
+    if (t.acesso == "" || t.tipo == "") { return _o2_falha("resposta sem access_token ou token_type"); }
+    t.renovacao = _o2_texto(o, "refresh_token");
+    t.escopo = _o2_texto(o, "scope");
+    t.id_token = _o2_texto(o, "id_token");
+    t.expira = json.as_int(json.get(o, "expires_in"));
+    if (t.expira < 0) { t.expira = 0; }
+    t.ok = true;
+    return t;
+}
+
+vein _o2_basico(id: obsidian, segredo: obsidian) -> obsidian {
+    // a RFC 6749 manda codificar os dois antes de juntar
+    forge s: obsidian = url_codifica(id) + ":" + url_codifica(segredo);
+    forge r: obsidian = "";
+    fracture { r = cod_b64_encode((s as stone) as *stone, ofs_str_len(s)); }
+    return "Authorization: Basic " + r;
+}
+
+vein _o2_pede(c: O2Cliente, corpo: obsidian, ms: stone, ca: obsidian) -> O2Token {
+    forge cabs: Array<obsidian> = ["Content-Type: application/x-www-form-urlencoded", "Accept: application/json"];
+    if (c.segredo != "" && c.basico) { ofs_array_push(cabs, _o2_basico(c.id, c.segredo)); }
+    else {
+        corpo = corpo + "&client_id=" + url_codifica(c.id);
+        if (c.segredo != "") { corpo = corpo + "&client_secret=" + url_codifica(c.segredo); }
+    }
+    // https_cliente recusa http://, entao o segredo nunca sai em claro
+    forge r: HttpResposta = https.enviar_ca(c.token, corpo, cabs, ms, ca);
+    if (!r.ok) { return _o2_falha("rede: " + r.erro); }
+    return o2_le_token(r.status, r.corpo);
+}
+
+// Troca o codigo da volta pelos tokens. `ca` e um PEM de autoridade extra, para servidores internos. O endereco de token precisa ser https.
+vein o2_troca(c: O2Cliente, codigo: obsidian, verificador: obsidian, ms: stone = 10000, ca: obsidian = "") -> O2Token {
+    return _o2_pede(c, "grant_type=authorization_code&code=" + url_codifica(codigo) + "&redirect_uri=" + url_codifica(c.retorno) + "&code_verifier=" + url_codifica(verificador), ms, ca);
+}
+
+// Pede um token novo com o de renovacao. Se a resposta trouxer outro `renovacao`, guarde esse no lugar do antigo.
+vein o2_renova(c: O2Cliente, renovacao: obsidian, ms: stone = 10000, ca: obsidian = "") -> O2Token {
+    return _o2_pede(c, "grant_type=refresh_token&refresh_token=" + url_codifica(renovacao), ms, ca);
+}

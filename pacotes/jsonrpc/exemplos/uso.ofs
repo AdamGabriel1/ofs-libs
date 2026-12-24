@@ -1,0 +1,11 @@
+attach {F:../lib/jsonrpc.ofs}
+
+core main() {
+    forge s: RpcServidor = rpc_novo();
+    rpc_metodo(s, "soma", geode (p: stone) -> RpcSaida {
+        if (json.len(p) != 2) { return rpc_falha(-32602, "esperava dois numeros"); }
+        return rpc_certo(json.int(json.as_int(json.at(p, 0)) + json.as_int(json.at(p, 1))));
+    });
+    echo(rpc_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"soma\",\"params\":[2,3],\"id\":1}"));    // {"jsonrpc":"2.0","id":1,"result":5}
+    // servidor de verdade, uma mensagem por linha: rpc_stdio(s);
+}

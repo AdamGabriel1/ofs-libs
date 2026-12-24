@@ -1,0 +1,102 @@
+// hash-consistente: distribui chaves entre servidores de forma que incluir ou tirar um servidor muda so uma pequena parte das chaves.
+// Anel com varios pontos por servidor. A posicao vem dos primeiros 60 bits do SHA-256, igual em qualquer maquina.
+attach {sha256}
+
+monolith HashAnel { pontos: Array<stone>  donos: Array<obsidian>  replicas: stone }
+
+// Anel vazio. `replicas` e quantos pontos cada servidor de peso 1 ocupa: mais pontos, divisao mais igual.
+vein hc_novo(replicas: stone = 100) -> HashAnel {
+    if (replicas < 1) { quake "hash-consistente: replicas deve ser pelo menos 1"; }
+    forge a: HashAnel;
+    a.pontos = []; a.donos = []; a.replicas = replicas;
+    return a;
+}
+
+// Posicao do texto no anel (0 a 2^60 - 1).
+vein hc_posicao(s: obsidian) -> stone {
+    forge h: obsidian = "";
+    fracture { h = sha256.bytes(s as stone, ofs_str_len(s)); }
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < 15) {
+        forge c: stone = ofs_str_char_at(h, i);
+        if (c >= 97) { c = c - 87; } else { c = c - 48; }
+        v = v * 16 + c;
+        i = i + 1;
+    }
+    return v;
+}
+
+// Primeiro ponto com posicao >= p.
+vein _hc_busca(a: HashAnel, p: stone) -> stone {
+    forge lo: stone = 0;
+    forge hi: stone = ofs_array_len(a.pontos);
+    while (lo < hi) {
+        forge m: stone = lo + (hi - lo) / 2;
+        if (a.pontos[m] < p) { lo = m + 1; } else { hi = m; }
+    }
+    return lo;
+}
+
+vein _hc_tem(a: HashAnel, servidor: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_array_len(a.donos)) { if (a.donos[i] == servidor) { return true; } i = i + 1; }
+    return false;
+}
+
+// Inclui um servidor. `peso` 2 recebe o dobro das chaves de peso 1. false se o nome for vazio, ja existir ou o peso for menor que 1.
+vein hc_inclui(a: HashAnel, servidor: obsidian, peso: stone = 1) -> bool {
+    if (servidor == "" || peso < 1 || _hc_tem(a, servidor)) { return false; }
+    forge k: stone = 0;
+    while (k < a.replicas * peso) {
+        forge p: stone = hc_posicao(servidor + "#" + k);
+        forge i: stone = _hc_busca(a, p);
+        forge j: stone = ofs_array_len(a.pontos);
+        ofs_array_push(a.pontos, p);
+        ofs_array_push(a.donos, servidor);
+        while (j > i) { a.pontos[j] = a.pontos[j - 1]; a.donos[j] = a.donos[j - 1]; j = j - 1; }
+        a.pontos[i] = p;
+        a.donos[i] = servidor;
+        k = k + 1;
+    }
+    return true;
+}
+
+// Tira um servidor. As chaves dele passam para os vizinhos no anel; as outras nao mudam. false se nao existir.
+vein hc_tira(a: HashAnel, servidor: obsidian) -> bool {
+    forge p: Array<stone> = [];
+    forge d: Array<obsidian> = [];
+    forge i: stone = 0;
+    forge n: stone = ofs_array_len(a.pontos);
+    while (i < n) {
+        if (a.donos[i] != servidor) { ofs_array_push(p, a.pontos[i]); ofs_array_push(d, a.donos[i]); }
+        i = i + 1;
+    }
+    a.pontos = p; a.donos = d;
+    return ofs_array_len(p) < n;
+}
+
+// Ate `n` servidores diferentes para a chave, em ordem de preferencia (o primeiro e o principal, os outros servem de copia).
+vein hc_servidores(a: HashAnel, chave: obsidian, n: stone) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge t: stone = ofs_array_len(a.pontos);
+    if (t == 0) { return r; }
+    forge i: stone = _hc_busca(a, hc_posicao(chave));
+    forge k: stone = 0;
+    while (k < t && ofs_array_len(r) < n) {
+        forge d: obsidian = a.donos[(i + k) % t];
+        forge novo: bool = true;
+        forge j: stone = 0;
+        while (j < ofs_array_len(r)) { if (r[j] == d) { novo = false; } j = j + 1; }
+        if (novo) { ofs_array_push(r, d); }
+        k = k + 1;
+    }
+    return r;
+}
+
+// Servidor da chave, ou "" se o anel estiver vazio.
+vein hc_servidor(a: HashAnel, chave: obsidian) -> obsidian {
+    forge t: stone = ofs_array_len(a.pontos);
+    if (t == 0) { return ""; }
+    return a.donos[_hc_busca(a, hc_posicao(chave)) % t];
+}

@@ -1,0 +1,9 @@
+name = boleto
+version = 0.1.0
+description = Linha digitavel e codigo de barras de boletos bancarios e de arrecadacao, com vencimento e valor
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/boleto.ofs
+channel = beta
+tags = boleto, febraban, codigo-de-barras, brasil, pagamento
+include = lib

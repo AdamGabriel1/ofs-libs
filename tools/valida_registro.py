@@ -8,7 +8,9 @@ Sai com 1 se houver erro. Confere:
   - o arquivo `main` existe em pacotes/<nome>/;
   - dependências declaradas (versions[v].deps e [deps] do ofs.claim) apontam para pacotes do registro,
     com ao menos uma versão compatível com a faixa (caret semver) e sem ciclos entre pacotes;
-  - catalogo/nao-registrados.json: pacotes fora do registro, que existem em pacotes/ e não estão no registro.
+  - catalogo/nao-registrados.json: pacotes fora do registro, que existem em pacotes/ e não estão no registro;
+  - catalogo/versoes-pendentes.json: versão nova de pacote já registrado, ainda sem release. É a única forma de o
+    ofs.claim ficar à frente do canal latest, e vira erro depois que a versão entra no registro.
 Não baixa os tarballs nem recalcula o SHA-256 (isso é tools/verifica_releases.py).
 """
 import json
@@ -95,6 +97,18 @@ def le_claim(caminho: Path) -> dict:
     return secoes
 
 
+def pendentes(raiz: Path = RAIZ) -> dict:
+    """{nome: entrada} de catalogo/versoes-pendentes.json."""
+    arq = raiz / "catalogo" / "versoes-pendentes.json"
+    if not arq.exists():
+        return {}
+    return {i.get("name", "?"): i for i in json.loads(arq.read_text(encoding="utf-8"))}
+
+
+def numeros(ver: str) -> tuple:
+    return tuple(int(x) for x in str(ver).split("."))
+
+
 def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
     erros: list[str] = []
     if reg.get("version") != "2":
@@ -102,6 +116,7 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
     todos = {q.get("name") for q in reg.get("packages", [])}
     versoes_de = {q.get("name"): list(q.get("versions", {})) for q in reg.get("packages", [])}
     nomes: set[str] = set()
+    esperando = pendentes(raiz)
     for p in reg.get("packages", []):
         nome = str(p.get("name", "?"))
         for c in CAMPOS_PACOTE:
@@ -156,7 +171,8 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
                     erros.append(f"{nome} {ver}: dependência '{dep}' {faixa} sem versão compatível no registro")
         if campos:
             # ofs.claim traz uma versão só: ela precisa estar entre as versões do registro.
-            if campos.get("version") and campos["version"] not in versoes:
+            pendente = esperando.get(nome, {}).get("versao") == campos.get("version")
+            if campos.get("version") and campos["version"] not in versoes and not pendente:
                 erros.append(f"{nome}: versão {campos['version']} do ofs.claim ausente do registro")
             for chave in ("name", "license"):
                 regv = p.get(chave)
@@ -165,7 +181,7 @@ def valida(reg: dict, raiz: Path = RAIZ) -> list[str]:
             if campos.get("name") and campos["name"] != nome:
                 erros.append(f"{nome}: name do ofs.claim é {campos['name']}")
             latest = p.get("channels", {}).get("latest")
-            if latest and campos.get("version") and campos["version"] != latest:
+            if latest and campos.get("version") and campos["version"] != latest and not pendente:
                 erros.append(f"{nome}: ofs.claim está em {campos['version']}, canal latest em {latest}")
         # sem deps na entrada, o Quarry instala o pacote sem as dependencias
         atual = versoes.get(campos.get("version"))
@@ -196,6 +212,29 @@ def valida_fora_do_registro(raiz: Path = RAIZ) -> list[str]:
     return erros
 
 
+def valida_pendentes(raiz: Path = RAIZ) -> list[str]:
+    """Cada versão pendente é de um pacote registrado, é a do ofs.claim e é maior que o canal latest."""
+    reg = json.loads((raiz / "registry.json").read_text(encoding="utf-8"))
+    no_registro = {p["name"]: p for p in reg.get("packages", [])}
+    erros = []
+    for nome, item in pendentes(raiz).items():
+        ver = str(item.get("versao", ""))
+        p = no_registro.get(nome)
+        if p is None:
+            erros.append(f"versão pendente: {nome} não está no registro")
+            continue
+        if not item.get("motivo"):
+            erros.append(f"versão pendente: {nome} sem 'motivo'")
+        claim = raiz / "pacotes" / nome / "ofs.claim"
+        if not claim.is_file() or le_claim(claim)[""].get("version") != ver:
+            erros.append(f"versão pendente: {nome} {ver} difere do ofs.claim")
+        if ver in p.get("versions", {}):
+            erros.append(f"versão pendente: {nome} {ver} já está no registro, remova a entrada")
+        elif not re.fullmatch(r"\d+\.\d+\.\d+", ver) or numeros(ver) <= numeros(p.get("channels", {}).get("latest", "0.0.0")):
+            erros.append(f"versão pendente: {nome} {ver} não é maior que o canal latest")
+    return erros
+
+
 def valida_pastas(raiz: Path = RAIZ) -> list[str]:
     """Toda pasta em pacotes/ tem ofs.claim e está no registro ou em nao-registrados.json."""
     reg = json.loads((raiz / "registry.json").read_text(encoding="utf-8"))
@@ -223,7 +262,7 @@ def main() -> int:
         return 1
     raiz = caminho.resolve().parent  # pacotes/ e catalogo/ ficam ao lado do registro
     try:
-        erros = valida(reg, raiz) + valida_fora_do_registro(raiz) + valida_pastas(raiz)
+        erros = valida(reg, raiz) + valida_fora_do_registro(raiz) + valida_pastas(raiz) + valida_pendentes(raiz)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         print(f"ERRO ao validar {caminho}: {e}")
         return 1

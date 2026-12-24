@@ -1,0 +1,9 @@
+name = geo
+version = 0.1.0
+description = Distancia, rumo e destino entre coordenadas, geohash e ponto em poligono
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/geo.ofs
+channel = beta
+tags = geo, coordenadas, geohash, distancia, mapa
+include = lib

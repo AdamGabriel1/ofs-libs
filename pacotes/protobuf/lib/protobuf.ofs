@@ -1,0 +1,201 @@
+// protobuf: le e escreve mensagens no formato binario do Protocol Buffers, campo a campo, sem compilador de .proto.
+// O chamador sabe o numero e o tipo de cada campo, como estao no .proto. Uma mensagem e um Array<stone> de bytes.
+claim rift
+attach {strbuf}
+
+monolith PbLeitor { buf: Array<stone>  pos: stone }
+// tipo e o do formato: 0 varint, 1 fixo de 64 bits, 2 bytes, 5 fixo de 32 bits. fim=true quando acabam os campos.
+monolith PbCampo { ok: bool  fim: bool  erro: obsidian  numero: stone  tipo: stone  v: stone  bytes: Array<stone> }
+monolith PbTexto { ok: bool  valor: obsidian }
+
+// Varint cru, sem numero de campo. Negativo ocupa 10 bytes.
+vein pb_varint_cru(b: Array<stone>, v: stone) -> void {
+    while (v < 0 || v > 127) {
+        ofs_array_push(b, (v & 127) | 128);
+        // deslocamento sem sinal
+        v = (v >> 7) & 144115188075855871;
+    }
+    ofs_array_push(b, v);
+}
+
+vein _pb_chave(b: Array<stone>, campo: stone, tipo: stone) -> void {
+    if (campo < 1 || campo > 536870911) { quake "protobuf: numero de campo invalido: " + campo; }
+    pb_varint_cru(b, (campo << 3) | tipo);
+}
+
+vein _pb_le(b: Array<stone>, v: stone, n: stone) -> void {
+    forge i: stone = 0;
+    while (i < n) { ofs_array_push(b, (v >> (i * 8)) & 255); i = i + 1; }
+}
+
+// Campo int32, int64, uint32, uint64 ou enum.
+vein pb_inteiro(b: Array<stone>, campo: stone, v: stone) -> void { _pb_chave(b, campo, 0); pb_varint_cru(b, v); }
+
+// Campo sint32 ou sint64 (zigzag, curto para negativos).
+vein pb_sint(b: Array<stone>, campo: stone, v: stone) -> void { _pb_chave(b, campo, 0); pb_varint_cru(b, pb_zigzag(v)); }
+
+// Campo bool.
+vein pb_bool(b: Array<stone>, campo: stone, v: bool) -> void {
+    _pb_chave(b, campo, 0);
+    if (v) { ofs_array_push(b, 1); } else { ofs_array_push(b, 0); }
+}
+
+// Campo fixed64 ou sfixed64.
+vein pb_fixo64(b: Array<stone>, campo: stone, v: stone) -> void { _pb_chave(b, campo, 1); _pb_le(b, v, 8); }
+
+// Campo fixed32 ou sfixed32 (usa os 32 bits de baixo).
+vein pb_fixo32(b: Array<stone>, campo: stone, v: stone) -> void { _pb_chave(b, campo, 5); _pb_le(b, v, 4); }
+
+// Campo double.
+vein pb_double(b: Array<stone>, campo: stone, v: crystal) -> void {
+    forge c: crystal = v;
+    forge bits: stone = 0;
+    fracture { forge p: *stone = (&c) as *stone; bits = *p; }
+    pb_fixo64(b, campo, bits);
+}
+
+// Campo float (arredonda para 32 bits).
+vein pb_float(b: Array<stone>, campo: stone, v: crystal) -> void {
+    forge f: f32 = v as f32;
+    forge bits: stone = 0;
+    fracture { forge p: *u32 = (&f) as *u32; bits = (*p) as stone; }
+    pb_fixo32(b, campo, bits);
+}
+
+// Campo string.
+vein pb_texto(b: Array<stone>, campo: stone, s: obsidian) -> void {
+    _pb_chave(b, campo, 2);
+    pb_varint_cru(b, ofs_str_len(s));
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { ofs_array_push(b, ofs_str_char_at(s, i)); i = i + 1; }
+}
+
+// Campo bytes, mensagem dentro de mensagem ou lista empacotada: monte os bytes em outro array e passe aqui. Valor fora de 0..255 e quake.
+vein pb_bytes(b: Array<stone>, campo: stone, d: Array<stone>) -> void {
+    cycle (x in d) { if (x < 0 || x > 255) { quake "protobuf: byte fora de 0..255"; } }
+    _pb_chave(b, campo, 2);
+    pb_varint_cru(b, ofs_array_len(d));
+    cycle (y in d) { ofs_array_push(b, y); }
+}
+
+// Campo repeated de inteiros, empacotado (padrao do proto3). Lista vazia nao grava nada.
+vein pb_inteiros(b: Array<stone>, campo: stone, v: Array<stone>) -> void {
+    if (ofs_array_len(v) == 0) { return; }
+    forge d: Array<stone> = [];
+    cycle (x in v) { pb_varint_cru(d, x); }
+    pb_bytes(b, campo, d);
+}
+
+// Leitor no comeco da mensagem.
+vein pb_leitor(bytes: Array<stone>) -> PbLeitor {
+    forge l: PbLeitor;
+    l.buf = bytes; l.pos = 0;
+    return l;
+}
+
+vein _pb_novo() -> PbCampo {
+    forge r: PbCampo;
+    r.ok = true; r.fim = false; r.erro = ""; r.numero = 0; r.tipo = 0; r.v = 0; r.bytes = [];
+    return r;
+}
+
+vein _pb_erro(l: PbLeitor, erro: obsidian) -> PbCampo {
+    forge r: PbCampo = _pb_novo();
+    r.ok = false; r.erro = erro + " (byte " + l.pos + ")";
+    // um erro encerra a leitura: seguir daqui leria lixo
+    l.pos = ofs_array_len(l.buf);
+    return r;
+}
+
+// Le um varint para r.v. false se faltar byte ou passar de 64 bits.
+vein _pb_varint(l: PbLeitor, r: PbCampo) -> bool {
+    r.v = 0;
+    forge k: stone = 0;
+    while (k < 10) {
+        if (l.pos + k >= ofs_array_len(l.buf)) { return false; }
+        forge x: stone = l.buf[l.pos + k];
+        if (k == 9 && x > 1) { return false; }
+        r.v = r.v | ((x & 127) << (k * 7));
+        k = k + 1;
+        if (x < 128) { l.pos = l.pos + k; return true; }
+    }
+    return false;
+}
+
+// Le o proximo campo. Campo desconhecido pode ser ignorado: basta ler o seguinte. Em erro, ok=false e fim=false.
+vein pb_le(l: PbLeitor) -> PbCampo {
+    forge r: PbCampo = _pb_novo();
+    forge total: stone = ofs_array_len(l.buf);
+    if (l.pos >= total) { r.fim = true; return r; }
+    if (!_pb_varint(l, r)) { return _pb_erro(l, "chave invalida"); }
+    r.tipo = r.v & 7;
+    r.numero = r.v >> 3;
+    if (r.numero < 1 || r.numero > 536870911) { return _pb_erro(l, "numero de campo invalido"); }
+    if (r.tipo == 0) {
+        if (!_pb_varint(l, r)) { return _pb_erro(l, "varint invalido"); }
+        return r;
+    }
+    if (r.tipo == 1 || r.tipo == 5) {
+        forge n: stone = 8;
+        if (r.tipo == 5) { n = 4; }
+        if (total - l.pos < n) { return _pb_erro(l, "fim dos bytes"); }
+        r.v = 0;
+        forge i: stone = 0;
+        while (i < n) { r.v = r.v | (l.buf[l.pos + i] << (i * 8)); i = i + 1; }
+        l.pos = l.pos + n;
+        return r;
+    }
+    if (r.tipo != 2) { return _pb_erro(l, "tipo " + r.tipo + " nao suportado"); }
+    if (!_pb_varint(l, r)) { return _pb_erro(l, "tamanho invalido"); }
+    if (r.v < 0 || r.v > total - l.pos) { return _pb_erro(l, "tamanho maior que os bytes restantes"); }
+    forge j: stone = 0;
+    while (j < r.v) { ofs_array_push(r.bytes, l.buf[l.pos + j]); j = j + 1; }
+    l.pos = l.pos + r.v;
+    return r;
+}
+
+// Codigo zigzag: 0, -1, 1, -2 viram 0, 1, 2, 3.
+vein pb_zigzag(v: stone) -> stone { return (v << 1) ^ (v >> 63); }
+
+// Valor de um campo sint32 ou sint64 lido.
+vein pb_de_zigzag(v: stone) -> stone { return ((v >> 1) & 9223372036854775807) ^ (-(v & 1)); }
+
+// Valor de um campo sfixed32 lido.
+vein pb_de_sfixo32(v: stone) -> stone { if (v > 2147483647) { return v - 4294967296; } return v; }
+
+// Valor de um campo double lido.
+vein pb_de_double(v: stone) -> crystal {
+    forge c: crystal = 0.0;
+    fracture { forge p: *stone = (&c) as *stone; *p = v; }
+    return c;
+}
+
+// Valor de um campo float lido.
+vein pb_de_float(v: stone) -> crystal {
+    forge f: f32 = 0.0 as f32;
+    fracture { forge p: *u32 = (&f) as *u32; *p = v as u32; }
+    return f as crystal;
+}
+
+// Valor de um campo string lido. ok=false se tiver byte zero, que obsidian nao guarda.
+vein pb_de_texto(bytes: Array<stone>) -> PbTexto {
+    forge r: PbTexto;
+    r.ok = true; r.valor = "";
+    forge b: StrBuf = strbuf.create(ofs_array_len(bytes) + 1);
+    cycle (x in bytes) { if (x == 0) { r.ok = false; } strbuf.append_char(b, x); }
+    if (r.ok) { r.valor = strbuf.to_obsidian(b); }
+    strbuf.release(b);
+    return r;
+}
+
+// Inteiros de um campo repeated empacotado. Em bytes invalidos, quake.
+vein pb_de_inteiros(bytes: Array<stone>) -> Array<stone> {
+    forge r: Array<stone> = [];
+    forge l: PbLeitor = pb_leitor(bytes);
+    forge c: PbCampo = _pb_novo();
+    while (l.pos < ofs_array_len(bytes)) {
+        if (!_pb_varint(l, c)) { quake "protobuf: lista empacotada invalida"; }
+        ofs_array_push(r, c.v);
+    }
+    return r;
+}

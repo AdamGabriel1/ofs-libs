@@ -1,0 +1,9 @@
+attach {F:../lib/nfe.ofs}
+
+core main() {
+    forge k: obsidian = nfe_chave_monta(35, 2026, 3, "11.222.333/0001-81", 55, 1, 1234, 1, 87654321);
+    forge c: NfeChave = nfe_chave_le(k);
+    if (!c.ok) { echo(c.erro); return; }
+    echo(nfe_uf(c.uf) + " " + c.mes + "/" + c.ano + " nota " + c.numero);    // SP 3/2026 nota 1234
+    echo(nfe_chave_formata(k));
+}
