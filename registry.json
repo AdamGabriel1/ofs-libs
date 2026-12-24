@@ -5656,6 +5656,34 @@
           "size": 6444
         }
       }
+    },
+    {
+      "name": "cnab",
+      "description": "Remessa CNAB 240 e retorno CNAB 240 e 400 de cobranca bancaria",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "cnab",
+        "boleto",
+        "banco",
+        "remessa",
+        "retorno"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/cnab.ofs",
+          "file": "cnab-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cnab-0.1.0/cnab-0.1.0.tar.gz",
+          "sha256": "a10935961c4ce2f2c12efd00376f5a2e9609a28cd52313748df8d7ccd04a04cf",
+          "size": 10291
+        }
+      }
     }
   ]
 }
