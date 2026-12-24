@@ -5832,6 +5832,37 @@
           }
         }
       }
+    },
+    {
+      "name": "epub",
+      "description": "Livros EPUB 3 a partir de Markdown ou XHTML",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "epub",
+        "livro",
+        "ebook",
+        "markdown"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/epub.ofs",
+          "file": "epub-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-epub-0.1.0/epub-0.1.0.tar.gz",
+          "sha256": "20f7f2514b23a2109e82ff6f2bda70b3fd5b49f7acb264c20d741716779e3df9",
+          "size": 6921,
+          "deps": {
+            "markdown": "^0.1.0",
+            "xml": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
