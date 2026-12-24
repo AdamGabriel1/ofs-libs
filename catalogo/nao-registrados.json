@@ -1,9 +1,5 @@
 [
   {
-    "name": "pix",
-    "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
-  },
-  {
     "name": "oauth2",
     "motivo": "pacote novo; aguardando revisão e publicação pelo mantenedor"
   },

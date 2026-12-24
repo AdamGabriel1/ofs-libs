@@ -5331,6 +5331,39 @@
           }
         }
       }
+    },
+    {
+      "name": "pix",
+      "description": "Codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "pix",
+        "brcode",
+        "qrcode",
+        "brasil",
+        "pagamento"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/pix.ofs",
+          "file": "pix-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pix-0.1.0/pix-0.1.0.tar.gz",
+          "sha256": "2e9f9ed61bc2d490da128564861310d00a3b2bd86964b041816e7ccd8fb58d36",
+          "size": 8006,
+          "deps": {
+            "crc": "^0.1.0",
+            "docs-br": "^0.1.0",
+            "qrcode": "^0.1.1"
+          }
+        }
+      }
     }
   ]
 }
