@@ -5742,6 +5742,36 @@
           }
         }
       }
+    },
+    {
+      "name": "dns",
+      "description": "Consultas DNS: A, AAAA, CNAME, MX, TXT, NS, PTR e SRV",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "dns",
+        "rede",
+        "mx",
+        "txt"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/dns.ofs",
+          "file": "dns-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dns-0.1.0/dns-0.1.0.tar.gz",
+          "sha256": "28153d54ff77312d1d2b478cdd3a2bb1d501ae4c0d6c2f571b1a1cb13f34d9fb",
+          "size": 8648,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
     }
   ]
 }
