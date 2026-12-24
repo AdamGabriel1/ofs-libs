@@ -1,0 +1,41 @@
+// Testes do webhook. O vetor e o da suite de referencia do Standard Webhooks.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/webhook.ofs}
+
+vein erro(seg: obsidian, id: obsidian, t: obsidian, sig: obsidian, corpo: obsidian, agora: stone) -> obsidian {
+    forge r: WhRes = wh_confere(seg, id, t, sig, corpo, agora);
+    if (r.ok) { return "ok"; }
+    return r.erro;
+}
+
+core main() {
+    ofstest_iniciar();
+    forge seg: obsidian = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
+    forge id: obsidian = "msg_p5jXN8AQM9LWM0D4loKWxJek";
+    forge corpo: obsidian = "{\"test\": 2432232314}";
+    forge t: stone = 1614265330;
+    forge sig: obsidian = "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=";
+    ofstest_igual("vetor de referencia", wh_assina(seg, id, t, corpo), sig);
+    ofstest_igual("segredo sem prefixo", wh_assina("MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw", id, t, corpo), sig);
+    ofstest_igual("confere", erro(seg, id, "1614265330", sig, corpo, t + 10), "ok");
+    ofstest_igual("varias assinaturas", erro(seg, id, "1614265330", "v1,AAAA v1a,xyz " + sig, corpo, t), "ok");
+    ofstest_igual("nos limites da tolerancia", erro(seg, id, "1614265330", sig, corpo, t + 300) + erro(seg, id, "1614265330", sig, corpo, t - 300), "okok");
+    ofstest_igual("velha", erro(seg, id, "1614265330", sig, corpo, t + 301), "mensagem velha");
+    ofstest_igual("do futuro", erro(seg, id, "1614265330", sig, corpo, t - 301), "mensagem do futuro");
+    ofstest_igual("corpo alterado", erro(seg, id, "1614265330", sig, corpo + " ", t), "assinatura nao confere");
+    ofstest_igual("instante alterado", erro(seg, id, "1614265331", sig, corpo, t), "assinatura nao confere");
+    ofstest_igual("outro id", erro(seg, "msg_x", "1614265330", sig, corpo, t), "assinatura nao confere");
+    ofstest_igual("sem assinatura", erro(seg, id, "1614265330", "", corpo, t), "assinatura nao confere");
+    ofstest_igual("so o prefixo", erro(seg, id, "1614265330", "v1,", corpo, t), "assinatura nao confere");
+    ofstest_igual("instante que nao e numero", erro(seg, id, "-1", sig, corpo, t) + erro(seg, id, "", sig, corpo, t), "instante invalidoinstante invalido");
+    ofstest_igual("segredo curto", wh_assina("whsec_YWJj", id, t, corpo), "");
+    ofstest_igual("segredo que nao e base64", wh_assina("whsec_%%%", id, t, corpo), "");
+    ofstest_igual("id com ponto, espaco ou vazio", wh_assina(seg, "a.b", t, corpo) + wh_assina(seg, "a b", t, corpo) + wh_assina(seg, "", t, corpo), "");
+    forge novo: obsidian = wh_segredo();
+    ofstest_check("segredo novo", ofs_str_len(novo) == 50 && novo != wh_segredo());
+    forge c: Array<obsidian> = wh_cabecalhos(novo, "m1", t, "ação");
+    ofstest_check("cabecalhos", ofs_array_len(c) == 3 && c[0] == "webhook-id: m1" && c[1] == "webhook-timestamp: 1614265330");
+    forge a: obsidian = ofs_str_substr(c[2], 19, ofs_str_len(c[2]) - 19);
+    ofstest_igual("ida e volta com UTF-8", erro(novo, "m1", "1614265330", a, "ação", t), "ok");
+    ofstest_resumo();
+}

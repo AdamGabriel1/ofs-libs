@@ -1,0 +1,9 @@
+attach {F:../lib/json_pointer.ofs}
+
+core main() {
+    forge d: stone = json.parse("{\"cliente\":{\"nome\":\"Ana\",\"fones\":[\"1\",\"2\"]}}");
+    echo(json.as_str(jp_pega(d, "/cliente/fones/1")));    // 2
+    forge p: stone = json.parse("[{\"op\":\"replace\",\"path\":\"/cliente/nome\",\"value\":\"Bia\"},{\"op\":\"remove\",\"path\":\"/cliente/fones/0\"}]");
+    forge r: JpRes = jp_aplica(d, p);
+    if (r.ok) { echo(json.stringify(r.doc)); } else { echo(r.erro); }    // {"cliente":{"nome":"Bia","fones":["2"]}}
+}

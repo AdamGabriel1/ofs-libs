@@ -1,0 +1,74 @@
+// Testes do protobuf. Vetores da pagina "Encoding" da documentacao do Protocol Buffers.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/protobuf.ofs}
+
+vein hexa(b: Array<stone>) -> obsidian {
+    forge r: obsidian = "";
+    cycle (x in b) { r = r + ofs_str_substr("0123456789abcdef", x / 16, 1) + ofs_str_substr("0123456789abcdef", x % 16, 1); }
+    return r;
+}
+
+vein falha(b: Array<stone>) -> bool {
+    forge c: PbCampo = pb_le(pb_leitor(b));
+    return !c.ok && !c.fim && c.erro != "";
+}
+
+core main() {
+    ofstest_iniciar();
+    forge a: Array<stone> = [];
+    pb_inteiro(a, 1, 150);
+    ofstest_igual("Test1 { a: 150 }", hexa(a), "089601");
+    forge s: Array<stone> = [];
+    pb_texto(s, 2, "testing");
+    ofstest_igual("Test2 { b: testing }", hexa(s), "120774657374696e67");
+    forge m: Array<stone> = [];
+    pb_bytes(m, 3, a);
+    ofstest_igual("Test3 { c { a: 150 } }", hexa(m), "1a03089601");
+    forge r: Array<stone> = [];
+    pb_inteiros(r, 6, [3, 270, 86942]);
+    ofstest_igual("Test5 empacotado", hexa(r), "3206038e029ea705");
+    forge n: Array<stone> = [];
+    pb_inteiro(n, 1, -2);
+    ofstest_igual("negativo em 10 bytes", hexa(n), "08feffffffffffffffff01");
+    ofstest_check("zigzag", pb_zigzag(0) == 0 && pb_zigzag(-1) == 1 && pb_zigzag(1) == 2 && pb_zigzag(-2) == 3 && pb_zigzag(2147483647) == 4294967294 && pb_zigzag(-2147483648) == 4294967295);
+    forge min: stone = -9223372036854775807 - 1;
+    ofstest_check("zigzag vai e volta nos extremos", pb_de_zigzag(pb_zigzag(min)) == min && pb_de_zigzag(pb_zigzag(9223372036854775807)) == 9223372036854775807 && pb_de_zigzag(pb_zigzag(-7)) == -7);
+    forge t: Array<stone> = [];
+    pb_double(t, 1, 1.5); pb_float(t, 2, -0.5); pb_fixo32(t, 3, -1); pb_fixo64(t, 4, -2); pb_bool(t, 5, true); pb_sint(t, 536870911, -3); pb_texto(t, 7, "ação"); pb_inteiro(t, 8, -2);
+    ofstest_igual("tipos fixos", ofs_str_substr(hexa(t), 0, 56), "09000000000000f83f15000000bf1dffffffff21feffffffffffffff");
+    forge l: PbLeitor = pb_leitor(t);
+    forge c: PbCampo = pb_le(l);
+    ofstest_check("double", c.numero == 1 && c.tipo == 1 && pb_de_double(c.v) == 1.5);
+    c = pb_le(l);
+    ofstest_check("float", c.numero == 2 && c.tipo == 5 && pb_de_float(c.v) == -0.5);
+    c = pb_le(l);
+    ofstest_check("sfixed32", c.v == 4294967295 && pb_de_sfixo32(c.v) == -1);
+    c = pb_le(l);
+    ofstest_igual_num("sfixed64", c.v, -2);
+    c = pb_le(l);
+    ofstest_igual_num("bool", c.v, 1);
+    c = pb_le(l);
+    ofstest_check("maior numero de campo e sint", c.numero == 536870911 && pb_de_zigzag(c.v) == -3);
+    c = pb_le(l);
+    forge tx: PbTexto = pb_de_texto(c.bytes);
+    ofstest_check("texto", tx.ok && tx.valor == "ação");
+    c = pb_le(l);
+    ofstest_igual_num("int64 negativo", c.v, -2);
+    c = pb_le(l);
+    ofstest_check("fim", c.ok && c.fim);
+    c = pb_le(pb_leitor(r));
+    forge vs: Array<stone> = pb_de_inteiros(c.bytes);
+    ofstest_check("lista empacotada", ofs_array_len(vs) == 3 && vs[0] == 3 && vs[1] == 270 && vs[2] == 86942);
+    ofstest_check("varint cortado", falha([0x08]) && falha([0x08, 0x96]) && falha([0x88]));
+    ofstest_check("varint longo demais", falha([0x08, 255, 255, 255, 255, 255, 255, 255, 255, 255, 2]) && falha([0x08, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 1]));
+    ofstest_check("tamanho mentiroso", falha([0x12, 5, 1]) && falha([0x12, 255, 255, 255, 255, 255, 255, 255, 255, 255, 1]));
+    ofstest_check("fixo cortado, campo 0 e grupo", falha([0x09, 1, 2]) && falha([0x0d, 1]) && falha([0x00, 1]) && falha([0x0b]));
+    forge z: PbTexto = pb_de_texto([97, 0, 98]);
+    ofstest_check("texto com byte zero", !z.ok);
+    forge erros: stone = 0;
+    tremor { pb_inteiro(a, 0, 1); } catch (e) { erros = erros + 1; }
+    tremor { pb_bytes(a, 1, [256]); } catch (e) { erros = erros + 1; }
+    tremor { pb_de_inteiros([128]); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("usos invalidos", erros, 3);
+    ofstest_resumo();
+}

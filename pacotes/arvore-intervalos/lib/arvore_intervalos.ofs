@@ -1,0 +1,93 @@
+// arvore-intervalos: guarda intervalos de inteiros e acha os que cruzam um ponto ou uma faixa, sem percorrer todos.
+// Intervalo semiaberto [inicio, fim): 10..20 e 20..30 nao se cruzam. `id` e do chamador (ex.: numero da reserva).
+// Arvore binaria implicita sobre a lista ordenada, com o maior fim de cada subarvore.
+attach {F:../../ordenacao/lib/ordenacao.ofs}
+
+monolith AiItem { inicio: stone  fim: stone  id: stone }
+monolith ArvoreIntervalos { itens: Array<AiItem>  maior: Array<stone>  pronta: bool }
+
+// Arvore vazia.
+vein ai_nova() -> ArvoreIntervalos {
+    forge a: ArvoreIntervalos;
+    a.itens = []; a.maior = []; a.pronta = true;
+    return a;
+}
+
+// Insere [inicio, fim). Devolve false se fim <= inicio (nada e inserido). A arvore e refeita na proxima consulta.
+vein ai_insere(a: ArvoreIntervalos, inicio: stone, fim: stone, id: stone) -> bool {
+    if (fim <= inicio) { return false; }
+    forge x: AiItem;
+    x.inicio = inicio; x.fim = fim; x.id = id;
+    ofs_array_push(a.itens, x);
+    a.pronta = false;
+    return true;
+}
+
+// Remove todos os intervalos com esse id. Devolve quantos sairam.
+vein ai_remove(a: ArvoreIntervalos, id: stone) -> stone {
+    forge fica: Array<AiItem> = [];
+    forge i: stone = 0;
+    forge n: stone = ofs_array_len(a.itens);
+    while (i < n) { forge x: AiItem = a.itens[i]; if (x.id != id) { ofs_array_push(fica, x); } i = i + 1; }
+    if (ofs_array_len(fica) == n) { return 0; }
+    a.itens = fica;
+    a.pronta = false;
+    return n - ofs_array_len(fica);
+}
+
+// Quantos intervalos ha.
+vein ai_tamanho(a: ArvoreIntervalos) -> stone { return ofs_array_len(a.itens); }
+
+vein _ai_cmp(x: AiItem, y: AiItem) -> stone {
+    if (x.inicio != y.inicio) { return ord_cmp_stone(x.inicio, y.inicio); }
+    if (x.fim != y.fim) { return ord_cmp_stone(x.fim, y.fim); }
+    return ord_cmp_stone(x.id, y.id);
+}
+
+// Maior fim de [lo, hi), gravado no meio da faixa.
+vein _ai_maior(a: ArvoreIntervalos, lo: stone, hi: stone) -> stone {
+    forge m: stone = lo + (hi - lo) / 2;
+    forge x: AiItem = a.itens[m];
+    forge r: stone = x.fim;
+    if (lo < m) { forge e: stone = _ai_maior(a, lo, m); if (e > r) { r = e; } }
+    if (m + 1 < hi) { forge d: stone = _ai_maior(a, m + 1, hi); if (d > r) { r = d; } }
+    a.maior[m] = r;
+    return r;
+}
+
+vein _ai_prepara(a: ArvoreIntervalos) -> void {
+    if (a.pronta) { return; }
+    ord_mesclagem<AiItem>(a.itens, _ai_cmp);
+    forge z: Array<stone> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(a.itens)) { ofs_array_push(z, 0); i = i + 1; }
+    a.maior = z;
+    if (i > 0) { _ai_maior(a, 0, i); }
+    a.pronta = true;
+}
+
+vein _ai_busca(a: ArvoreIntervalos, lo: stone, hi: stone, inicio: stone, fim: stone, r: Array<AiItem>) -> void {
+    if (lo >= hi) { return; }
+    forge m: stone = lo + (hi - lo) / 2;
+    if (a.maior[m] <= inicio) { return; }
+    _ai_busca(a, lo, m, inicio, fim, r);
+    forge x: AiItem = a.itens[m];
+    if (x.inicio >= fim) { return; }
+    if (x.fim > inicio) { ofs_array_push(r, x); }
+    _ai_busca(a, m + 1, hi, inicio, fim, r);
+}
+
+// Intervalos que cruzam [inicio, fim), em ordem de inicio. Faixa vazia nao acha nada.
+vein ai_cruza(a: ArvoreIntervalos, inicio: stone, fim: stone) -> Array<AiItem> {
+    forge r: Array<AiItem> = [];
+    if (fim <= inicio) { return r; }
+    _ai_prepara(a);
+    _ai_busca(a, 0, ofs_array_len(a.itens), inicio, fim, r);
+    return r;
+}
+
+// Intervalos que contem o ponto, em ordem de inicio.
+vein ai_ponto(a: ArvoreIntervalos, p: stone) -> Array<AiItem> { return ai_cruza(a, p, p + 1); }
+
+// A faixa [inicio, fim) esta livre, sem cruzar nenhum intervalo?
+vein ai_livre(a: ArvoreIntervalos, inicio: stone, fim: stone) -> bool { return ofs_array_len(ai_cruza(a, inicio, fim)) == 0; }

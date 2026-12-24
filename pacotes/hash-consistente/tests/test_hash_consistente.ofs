@@ -1,0 +1,53 @@
+// Testes do hash-consistente.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/hash_consistente.ofs}
+
+core main() {
+    ofstest_iniciar();
+    // sha256("abc") = ba7816bf8f01cfe...
+    ofstest_igual_num("posicao = 15 primeiros hex do sha256", hc_posicao("abc"), 0xba7816bf8f01cfe);
+    forge a: HashAnel = hc_novo(60);
+    ofstest_igual("anel vazio", hc_servidor(a, "x"), "");
+    ofstest_check("inclui", hc_inclui(a, "s1") && hc_inclui(a, "s2") && hc_inclui(a, "s3"));
+    ofstest_check("recusa repetido, vazio e peso 0", !hc_inclui(a, "s1") && !hc_inclui(a, "") && !hc_inclui(a, "z", 0));
+    forge ordem: bool = true;
+    forge i: stone = 1;
+    while (i < ofs_array_len(a.pontos)) { if (a.pontos[i] < a.pontos[i - 1]) { ordem = false; } i = i + 1; }
+    ofstest_check("anel em ordem", ordem && ofs_array_len(a.pontos) == 180);
+    forge n: stone = 900;
+    forge antes: Array<obsidian> = [];
+    forge c1: stone = 0; forge c2: stone = 0; forge c3: stone = 0;
+    i = 0;
+    while (i < n) {
+        forge s: obsidian = hc_servidor(a, "chave" + i);
+        ofs_array_push(antes, s);
+        if (s == "s1") { c1 = c1 + 1; } else if (s == "s2") { c2 = c2 + 1; } else if (s == "s3") { c3 = c3 + 1; }
+        i = i + 1;
+    }
+    ofstest_igual_num("toda chave tem dono", c1 + c2 + c3, n);
+    ofstest_check("divisao razoavel (150 a 450 de 900)", c1 > 150 && c1 < 450 && c2 > 150 && c2 < 450 && c3 > 150 && c3 < 450);
+    // incluir s4: chave que muda so pode ir para s4
+    hc_inclui(a, "s4");
+    forge mudou: stone = 0; forge errado: stone = 0;
+    i = 0;
+    while (i < n) {
+        forge s2: obsidian = hc_servidor(a, "chave" + i);
+        if (s2 != antes[i]) { mudou = mudou + 1; if (s2 != "s4") { errado = errado + 1; } }
+        i = i + 1;
+    }
+    ofstest_igual_num("so muda para o servidor novo", errado, 0);
+    ofstest_check("muda perto de um quarto", mudou > 90 && mudou < 400);
+    ofstest_check("tira", hc_tira(a, "s4") && !hc_tira(a, "s4"));
+    errado = 0; i = 0;
+    while (i < n) { if (hc_servidor(a, "chave" + i) != antes[i]) { errado = errado + 1; } i = i + 1; }
+    ofstest_igual_num("volta ao que era", errado, 0);
+    forge r: Array<obsidian> = hc_servidores(a, "k", 2);
+    ofstest_check("copias em servidores diferentes", ofs_array_len(r) == 2 && r[0] != r[1] && r[0] == hc_servidor(a, "k"));
+    ofstest_igual_num("no maximo os que existem", ofs_array_len(hc_servidores(a, "k", 9)), 3);
+    forge b: HashAnel = hc_novo(100);
+    hc_inclui(b, "leve"); hc_inclui(b, "pesado", 3);
+    forge p: stone = 0; i = 0;
+    while (i < 800) { if (hc_servidor(b, "c" + i) == "pesado") { p = p + 1; } i = i + 1; }
+    ofstest_check("peso 3 leva perto de 3/4", p > 500 && p < 700);
+    ofstest_resumo();
+}

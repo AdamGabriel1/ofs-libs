@@ -1,0 +1,13 @@
+name = openapi
+version = 0.1.0
+description = Gera a descricao OpenAPI 3.1 a partir das rotas do ofsweb e dos esquemas do pacote schema
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/openapi.ofs
+channel = beta
+tags = openapi, swagger, api, documentacao, ofsweb
+include = lib
+
+[deps]
+ofsweb = ^0.1.0
+schema = ^0.1.0

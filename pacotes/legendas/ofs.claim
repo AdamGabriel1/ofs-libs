@@ -1,0 +1,9 @@
+name = legendas
+version = 0.1.0
+description = Leitura, escrita, conversao e deslocamento de legendas SRT e WebVTT
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/legendas.ofs
+channel = beta
+tags = legendas, srt, vtt, video, legenda
+include = lib

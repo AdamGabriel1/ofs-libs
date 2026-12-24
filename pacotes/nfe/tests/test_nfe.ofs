@@ -1,0 +1,57 @@
+// Testes do nfe. A chave de base e o exemplo do Manual de Integracao da NF-e. O XML usa dados ficticios.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/nfe.ofs}
+
+vein nota(chave: obsidian, numero: obsidian, chave_prot: obsidian) -> obsidian {
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><nfeProc xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"4.00\"><NFe><infNFe Id=\"NFe" + chave + "\" versao=\"4.00\">"
+        + "<ide><cUF>35</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>" + numero + "</nNF><dhEmi>2026-03-10T09:30:00-03:00</dhEmi></ide>"
+        + "<emit><CNPJ>11222333000181</CNPJ><xNome>LOJA &amp; CIA</xNome><enderEmit><xNome>nao e este</xNome></enderEmit></emit>"
+        + "<dest><CPF>52998224725</CPF><xNome>Ana</xNome></dest>"
+        + "<det nItem=\"1\"><prod><cProd>A1</cProd><xProd>Caneta</xProd><NCM>96081000</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>10.0000</qCom><vUnCom>1.50</vUnCom><vProd>15.00</vProd></prod></det>"
+        + "<det nItem=\"2\"><prod><cProd>B2</cProd><xProd>Papel</xProd><vProd>30.00</vProd></prod></det>"
+        + "<total><ICMSTot><vProd>45.00</vProd><vNF>45.00</vNF></ICMSTot></total></infNFe></NFe>"
+        + "<protNFe versao=\"4.00\"><infProt><chNFe>" + chave_prot + "</chNFe><nProt>135260000000001</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>";
+}
+
+vein erro_chave(k: obsidian) -> obsidian { forge c: NfeChave = nfe_chave_le(k); if (c.ok) { return "ok"; } return c.erro; }
+
+core main() {
+    ofstest_iniciar();
+    ofstest_igual_num("digito do manual", nfe_dv("5206043300991100250655012000000780026730161"), 5);
+    forge k: obsidian = nfe_chave_monta(35, 2026, 3, "11.222.333/0001-81", 55, 1, 1234, 1, 87654321);
+    ofstest_igual("monta", ofs_str_substr(k, 0, 43), "3526031122233300018155001000001234187654321");
+    forge c: NfeChave = nfe_chave_le(nfe_chave_formata(k));
+    ofstest_check("le de volta, com espacos", c.ok && c.uf == 35 && c.ano == 2026 && c.mes == 3 && c.documento == "11222333000181" && c.modelo == "55" && c.serie == 1 && c.numero == 1234 && c.emissao == 1 && c.codigo == "87654321");
+    ofstest_igual("formata", ofs_str_substr(nfe_chave_formata(k), 0, 14), "3526 0311 2223");
+    forge kcpf: obsidian = nfe_chave_monta(43, 2026, 12, "529.982.247-25", 55, 920, 7, 1, 1);
+    forge ccpf: NfeChave = nfe_chave_le(kcpf);
+    ofstest_igual("produtor com CPF", ccpf.documento, "00052998224725");
+    // CNPJ alfanumerico: exemplo da Receita Federal
+    forge ka: obsidian = nfe_chave_monta(35, 2026, 8, "12.ABC.345/01DE-35", 55, 1, 1, 1, 12345678);
+    forge ca: NfeChave = nfe_chave_le(ka);
+    ofstest_check("CNPJ alfanumerico", ca.ok && ca.documento == "12ABC34501DE35");
+    ofstest_igual("curta", erro_chave("123"), "a chave precisa de 44 caracteres");
+    ofstest_igual("letra fora do CNPJ", erro_chave("A" + ofs_str_substr(k, 1, 43)), "caractere invalido na posicao 1");
+    ofstest_igual("algarismo trocado", erro_chave("3527" + ofs_str_substr(k, 4, 40)), "digito verificador nao confere");
+    ofstest_check("montagem invalida", nfe_chave_monta(99, 2026, 3, "11222333000181", 55, 1, 1, 1, 1) == "" && nfe_chave_monta(35, 2026, 13, "11222333000181", 55, 1, 1, 1, 1) == "" && nfe_chave_monta(35, 2026, 3, "11222333000182", 55, 1, 1, 1, 1) == "" && nfe_chave_monta(35, 2026, 3, "11222333000181", 55, 1, 0, 1, 1) == "");
+    ofstest_check("estados", nfe_uf(35) == "SP" && nfe_uf(53) == "DF" && nfe_uf(11) == "RO" && nfe_uf(20) == "");
+
+    forge n: Nfe = nfe_le(nota(k, "1234", k));
+    ofstest_igual("le o XML", n.erro, "");
+    ofstest_check("cabecalho", n.ok && n.chave == k && n.numero == "1234" && n.serie == "1" && n.natureza == "VENDA" && n.emissao == "2026-03-10T09:30:00-03:00");
+    ofstest_igual("emitente", n.emitente + " " + n.emitente_doc, "LOJA & CIA 11222333000181");
+    ofstest_igual("destinatario", n.destinatario + " " + n.destinatario_doc, "Ana 52998224725");
+    ofstest_igual("total e protocolo", n.total + " " + n.protocolo + " " + n.situacao, "45.00 135260000000001 100");
+    forge a: NfeItem = n.itens[0];
+    forge b: NfeItem = n.itens[1];
+    ofstest_check("itens", ofs_array_len(n.itens) == 2 && a.descricao == "Caneta" && a.quantidade == "10.0000" && a.unitario == "1.50" && a.total == "15.00" && a.ncm == "96081000" && a.cfop == "5102" && a.unidade == "UN" && b.codigo == "B2" && b.ncm == "");
+    forge e1: Nfe = nfe_le(nota(k, "1235", k));
+    ofstest_igual("numero diferente da chave", e1.erro, "a chave nao bate com numero, serie ou emitente");
+    forge e2: Nfe = nfe_le(nota(k, "1234", ka));
+    ofstest_igual("protocolo de outra nota", e2.erro, "o protocolo e de outra nota");
+    forge e3: Nfe = nfe_le("<html/>");
+    forge e4: Nfe = nfe_le("<NFe></NFe>");
+    forge e5: Nfe = nfe_le("<NFe>");
+    ofstest_check("XML que nao serve", e3.erro == "o XML nao e de uma NF-e" && e4.erro == "falta infNFe" && !e5.ok);
+    ofstest_resumo();
+}

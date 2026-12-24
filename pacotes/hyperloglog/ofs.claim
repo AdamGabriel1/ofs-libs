@@ -1,0 +1,9 @@
+name = hyperloglog
+version = 0.1.0
+description = Contagem aproximada de itens distintos com memoria fixa (HyperLogLog)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/hyperloglog.ofs
+channel = beta
+tags = hyperloglog, contagem, estatistica, probabilistico
+include = lib

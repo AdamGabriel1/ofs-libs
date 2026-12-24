@@ -1,0 +1,16 @@
+name = s3
+version = 0.1.0
+description = Cliente de armazenamento compativel com S3 (AWS, MinIO, R2): envia, baixa, apaga, lista e assina URLs
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/s3.ofs
+channel = beta
+tags = s3, aws, minio, armazenamento, sigv4
+include = lib
+
+[deps]
+codificacao = ^0.2.0
+hmac = ^0.1.0
+https-cliente = ^0.1.1
+url = ^0.1.1
+xml = ^0.1.0

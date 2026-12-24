@@ -1,0 +1,190 @@
+// codigo-barras: gera EAN-13, EAN-8, Code 128 e ITF (Interleaved 2 of 5, o do boleto) em SVG ou como imagem do pacote imagem-png.
+// O resultado e uma sequencia de modulos: "1" e barra, "0" e espaco. A margem branca que os leitores exigem entra ao desenhar.
+attach {strbuf}
+attach {F:../../imagem-png/lib/imagem_png.ofs}
+
+monolith CodigoBarras { ok: bool  erro: obsidian  tipo: obsidian  texto: obsidian  modulos: obsidian }
+
+vein _cb_ruim(erro: obsidian) -> CodigoBarras {
+    forge c: CodigoBarras;
+    c.ok = false; c.erro = erro; c.tipo = ""; c.texto = ""; c.modulos = "";
+    return c;
+}
+
+vein _cb_digitos(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c < 48 || c > 57) { return false; } i = i + 1; }
+    return ofs_str_len(s) > 0;
+}
+
+// Digito verificador de EAN e UPC para os digitos sem ele; -1 se houver algo que nao seja digito.
+vein cb_ean_dv(d: obsidian) -> stone {
+    if (!_cb_digitos(d)) { return -1; }
+    forge s: stone = 0;
+    forge peso: stone = 3;
+    forge i: stone = ofs_str_len(d) - 1;
+    while (i >= 0) { s = s + (ofs_str_char_at(d, i) - 48) * peso; peso = 4 - peso; i = i - 1; }
+    return (10 - s % 10) % 10;
+}
+
+// Larguras alternadas ("3211") para modulos, comecando por `cor`.
+vein _cb_larguras(l: obsidian, cor: stone) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(l)) {
+        forge n: stone = ofs_str_char_at(l, i) - 48;
+        while (n > 0) { r = r + cor; n = n - 1; }
+        cor = 1 - cor;
+        i = i + 1;
+    }
+    return r;
+}
+
+// Digito EAN: conjuntos A e B comecam com espaco, C com barra. B e o A lido ao contrario.
+vein _cb_ean_digito(d: stone, conjunto: stone) -> obsidian {
+    forge l: obsidian = ofs_str_substr("3211222121221411113212311114131212133112", d * 4, 4);
+    if (conjunto == 66) { l = ofs_str_substr(l, 3, 1) + ofs_str_substr(l, 2, 1) + ofs_str_substr(l, 1, 1) + ofs_str_substr(l, 0, 1); }
+    if (conjunto == 67) { return _cb_larguras(l, 1); }
+    return _cb_larguras(l, 0);
+}
+
+vein _cb_ean(d: obsidian, n: stone) -> CodigoBarras {
+    if (!_cb_digitos(d) || (ofs_str_len(d) != n && ofs_str_len(d) != n - 1)) { return _cb_ruim("EAN-" + n + " precisa de " + (n - 1) + " ou " + n + " digitos"); }
+    forge dv: stone = cb_ean_dv(ofs_str_substr(d, 0, n - 1));
+    if (ofs_str_len(d) == n && ofs_str_char_at(d, n - 1) - 48 != dv) { return _cb_ruim("digito verificador nao confere"); }
+    d = ofs_str_substr(d, 0, n - 1) + dv;
+    forge meio: stone = n / 2;
+    forge padrao: obsidian = "AAAA";
+    forge i: stone = 0;
+    if (n == 13) {
+        // o primeiro digito nao e desenhado: ele define os conjuntos da metade esquerda
+        padrao = ofs_str_substr("AAAAAAAABABBAABBABAABBBAABAABBABBAABABBBAAABABABABABBAABBABA", (ofs_str_char_at(d, 0) - 48) * 6, 6);
+        i = 1;
+        meio = 7;
+    }
+    forge m: obsidian = "101";
+    forge k: stone = 0;
+    while (i < meio) { m = m + _cb_ean_digito(ofs_str_char_at(d, i) - 48, ofs_str_char_at(padrao, k)); i = i + 1; k = k + 1; }
+    m = m + "01010";
+    while (i < n) { m = m + _cb_ean_digito(ofs_str_char_at(d, i) - 48, 67); i = i + 1; }
+    forge c: CodigoBarras = _cb_ruim("");
+    c.ok = true; c.tipo = "EAN-" + n; c.texto = d; c.modulos = m + "101";
+    return c;
+}
+
+// EAN-13 com 12 digitos (calcula o verificador) ou 13 (confere). UPC-A de 12 digitos: ponha um 0 na frente.
+vein cb_ean13(d: obsidian) -> CodigoBarras { return _cb_ean(d, 13); }
+
+// EAN-8 com 7 digitos (calcula o verificador) ou 8 (confere).
+vein cb_ean8(d: obsidian) -> CodigoBarras { return _cb_ean(d, 8); }
+
+// ITF: quantidade par de digitos, barra larga com 3 modulos. E o codigo de 44 digitos do boleto. Nao acrescenta digito verificador.
+vein cb_itf(d: obsidian) -> CodigoBarras {
+    if (!_cb_digitos(d) || ofs_str_len(d) % 2 != 0) { return _cb_ruim("ITF precisa de uma quantidade par de digitos"); }
+    // larguras das 5 barras de cada digito, de 0 a 9
+    forge t: obsidian = "11331" + "31113" + "13113" + "33111" + "11313" + "31311" + "13311" + "11133" + "31131" + "13131";
+    forge l: obsidian = "1111";
+    forge i: stone = 0;
+    while (i < ofs_str_len(d)) {
+        forge a: stone = (ofs_str_char_at(d, i) - 48) * 5;
+        forge b: stone = (ofs_str_char_at(d, i + 1) - 48) * 5;
+        forge k: stone = 0;
+        // o primeiro digito do par vai nas barras, o segundo nos espacos
+        while (k < 5) { l = l + ofs_str_substr(t, a + k, 1) + ofs_str_substr(t, b + k, 1); k = k + 1; }
+        i = i + 2;
+    }
+    forge c: CodigoBarras = _cb_ruim("");
+    c.ok = true; c.tipo = "ITF"; c.texto = d; c.modulos = _cb_larguras(l + "311", 1);
+    return c;
+}
+
+// Quantos digitos seguidos ha a partir de i.
+vein _cb_corrida(s: obsidian, i: stone) -> stone {
+    forge n: stone = 0;
+    while (i + n < ofs_str_len(s) && ofs_str_char_at(s, i + n) >= 48 && ofs_str_char_at(s, i + n) <= 57) { n = n + 1; }
+    return n;
+}
+
+vein _cb_128_simbolo(v: stone) -> obsidian {
+    forge t: obsidian = "212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232";
+    return _cb_larguras(ofs_str_substr(t, v * 6, 6), 1);
+}
+
+// Code 128 para texto ASCII de 32 a 126. Sequencias longas de digitos usam o conjunto C, que ocupa metade do espaco.
+vein cb_code128(s: obsidian) -> CodigoBarras {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0) { return _cb_ruim("texto vazio"); }
+    forge i: stone = 0;
+    while (i < n) { forge x: stone = ofs_str_char_at(s, i); if (x < 32 || x > 126) { return _cb_ruim("Code 128 aqui aceita so ASCII de 32 a 126"); } i = i + 1; }
+    forge v: Array<stone> = [];
+    forge corrida: stone = _cb_corrida(s, 0);
+    forge emc: bool = corrida >= 4 || (corrida == n && n == 2);
+    if (emc) { ofs_array_push(v, 105); } else { ofs_array_push(v, 104); }
+    i = 0;
+    while (i < n) {
+        corrida = _cb_corrida(s, i);
+        if (emc) {
+            if (corrida >= 2) { ofs_array_push(v, (ofs_str_char_at(s, i) - 48) * 10 + ofs_str_char_at(s, i + 1) - 48); i = i + 2; }
+            else { ofs_array_push(v, 100); emc = false; }
+        } else if (corrida % 2 == 0 && (corrida >= 6 || (corrida >= 4 && i + corrida == n))) { ofs_array_push(v, 99); emc = true; }
+        else { ofs_array_push(v, ofs_str_char_at(s, i) - 32); i = i + 1; }
+    }
+    forge soma: stone = v[0];
+    forge m: obsidian = _cb_128_simbolo(v[0]);
+    i = 1;
+    while (i < ofs_array_len(v)) { soma = soma + v[i] * i; m = m + _cb_128_simbolo(v[i]); i = i + 1; }
+    forge c: CodigoBarras = _cb_ruim("");
+    c.ok = true; c.tipo = "CODE-128"; c.texto = s;
+    c.modulos = m + _cb_128_simbolo(soma % 103) + _cb_larguras("2331112", 1);
+    return c;
+}
+
+// SVG com `modulo` pixels por modulo, margem de 11 modulos e, se `com_texto`, o texto embaixo. "" se o codigo nao for valido.
+vein cb_svg(c: CodigoBarras, modulo: stone = 2, altura: stone = 80, com_texto: bool = true) -> obsidian {
+    if (!c.ok || modulo < 1 || altura < 1) { return ""; }
+    forge n: stone = ofs_str_len(c.modulos);
+    forge w: stone = (n + 22) * modulo;
+    forge h: stone = altura + 20;
+    if (com_texto) { h = h + 14; }
+    forge b: StrBuf = strbuf.create(4096);
+    strbuf.append(b, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + w + " " + h + "\" width=\"" + w + "\" height=\"" + h + "\" role=\"img\" shape-rendering=\"crispEdges\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><path fill=\"#000\" d=\"");
+    forge i: stone = 0;
+    while (i < n) {
+        forge k: stone = i;
+        while (k < n && ofs_str_char_at(c.modulos, k) == 49) { k = k + 1; }
+        if (k > i) { strbuf.append(b, "M" + (i + 11) * modulo + " 10h" + (k - i) * modulo + "v" + altura + "h-" + (k - i) * modulo + "z"); i = k; }
+        else { i = i + 1; }
+    }
+    strbuf.append(b, "\"/>");
+    if (com_texto) {
+        strbuf.append(b, "<text x=\"" + w / 2 + "\" y=\"" + (altura + 25) + "\" font-family=\"monospace\" font-size=\"14\" text-anchor=\"middle\" xml:space=\"preserve\">");
+        i = 0;
+        while (i < ofs_str_len(c.texto)) {
+            forge x: stone = ofs_str_char_at(c.texto, i);
+            if (x == 38) { strbuf.append(b, "&amp;"); } else if (x == 60) { strbuf.append(b, "&lt;"); } else if (x == 62) { strbuf.append(b, "&gt;"); } else { strbuf.append_char(b, x); }
+            i = i + 1;
+        }
+        strbuf.append(b, "</text>");
+    }
+    strbuf.append(b, "</svg>\n");
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Imagem em preto e branco, sem texto, pronta para png_grava. ok=false se o codigo nao for valido.
+vein cb_imagem(c: CodigoBarras, modulo: stone = 2, altura: stone = 80) -> PngImagem {
+    if (!c.ok || modulo < 1 || altura < 1) { forge r: PngImagem = png_nova(1, 1, 0); r.ok = false; r.erro = "codigo de barras invalido"; return r; }
+    forge n: stone = ofs_str_len(c.modulos);
+    forge p: PngImagem = png_nova((n + 22) * modulo, altura + 20, png_cor(255, 255, 255));
+    forge preto: stone = png_cor(0, 0, 0);
+    forge i: stone = 0;
+    while (i < n * modulo) {
+        if (ofs_str_char_at(c.modulos, i / modulo) == 49) {
+            forge y: stone = 10;
+            while (y < altura + 10) { png_poe(p, i + 11 * modulo, y, preto); y = y + 1; }
+        }
+        i = i + 1;
+    }
+    return p;
+}

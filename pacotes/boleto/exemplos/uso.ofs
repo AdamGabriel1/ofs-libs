@@ -1,0 +1,11 @@
+attach {chrono}
+attach {F:../lib/boleto.ofs}
+
+core main() {
+    forge b: Boleto = boleto_le("00190.50095 40144.816069 06809.350314 3 37370000000100");
+    if (!b.ok) { echo(b.erro); return; }
+    echo(b.banco);      // 001
+    echo(b.valor);      // 100 (centavos)
+    echo(b.barras);     // 00193373700000001000500940144816060680935031
+    echo(boleto_vencimento(b.fator, chrono.make_utc(2008, 1, 10, 0, 0, 0)));    // 2007-12-31
+}

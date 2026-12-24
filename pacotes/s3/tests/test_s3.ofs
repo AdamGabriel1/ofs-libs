@@ -1,0 +1,54 @@
+// Testes do s3. As assinaturas sao os exemplos da documentacao da AWS (Signature Version 4, bucket examplebucket, 24/05/2013).
+claim rift
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/s3.ofs}
+
+extern vein getenv(nome: obsidian) -> obsidian
+
+core main() {
+    ofstest_iniciar();
+    forge a: S3Conta = s3_conta("https://examplebucket.s3.amazonaws.com", "us-east-1", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY");
+    forge vazio: obsidian = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    forge t: obsidian = "20130524T000000Z";
+    forge host: obsidian = "host:examplebucket.s3.amazonaws.com\n";
+    forge comuns: obsidian = "x-amz-content-sha256:" + vazio + "\nx-amz-date:" + t + "\n";
+    fracture {
+        ofstest_igual("GET com Range", s3_assinatura(a, "GET", "/test.txt", "", host + "range:bytes=0-9\n" + comuns, "host;range;x-amz-content-sha256;x-amz-date", vazio, t), "f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41");
+        ofstest_igual("GET ?lifecycle", s3_assinatura(a, "GET", "/", "lifecycle=", host + comuns, "host;x-amz-content-sha256;x-amz-date", vazio, t), "fea454ca298b7da1c68078a5d1bdbfbbe0d65c699e0f91ac7a200a0136783543");
+        ofstest_igual("listagem", s3_assinatura(a, "GET", "/", "max-keys=2&prefix=J", host + comuns, "host;x-amz-content-sha256;x-amz-date", vazio, t), "34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7");
+    }
+    forge agora: stone = chrono.make_utc(2013, 5, 24, 0, 0, 0);
+    ofstest_igual("endereco assinado", s3_url(a, "GET", "test.txt", 86400, agora), "https://examplebucket.s3.amazonaws.com/test.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20130524T000000Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404");
+    ofstest_check("validade e nome conferidos", s3_url(a, "GET", "x", 0, agora) == "" && s3_url(a, "GET", "x", 604801, agora) == "" && s3_url(a, "GET", "", 60, agora) == "");
+
+    forge c: S3Conta = s3_conta("http://127.0.0.1:" + getenv("S3_PORTA") + "/balde/", "us-east-1", "chave", "segredo");
+    forge r: S3Res = s3_envia(c, "notas/ação 1+2.txt", "conteúdo\nde teste");
+    ofstest_igual("envia", r.erro, "");
+    r = s3_baixa(c, "notas/ação 1+2.txt");
+    ofstest_check("baixa igual", r.ok && r.corpo == "conteúdo\nde teste");
+    r = s3_baixa(c, "nao-existe");
+    ofstest_check("objeto que nao existe", !r.ok && r.erro == "NoSuchKey" && r.status == 404);
+    s3_envia(c, "notas/b&c", "12"); s3_envia(c, "notas/z", ""); s3_envia(c, "outra", "x");
+    forge l: S3Lista = s3_lista(c, "notas/", "", 2);
+    ofstest_igual("lista", l.erro, "");
+    ofstest_check("primeira pagina", l.ok && ofs_array_len(l.chaves) == 2 && l.chaves[0] == "notas/ação 1+2.txt" && l.chaves[1] == "notas/b&c" && l.tamanhos[1] == 2 && l.proxima != "");
+    l = s3_lista(c, "notas/", l.proxima, 2);
+    ofstest_check("ultima pagina", l.ok && ofs_array_len(l.chaves) == 1 && l.chaves[0] == "notas/z" && l.tamanhos[0] == 0 && l.proxima == "");
+    l = s3_lista(c, "nada/");
+    ofstest_check("listagem vazia", l.ok && ofs_array_len(l.chaves) == 0);
+    r = s3_apaga(c, "outra");
+    forge depois: S3Res = s3_baixa(c, "outra");
+    ofstest_check("apaga", r.ok && !depois.ok);
+    r = s3_apaga(c, "");
+    ofstest_igual("apagar sem nome e recusado", r.erro, "nome de objeto invalido");
+    c.token = "tok/en+1";
+    r = s3_baixa(c, "notas/z");
+    ofstest_igual("credencial temporaria", r.erro, "");
+    c.segredo = "errado";
+    r = s3_baixa(c, "notas/z");
+    ofstest_igual("segredo errado", r.erro, "SignatureDoesNotMatch");
+    c.endereco = "http://exemplo.com/balde";
+    r = s3_baixa(c, "x");
+    ofstest_igual("http fora desta maquina", r.erro, "endereco invalido");
+    ofstest_resumo();
+}

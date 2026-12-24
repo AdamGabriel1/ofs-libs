@@ -1,0 +1,89 @@
+// hyperloglog: estima quantos itens diferentes passaram, com memoria fixa. Erro tipico de 1,04 / raiz(2^p): 0,8% com p = 14.
+// Hash FNV-1a de 64 bits com finalizador do splitmix64. Nao resiste a quem escolhe as entradas de proposito.
+claim rift
+
+extern vein log(x: crystal) -> crystal
+
+monolith Hll { p: stone  reg: Array<stone> }
+
+// Contador vazio com 2^p registradores, p de 4 a 16 (fora disso e quake).
+vein hll_novo(p: stone = 14) -> Hll {
+    if (p < 4 || p > 16) { quake "hyperloglog: p deve ficar entre 4 e 16"; }
+    forge h: Hll;
+    h.p = p; h.reg = [];
+    forge i: stone = 0;
+    while (i < (1 << p)) { ofs_array_push(h.reg, 0); i = i + 1; }
+    return h;
+}
+
+vein _hll_hash(s: obsidian) -> stone {
+    forge h: stone = -3750763034362895579;
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(s);
+    while (i < n) { h = (h ^ ofs_str_char_at(s, i)) * 1099511628211; i = i + 1; }
+    forge x: u64 = h as u64;
+    x = (x ^ (x >> 30)) * (0xbf58476d1ce4e5b9 as u64);
+    x = (x ^ (x >> 27)) * (0x94d049bb133111eb as u64);
+    x = x ^ (x >> 31);
+    return x as stone;
+}
+
+// Conta o item. Repetir o mesmo item nao muda nada.
+vein hll_soma(h: Hll, item: obsidian) -> void {
+    forge v: stone = _hll_hash(item);
+    forge i: stone = v & ((1 << h.p) - 1);
+    // posicao do primeiro bit 1 nos 64 - p bits restantes
+    forge resto: stone = (v >> h.p) & ((1 << (64 - h.p)) - 1);
+    forge r: stone = 1;
+    while (r <= 64 - h.p && (resto & 1) == 0) { resto = resto >> 1; r = r + 1; }
+    if (r > h.reg[i]) { h.reg[i] = r; }
+}
+
+// Estimativa de itens diferentes. Contagem pequena usa a contagem linear, que e mais exata nessa faixa.
+vein hll_conta(h: Hll) -> stone {
+    forge m: stone = 1 << h.p;
+    forge mf: crystal = m as crystal;
+    forge soma: crystal = 0.0;
+    forge zeros: stone = 0;
+    forge i: stone = 0;
+    while (i < m) {
+        if (h.reg[i] == 0) { zeros = zeros + 1; }
+        soma = soma + 1.0 / ((1 << h.reg[i]) as crystal);
+        i = i + 1;
+    }
+    forge alfa: crystal = 0.7213 / (1.0 + 1.079 / mf);
+    if (m == 16) { alfa = 0.673; } else if (m == 32) { alfa = 0.697; } else if (m == 64) { alfa = 0.709; }
+    forge e: crystal = alfa * mf * mf / soma;
+    if (e <= 2.5 * mf && zeros > 0) { e = mf * log(mf / (zeros as crystal)); }
+    return (e + 0.5) as stone;
+}
+
+// Junta `b` em `a`: `a` passa a contar a uniao dos dois. false se o p for diferente (nada muda).
+vein hll_junta(a: Hll, b: Hll) -> bool {
+    if (a.p != b.p) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(a.reg)) { if (b.reg[i] > a.reg[i]) { a.reg[i] = b.reg[i]; } i = i + 1; }
+    return true;
+}
+
+// Registradores como bytes, para gravar ou enviar.
+vein hll_bytes(h: Hll) -> Array<stone> {
+    forge r: Array<stone> = [];
+    cycle (x in h.reg) { ofs_array_push(r, x); }
+    return r;
+}
+
+// Refaz o contador a partir de hll_bytes. Tamanho ou valor impossivel e quake.
+vein hll_de_bytes(b: Array<stone>) -> Hll {
+    forge p: stone = 4;
+    while (p < 16 && (1 << p) < ofs_array_len(b)) { p = p + 1; }
+    if ((1 << p) != ofs_array_len(b)) { quake "hyperloglog: tamanho invalido"; }
+    forge h: Hll = hll_novo(p);
+    forge i: stone = 0;
+    while (i < ofs_array_len(b)) {
+        if (b[i] < 0 || b[i] > 65 - p) { quake "hyperloglog: registrador invalido"; }
+        h.reg[i] = b[i];
+        i = i + 1;
+    }
+    return h;
+}

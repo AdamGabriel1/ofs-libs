@@ -1,0 +1,46 @@
+// Testes do hyperloglog.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/hyperloglog.ofs}
+
+vein perto(v: stone, real: stone, por_mil: stone) -> bool {
+    forge d: stone = v - real;
+    if (d < 0) { d = -d; }
+    return d * 1000 <= real * por_mil;
+}
+
+core main() {
+    ofstest_iniciar();
+    forge h: Hll = hll_novo(12);
+    ofstest_igual_num("vazio", hll_conta(h), 0);
+    hll_soma(h, "a"); hll_soma(h, "a"); hll_soma(h, "b"); hll_soma(h, "");
+    ofstest_igual_num("poucos itens, com repetidos", hll_conta(h), 3);
+    // erro tipico com p=12: 1,6%. Tolerancia de 5% (3 desvios).
+    forge a: Hll = hll_novo(12);
+    forge b: Hll = hll_novo(12);
+    forge i: stone = 0;
+    while (i < 20000) {
+        hll_soma(a, "u" + i);
+        hll_soma(b, "u" + (i + 10000));
+        if (i == 999) { ofstest_check("mil", perto(hll_conta(a), 1000, 50)); }
+        i = i + 1;
+    }
+    ofstest_check("vinte mil", perto(hll_conta(a), 20000, 50));
+    forge antes: stone = hll_conta(a);
+    i = 0;
+    while (i < 5000) { hll_soma(a, "u" + i); i = i + 1; }
+    ofstest_igual_num("repetir nao muda", hll_conta(a), antes);
+    forge c: Hll = hll_de_bytes(hll_bytes(a));
+    ofstest_igual_num("ida e volta em bytes", hll_conta(c), antes);
+    ofstest_check("uniao de 0..20000 e 10000..30000", hll_junta(a, b) && perto(hll_conta(a), 30000, 50));
+    ofstest_igual_num("a copia nao mudou", hll_conta(c), antes);
+    ofstest_check("p diferente nao junta", !hll_junta(a, hll_novo(10)));
+    forge erros: stone = 0;
+    tremor { hll_novo(3); } catch (e) { erros = erros + 1; }
+    tremor { hll_novo(17); } catch (e) { erros = erros + 1; }
+    forge curto: Array<stone> = [1, 2, 3];
+    tremor { hll_de_bytes(curto); } catch (e) { erros = erros + 1; }
+    forge ruim: Array<stone> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62];
+    tremor { hll_de_bytes(ruim); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("entradas invalidas", erros, 4);
+    ofstest_resumo();
+}

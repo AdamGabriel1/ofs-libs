@@ -1,0 +1,51 @@
+// Testes do jsonrpc. Os exemplos sao os da secao 7 da especificacao JSON-RPC 2.0.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/jsonrpc.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge s: RpcServidor = rpc_novo();
+    forge avisos: Array<stone> = [];
+    rpc_metodo(s, "subtract", geode (p: stone) -> RpcSaida {
+        if (json.is_arr(p) && json.len(p) == 2) { return rpc_certo(json.int(json.as_int(json.at(p, 0)) - json.as_int(json.at(p, 1)))); }
+        if (json.has(p, "minuend") && json.has(p, "subtrahend")) { return rpc_certo(json.int(json.as_int(json.get(p, "minuend")) - json.as_int(json.get(p, "subtrahend")))); }
+        return rpc_falha(-32602, "Invalid params");
+    });
+    rpc_metodo(s, "update", geode (p: stone) -> RpcSaida { ofs_array_push(avisos, json.len(p)); return rpc_certo(-1); });
+    rpc_metodo(s, "eco", geode (p: stone) -> RpcSaida { return rpc_certo(p); });
+    rpc_metodo(s, "quebra", geode (p: stone) -> RpcSaida { if (p < 5) { quake "senha do banco: 123"; } return rpc_certo(-1); });
+
+    ofstest_igual("parametros por posicao", rpc_trata(s, "{\"jsonrpc\": \"2.0\", \"method\": \"subtract\", \"params\": [42, 23], \"id\": 1}"), "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":19}");
+    ofstest_igual("parametros por nome", rpc_trata(s, "{\"jsonrpc\": \"2.0\", \"method\": \"subtract\", \"params\": {\"subtrahend\": 23, \"minuend\": 42}, \"id\": 3}"), "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":19}");
+    ofstest_igual("notificacao", rpc_trata(s, "{\"jsonrpc\": \"2.0\", \"method\": \"update\", \"params\": [1,2,3,4,5]}"), "");
+    ofstest_check("notificacao foi executada", ofs_array_len(avisos) == 1 && avisos[0] == 5);
+    ofstest_igual("notificacao de metodo que nao existe", rpc_trata(s, "{\"jsonrpc\": \"2.0\", \"method\": \"foobar\"}"), "");
+    ofstest_igual("metodo que nao existe", rpc_trata(s, "{\"jsonrpc\": \"2.0\", \"method\": \"foobar\", \"id\": \"1\"}"), "{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}");
+    ofstest_igual("JSON invalido", rpc_trata(s, "{\"jsonrpc\": \"2.0\", \"method\": \"foobar, \"params\": \"bar\", \"baz]"), "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}");
+    forge invalido: obsidian = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}";
+    ofstest_igual("pedido invalido", rpc_trata(s, "{\"jsonrpc\": \"2.0\", \"method\": 1, \"params\": \"bar\"}"), invalido);
+    ofstest_igual("lote vazio", rpc_trata(s, "[]"), invalido);
+    ofstest_igual("lote de coisas invalidas", rpc_trata(s, "[1,2,3]"), "[" + invalido + "," + invalido + "," + invalido + "]");
+    ofstest_igual("lote misto", rpc_trata(s, "[{\"jsonrpc\":\"2.0\",\"method\":\"subtract\",\"params\":[42,23],\"id\":\"2\"},{\"jsonrpc\":\"2.0\",\"method\":\"update\",\"params\":[7]},{\"foo\":\"boo\"},{\"jsonrpc\":\"2.0\",\"method\":\"foo.get\",\"id\":\"5\"}]"),
+        "[{\"jsonrpc\":\"2.0\",\"id\":\"2\",\"result\":19}," + invalido + ",{\"jsonrpc\":\"2.0\",\"id\":\"5\",\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}]");
+    ofstest_igual("lote so de notificacoes", rpc_trata(s, "[{\"jsonrpc\":\"2.0\",\"method\":\"update\",\"params\":[1]},{\"jsonrpc\":\"2.0\",\"method\":\"update\",\"params\":[1]}]"), "");
+    ofstest_igual("erro do metodo", rpc_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"subtract\",\"params\":[1],\"id\":9}"), "{\"jsonrpc\":\"2.0\",\"id\":9,\"error\":{\"code\":-32602,\"message\":\"Invalid params\"}}");
+    ofstest_igual("falha inesperada nao vaza", rpc_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"quebra\",\"id\":9}"), "{\"jsonrpc\":\"2.0\",\"id\":9,\"error\":{\"code\":-32603,\"message\":\"Internal error\"}}");
+    ofstest_check("falha fica no servidor", ofs_str_contains(s.ultimo_erro, "quebra: ") && ofs_str_contains(s.ultimo_erro, "123"));
+    ofstest_igual("id nulo ainda e pedido", rpc_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"eco\",\"params\":[],\"id\":null}"), "{\"jsonrpc\":\"2.0\",\"id\":null,\"result\":[]}");
+    ofstest_igual("id de tipo errado", rpc_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"eco\",\"id\":[1]}"), invalido);
+    ofstest_igual("devolver os proprios parametros", rpc_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"eco\",\"params\":{\"a\":[1,{\"b\":2}]},\"id\":1}"), "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"a\":[1,{\"b\":2}]}}");
+
+    forge ps: stone = json.parse("[5,3]");
+    forge r: RpcResposta = rpc_resposta(rpc_trata(s, rpc_pedido(7, "subtract", ps)));
+    ofstest_check("cliente e servidor", r.ok && r.id == 7 && json.as_int(r.valor) == 2);
+    r = rpc_resposta(rpc_trata(s, rpc_pedido(8, "nada")));
+    ofstest_check("cliente le o erro", !r.ok && r.codigo == -32601 && r.mensagem == "Method not found" && r.id == 8);
+    r = rpc_resposta("oi");
+    ofstest_check("resposta que nao e JSON-RPC", !r.ok && r.codigo == 0);
+    ofstest_igual("notificacao em texto", rpc_notificacao("x", ps), "{\"jsonrpc\":\"2.0\",\"method\":\"x\",\"params\":[5,3]}");
+    ofstest_igual("enquadra conta bytes", rpc_enquadra("ção"), "Content-Length: 5\r\n\r\nção");
+    rpc_metodo(s, "eco", geode (p: stone) -> RpcSaida { return rpc_certo(json.int(0)); });
+    ofstest_igual("nome repetido troca", rpc_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"eco\",\"id\":1}"), "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":0}");
+    ofstest_resumo();
+}

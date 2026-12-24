@@ -3,13 +3,11 @@
 Lista de bibliotecas que ainda não existem no repositório. Não é compromisso: cada ideia precisa de
 pedido, escopo e testes antes de virar pacote (ver `docs/PROCESSO-DE-RELEASE.md`).
 
-Data: 2026-12-10. Revisada em 2026-12-18 contra `pacotes/` e `catalogo/status.json` (104 pacotes publicados).
+Data: 2026-12-10. Revisada em 2026-12-23: 169 pacotes publicados e 20 novos aguardando publicação.
 
 ## Já existem (não repetir)
 
-Todos os pacotes de `pacotes/` (104, conferidos contra `catalogo/status.json` em 2026-12-18):
-
-arquivo-atomico, arvore-ordenada, base32, bench, binario, cache-http, caminho, cli, codificacao (inclui base64 e sha1), colecoes, compressao, cookies-assinados, cor-terminal, cors, cron, csrf, csv, datas, decimal, diff, docsite, ed25519, entrada-terminal, env, estatistica, etl, eventos, fila-trabalhos, fixtures, form-urlencoded, frontmatter, fs-walk, glob, grafo, heap, hex, hkdf, hmac, http-cliente, https-cliente, i18n, ini, ip-rede, json, json-resposta, jsonl, jwt, kv-arquivo, levenshtein, link-codigo, log, lru, maquina-estados, markdown, migra, mime-tipos, mqtt, msgpack, multipart, negociacao-http, normalizacao-unicode, oes-odl, ofstest, ofsweb, oop, patch, pcombinator, pdf, processo, progresso, proptest, qrcode, random, ratelimit, redis, regex, retry, schema, semver, senha, sha512, slug, smtp-cliente, snapshot, sqlcli, sqlite, sse, static, tabela, tar, templates, temporario, texto-unicode, tokens, toml, totp, trie, url, uuid, vetores, websocket, xml, yaml, zip
+Todos os pacotes de `pacotes/`. A lista atual fica no `README.md` e em `catalogo/status.json`.
 
 ## Recomendadas
 
@@ -27,6 +25,31 @@ para a menos valiosa.
 9. **mqtt** (implementada: `pacotes/mqtt`, 0.1.0, publicada): cliente MQTT 3.1.1 sobre TCP. Complexidade grande. Para IoT, junto com `websocket`.
 10. **etl** (implementada: `pacotes/etl`, 0.1.0, publicada): pipeline de extração, transformação e carga em etapas declaradas, compondo `csv`, `json` e `sqlcli`. Complexidade grande. É composição, não duplica nenhum pacote.
 
+## Implementadas em 2026-12-23
+
+Todas em 0.1.0, ainda não publicadas:
+
+- **pix**: Codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code.
+- **boleto**: Linha digitavel e codigo de barras de boletos bancarios e de arrecadacao, com vencimento e valor.
+- **nfe**: Chave de acesso de NF-e, NFC-e e CT-e e leitura dos dados principais do XML da NF-e.
+- **codigo-barras**: Gera EAN-13, EAN-8, Code 128 e ITF (boleto) em SVG ou PNG.
+- **jsonrpc**: Servidor e cliente JSON-RPC 2.0, com lotes e transporte por entrada e saida padrao (MCP e LSP).
+- **openapi**: Gera a descricao OpenAPI 3.1 a partir das rotas do ofsweb e dos esquemas do pacote schema.
+- **oauth2**: Login com conta de terceiros por OAuth 2.0 (authorization code com PKCE) e renovacao de token.
+- **webhook**: Assinatura e verificacao de webhooks no padrao Standard Webhooks, com janela contra repeticao.
+- **s3**: Cliente de armazenamento compativel com S3 (AWS, MinIO, R2): envia, baixa, apaga, lista e assina URLs.
+- **postgres**: Cliente PostgreSQL pelo protocolo de rede 3.0: consultas com parametros, transacoes, SCRAM e MD5.
+- **json-pointer**: JSON Pointer (RFC 6901) e JSON Patch (RFC 6902) sobre os nos da stdlib json.
+- **cbor**: Leitura e escrita de CBOR (RFC 8949) sobre Array<stone> de bytes.
+- **protobuf**: Leitura e escrita do formato binario do Protocol Buffers, campo a campo, sem compilador.
+- **legendas**: Leitura, escrita, conversao e deslocamento de legendas SRT e WebVTT.
+- **grafico**: Graficos de linhas e barras em SVG, e sparkline e barras em texto para o terminal.
+- **union-find**: Conjuntos disjuntos (union-find) com uniao por tamanho e compressao de caminho.
+- **arvore-intervalos**: Intervalos de inteiros com busca por ponto ou faixa (reservas, agendas, versoes).
+- **hash-consistente**: Anel de hash consistente para dividir chaves entre servidores, com pesos e copias.
+- **hyperloglog**: Contagem aproximada de itens distintos com memoria fixa (HyperLogLog).
+- **geo**: Distancia, rumo e destino entre coordenadas, geohash e ponto em poligono.
+
 ## Descartadas por enquanto
 
 - **observa-arquivos**: a linguagem não tem `stat`/mtime (ver `static` e `datas`).
@@ -41,7 +64,6 @@ para a menos valiosa.
 Não foram analisadas na revisão de 2026-12-10. Ficam como registro, sem prioridade:
 
 - **aead** (AES-GCM ou ChaCha20-Poly1305): alto risco; só com revisão de segurança.
-- **postgres**: cliente de wire protocol, usando a interface de `sqlcli`.
 - **migra-cli**: comando de linha sobre `migra`. Confirmar se já não é coberto por `migra`.
 - **orm-leve** e **ofsweb-app**: frameworks. Só depois que as bibliotecas base estiverem estáveis.
 - **logica**, **atores**, **reativo**, **genericos**, **dados-orientado (ECS)**, **declarativo-regras**: paradigmas. Cada um precisa de confirmação de que a linguagem suporta o que usa.

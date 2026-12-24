@@ -1,0 +1,12 @@
+name = codigo-barras
+version = 0.1.0
+description = Gera EAN-13, EAN-8, Code 128 e ITF (boleto) em SVG ou PNG
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/codigo_barras.ofs
+channel = beta
+tags = codigo-de-barras, ean, code128, itf, svg
+include = lib
+
+[deps]
+imagem-png = ^0.1.0

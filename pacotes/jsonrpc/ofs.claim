@@ -1,0 +1,9 @@
+name = jsonrpc
+version = 0.1.0
+description = Servidor e cliente JSON-RPC 2.0, com lotes e transporte por entrada e saida padrao (MCP e LSP)
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/jsonrpc.ofs
+channel = beta
+tags = jsonrpc, rpc, mcp, lsp, protocolo
+include = lib

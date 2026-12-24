@@ -1,0 +1,225 @@
+// grafico: graficos de linhas e de barras em SVG, e faisca (sparkline) e barras em texto para o terminal.
+// Sem dependencias. Valores NaN ou infinitos sao erro de programa (quake).
+attach {strbuf}
+
+monolith GrafSerie { nome: obsidian  valores: Array<crystal> }
+monolith Grafico { titulo: obsidian  largura: stone  altura: stone  rotulos: Array<obsidian>  series: Array<GrafSerie> }
+monolith GrafEscala { min: crystal  max: crystal  passo: crystal }
+
+vein _graf_confere(v: Array<crystal>) -> void {
+    cycle (x in v) { if (x - x != 0.0) { quake "grafico: valor NaN ou infinito"; } }
+}
+
+// Faisca de uma linha: um caractere de altura proporcional por valor. Valores todos iguais saem na altura minima.
+vein graf_faisca(v: Array<crystal>) -> obsidian {
+    _graf_confere(v);
+    if (ofs_array_len(v) == 0) { return ""; }
+    forge lo: crystal = v[0];
+    forge hi: crystal = v[0];
+    cycle (x in v) { if (x < lo) { lo = x; } if (x > hi) { hi = x; } }
+    forge r: obsidian = "";
+    cycle (y in v) {
+        forge k: stone = 0;
+        if (hi > lo) { k = ((y - lo) / (hi - lo) * 7.0 + 0.5) as stone; }
+        // os blocos U+2581 a U+2588 tem 3 bytes cada
+        r = r + ofs_str_substr("▁▂▃▄▅▆▇█", k * 3, 3);
+    }
+    return r;
+}
+
+// Caracteres (nao bytes) do texto.
+vein _graf_tam(s: obsidian) -> stone {
+    forge n: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { if ((ofs_str_char_at(s, i) & 192) != 128) { n = n + 1; } i = i + 1; }
+    return n;
+}
+
+// Numero sem o ".0" dos inteiros.
+vein _graf_num(x: crystal) -> obsidian {
+    if (x > -1000000000000000.0 && x < 1000000000000000.0 && x == ((x as stone) as crystal)) { return "" + (x as stone); }
+    return "" + x;
+}
+
+// Barras horizontais em texto, uma linha por rotulo. A maior barra ocupa `largura` caracteres. Valor negativo e quake.
+vein graf_barras_texto(rotulos: Array<obsidian>, valores: Array<crystal>, largura: stone = 40) -> obsidian {
+    _graf_confere(valores);
+    if (ofs_array_len(rotulos) != ofs_array_len(valores)) { quake "grafico: rotulos e valores de tamanhos diferentes"; }
+    forge maior: crystal = 0.0;
+    cycle (x in valores) { if (x < 0.0) { quake "grafico: barra de texto nao aceita valor negativo"; } if (x > maior) { maior = x; } }
+    forge margem: stone = 0;
+    cycle (t in rotulos) { if (_graf_tam(t) > margem) { margem = _graf_tam(t); } }
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(valores)) {
+        r = r + rotulos[i];
+        forge k: stone = _graf_tam(rotulos[i]);
+        while (k < margem) { r = r + " "; k = k + 1; }
+        r = r + " ";
+        forge n: stone = 0;
+        if (maior > 0.0) { n = (valores[i] / maior * (largura as crystal) + 0.5) as stone; }
+        while (n > 0) { r = r + "█"; n = n - 1; }
+        r = r + " " + _graf_num(valores[i]) + "\n";
+        i = i + 1;
+    }
+    return r;
+}
+
+// Grafico sem series. Medidas em pixels, no minimo 200 x 120.
+vein graf_novo(titulo: obsidian, rotulos: Array<obsidian>, largura: stone = 640, altura: stone = 360) -> Grafico {
+    if (largura < 200 || altura < 120) { quake "grafico: tamanho minimo de 200 x 120"; }
+    if (ofs_array_len(rotulos) == 0) { quake "grafico: sem rotulos"; }
+    forge g: Grafico;
+    g.titulo = titulo; g.rotulos = rotulos; g.largura = largura; g.altura = altura;
+    g.series = [];
+    return g;
+}
+
+// Acrescenta uma serie, com um valor por rotulo.
+vein graf_serie(g: Grafico, nome: obsidian, valores: Array<crystal>) -> void {
+    _graf_confere(valores);
+    if (ofs_array_len(valores) != ofs_array_len(g.rotulos)) { quake "grafico: a serie " + nome + " precisa de um valor por rotulo"; }
+    forge s: GrafSerie;
+    s.nome = nome; s.valores = valores;
+    ofs_array_push(g.series, s);
+}
+
+// Escala com passo redondo (1, 2 ou 5 vezes potencia de 10) que cobre [lo, hi] em perto de 5 divisoes.
+vein graf_escala(lo: crystal, hi: crystal) -> GrafEscala {
+    if (hi <= lo) { hi = lo + 1.0; }
+    forge bruto: crystal = (hi - lo) / 5.0;
+    forge p: crystal = 1.0;
+    while (p > bruto) { p = p / 10.0; }
+    while (p * 10.0 <= bruto) { p = p * 10.0; }
+    forge f: crystal = bruto / p;
+    if (f > 5.0) { p = p * 10.0; } else if (f > 2.0) { p = p * 5.0; } else if (f > 1.0) { p = p * 2.0; }
+    forge e: GrafEscala;
+    e.passo = p;
+    e.min = _graf_piso(lo / p) * p;
+    e.max = -_graf_piso(-hi / p) * p;
+    return e;
+}
+
+vein _graf_piso(x: crystal) -> crystal {
+    if (x > 4000000000000000.0 || x < -4000000000000000.0) { return x; }
+    forge t: crystal = (x as stone) as crystal;
+    if (t > x) { t = t - 1.0; }
+    return t;
+}
+
+vein _graf_escapa(s: obsidian) -> obsidian {
+    forge b: StrBuf = strbuf.create(64);
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 38) { strbuf.append(b, "&amp;"); } else if (c == 60) { strbuf.append(b, "&lt;"); } else if (c == 62) { strbuf.append(b, "&gt;"); } else if (c == 34) { strbuf.append(b, "&quot;"); }
+        else if (c >= 32 || c == 9 || c == 10) { strbuf.append_char(b, c); }
+        i = i + 1;
+    }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Coordenada com no maximo 1 casa decimal.
+vein _graf_c(x: crystal) -> obsidian {
+    forge v: stone = _graf_piso(x * 10.0 + 0.5) as stone;
+    return _graf_num((v as crystal) / 10.0);
+}
+
+vein _graf_cor(i: stone) -> obsidian {
+    // paleta de Okabe e Ito, distinguivel por daltonicos
+    forge c: Array<obsidian> = ["#0072b2", "#d55e00", "#009e73", "#cc79a7", "#e69f00", "#56b4e9"];
+    return c[i % 6];
+}
+
+vein _graf_texto(b: StrBuf, x: crystal, y: crystal, ancora: obsidian, extra: obsidian, t: obsidian) -> void {
+    strbuf.append(b, "<text x=\"" + _graf_c(x) + "\" y=\"" + _graf_c(y) + "\" text-anchor=\"" + ancora + "\"" + extra + ">" + _graf_escapa(t) + "</text>\n");
+}
+
+vein _graf_svg(g: Grafico, barras: bool) -> obsidian {
+    forge ns: stone = ofs_array_len(g.series);
+    if (ns == 0) { quake "grafico: sem series"; }
+    forge nr: stone = ofs_array_len(g.rotulos);
+    forge s: GrafSerie = g.series[0];
+    forge lo: crystal = s.valores[0];
+    forge hi: crystal = lo;
+    forge i: stone = 0;
+    while (i < ns) {
+        s = g.series[i];
+        cycle (x in s.valores) { if (x < lo) { lo = x; } if (x > hi) { hi = x; } }
+        i = i + 1;
+    }
+    // barra tem que partir do zero, senao o tamanho engana
+    if (barras && lo > 0.0) { lo = 0.0; }
+    if (barras && hi < 0.0) { hi = 0.0; }
+    forge e: GrafEscala = graf_escala(lo, hi);
+    forge w: crystal = g.largura as crystal;
+    forge h: crystal = g.altura as crystal;
+    forge x0: crystal = 60.0;
+    forge x1: crystal = w - 16.0;
+    forge y0: crystal = 36.0;
+    forge y1: crystal = h - 48.0;
+    forge ky: crystal = (y1 - y0) / (e.max - e.min);
+    forge b: StrBuf = strbuf.create(4096);
+    strbuf.append(b, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + g.largura + " " + g.altura + "\" width=\"" + g.largura + "\" height=\"" + g.altura + "\" role=\"img\" font-family=\"sans-serif\" font-size=\"11\" fill=\"#333\">\n");
+    strbuf.append(b, "<title>" + _graf_escapa(g.titulo) + "</title>\n<rect width=\"100%\" height=\"100%\" fill=\"#fff\"/>\n");
+    _graf_texto(b, w / 2.0, 20.0, "middle", " font-size=\"14\" font-weight=\"bold\"", g.titulo);
+    forge divs: stone = ((e.max - e.min) / e.passo + 0.5) as stone;
+    i = 0;
+    while (i <= divs) {
+        forge v: crystal = e.min + (i as crystal) * e.passo;
+        // erro de soma perto do zero apareceria como 1e-17
+        if (v < e.passo / 1000.0 && v > -e.passo / 1000.0) { v = 0.0; }
+        forge y: crystal = y1 - (v - e.min) * ky;
+        strbuf.append(b, "<path d=\"M" + _graf_c(x0) + " " + _graf_c(y) + "H" + _graf_c(x1) + "\" stroke=\"#ddd\"/>\n");
+        _graf_texto(b, x0 - 6.0, y + 4.0, "end", "", _graf_num(v));
+        i = i + 1;
+    }
+    forge faixa: crystal = (x1 - x0) / (nr as crystal);
+    // com muitos rotulos, mostra um a cada `salto` (cerca de 50 px por rotulo)
+    forge salto: stone = nr * 50 / ((x1 - x0) as stone) + 1;
+    i = 0;
+    while (i < nr) { _graf_texto(b, x0 + ((i as crystal) + 0.5) * faixa, y1 + 16.0, "middle", "", g.rotulos[i]); i = i + salto; }
+    forge k: stone = 0;
+    while (k < ns) {
+        s = g.series[k];
+        forge cor: obsidian = _graf_cor(k);
+        forge d: StrBuf = strbuf.create(256);
+        i = 0;
+        while (i < nr) {
+            forge vy: crystal = y1 - (s.valores[i] - e.min) * ky;
+            if (barras) {
+                forge lb: crystal = faixa * 0.8 / (ns as crystal);
+                forge zero: crystal = y1 + e.min * ky;
+                forge topo: crystal = vy; forge alt: crystal = zero - vy;
+                if (alt < 0.0) { topo = zero; alt = -alt; }
+                strbuf.append(b, "<rect x=\"" + _graf_c(x0 + (i as crystal) * faixa + faixa * 0.1 + (k as crystal) * lb) + "\" y=\"" + _graf_c(topo) + "\" width=\"" + _graf_c(lb) + "\" height=\"" + _graf_c(alt) + "\" fill=\"" + cor + "\"><title>" + _graf_escapa(g.rotulos[i] + ": " + _graf_num(s.valores[i])) + "</title></rect>\n");
+            } else {
+                if (i > 0) { strbuf.append(d, " "); }
+                strbuf.append(d, _graf_c(x0 + ((i as crystal) + 0.5) * faixa) + "," + _graf_c(vy));
+            }
+            i = i + 1;
+        }
+        if (!barras) {
+            // uma linha de um ponto so nao aparece; o marcador redondo resolve
+            strbuf.append(b, "<polyline points=\"" + strbuf.to_obsidian(d) + "\" fill=\"none\" stroke=\"" + cor + "\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n");
+            if (nr == 1) { strbuf.append(b, "<circle cx=\"" + _graf_c(x0 + 0.5 * faixa) + "\" cy=\"" + _graf_c(y1 - (s.valores[0] - e.min) * ky) + "\" r=\"3\" fill=\"" + cor + "\"/>\n"); }
+        }
+        strbuf.release(d);
+        forge lx: crystal = x0 + (k as crystal) * (x1 - x0) / (ns as crystal);
+        strbuf.append(b, "<rect x=\"" + _graf_c(lx) + "\" y=\"" + _graf_c(h - 18.0) + "\" width=\"10\" height=\"10\" fill=\"" + cor + "\"/>\n");
+        _graf_texto(b, lx + 14.0, h - 9.0, "start", "", s.nome);
+        k = k + 1;
+    }
+    strbuf.append(b, "</svg>\n");
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// SVG com uma linha por serie. O eixo vertical se ajusta aos dados e pode nao comecar em zero.
+vein graf_linhas(g: Grafico) -> obsidian { return _graf_svg(g, false); }
+
+// SVG com barras verticais agrupadas por rotulo. O eixo vertical sempre inclui o zero.
+vein graf_barras(g: Grafico) -> obsidian { return _graf_svg(g, true); }

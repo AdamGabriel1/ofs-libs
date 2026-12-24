@@ -1,0 +1,241 @@
+// jsonrpc: servidor e cliente JSON-RPC 2.0, a base de protocolos como MCP e LSP. Trata o texto das mensagens e atende por entrada e saida padrao.
+// Os parametros e resultados sao nos da stdlib json. Para HTTP, passe o corpo do pedido a rpc_trata dentro de uma rota do ofsweb.
+claim rift
+attach {json}
+attach {strbuf}
+
+extern vein getchar() -> i32
+extern vein write(fd: i32, buf: obsidian, n: stone) -> stone
+
+// codigo 0 = deu certo e `valor` e o resultado
+monolith RpcSaida { codigo: stone  mensagem: obsidian  valor: stone }
+monolith RpcMetodo { nome: obsidian  trata: vein(stone) -> RpcSaida }
+// ultimo_erro guarda a falha inesperada mais recente de um metodo, que nao vai para o cliente
+monolith RpcServidor { metodos: Array<RpcMetodo>  ultimo_erro: obsidian }
+// Em erro do servidor, ok=false com codigo e mensagem. Texto que nao e uma resposta JSON-RPC tem codigo 0.
+monolith RpcResposta { ok: bool  codigo: stone  mensagem: obsidian  id: stone  valor: stone }
+
+// Resultado de um metodo que deu certo.
+vein rpc_certo(valor: stone) -> RpcSaida {
+    forge r: RpcSaida;
+    r.codigo = 0; r.mensagem = ""; r.valor = valor;
+    return r;
+}
+
+// Erro de um metodo. Codigos de -32768 a -32000 sao do protocolo (-32602 = parametros invalidos); use outros para os seus. Zero nao pode (quake).
+vein rpc_falha(codigo: stone, mensagem: obsidian) -> RpcSaida {
+    if (codigo == 0) { quake "jsonrpc: codigo de erro zero"; }
+    forge r: RpcSaida;
+    r.codigo = codigo; r.mensagem = mensagem; r.valor = -1;
+    return r;
+}
+
+// Servidor sem metodos.
+vein rpc_novo() -> RpcServidor {
+    forge s: RpcServidor;
+    s.metodos = []; s.ultimo_erro = "";
+    return s;
+}
+
+// Registra um metodo. `trata` recebe o no dos parametros (lista ou objeto), ou -1 se nao vieram. Nome repetido troca o anterior.
+vein rpc_metodo(s: RpcServidor, nome: obsidian, trata: vein(stone) -> RpcSaida) -> void {
+    forge m: RpcMetodo;
+    m.nome = nome; m.trata = trata;
+    forge i: stone = 0;
+    while (i < ofs_array_len(s.metodos)) {
+        forge x: RpcMetodo = s.metodos[i];
+        if (x.nome == nome) { s.metodos[i] = m; return; }
+        i = i + 1;
+    }
+    ofs_array_push(s.metodos, m);
+}
+
+vein _rpc_base(id: stone) -> stone {
+    forge o: stone = json.obj();
+    json.put(o, "jsonrpc", json.str("2.0"));
+    // a copia evita tirar o no do documento original
+    if (id < 0) { json.put(o, "id", json.nul()); } else { json.put(o, "id", json.clone(id)); }
+    return o;
+}
+
+vein _rpc_erro(id: stone, codigo: stone, mensagem: obsidian) -> stone {
+    forge o: stone = _rpc_base(id);
+    forge e: stone = json.obj();
+    json.put(e, "code", json.int(codigo));
+    json.put(e, "message", json.str(mensagem));
+    json.put(o, "error", e);
+    return o;
+}
+
+// No da resposta de um pedido, ou -1 se for notificacao.
+vein _rpc_um(s: RpcServidor, p: stone) -> stone {
+    forge id: stone = json.get(p, "id");
+    if (!json.is_obj(p) || (id >= 0 && !json.is_str(id) && !json.is_num(id) && !json.is_null(id))) { return _rpc_erro(-1, -32600, "Invalid Request"); }
+    forge metodo: stone = json.get(p, "method");
+    forge params: stone = json.get(p, "params");
+    if (json.as_str(json.get(p, "jsonrpc")) != "2.0" || !json.is_str(metodo) || (params >= 0 && !json.is_arr(params) && !json.is_obj(params))) { return _rpc_erro(id, -32600, "Invalid Request"); }
+    forge nome: obsidian = json.as_str(metodo);
+    forge i: stone = 0;
+    while (i < ofs_array_len(s.metodos)) {
+        forge m: RpcMetodo = s.metodos[i];
+        if (m.nome == nome) {
+            forge r: RpcSaida = rpc_falha(-32603, "Internal error");
+            forge f: vein(stone) -> RpcSaida = m.trata;
+            // uma falha do metodo nao pode derrubar o servidor nem vazar detalhes para o cliente
+            tremor { r = f(params); } catch (e) { s.ultimo_erro = nome + ": " + e; }
+            if (id < 0) { return -1; }
+            if (r.codigo != 0) { return _rpc_erro(id, r.codigo, r.mensagem); }
+            forge o: stone = _rpc_base(id);
+            if (r.valor < 0) { json.put(o, "result", json.nul()); } else { json.put(o, "result", json.clone(r.valor)); }
+            return o;
+        }
+        i = i + 1;
+    }
+    if (id < 0) { return -1; }
+    return _rpc_erro(id, -32601, "Method not found");
+}
+
+// Trata uma mensagem (um pedido ou um lote) e devolve o texto da resposta. "" quando nao ha o que responder (notificacao).
+vein rpc_trata(s: RpcServidor, texto: obsidian) -> obsidian {
+    forge p: stone = json.parse(texto);
+    if (p < 0) { return json.stringify(_rpc_erro(-1, -32700, "Parse error")); }
+    if (!json.is_arr(p)) {
+        forge r: stone = _rpc_um(s, p);
+        if (r < 0) { return ""; }
+        return json.stringify(r);
+    }
+    if (json.len(p) == 0) { return json.stringify(_rpc_erro(-1, -32600, "Invalid Request")); }
+    forge lote: stone = json.arr();
+    forge c: stone = json.first(p);
+    while (c >= 0) {
+        forge x: stone = _rpc_um(s, c);
+        if (x >= 0) { json.push(lote, x); }
+        c = json.next(c);
+    }
+    if (json.len(lote) == 0) { return ""; }
+    return json.stringify(lote);
+}
+
+// Texto de um pedido. `params` e o no dos parametros, ou -1 para nenhum.
+vein rpc_pedido(id: stone, metodo: obsidian, params: stone = -1) -> obsidian {
+    forge o: stone = _rpc_base(json.int(id));
+    json.put(o, "method", json.str(metodo));
+    if (params >= 0) { json.put(o, "params", json.clone(params)); }
+    return json.stringify(o);
+}
+
+// Texto de uma notificacao, que nao recebe resposta.
+vein rpc_notificacao(metodo: obsidian, params: stone = -1) -> obsidian {
+    forge o: stone = json.obj();
+    json.put(o, "jsonrpc", json.str("2.0"));
+    json.put(o, "method", json.str(metodo));
+    if (params >= 0) { json.put(o, "params", json.clone(params)); }
+    return json.stringify(o);
+}
+
+// Le o texto de uma resposta. `id` e -1 se vier nulo ou nao for inteiro.
+vein rpc_resposta(texto: obsidian) -> RpcResposta {
+    forge r: RpcResposta;
+    r.ok = false; r.codigo = 0; r.mensagem = "resposta JSON-RPC invalida"; r.id = -1; r.valor = -1;
+    forge o: stone = json.parse(texto);
+    if (!json.is_obj(o) || json.as_str(json.get(o, "jsonrpc")) != "2.0") { return r; }
+    if (json.is_num(json.get(o, "id"))) { r.id = json.as_int(json.get(o, "id")); }
+    forge e: stone = json.get(o, "error");
+    if (json.is_obj(e)) {
+        r.codigo = json.as_int(json.get(e, "code"));
+        r.mensagem = json.as_str(json.get(e, "message"));
+        return r;
+    }
+    r.valor = json.get(o, "result");
+    if (r.valor < 0) { return r; }
+    r.ok = true; r.mensagem = "";
+    return r;
+}
+
+// Mensagem com o cabecalho Content-Length do LSP.
+vein rpc_enquadra(texto: obsidian) -> obsidian { return "Content-Length: " + ofs_str_len(texto) + "\r\n\r\n" + texto; }
+
+vein _rpc_escreve(s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    while (i < n) {
+        // direto no descritor: sem buffer, a resposta sai na hora mesmo em um pipe
+        forge k: stone = write(1 as i32, ofs_str_substr(s, i, n - i), n - i);
+        if (k <= 0) { return false; }
+        i = i + k;
+    }
+    return true;
+}
+
+// Le uma linha da entrada, sem o fim de linha. false no fim da entrada ou se passar de `max` bytes.
+vein _rpc_linha(b: StrBuf, max: stone) -> bool {
+    strbuf.clear(b);
+    forge c: stone = getchar() as stone;
+    if (c < 0) { return false; }
+    while (c >= 0 && c != 10) {
+        if (strbuf.length(b) >= max) { return false; }
+        strbuf.append_char(b, c);
+        c = getchar() as stone;
+    }
+    if (strbuf.length(b) > 0 && ofs_str_char_at(strbuf.to_obsidian(b), strbuf.length(b) - 1) == 13) { b.len = b.len - 1; }
+    return true;
+}
+
+vein _rpc_minusculas(s: obsidian) -> obsidian {
+    forge b: StrBuf = strbuf.create(ofs_str_len(s) + 1);
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c >= 65 && c <= 90) { c = c + 32; } strbuf.append_char(b, c); i = i + 1; }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+// Valor de "Content-Length: N", ou -1 se a linha for outra coisa.
+vein _rpc_tamanho(l: obsidian, max: stone) -> stone {
+    if (ofs_str_len(l) < 16 || _rpc_minusculas(ofs_str_substr(l, 0, 15)) != "content-length:") { return -1; }
+    forge v: stone = -1;
+    forge i: stone = 15;
+    while (i < ofs_str_len(l)) {
+        forge c: stone = ofs_str_char_at(l, i);
+        if (c >= 48 && c <= 57) { if (v < 0) { v = 0; } v = v * 10 + c - 48; if (v > max) { return -1; } }
+        else if (c != 32) { return -1; }
+        i = i + 1;
+    }
+    return v;
+}
+
+// Atende pela entrada e saida padrao ate a entrada fechar. Com lsp=false, uma mensagem por linha (MCP); com lsp=true, mensagens com Content-Length.
+// Nao use echo no programa: a saida padrao e do protocolo. Os nos json de uma mensagem deixam de valer na seguinte: nao os guarde.
+// Mensagem acima de `max` bytes ou cabecalho invalido encerra e devolve false, porque nao da para saber onde comeca a proxima.
+vein rpc_stdio(s: RpcServidor, lsp: bool = false, max: stone = 16777216) -> bool {
+    forge b: StrBuf = strbuf.create(4096);
+    while (true) {
+        if (lsp) {
+            forge tam: stone = -1;
+            forge linhas: stone = 0;
+            while (true) {
+                if (!_rpc_linha(b, 1024)) { return linhas == 0 && strbuf.length(b) == 0; }
+                if (strbuf.length(b) == 0) { break; }
+                forge v: stone = _rpc_tamanho(strbuf.to_obsidian(b), max);
+                if (v >= 0) { tam = v; }
+                linhas = linhas + 1;
+            }
+            if (tam < 0) { return false; }
+            strbuf.clear(b);
+            while (strbuf.length(b) < tam) {
+                forge c: stone = getchar() as stone;
+                if (c < 0) { return false; }
+                strbuf.append_char(b, c);
+            }
+        } else {
+            if (!_rpc_linha(b, max)) { return strbuf.length(b) < max; }
+            if (strbuf.length(b) == 0) { continue; }
+        }
+        forge r: obsidian = rpc_trata(s, strbuf.to_obsidian(b));
+        json.reset();
+        if (r == "") { continue; }
+        if (lsp) { r = rpc_enquadra(r); } else { r = r + "\n"; }
+        if (!_rpc_escreve(r)) { return false; }
+    }
+    return true;
+}

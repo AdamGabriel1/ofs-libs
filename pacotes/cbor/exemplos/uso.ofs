@@ -1,0 +1,16 @@
+attach {F:../lib/cbor.ofs}
+
+core main() {
+    forge b: Array<stone> = [];
+    cbor_mapa(b, 1);
+    cbor_texto(b, "temp");
+    cbor_decimal(b, 21.5);
+    echo(ofs_array_len(b));          // 15
+
+    forge l: CborLeitor = cbor_leitor(b);
+    forge m: CborItem = cbor_le(l);
+    forge chave: CborItem = cbor_le(l);
+    forge valor: CborItem = cbor_le(l);
+    if (!valor.ok || m.tipo != CBOR_MAPA) { echo(valor.erro); return; }
+    echo(chave.s + " = " + valor.f);    // temp = 21.5
+}

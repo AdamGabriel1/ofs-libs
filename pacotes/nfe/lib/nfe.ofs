@@ -1,0 +1,194 @@
+// nfe: chave de acesso de documentos fiscais eletronicos (NF-e, NFC-e, CT-e, MDF-e) e leitura dos dados principais do XML da NF-e.
+// Nao confere a assinatura digital nem consulta a SEFAZ: ler o XML com sucesso nao prova que a nota existe ou foi autorizada.
+attach {F:../../xml/lib/xml.ofs}
+attach {F:../../docs-br/lib/docs_br.ofs}
+
+monolith NfeChave { ok: bool  erro: obsidian  uf: stone  ano: stone  mes: stone  documento: obsidian  modelo: obsidian  serie: stone  numero: stone  emissao: stone  codigo: obsidian }
+// Quantidades e valores ficam como texto, iguais ao XML ("1234.50"): leia com decimal.ler do pacote decimal.
+monolith NfeItem { codigo: obsidian  descricao: obsidian  ncm: obsidian  cfop: obsidian  unidade: obsidian  quantidade: obsidian  unitario: obsidian  total: obsidian }
+monolith Nfe { ok: bool  erro: obsidian  chave: obsidian  numero: obsidian  serie: obsidian  emissao: obsidian  natureza: obsidian  emitente: obsidian  emitente_doc: obsidian  destinatario: obsidian  destinatario_doc: obsidian  total: obsidian  protocolo: obsidian  situacao: obsidian  itens: Array<NfeItem> }
+
+// Digito verificador dos 43 primeiros caracteres da chave (modulo 11). Letras do CNPJ alfanumerico valem o codigo ASCII menos 48.
+vein nfe_dv(base: obsidian) -> stone {
+    forge s: stone = 0;
+    forge peso: stone = 2;
+    forge i: stone = ofs_str_len(base) - 1;
+    while (i >= 0) {
+        s = s + (ofs_str_char_at(base, i) - 48) * peso;
+        peso = peso + 1;
+        if (peso > 9) { peso = 2; }
+        i = i - 1;
+    }
+    if (s % 11 < 2) { return 0; }
+    return 11 - s % 11;
+}
+
+vein _nfe_num(s: obsidian, i: stone, n: stone) -> stone {
+    forge v: stone = 0;
+    forge k: stone = i;
+    while (k < i + n) {
+        forge c: stone = ofs_str_char_at(s, k);
+        if (c < 48 || c > 57) { return -1; }
+        v = v * 10 + c - 48;
+        k = k + 1;
+    }
+    return v;
+}
+
+vein _nfe_casas(v: stone, n: stone) -> obsidian {
+    forge r: obsidian = "" + v;
+    while (ofs_str_len(r) < n) { r = "0" + r; }
+    return r;
+}
+
+// Sigla do estado pelo codigo do IBGE, ou "".
+vein nfe_uf(codigo: stone) -> obsidian {
+    forge t: obsidian = "11RO12AC13AM14RR15PA16AP17TO21MA22PI23CE24RN25PB26PE27AL28SE29BA31MG32ES33RJ35SP41PR42SC43RS50MS51MT52GO53DF";
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) {
+        if (_nfe_num(t, i, 2) == codigo) { return ofs_str_substr(t, i + 2, 2); }
+        i = i + 4;
+    }
+    return "";
+}
+
+// Confere e separa a chave de 44 caracteres. Espacos sao ignorados. `documento` e o CNPJ do emitente ou, com 000 na frente, o CPF.
+vein nfe_chave_le(chave: obsidian) -> NfeChave {
+    forge r: NfeChave;
+    r.ok = false; r.erro = ""; r.uf = 0; r.ano = 0; r.mes = 0; r.documento = ""; r.modelo = ""; r.serie = 0; r.numero = 0; r.emissao = 0; r.codigo = "";
+    forge k: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(chave)) { if (ofs_str_char_at(chave, i) != 32) { k = k + ofs_str_substr(chave, i, 1); } i = i + 1; }
+    if (ofs_str_len(k) != 44) { r.erro = "a chave precisa de 44 caracteres"; return r; }
+    i = 0;
+    while (i < 44) {
+        forge c: stone = ofs_str_char_at(k, i);
+        // so as 12 primeiras posicoes do CNPJ (6 a 17) podem ter letra
+        if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90 && i >= 6 && i < 18))) { r.erro = "caractere invalido na posicao " + (i + 1); return r; }
+        i = i + 1;
+    }
+    if (nfe_dv(ofs_str_substr(k, 0, 43)) != ofs_str_char_at(k, 43) - 48) { r.erro = "digito verificador nao confere"; return r; }
+    r.uf = _nfe_num(k, 0, 2);
+    if (nfe_uf(r.uf) == "") { r.erro = "estado desconhecido"; return r; }
+    r.ano = 2000 + _nfe_num(k, 2, 2);
+    r.mes = _nfe_num(k, 4, 2);
+    if (r.mes < 1 || r.mes > 12) { r.erro = "mes invalido"; return r; }
+    r.documento = ofs_str_substr(k, 6, 14);
+    if (!cnpj_valido(r.documento) && !(ofs_str_substr(r.documento, 0, 3) == "000" && cpf_valido(ofs_str_substr(r.documento, 3, 11)))) { r.erro = "CNPJ ou CPF do emitente invalido"; return r; }
+    r.modelo = ofs_str_substr(k, 20, 2);
+    r.serie = _nfe_num(k, 22, 3);
+    r.numero = _nfe_num(k, 25, 9);
+    r.emissao = _nfe_num(k, 34, 1);
+    r.codigo = ofs_str_substr(k, 35, 8);
+    r.ok = true;
+    return r;
+}
+
+// Monta a chave. `modelo`: 55 NF-e, 65 NFC-e, 57 CT-e. `emissao`: 1 normal. `codigo` e o numero aleatorio de ate 8 digitos da nota. "" se algo for invalido.
+vein nfe_chave_monta(uf: stone, ano: stone, mes: stone, documento: obsidian, modelo: stone, serie: stone, numero: stone, emissao: stone, codigo: stone) -> obsidian {
+    if (ano < 2000 || ano > 2099 || modelo < 1 || modelo > 99 || serie < 0 || serie > 999 || numero < 1 || numero > 999999999 || emissao < 1 || emissao > 9 || codigo < 0 || codigo > 99999999) { return ""; }
+    forge doc: obsidian = docsbr_limpa(documento);
+    if (ofs_str_len(doc) == 11) { doc = "000" + doc; }
+    forge b: obsidian = _nfe_casas(uf, 2) + _nfe_casas(ano - 2000, 2) + _nfe_casas(mes, 2) + doc + _nfe_casas(modelo, 2) + _nfe_casas(serie, 3) + _nfe_casas(numero, 9) + emissao + _nfe_casas(codigo, 8);
+    forge k: NfeChave = nfe_chave_le(b + nfe_dv(b));
+    if (!k.ok) { return ""; }
+    return b + nfe_dv(b);
+}
+
+// Chave em grupos de 4, como no DANFE.
+vein nfe_chave_formata(chave: obsidian) -> obsidian {
+    forge r: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_str_len(chave)) {
+        if (i > 0 && i % 4 == 0) { r = r + " "; }
+        r = r + ofs_str_substr(chave, i, 1);
+        i = i + 1;
+    }
+    return r;
+}
+
+// Filho direto de `pai` com esse nome, a partir do no `de`; -1 se nao houver.
+vein _nfe_filho(d: Xml, pai: stone, nome: obsidian, de: stone = 0) -> stone {
+    if (pai < 0) { return -1; }
+    forge i: stone = de;
+    while (i < ofs_array_len(d.tipo)) {
+        if (d.pai[i] == pai && d.tipo[i] == 0 && d.nome[i] == nome) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+
+vein _nfe_texto(d: Xml, pai: stone, nome: obsidian) -> obsidian {
+    forge e: stone = _nfe_filho(d, pai, nome);
+    if (e < 0) { return ""; }
+    forge i: stone = e + 1;
+    while (i < ofs_array_len(d.tipo)) { if (d.pai[i] == e && d.tipo[i] == 1) { return d.texto[i]; } i = i + 1; }
+    return "";
+}
+
+vein _nfe_doc(d: Xml, pai: stone) -> obsidian {
+    forge r: obsidian = _nfe_texto(d, pai, "CNPJ");
+    if (r == "") { r = _nfe_texto(d, pai, "CPF"); }
+    if (r == "") { r = _nfe_texto(d, pai, "idEstrangeiro"); }
+    return r;
+}
+
+// Le o XML de uma NF-e ou NFC-e, com ou sem o protocolo (nfeProc ou NFe). Confere se a chave e valida e se bate com o numero, a serie e o emitente. `situacao` e o cStat do protocolo ("100" = autorizada), "" se nao houver.
+vein nfe_le(texto: obsidian) -> Nfe {
+    forge r: Nfe;
+    r.ok = false; r.erro = ""; r.chave = ""; r.numero = ""; r.serie = ""; r.emissao = ""; r.natureza = ""; r.emitente = ""; r.emitente_doc = "";
+    r.destinatario = ""; r.destinatario_doc = ""; r.total = ""; r.protocolo = ""; r.situacao = ""; r.itens = [];
+    forge d: Xml = xml_parse(texto);
+    if (!d.ok) { r.erro = "XML invalido na linha " + d.linha + ": " + d.erro; return r; }
+    forge nfe: stone = 0;
+    if (d.nome[0] == "nfeProc") { nfe = _nfe_filho(d, 0, "NFe"); }
+    else if (d.nome[0] != "NFe") { r.erro = "o XML nao e de uma NF-e"; return r; }
+    forge inf: stone = _nfe_filho(d, nfe, "infNFe");
+    if (inf < 0) { r.erro = "falta infNFe"; return r; }
+    forge i: stone = 0;
+    while (i < ofs_array_len(d.adono)) {
+        if (d.adono[i] == inf && d.anome[i] == "Id" && ofs_str_len(d.avalor[i]) == 47) { r.chave = ofs_str_substr(d.avalor[i], 3, 44); }
+        i = i + 1;
+    }
+    forge k: NfeChave = nfe_chave_le(r.chave);
+    if (!k.ok) { r.erro = "chave de acesso: " + k.erro; return r; }
+    forge ide: stone = _nfe_filho(d, inf, "ide");
+    r.numero = _nfe_texto(d, ide, "nNF");
+    r.serie = _nfe_texto(d, ide, "serie");
+    r.emissao = _nfe_texto(d, ide, "dhEmi");
+    r.natureza = _nfe_texto(d, ide, "natOp");
+    forge emit: stone = _nfe_filho(d, inf, "emit");
+    r.emitente = _nfe_texto(d, emit, "xNome");
+    r.emitente_doc = _nfe_doc(d, emit);
+    forge doc: obsidian = r.emitente_doc;
+    if (ofs_str_len(doc) == 11) { doc = "000" + doc; }
+    if (r.numero != "" + k.numero || r.serie != "" + k.serie || doc != k.documento) { r.erro = "a chave nao bate com numero, serie ou emitente"; return r; }
+    forge dest: stone = _nfe_filho(d, inf, "dest");
+    r.destinatario = _nfe_texto(d, dest, "xNome");
+    r.destinatario_doc = _nfe_doc(d, dest);
+    r.total = _nfe_texto(d, _nfe_filho(d, _nfe_filho(d, inf, "total"), "ICMSTot"), "vNF");
+    forge det: stone = _nfe_filho(d, inf, "det");
+    while (det >= 0) {
+        forge p: stone = _nfe_filho(d, det, "prod");
+        forge x: NfeItem;
+        x.codigo = _nfe_texto(d, p, "cProd");
+        x.descricao = _nfe_texto(d, p, "xProd");
+        x.ncm = _nfe_texto(d, p, "NCM");
+        x.cfop = _nfe_texto(d, p, "CFOP");
+        x.unidade = _nfe_texto(d, p, "uCom");
+        x.quantidade = _nfe_texto(d, p, "qCom");
+        x.unitario = _nfe_texto(d, p, "vUnCom");
+        x.total = _nfe_texto(d, p, "vProd");
+        ofs_array_push(r.itens, x);
+        det = _nfe_filho(d, inf, "det", det + 1);
+    }
+    if (nfe != 0) {
+        forge prot: stone = _nfe_filho(d, _nfe_filho(d, 0, "protNFe"), "infProt");
+        r.protocolo = _nfe_texto(d, prot, "nProt");
+        r.situacao = _nfe_texto(d, prot, "cStat");
+        forge kp: obsidian = _nfe_texto(d, prot, "chNFe");
+        if (kp != "" && kp != r.chave) { r.erro = "o protocolo e de outra nota"; return r; }
+    }
+    r.ok = true;
+    return r;
+}

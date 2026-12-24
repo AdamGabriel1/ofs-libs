@@ -1,0 +1,9 @@
+name = json-pointer
+version = 0.1.0
+description = JSON Pointer (RFC 6901) e JSON Patch (RFC 6902) sobre os nos da stdlib json
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/json_pointer.ofs
+channel = beta
+tags = json, pointer, patch, rfc6901, rfc6902
+include = lib

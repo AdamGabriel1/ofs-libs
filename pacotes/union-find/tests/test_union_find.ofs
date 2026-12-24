@@ -1,0 +1,37 @@
+// Testes do union-find.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/union_find.ofs}
+
+core main() {
+    ofstest_iniciar();
+    forge u: UnionFind = uf_novo(6);
+    ofstest_igual_num("comeca com n grupos", uf_grupos(u), 6);
+    ofstest_check("separados", !uf_juntos(u, 0, 1));
+    ofstest_check("une", uf_une(u, 0, 1));
+    ofstest_check("une outro par", uf_une(u, 2, 3));
+    ofstest_check("ainda separados", !uf_juntos(u, 1, 2));
+    ofstest_check("une os pares", uf_une(u, 1, 3));
+    ofstest_check("transitivo", uf_juntos(u, 0, 2));
+    ofstest_check("repetir nao une", !uf_une(u, 3, 0));
+    ofstest_check("com ele mesmo", uf_juntos(u, 5, 5) && !uf_une(u, 5, 5));
+    ofstest_igual_num("tamanho", uf_tamanho(u, 3), 4);
+    ofstest_igual_num("grupos", uf_grupos(u), 3);
+    ofstest_igual_num("adiciona", uf_adiciona(u), 6);
+    ofstest_igual_num("grupos depois", uf_grupos(u), 4);
+    ofstest_igual_num("vazio", uf_grupos(uf_novo(0)), 0);
+    forge erros: stone = 0;
+    tremor { uf_acha(u, 7); } catch (e) { erros = erros + 1; }
+    tremor { uf_acha(u, -1); } catch (e) { erros = erros + 1; }
+    tremor { uf_novo(-1); } catch (e) { erros = erros + 1; }
+    ofstest_igual_num("fora da faixa e quake", erros, 3);
+    // congruencia modulo 7: une i com i+7 e compara com a definicao
+    forge n: stone = 700;
+    forge m: UnionFind = uf_novo(n);
+    forge i: stone = 0;
+    while (i + 7 < n) { uf_une(m, i, i + 7); i = i + 1; }
+    forge ok: bool = uf_grupos(m) == 7;
+    i = 0;
+    while (i < n) { if (uf_juntos(m, i, (i * 31) % n) != (i % 7 == ((i * 31) % n) % 7) || uf_tamanho(m, i) != 100) { ok = false; } i = i + 1; }
+    ofstest_check("congruencia modulo 7", ok);
+    ofstest_resumo();
+}

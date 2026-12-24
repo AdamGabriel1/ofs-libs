@@ -1,0 +1,61 @@
+// Testes do json-pointer: exemplos da RFC 6901 (secao 5) e da RFC 6902 (apendice A).
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/json_pointer.ofs}
+
+vein aplica(doc: obsidian, patch: obsidian) -> obsidian {
+    forge d: stone = json.parse(doc);
+    forge p: stone = json.parse(patch);
+    if (d < 0 || p < 0) { return "json invalido no teste"; }
+    forge r: JpRes = jp_aplica(d, p);
+    if (json.stringify(d) != json.stringify(json.parse(doc))) { return "alterou o original"; }
+    if (json.stringify(p) != json.stringify(json.parse(patch))) { return "alterou o patch"; }
+    if (!r.ok) { if (r.doc != -1) { return "erro com doc"; } return "ERRO " + r.erro; }
+    return json.stringify(r.doc);
+}
+
+core main() {
+    ofstest_iniciar();
+    forge d: stone = json.parse("{\"foo\":[\"bar\",\"baz\"],\"\":0,\"a/b\":1,\"c%d\":2,\"e^f\":3,\"g|h\":4,\"i\\\\j\":5,\"k\\\"l\":6,\" \":7,\"m~n\":8}");
+    ofstest_check("vazio e o documento", jp_pega(d, "") == d);
+    ofstest_igual("lista", json.stringify(jp_pega(d, "/foo")), "[\"bar\",\"baz\"]");
+    ofstest_igual("item", json.as_str(jp_pega(d, "/foo/0")), "bar");
+    forge soma: obsidian = "";
+    forge ps: Array<obsidian> = ["/", "/a~1b", "/c%d", "/e^f", "/g|h", "/i\\j", "/k\"l", "/ ", "/m~0n"];
+    cycle (p in ps) { soma = soma + json.as_int(jp_pega(d, p)); }
+    ofstest_igual("chaves da RFC 6901", soma, "012345678");
+    ofstest_check("nao existe", jp_pega(d, "/x") == -1 && jp_pega(d, "/foo/2") == -1 && jp_pega(d, "/foo/01") == -1 && jp_pega(d, "/foo/-") == -1 && jp_pega(d, "/a~1b/c") == -1);
+    ofstest_check("caminho invalido", jp_pega(d, "foo") == -1 && jp_pega(d, "/m~n") == -1 && jp_pega(d, "/m~") == -1);
+    ofstest_igual("escapa", jp_escapa("a/b~c~1"), "a~1b~0c~01");
+
+    ofstest_igual("A.1 add em objeto", aplica("{\"foo\":\"bar\"}", "[{\"op\":\"add\",\"path\":\"/baz\",\"value\":\"qux\"}]"), "{\"foo\":\"bar\",\"baz\":\"qux\"}");
+    ofstest_igual("A.2 add em lista", aplica("{\"foo\":[\"bar\",\"baz\"]}", "[{\"op\":\"add\",\"path\":\"/foo/1\",\"value\":\"qux\"}]"), "{\"foo\":[\"bar\",\"qux\",\"baz\"]}");
+    ofstest_igual("A.3 remove de objeto", aplica("{\"baz\":\"qux\",\"foo\":\"bar\"}", "[{\"op\":\"remove\",\"path\":\"/baz\"}]"), "{\"foo\":\"bar\"}");
+    ofstest_igual("A.4 remove de lista", aplica("{\"foo\":[\"bar\",\"qux\",\"baz\"]}", "[{\"op\":\"remove\",\"path\":\"/foo/1\"}]"), "{\"foo\":[\"bar\",\"baz\"]}");
+    ofstest_igual("A.5 replace", aplica("{\"baz\":\"qux\",\"foo\":\"bar\"}", "[{\"op\":\"replace\",\"path\":\"/baz\",\"value\":\"boo\"}]"), "{\"baz\":\"boo\",\"foo\":\"bar\"}");
+    ofstest_igual("A.6 move", aplica("{\"foo\":{\"bar\":\"baz\",\"waldo\":\"fred\"},\"qux\":{\"corge\":\"grault\"}}", "[{\"op\":\"move\",\"from\":\"/foo/waldo\",\"path\":\"/qux/thud\"}]"), "{\"foo\":{\"bar\":\"baz\"},\"qux\":{\"corge\":\"grault\",\"thud\":\"fred\"}}");
+    ofstest_igual("A.7 move na lista", aplica("{\"foo\":[\"all\",\"grass\",\"cows\",\"eat\"]}", "[{\"op\":\"move\",\"from\":\"/foo/1\",\"path\":\"/foo/3\"}]"), "{\"foo\":[\"all\",\"cows\",\"eat\",\"grass\"]}");
+    ofstest_igual("A.8 test certo", aplica("{\"baz\":\"qux\",\"foo\":[\"a\",2,\"c\"]}", "[{\"op\":\"test\",\"path\":\"/baz\",\"value\":\"qux\"},{\"op\":\"test\",\"path\":\"/foo/1\",\"value\":2}]"), "{\"baz\":\"qux\",\"foo\":[\"a\",2,\"c\"]}");
+    ofstest_igual("A.9 test errado", aplica("{\"baz\":\"qux\"}", "[{\"op\":\"test\",\"path\":\"/baz\",\"value\":\"bar\"}]"), "ERRO operacao 0: test falhou em /baz");
+    ofstest_igual("A.10 add objeto", aplica("{\"foo\":\"bar\"}", "[{\"op\":\"add\",\"path\":\"/child\",\"value\":{\"grandchild\":{}}}]"), "{\"foo\":\"bar\",\"child\":{\"grandchild\":{}}}");
+    ofstest_igual("A.11 ignora campo extra", aplica("{\"foo\":\"bar\"}", "[{\"op\":\"add\",\"path\":\"/baz\",\"value\":\"qux\",\"xyz\":123}]"), "{\"foo\":\"bar\",\"baz\":\"qux\"}");
+    ofstest_igual("A.12 pai inexistente", aplica("{\"foo\":\"bar\"}", "[{\"op\":\"add\",\"path\":\"/baz/bat\",\"value\":\"qux\"}]"), "ERRO operacao 0: add nao se aplica em /baz/bat");
+    ofstest_igual("A.14 escape", aplica("{\"/\":9,\"~1\":10}", "[{\"op\":\"test\",\"path\":\"/~01\",\"value\":10}]"), "{\"/\":9,\"~1\":10}");
+    ofstest_igual("A.15 texto nao e numero", aplica("{\"/\":9,\"~1\":10}", "[{\"op\":\"test\",\"path\":\"/~01\",\"value\":\"10\"}]"), "ERRO operacao 0: test falhou em /~01");
+    ofstest_igual("A.16 add no fim", aplica("{\"foo\":[\"bar\"]}", "[{\"op\":\"add\",\"path\":\"/foo/-\",\"value\":[\"abc\",\"def\"]}]"), "{\"foo\":[\"bar\",[\"abc\",\"def\"]]}");
+
+    ofstest_igual("copy e independente", aplica("{\"a\":{\"x\":1}}", "[{\"op\":\"copy\",\"from\":\"/a\",\"path\":\"/b\"},{\"op\":\"replace\",\"path\":\"/b/x\",\"value\":2}]"), "{\"a\":{\"x\":1},\"b\":{\"x\":2}}");
+    ofstest_igual("lista dentro de lista", aplica("[[1,2],[3]]", "[{\"op\":\"remove\",\"path\":\"/0/0\"},{\"op\":\"add\",\"path\":\"/1/0\",\"value\":9}]"), "[[2],[9,3]]");
+    ofstest_igual("troca a raiz", aplica("{\"a\":1}", "[{\"op\":\"replace\",\"path\":\"\",\"value\":[1]}]"), "[1]");
+    ofstest_igual("remove o ultimo e o unico", aplica("[1,[2]]", "[{\"op\":\"remove\",\"path\":\"/1/0\"},{\"op\":\"remove\",\"path\":\"/1\"}]"), "[1]");
+    ofstest_igual("move para o mesmo lugar", aplica("{\"a\":1}", "[{\"op\":\"move\",\"from\":\"/a\",\"path\":\"/a\"}]"), "{\"a\":1}");
+    ofstest_igual("move para dentro de si", aplica("{\"a\":{\"b\":1}}", "[{\"op\":\"move\",\"from\":\"/a\",\"path\":\"/a/b\"}]"), "ERRO operacao 0: nao da para mover para dentro de si mesmo");
+    ofstest_igual("tudo ou nada", aplica("{\"a\":1}", "[{\"op\":\"remove\",\"path\":\"/a\"},{\"op\":\"remove\",\"path\":\"/a\"}]"), "ERRO operacao 1: remove nao se aplica em /a");
+    ofstest_igual("fora da lista", aplica("[1]", "[{\"op\":\"add\",\"path\":\"/2\",\"value\":1}]"), "ERRO operacao 0: add nao se aplica em /2");
+    ofstest_igual("replace em - nao existe", aplica("[1]", "[{\"op\":\"replace\",\"path\":\"/-\",\"value\":1}]"), "ERRO operacao 0: replace nao se aplica em /-");
+    ofstest_igual("op desconhecida", aplica("{}", "[{\"op\":\"x\",\"path\":\"/a\"}]"), "ERRO operacao 0: op desconhecida: x");
+    ofstest_igual("sem value", aplica("{}", "[{\"op\":\"add\",\"path\":\"/a\"}]"), "ERRO operacao 0: falta value");
+    ofstest_igual("value null vale", aplica("{}", "[{\"op\":\"add\",\"path\":\"/a\",\"value\":null}]"), "{\"a\":null}");
+    ofstest_igual("patch que nao e lista", aplica("{}", "{}"), "ERRO o patch precisa ser uma lista");
+    ofstest_check("igualdade", jp_igual(json.parse("{\"a\":1,\"b\":[1.0,null]}"), json.parse("{\"b\":[1,null],\"a\":1}")) && !jp_igual(json.parse("[1,2]"), json.parse("[2,1]")) && !jp_igual(json.parse("true"), json.parse("false")) && !jp_igual(json.parse("9007199254740993"), json.parse("9007199254740992")));
+    ofstest_resumo();
+}

@@ -1,0 +1,10 @@
+attach {F:../lib/union_find.ofs}
+
+core main() {
+    forge u: UnionFind = uf_novo(4);
+    uf_une(u, 0, 1);
+    uf_une(u, 2, 3);
+    echo(uf_juntos(u, 0, 1));    // true
+    echo(uf_juntos(u, 1, 2));    // false
+    echo(uf_grupos(u));          // 2
+}

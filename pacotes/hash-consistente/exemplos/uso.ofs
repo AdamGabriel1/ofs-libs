@@ -1,0 +1,13 @@
+attach {F:../lib/hash_consistente.ofs}
+
+core main() {
+    forge a: HashAnel = hc_novo();
+    hc_inclui(a, "cache-1");
+    hc_inclui(a, "cache-2");
+    hc_inclui(a, "cache-3");
+    forge antes: obsidian = hc_servidor(a, "usuario:42");
+    hc_inclui(a, "cache-4");
+    forge depois: obsidian = hc_servidor(a, "usuario:42");
+    echo(depois == antes || depois == "cache-4");             // true
+    echo(ofs_array_len(hc_servidores(a, "usuario:42", 2)));   // 2
+}

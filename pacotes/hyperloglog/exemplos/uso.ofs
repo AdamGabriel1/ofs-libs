@@ -1,0 +1,9 @@
+attach {F:../lib/hyperloglog.ofs}
+
+core main() {
+    forge h: Hll = hll_novo();
+    hll_soma(h, "ana");
+    hll_soma(h, "bia");
+    hll_soma(h, "ana");
+    echo(hll_conta(h));    // 2
+}

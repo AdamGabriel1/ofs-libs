@@ -1,0 +1,219 @@
+// pix: gera e le o codigo "copia e cola" do Pix (BR Code, padrao EMV do Banco Central) e o QR Code dele.
+// Valores em centavos. So monta e le o texto: nao fala com o banco, nao confirma pagamento e nao confere se a chave existe.
+attach {F:../../crc/lib/crc.ofs}
+attach {F:../../qrcode/lib/qrcode.ofs}
+attach {F:../../docs-br/lib/docs_br.ofs}
+
+// valor 0 = quem paga digita o valor. url preenchida = cobranca dinamica (a chave fica vazia). txid "***" = sem identificador.
+monolith Pix { ok: bool  erro: obsidian  chave: obsidian  url: obsidian  nome: obsidian  cidade: obsidian  valor: stone  txid: obsidian  descricao: obsidian }
+monolith PixRes { ok: bool  erro: obsidian  codigo: obsidian }
+
+// Cobranca para a chave Pix. Preencha valor, txid e descricao se quiser. Nome (ate 25) e cidade (ate 15) sem acentos.
+vein pix_novo(chave: obsidian, nome: obsidian, cidade: obsidian, valor: stone = 0) -> Pix {
+    forge p: Pix;
+    p.ok = true; p.erro = ""; p.chave = chave; p.url = ""; p.nome = nome; p.cidade = cidade; p.valor = valor; p.txid = "***"; p.descricao = "";
+    return p;
+}
+
+vein _pix_ascii(s: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c < 32 || c > 126) { return false; } i = i + 1; }
+    return true;
+}
+
+vein _pix_so_digitos(s: obsidian, i: stone) -> bool {
+    if (i >= ofs_str_len(s)) { return false; }
+    while (i < ofs_str_len(s)) { forge c: stone = ofs_str_char_at(s, i); if (c < 48 || c > 57) { return false; } i = i + 1; }
+    return true;
+}
+
+// Tipo da chave: "cpf", "cnpj", "telefone", "email", "aleatoria" ou "" se nao for uma chave Pix valida. CPF e CNPJ sem pontos; telefone com +55; letras de e-mail e da chave aleatoria em minusculas.
+vein pix_tipo_chave(c: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(c);
+    if (n == 0 || n > 77 || !_pix_ascii(c)) { return ""; }
+    if (ofs_str_char_at(c, 0) == 43) {
+        if ((n == 13 || n == 14) && ofs_str_substr(c, 0, 3) == "+55" && _pix_so_digitos(c, 1)) { return "telefone"; }
+        return "";
+    }
+    if (n == 11 && _pix_so_digitos(c, 0) && cpf_valido(c)) { return "cpf"; }
+    if (n == 14 && docsbr_limpa(c) == c && cnpj_valido(c)) { return "cnpj"; }
+    forge arroba: stone = -1;
+    forge ponto: stone = -1;
+    forge uuid: bool = n == 36;
+    forge i: stone = 0;
+    while (i < n) {
+        forge x: stone = ofs_str_char_at(c, i);
+        if (x == 32 || (x >= 65 && x <= 90)) { return ""; }
+        if (x == 64) { if (arroba >= 0) { return ""; } arroba = i; }
+        if (x == 46) { ponto = i; }
+        if (i == 8 || i == 13 || i == 18 || i == 23) { if (x != 45) { uuid = false; } }
+        else if (!((x >= 48 && x <= 57) || (x >= 97 && x <= 102))) { uuid = false; }
+        i = i + 1;
+    }
+    if (uuid) { return "aleatoria"; }
+    if (arroba > 0 && ponto > arroba + 1 && ponto < n - 1) { return "email"; }
+    return "";
+}
+
+vein _pix_campo(id: obsidian, v: obsidian) -> obsidian {
+    forge n: obsidian = "" + ofs_str_len(v);
+    if (ofs_str_len(v) < 10) { n = "0" + n; }
+    return id + n + v;
+}
+
+vein _pix_crc(s: obsidian) -> obsidian {
+    forge v: stone = crc_texto("CRC-16/CCITT-FALSE", s);
+    forge r: obsidian = "";
+    forge k: stone = 12;
+    while (k >= 0) { r = r + ofs_str_substr("0123456789ABCDEF", (v >> k) & 15, 1); k = k - 4; }
+    return r;
+}
+
+vein _pix_reais(c: stone) -> obsidian {
+    forge r: obsidian = "" + c / 100 + ".";
+    if (c % 100 < 10) { r = r + "0"; }
+    return r + c % 100;
+}
+
+vein _pix_txid_ok(t: obsidian) -> bool {
+    if (t == "***") { return true; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(t)) {
+        forge c: stone = ofs_str_char_at(t, i);
+        if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122))) { return false; }
+        i = i + 1;
+    }
+    return i > 0 && i <= 25;
+}
+
+vein _pix_confere(p: Pix) -> obsidian {
+    if (p.url == "" && pix_tipo_chave(p.chave) == "") { return "chave Pix invalida"; }
+    if (p.url != "" && (p.chave != "" || p.descricao != "")) { return "cobranca com url nao leva chave nem descricao"; }
+    if (!_pix_ascii(p.url) || ofs_str_len(p.url) > 77) { return "url invalida ou longa demais"; }
+    if (p.nome == "" || ofs_str_len(p.nome) > 25 || !_pix_ascii(p.nome)) { return "nome deve ter de 1 a 25 caracteres sem acento"; }
+    if (p.cidade == "" || ofs_str_len(p.cidade) > 15 || !_pix_ascii(p.cidade)) { return "cidade deve ter de 1 a 15 caracteres sem acento"; }
+    if (p.valor < 0 || p.valor > 999999999999) { return "valor invalido"; }
+    if (!_pix_txid_ok(p.txid)) { return "txid deve ter de 1 a 25 letras e numeros"; }
+    if (!_pix_ascii(p.descricao)) { return "descricao com acento"; }
+    return "";
+}
+
+// Codigo copia e cola.
+vein pix_codigo(p: Pix) -> PixRes {
+    forge r: PixRes;
+    r.ok = false; r.codigo = ""; r.erro = _pix_confere(p);
+    if (r.erro != "") { return r; }
+    forge conta: obsidian = _pix_campo("00", "br.gov.bcb.pix");
+    if (p.url != "") { conta = conta + _pix_campo("25", p.url); } else { conta = conta + _pix_campo("01", p.chave); }
+    if (p.descricao != "") { conta = conta + _pix_campo("02", p.descricao); }
+    if (ofs_str_len(conta) > 99) { r.erro = "descricao longa demais para esta chave"; return r; }
+    forge s: obsidian = "000201";
+    if (p.url != "") { s = s + "010212"; }
+    s = s + _pix_campo("26", conta) + "520400005303986";
+    if (p.valor > 0) { s = s + _pix_campo("54", _pix_reais(p.valor)); }
+    s = s + "5802BR" + _pix_campo("59", p.nome) + _pix_campo("60", p.cidade) + _pix_campo("62", _pix_campo("05", p.txid)) + "6304";
+    r.codigo = s + _pix_crc(s);
+    r.ok = true;
+    return r;
+}
+
+// Desenho do QR Code em SVG. "" se o codigo for vazio ou grande demais para o pacote qrcode.
+vein pix_svg(codigo: obsidian) -> obsidian {
+    forge o: QrOpcoes;
+    o.nivel = "M"; o.versao = 0;
+    forge m: QrMatriz = qr_gerar(codigo, o);
+    if (!m.ok) { return ""; }
+    return qr_para_svg(m);
+}
+
+// Reais ("10.50") para centavos; -1 se invalido.
+vein _pix_centavos(s: obsidian) -> stone {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0 || n > 13) { return -1; }
+    forge v: stone = 0;
+    forge casas: stone = -1;
+    forge i: stone = 0;
+    while (i < n) {
+        forge c: stone = ofs_str_char_at(s, i);
+        if (c == 46 && casas < 0 && i > 0) { casas = 0; }
+        else if (c >= 48 && c <= 57 && casas < 2) { v = v * 10 + c - 48; if (casas >= 0) { casas = casas + 1; } }
+        else { return -1; }
+        i = i + 1;
+    }
+    if (casas < 0) { casas = 0; }
+    while (casas < 2) { v = v * 10; casas = casas + 1; }
+    return v;
+}
+
+// Separa um nivel de campos em ids e valores. false se um tamanho nao fechar.
+vein _pix_separa(s: obsidian, ids: Array<obsidian>, vals: Array<obsidian>) -> bool {
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(s);
+    while (i < n) {
+        if (i + 4 > n || !_pix_so_digitos(ofs_str_substr(s, i, 4), 0)) { return false; }
+        forge t: stone = (ofs_str_char_at(s, i + 2) - 48) * 10 + ofs_str_char_at(s, i + 3) - 48;
+        if (i + 4 + t > n) { return false; }
+        ofs_array_push(ids, ofs_str_substr(s, i, 2));
+        ofs_array_push(vals, ofs_str_substr(s, i + 4, t));
+        i = i + 4 + t;
+    }
+    return true;
+}
+
+vein _pix_pega(ids: Array<obsidian>, vals: Array<obsidian>, id: obsidian) -> obsidian {
+    forge i: stone = 0;
+    while (i < ofs_array_len(ids)) { if (ids[i] == id) { return vals[i]; } i = i + 1; }
+    return "";
+}
+
+// Le e confere um codigo copia e cola. Em erro, ok=false e `erro` diz o motivo. A chave vem como esta no codigo, sem validar o tipo.
+vein pix_le(codigo: obsidian) -> Pix {
+    forge p: Pix = pix_novo("", "", "");
+    p.ok = false; p.txid = "";
+    forge n: stone = ofs_str_len(codigo);
+    if (n < 12 || ofs_str_substr(codigo, 0, 6) != "000201" || ofs_str_substr(codigo, n - 8, 4) != "6304") { p.erro = "nao parece um codigo Pix"; return p; }
+    forge crc: obsidian = _pix_crc(ofs_str_substr(codigo, 0, n - 4));
+    forge i: stone = 0;
+    while (i < 4) {
+        forge c: stone = ofs_str_char_at(codigo, n - 4 + i);
+        // alguns geradores escrevem o CRC em minusculas
+        if (c >= 97) { c = c - 32; }
+        if (c != ofs_str_char_at(crc, i)) { p.erro = "CRC nao confere: codigo incompleto ou alterado"; return p; }
+        i = i + 1;
+    }
+    forge ids: Array<obsidian> = [];
+    forge vals: Array<obsidian> = [];
+    if (!_pix_separa(codigo, ids, vals)) { p.erro = "campo com tamanho invalido"; return p; }
+    // a conta Pix pode estar em qualquer campo de 26 a 51
+    forge achou: bool = false;
+    i = 0;
+    while (i < ofs_array_len(ids) && !achou) {
+        forge id: stone = (ofs_str_char_at(ids[i], 0) - 48) * 10 + ofs_str_char_at(ids[i], 1) - 48;
+        if (id >= 26 && id <= 51) {
+            forge si: Array<obsidian> = [];
+            forge sv: Array<obsidian> = [];
+            if (_pix_separa(vals[i], si, sv)) {
+                forge gui: obsidian = _pix_pega(si, sv, "00");
+                if (gui == "br.gov.bcb.pix" || gui == "BR.GOV.BCB.PIX") {
+                    achou = true;
+                    p.chave = _pix_pega(si, sv, "01");
+                    p.descricao = _pix_pega(si, sv, "02");
+                    p.url = _pix_pega(si, sv, "25");
+                }
+            }
+        }
+        i = i + 1;
+    }
+    if (!achou || (p.chave == "" && p.url == "")) { p.erro = "o codigo nao tem conta Pix"; return p; }
+    if (_pix_pega(ids, vals, "53") != "986") { p.erro = "moeda diferente do real"; return p; }
+    forge v: obsidian = _pix_pega(ids, vals, "54");
+    if (v != "") { p.valor = _pix_centavos(v); if (p.valor < 0) { p.valor = 0; p.erro = "valor invalido"; return p; } }
+    p.nome = _pix_pega(ids, vals, "59");
+    p.cidade = _pix_pega(ids, vals, "60");
+    forge ai: Array<obsidian> = [];
+    forge av: Array<obsidian> = [];
+    if (!_pix_separa(_pix_pega(ids, vals, "62"), ai, av)) { p.erro = "campo com tamanho invalido"; return p; }
+    p.txid = _pix_pega(ai, av, "05");
+    p.ok = true;
+    return p;
+}

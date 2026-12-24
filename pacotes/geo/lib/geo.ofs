@@ -1,0 +1,167 @@
+// geo: distancia e rumo entre coordenadas, ponto de destino, geohash e ponto dentro de poligono.
+// Latitude e longitude em graus decimais (sul e oeste negativos). Terra como esfera de raio 6371,0088 km: erro de ate 0,5%.
+claim rift
+
+extern vein sin(x: crystal) -> crystal
+extern vein cos(x: crystal) -> crystal
+extern vein asin(x: crystal) -> crystal
+extern vein atan2(y: crystal, x: crystal) -> crystal
+extern vein sqrt(x: crystal) -> crystal
+extern vein fmod(x: crystal, y: crystal) -> crystal
+
+monolith GeoPonto { lat: crystal  lon: crystal }
+monolith GeoCaixa { ok: bool  sul: crystal  oeste: crystal  norte: crystal  leste: crystal }
+
+vein _geo_rad(g: crystal) -> crystal { return g * 0.017453292519943295; }
+vein _geo_graus(r: crystal) -> crystal { return r * 57.29577951308232; }
+
+// Longitude para a faixa [-180, 180).
+vein _geo_lon(l: crystal) -> crystal {
+    if (l >= -180.0 && l < 180.0) { return l; }
+    l = fmod(l + 180.0, 360.0);
+    if (l < 0.0) { l = l + 360.0; }
+    return l - 180.0;
+}
+
+// Ponto a partir de latitude e longitude em graus.
+vein geo_ponto(lat: crystal, lon: crystal) -> GeoPonto {
+    forge p: GeoPonto;
+    p.lat = lat; p.lon = lon;
+    return p;
+}
+
+// Latitude entre -90 e 90 e longitude entre -180 e 180? (NaN nao passa.)
+vein geo_valido(p: GeoPonto) -> bool { return p.lat >= -90.0 && p.lat <= 90.0 && p.lon >= -180.0 && p.lon <= 180.0; }
+
+// Distancia em metros pela superficie (formula de haversine).
+vein geo_distancia(a: GeoPonto, b: GeoPonto) -> crystal {
+    forge x: crystal = sin(_geo_rad(b.lat - a.lat) / 2.0);
+    forge y: crystal = sin(_geo_rad(b.lon - a.lon) / 2.0);
+    forge h: crystal = x * x + cos(_geo_rad(a.lat)) * cos(_geo_rad(b.lat)) * y * y;
+    // arredondamento pode passar de 1 em pontos opostos
+    if (h > 1.0) { h = 1.0; }
+    return 2.0 * 6371008.8 * asin(sqrt(h));
+}
+
+// Rumo inicial de `a` para `b`, em graus de 0 (norte) a 360, sentido horario.
+vein geo_rumo(a: GeoPonto, b: GeoPonto) -> crystal {
+    forge d: crystal = _geo_rad(b.lon - a.lon);
+    forge la: crystal = _geo_rad(a.lat);
+    forge lb: crystal = _geo_rad(b.lat);
+    forge r: crystal = _geo_graus(atan2(sin(d) * cos(lb), cos(la) * sin(lb) - sin(la) * cos(lb) * cos(d)));
+    if (r < 0.0) { r = r + 360.0; }
+    return r;
+}
+
+// Ponto a `metros` de `a` seguindo o rumo inicial em graus.
+vein geo_destino(a: GeoPonto, rumo: crystal, metros: crystal) -> GeoPonto {
+    forge d: crystal = metros / 6371008.8;
+    forge la: crystal = _geo_rad(a.lat);
+    forge t: crystal = _geo_rad(rumo);
+    forge s: crystal = sin(la) * cos(d) + cos(la) * sin(d) * cos(t);
+    if (s > 1.0) { s = 1.0; }
+    if (s < -1.0) { s = -1.0; }
+    forge lon: crystal = a.lon + _geo_graus(atan2(sin(t) * sin(d) * cos(la), cos(d) - sin(la) * s));
+    return geo_ponto(_geo_graus(asin(s)), _geo_lon(lon));
+}
+
+// Geohash com `n` caracteres (1 a 12). "" se o ponto ou o tamanho for invalido.
+vein geo_hash(p: GeoPonto, n: stone) -> obsidian {
+    if (!geo_valido(p) || n < 1 || n > 12) { return ""; }
+    forge s: crystal = -90.0; forge t: crystal = 90.0;
+    forge o: crystal = -180.0; forge l: crystal = 180.0;
+    forge r: obsidian = "";
+    forge v: stone = 0;
+    forge k: stone = 0;
+    while (k < n * 5) {
+        forge m: crystal = 0.0;
+        v = v * 2;
+        if (k % 2 == 0) {
+            m = (o + l) / 2.0;
+            if (p.lon >= m) { v = v + 1; o = m; } else { l = m; }
+        } else {
+            m = (s + t) / 2.0;
+            if (p.lat >= m) { v = v + 1; s = m; } else { t = m; }
+        }
+        k = k + 1;
+        if (k % 5 == 0) { r = r + ofs_str_substr("0123456789bcdefghjkmnpqrstuvwxyz", v, 1); v = 0; }
+    }
+    return r;
+}
+
+// Caixa coberta pelo geohash (maiusculas aceitas). ok=false se for vazio, tiver mais de 12 caracteres ou caractere invalido.
+vein geo_hash_caixa(h: obsidian) -> GeoCaixa {
+    forge c: GeoCaixa;
+    c.ok = false; c.sul = -90.0; c.norte = 90.0; c.oeste = -180.0; c.leste = 180.0;
+    forge n: stone = ofs_str_len(h);
+    if (n < 1 || n > 12) { return c; }
+    forge par: bool = true;
+    forge i: stone = 0;
+    while (i < n) {
+        forge ch: stone = ofs_str_char_at(h, i);
+        if (ch >= 65 && ch <= 90) { ch = ch + 32; }
+        forge v: stone = 0;
+        while (v < 32 && ofs_str_char_at("0123456789bcdefghjkmnpqrstuvwxyz", v) != ch) { v = v + 1; }
+        if (v == 32) { return c; }
+        forge b: stone = 16;
+        while (b > 0) {
+            forge alto: bool = (v & b) != 0;
+            if (par) {
+                forge m: crystal = (c.oeste + c.leste) / 2.0;
+                if (alto) { c.oeste = m; } else { c.leste = m; }
+            } else {
+                forge q: crystal = (c.sul + c.norte) / 2.0;
+                if (alto) { c.sul = q; } else { c.norte = q; }
+            }
+            par = !par;
+            b = b / 2;
+        }
+        i = i + 1;
+    }
+    c.ok = true;
+    return c;
+}
+
+// Centro da caixa.
+vein geo_centro(c: GeoCaixa) -> GeoPonto { return geo_ponto((c.sul + c.norte) / 2.0, (c.oeste + c.leste) / 2.0); }
+
+// Os geohashes em volta, do mesmo tamanho (8, ou menos perto dos polos). Para buscar por perto, procure no proprio e nestes. Vazio se `h` for invalido.
+vein geo_hash_vizinhos(h: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge c: GeoCaixa = geo_hash_caixa(h);
+    if (!c.ok) { return r; }
+    forge m: GeoPonto = geo_centro(c);
+    forge i: stone = 1;
+    while (i >= -1) {
+        forge j: stone = -1;
+        while (j <= 1) {
+            forge lat: crystal = m.lat + (i as crystal) * (c.norte - c.sul);
+            if ((i != 0 || j != 0) && lat > -90.0 && lat < 90.0) {
+                ofs_array_push(r, geo_hash(geo_ponto(lat, _geo_lon(m.lon + (j as crystal) * (c.leste - c.oeste))), ofs_str_len(h)));
+            }
+            j = j + 1;
+        }
+        i = i - 1;
+    }
+    return r;
+}
+
+// O ponto esta dentro do poligono? Os vertices nao precisam repetir o primeiro no fim. Na borda o resultado pode ser qualquer um dos dois.
+vein geo_dentro(p: GeoPonto, poligono: Array<GeoPonto>) -> bool {
+    forge n: stone = ofs_array_len(poligono);
+    if (n < 3) { return false; }
+    forge d: bool = false;
+    forge j: stone = n - 1;
+    forge i: stone = 0;
+    while (i < n) {
+        forge a: GeoPonto = poligono[i];
+        forge b: GeoPonto = poligono[j];
+        // sem != entre booleanos: o compilador nativo (3.0.27) gera codigo invalido
+        if ((a.lat > p.lat && b.lat <= p.lat) || (a.lat <= p.lat && b.lat > p.lat)) {
+            if (p.lon < (b.lon - a.lon) * (p.lat - a.lat) / (b.lat - a.lat) + a.lon) { d = !d; }
+        }
+        j = i;
+        i = i + 1;
+    }
+    return d;
+}
