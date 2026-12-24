@@ -5267,6 +5267,38 @@
           "size": 8030
         }
       }
+    },
+    {
+      "name": "openapi",
+      "description": "Gera a descricao OpenAPI 3.1 a partir das rotas do ofsweb e dos esquemas do pacote schema",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "openapi",
+        "swagger",
+        "api",
+        "documentacao",
+        "ofsweb"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/openapi.ofs",
+          "file": "openapi-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-openapi-0.1.0/openapi-0.1.0.tar.gz",
+          "sha256": "b7e0d9aaa7adbfbe8af6e1e783d33f0300de2dede2812224f402d37de1e86697",
+          "size": 7752,
+          "deps": {
+            "ofsweb": "^0.1.0",
+            "schema": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
