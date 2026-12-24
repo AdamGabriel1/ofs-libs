@@ -5513,6 +5513,33 @@
           "size": 5614
         }
       }
+    },
+    {
+      "name": "bitset",
+      "description": "Conjunto compacto de inteiros em bits, com uniao, intersecao, diferenca e contagem",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "bitset",
+        "bits",
+        "conjunto",
+        "algoritmos"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-24",
+          "channel": "beta",
+          "main": "lib/bitset.ofs",
+          "file": "bitset-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-bitset-0.1.0/bitset-0.1.0.tar.gz",
+          "sha256": "6be7a8b14785315d4d77a34ec89875e79c331182ab30843ad5fba862c96f4583",
+          "size": 5924
+        }
+      }
     }
   ]
 }
