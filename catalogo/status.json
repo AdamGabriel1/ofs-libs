@@ -2311,12 +2311,13 @@
     "name": "ratelimit",
     "versao_claim": "0.1.3",
     "situacao": "publicado",
-    "canal_latest": "0.1.2",
-    "canal_beta": "0.1.2",
+    "canal_latest": "0.1.3",
+    "canal_beta": "0.1.3",
     "versoes_publicadas": [
       "0.1.0",
       "0.1.1",
-      "0.1.2"
+      "0.1.2",
+      "0.1.3"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
