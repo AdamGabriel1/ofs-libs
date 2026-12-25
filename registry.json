@@ -6382,8 +6382,8 @@
         "relatorio"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6396,6 +6396,18 @@
           "size": 8004,
           "deps": {
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/docx.ofs",
+          "file": "docx-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docx-0.1.1/docx-0.1.1.tar.gz",
+          "sha256": "5e1696d7b74eed92b1fd98cf5581eefeef443e32c0ba5dbbfb40760eebeb5a08",
+          "size": 8008,
+          "deps": {
+            "xml": "^1.0.0"
           }
         }
       }

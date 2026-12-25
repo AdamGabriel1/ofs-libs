@@ -1,10 +1,5 @@
 [
   {
-    "name": "docx",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "eml",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
