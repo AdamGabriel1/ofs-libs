@@ -2926,8 +2926,8 @@
         "whatwg"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2940,6 +2940,18 @@
           "size": 7831,
           "deps": {
             "url": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/form_urlencoded.ofs",
+          "file": "form-urlencoded-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-form-urlencoded-0.1.1/form-urlencoded-0.1.1.tar.gz",
+          "sha256": "a497a2a7d2a58b61fa233a48042a621fb969660eca8607efa7ab90a74d78274e",
+          "size": 7835,
+          "deps": {
+            "url": "^1.0.0"
           }
         }
       }
