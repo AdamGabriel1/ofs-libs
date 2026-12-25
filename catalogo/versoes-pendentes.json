@@ -1,10 +1,5 @@
 [
   {
-    "name": "merkle",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "mqtt",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
