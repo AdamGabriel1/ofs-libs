@@ -656,8 +656,8 @@
         "hmac"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -668,6 +668,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jwt-0.1.0/jwt-0.1.0.tar.gz",
           "sha256": "7edd6d06e81ce492215b8d0852cfaa8b08eecf6e310dde727af3ce89e95445ac",
           "size": 6436,
+          "deps": {
+            "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/jwt.ofs",
+          "file": "jwt-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jwt-0.1.1/jwt-0.1.1.tar.gz",
+          "sha256": "0d06361e51972ff91bdc8ce5ac0b329224fd1a52483d1599627648d66eb0e145",
+          "size": 7272,
           "deps": {
             "hmac": "^0.1.0"
           }
