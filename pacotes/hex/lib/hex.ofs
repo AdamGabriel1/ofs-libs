@@ -48,10 +48,11 @@ vein hex_encode(data: *stone, n: stone) -> obsidian {
 
 // Decodifica o texto s (hexadecimal) em out. Devolve o numero de bytes escritos, ou -1 se s
 // tiver comprimento impar ou um caractere que nao e digito hexadecimal (nada e escrito nesse caso).
-// out precisa de pelo menos ofs_str_len(s) / 2 bytes.
-vein hex_decode(s: obsidian, out: *stone) -> stone {
+// out precisa de pelo menos ofs_str_len(s) / 2 bytes. Passe `cap` (tamanho de out) quando o texto vem de fora:
+// se nao couber, devolve -1 sem escrever.
+vein hex_decode(s: obsidian, out: *stone, cap: stone = -1) -> stone {
     forge n: stone = ofs_str_len(s);
-    if ((n & 1) != 0) { return -1; }
+    if ((n & 1) != 0 || (cap >= 0 && n / 2 > cap)) { return -1; }
     forge i: stone = 0;
     while (i < n) {
         if (hex_val(ofs_str_char_at(s, i)) < 0 || hex_val(ofs_str_char_at(s, i + 1)) < 0) { return -1; }

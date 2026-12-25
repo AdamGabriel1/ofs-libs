@@ -55,4 +55,9 @@ core main() {
         chk("pasta inexistente lista vazia", junta(glob_list(fs.join(base, "nao"), "*")) == "");
         chk("apaga pasta temporaria", fs.remove_all(base) && !fs.exists(base));
     }
+    chk("? casa um caractere acentuado", glob_match("?", "á") && glob_match("a?b", "açb") && !glob_match("??", "á"));
+    forge longo: obsidian = "";
+    forge i: stone = 0;
+    while (i < 200) { longo = longo + "a"; i = i + 1; }
+    chk("muitos curingas terminam logo", !glob_match("*a*a*a*a*a*a*a*a*b", longo) && !glob_match("**a**a**a**a**a**b", longo));
 }

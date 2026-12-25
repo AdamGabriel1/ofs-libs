@@ -4,14 +4,13 @@
 //   slug("Olá, Mundo!")                 // "ola-mundo"
 //   slug_max("ola mundo cruel", 12)     // "ola-mundo"
 //
-// Remocao de acentos: tabela _DE/_PARA abaixo, so letras latinas comuns em portugues
-// (vogais agudas, graves, circunflexas, til e cedilha, em maiusculas e minusculas).
-// Qualquer outro caractere nao ASCII vira '-'.
+// Remocao de acentos: letras latinas acentuadas mais comuns (tabela _de/_para), ß, æ e œ, e texto
+// decomposto (NFD): as marcas combinantes U+0300 a U+036F sao ignoradas. Outro nao ASCII vira '-'.
 
 attach {utf8}
 
-vein _de() -> obsidian { return "áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ"; }
-vein _para() -> obsidian { return "aaaaeeiooouc" + "aaaaeeiooouc"; }
+vein _de() -> obsidian { return "áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ" + "äåèëìîïñòöøùûüýÿ" + "ÄÅÈËÌÎÏÑÒÖØÙÛÜÝ"; }
+vein _para() -> obsidian { return "aaaaeeiooouc" + "aaaaeeiooouc" + "aaeeiiinooouuuyy" + "aaeeiiinooouuuy"; }
 
 vein _indice(lista: Array<obsidian>, c: obsidian) -> stone {
     forge i: stone = 0;
@@ -35,7 +34,16 @@ vein slug(s: obsidian) -> obsidian {
         forge j: stone = _indice(de, c);
         if (j >= 0) { c = ofs_array_get(para, j); }
         forge b: stone = ofs_str_char_at(c, 0);
-        forge alnum: bool = ofs_str_len(c) == 1 && ((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122));
+        // marca combinante (NFD): U+0300-U+036F sao CC 80..CD AF em UTF-8
+        if (ofs_str_len(c) == 2 && (b == 204 || (b == 205 && ofs_str_char_at(c, 1) <= 175))) {
+            i = i + 1;
+            continue;
+        }
+        if (c == "ß") { c = "ss"; }
+        if (c == "æ" || c == "Æ") { c = "ae"; }
+        if (c == "œ" || c == "Œ") { c = "oe"; }
+        b = ofs_str_char_at(c, 0);
+        forge alnum: bool = (ofs_str_len(c) == 1 || b < 128) && ((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122));
         if (alnum) {
             if (pendente && ofs_str_len(out) > 0) { out = out + "-"; }
             out = out + utf8.lower(c);
@@ -57,9 +65,7 @@ vein slug_max(s: obsidian, tamanho: stone) -> obsidian {
     forge k: stone = tamanho;
     while (k > 0 && ofs_str_char_at(out, k) != 45) { k = k - 1; }
     if (k > 0) { return ofs_str_substr(out, 0, k); }
+    // k == 0: nao ha '-' no trecho (o slug nunca comeca com '-'), corta no meio da palavra
     out = ofs_str_substr(out, 0, tamanho);
-    while (ofs_str_len(out) > 0 && ofs_str_char_at(out, ofs_str_len(out) - 1) == 45) {
-        out = ofs_str_substr(out, 0, ofs_str_len(out) - 1);
-    }
     return out;
 }

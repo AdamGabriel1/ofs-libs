@@ -50,4 +50,6 @@ core main() {
     chk("rejeita build vazio", !semver_parse("1.2.3+").ok && semver_parse("1.2.3+build").ok);
     chk("rejeita numero com mais de 18 digitos", !semver_parse("99999999999999999999.0.0").ok && semver_parse("999999999999999999.0.0").ok);
     chk("espaco depois do operador nao casa", !semver_satisfaz("1.0.0", "> 1.0.0") && semver_satisfaz("1.0.1", ">1.0.0"));
+    chk("pre-release futura nao casa faixa estavel", !semver_satisfaz("2.0.0-rc.1", "^1.0.0") && !semver_satisfaz("1.5.0-beta", "^1.0.0") && !semver_satisfaz("1.0.0-rc", "*"));
+    chk("pre-release casa se a faixa a cita", semver_satisfaz("2.0.0-rc.2", ">=2.0.0-rc.1 <3.0.0") && semver_satisfaz("1.2.3-beta.2", "^1.2.3-beta.1"));
 }

@@ -75,4 +75,9 @@ core main() {
     chk("diretorio e zero pares", env_carrega(".", s6, c6, v6) == 0);
 
     fs.remove(caminho);
+    forge sx: Array<obsidian> = [];
+    forge cx: Array<obsidian> = [];
+    forge vx: Array<obsidian> = [];
+    chk("secao em .env e erro na linha", env_parse("A=1\n[x]\nB=2\n", sx, cx, vx) == -2 && ofs_array_len(cx) == 0);
+    chk("senha com # inteira", env_parse("SENHA_X=abc#123\n", sx, cx, vx) == 1 && env_valor(sx, cx, vx, "SENHA_X") == "abc#123");
 }

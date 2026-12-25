@@ -262,7 +262,9 @@ namespace http {
         return false;
     }
 
-    vein interpreta(txt: obsidian) -> HttpResposta {
+    // `total`: bytes recebidos, quando o chamador os contou (o corpo pode ter NUL, que encurta o texto).
+    // `sem_corpo`: resposta a HEAD, em que Content-Length descreve um corpo que nao vem.
+    vein interpreta(txt: obsidian, total: stone = -1, sem_corpo: bool = false) -> HttpResposta {
         forge n: stone = ofs_str_len(txt);
         if (n < 7 || !ofs_str_eq(ofs_str_substr(txt, 0, 7), "HTTP/1.")) { return erro("resposta_invalida"); }
         forge fim: stone = -1;
@@ -295,6 +297,22 @@ namespace http {
             corpo = strbuf.to_obsidian(b);
             strbuf.release(b);
             if (!inteiro) { return erro("chunked_invalido"); }
+        } else if (!sem_corpo && st >= 200 && st != 204 && st != 304) {
+            forge cl: obsidian = cab_valor(cabs, "Content-Length");
+            if (ofs_str_len(cl) > 0) {
+                forge esperado: stone = 0;
+                forge k: stone = 0;
+                while (k < ofs_str_len(cl)) {
+                    forge d: stone = ofs_str_char_at(cl, k) - 48;
+                    if (d < 0 || d > 9 || esperado > max_resposta) { return erro("resposta_invalida"); }
+                    esperado = esperado * 10 + d;
+                    k = k + 1;
+                }
+                forge veio: stone = ofs_str_len(corpo);
+                if (total >= 0) { veio = total - fim - 4; }
+                if (veio < esperado) { return erro("resposta_truncada"); }
+                if (esperado < ofs_str_len(corpo)) { corpo = ofs_str_substr(corpo, 0, esperado); }
+            }
         }
         forge r: HttpResposta;
         r.ok = true;
@@ -347,7 +365,7 @@ namespace http {
             if (hb.grande) { return erro("resposta_grande"); }
             return erro("leitura_ou_prazo");
         }
-        forge r: HttpResposta = interpreta(txt_de(hb.p));
+        forge r: HttpResposta = interpreta(txt_de(hb.p), hb.n, ofs_str_eq(metodo, "HEAD"));
         ofs_free(hb.p);
         return r;
     }

@@ -123,4 +123,10 @@ core main() {
     chk("cabecalho de 8192 bytes: passa", multipart.parse(CT, bytes_de(no_limite), 100, 100000).ok);
 
     echo("FIM");
+    chk("nome de arquivo sem caminho nem ponto inicial", multipart.nome_seguro("../../etc/.passwd") == "passwd" && multipart.nome_seguro("C:\\x\\a b.png") == "a b.png" && multipart.nome_seguro("..") == "");
+    forge semlinha: Array<stone> = [];
+    forge txt: obsidian = "--B\r\nContent-Disposition: form-data; name=\"a\"\r\n--B\r\nContent-Disposition: form-data; name=\"b\"\r\n\r\nx\r\n--B--\r\n";
+    forge i: stone = 0;
+    while (i < ofs_str_len(txt)) { ofs_array_push(semlinha, ofs_str_char_at(txt, i)); i = i + 1; }
+    chk("parte sem linha em branco e erro", !multipart.parse("multipart/form-data; boundary=B", semlinha, 1000, 1000).ok);
 }

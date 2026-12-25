@@ -124,7 +124,7 @@ namespace https {
             return http.erro("resposta_grande");
         }
         memset(((buf as stone) + len) as *stone, 0, 1);
-        forge r: HttpResposta = http.interpreta(http.txt_de(buf));
+        forge r: HttpResposta = http.interpreta(http.txt_de(buf), len, ofs_str_eq(metodo, "HEAD"));
         ofs_free(buf);
         return r;
     }

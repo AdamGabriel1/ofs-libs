@@ -94,11 +94,16 @@ core main() {
     forge s17: Array<obsidian> = [];
     forge c17: Array<obsidian> = [];
     forge v17: Array<obsidian> = [];
-    chk("comentario sem espaco corta o valor", ini_parse("x=abc#fim\n", s17, c17, v17) == 1 && ini_get(s17, c17, v17, "", "x") == "abc");
+    chk("# colado faz parte do valor", ini_parse("x=abc#123;4\n", s17, c17, v17) == 1 && ini_get(s17, c17, v17, "", "x") == "abc#123;4");
 
     // apostrofo dentro de valor sem aspas nao impede o comentario
     forge s14: Array<obsidian> = [];
     forge c14: Array<obsidian> = [];
     forge v14: Array<obsidian> = [];
     chk("apostrofo sem aspas nao engole comentario", ini_parse("msg = don't ; nota\n", s14, c14, v14) == 1 && ini_get(s14, c14, v14, "", "msg") == "don't");
+    forge sp: Array<obsidian> = [];
+    forge cp: Array<obsidian> = [];
+    forge vp: Array<obsidian> = [];
+    chk("erro nao deixa dados parciais", ini_parse("a=1\nquebrada\n", sp, cp, vp) == -2 && ofs_array_len(cp) == 0);
+    chk("comentario depois de secao e de aspas", ini_parse("[s];c\nk=\"v\"#c\n", sp, cp, vp) == 1 && ini_get(sp, cp, vp, "s", "k") == "v");
 }

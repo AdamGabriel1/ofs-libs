@@ -9,4 +9,4 @@ tags = https, tls, client, network, openssl
 include = lib, README.md
 
 [deps]
-http-cliente = ^0.1.1
+http-cliente = ^0.1.2

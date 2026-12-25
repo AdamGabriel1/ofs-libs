@@ -200,6 +200,27 @@ namespace multipart {
         return r;
     }
 
+    // Nome seguro para gravar o arquivo enviado: so o ultimo componente, sem caractere de controle
+    // e sem '.' no inicio. "" se nao sobrar nada: escolha um nome seu. O `filename` da parte vem do cliente.
+    vein nome_seguro(filename: obsidian) -> obsidian {
+        forge n = ofs_str_len(filename);
+        forge ini = 0;
+        forge i = 0;
+        while (i < n) {
+            forge c = ofs_str_char_at(filename, i);
+            if (c == 47 || c == 92 || c == 58) { ini = i + 1; }
+            i = i + 1;
+        }
+        forge out = "";
+        forge k = ini;
+        while (k < n) {
+            forge d = ofs_str_char_at(filename, k);
+            if (d >= 32 && d != 127 && !(d == 46 && ofs_str_len(out) == 0)) { out = out + ofs_str_substr(filename, k, 1); }
+            k = k + 1;
+        }
+        return out;
+    }
+
     // Parte o corpo. `max_parte` e `max_total` (bytes) limitam o conteudo das partes.
     vein parse(content_type: obsidian, corpo: Array<stone>, max_parte: stone, max_total: stone) -> MultipartResultado {
         forge b = boundary(content_type);
@@ -232,6 +253,8 @@ namespace multipart {
                     if (lim_cab < n) { return _falha("cabecalhos da parte acima do limite de 8192 bytes"); }
                     return _falha("corpo truncado: cabecalhos da parte");
                 }
+                // sem a linha em branco, a busca acharia a da parte seguinte e engoliria o delimitador
+                if (_acha(corpo, sep_prox, pos, fim_cab) >= 0) { return _falha("cabecalhos da parte sem linha em branco"); }
                 forge hs = _texto(corpo, pos + 2, fim_cab);
                 forge hl = _baixa(hs);
                 forge ini = fim_cab + 4;

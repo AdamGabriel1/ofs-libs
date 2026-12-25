@@ -50,4 +50,8 @@ core main() {
     chk("lista vazia", ofs_array_len(toml_lista("[]")) == 0);
     chk("nao lista devolve vazio", ofs_array_len(toml_lista("abc")) == 0);
     chk("documento vazio", toml_parse("", [], []) == 0);
+    forge kq: Array<obsidian> = [];
+    forge vq: Array<obsidian> = [];
+    chk("aspas simples guardam # e viram texto", toml_parse("a = 'x # y' # c\nl = ['p,q', \"r\"]\n", kq, vq) == 2 && toml_get(kq, vq, "a") == "x # y" && ofs_array_len(toml_lista(toml_get(kq, vq, "l"))) == 2);
+    chk("aspa simples sem fechar e erro", toml_parse("b = 'x\n", kq, vq) == -1);
 }

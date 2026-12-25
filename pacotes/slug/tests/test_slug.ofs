@@ -23,4 +23,6 @@ core main() {
     chk("max maior que o slug", slug_max("ola", 10) == "ola");
     chk("max sem traco corta no meio", slug_max("abcdefghij", 4) == "abcd");
     chk("max nao termina em traco", slug_max("abc defghij", 4) == "abc");
+    chk("NFD nao vira separador", slug("cafés") == "cafes");
+    chk("outras letras latinas", slug("Über Müller ñandú øre straße œuvre") == "uber-muller-nandu-ore-strasse-oeuvre");
 }

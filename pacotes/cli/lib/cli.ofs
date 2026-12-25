@@ -1,8 +1,9 @@
 // cli: lê argumentos de linha de comando em opcoes, flags e posicionais.
 // Formatos: --nome=valor, --nome (vira "true"), -abc (cada letra vira flag "true"), "--" encerra as opcoes.
 // Qualquer outro argumento vai para posicionais. Entrega chaves/valores em arrays paralelos.
-// Em -abc, todo caractere vira flag, inclusive "=" e digitos: "-n=5" e "-x5" nao dao valor. Use --nome=valor.
+// Em -abc, todo caractere (UTF-8) vira flag, inclusive "=" e digitos: "-n=5" e "-x5" nao dao valor. Use --nome=valor.
 // "--=x" (sem nome) vai para posicionais.
+// Os arrays sao do chamador e so recebem acrescimos: passe arrays novos a cada leitura.
 // shortcut: sem --nome valor (valor separado), sem subcomandos; subir se um pacote precisar.
 
 vein cli_parse(args: Array<obsidian>, chaves: Array<obsidian>, valores: Array<obsidian>, posicionais: Array<obsidian>) -> void {
@@ -35,9 +36,11 @@ vein cli_parse(args: Array<obsidian>, chaves: Array<obsidian>, valores: Array<ob
         } else {
             forge k2: stone = 1;
             while (k2 < n) {
-                ofs_array_push(chaves, ofs_str_substr(a, k2, 1));
+                forge w: stone = 1;
+                while (k2 + w < n && (ofs_str_char_at(a, k2 + w) & 192) == 128) { w = w + 1; }
+                ofs_array_push(chaves, ofs_str_substr(a, k2, w));
                 ofs_array_push(valores, "true");
-                k2 = k2 + 1;
+                k2 = k2 + w;
             }
         }
         i = i + 1;

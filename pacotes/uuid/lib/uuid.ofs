@@ -1,10 +1,14 @@
-// uuid: UUID v4 (aleatorio) e v7 (ordenado por milissegundo, sem contador monotonico: dentro do
-// mesmo ms a ordem nao e garantida), formato 8-4-4-4-12 em minusculas.
+// uuid: UUID v4 (aleatorio) e v7 (ordenado por milissegundo, com contador no mesmo ms: os v7 de um
+// processo saem sempre crescentes), formato 8-4-4-4-12 em minusculas.
 // Aleatoriedade: random.secure_bytes (getrandom/urandom da stdlib). Sem entropia, o programa para.
-// uuid_valida confere formato e versao.
+// uuid_valida confere formato, versao e variante; aceita maiusculas (RFC 9562).
+// shortcut: o contador do v7 nao tem trava; em varias threads use uma trava em volta.
 
 attach {random}
 attach {chrono}
+
+forge uuid_ultimo_ms: stone = 0;
+forge uuid_seq: stone = 0;
 
 vein uuid_hex_digito(v: stone) -> obsidian {
     return ofs_str_substr("0123456789abcdef", v, 1);
@@ -35,24 +39,49 @@ vein uuid_troca(h: obsidian, pos: stone, c: obsidian) -> obsidian {
 vein uuid_v4() -> obsidian {
     forge h: obsidian = random.secure_bytes(16);
     h = uuid_troca(h, 12, "4");
-    h = uuid_troca(h, 16, ofs_str_substr("89ab", random.int(0, 3), 1));
+    h = uuid_troca(h, 16, uuid_variante(ofs_str_char_at(h, 16)));
     return uuid_formata(h);
 }
 
-// v7: 48 bits de milissegundos seguidos de 74 bits aleatorios.
+// Digito da variante (8, 9, a ou b) a partir dos 2 bits baixos de um digito hex aleatorio.
+vein uuid_variante(c: stone) -> obsidian {
+    forge v: stone = c - 48;
+    if (c >= 97) { v = c - 87; }
+    return uuid_hex_digito(8 | (v & 3));
+}
+
+// v7: 48 bits de milissegundos, 12 de contador (parte aleatoria no primeiro do ms) e 62 aleatorios.
 vein uuid_v7() -> obsidian {
     forge ms: stone = chrono.now_ms();
-    forge h: obsidian = uuid_hex(ms, 12) + random.secure_bytes(10);
-    h = uuid_troca(h, 12, "7");
-    h = uuid_troca(h, 16, ofs_str_substr("89ab", random.int(0, 3), 1));
-    return uuid_formata(h);
+    forge h: obsidian = random.secure_bytes(10);
+    if (ms > uuid_ultimo_ms) {
+        // comeca na metade de baixo, para sobrar contador
+        uuid_seq = 0;
+        forge k: stone = 0;
+        while (k < 3) {
+            forge c: stone = ofs_str_char_at(h, 17 + k);
+            forge d: stone = c - 48;
+            if (c >= 97) { d = c - 87; }
+            uuid_seq = uuid_seq * 16 + d;
+            k = k + 1;
+        }
+        uuid_seq = uuid_seq & 2047;
+    } else {
+        // mesmo ms, ou relogio que voltou: segue do ultimo
+        ms = uuid_ultimo_ms;
+        uuid_seq = uuid_seq + 1;
+        if (uuid_seq > 4095) { ms = ms + 1; uuid_seq = 0; }
+    }
+    uuid_ultimo_ms = ms;
+    forge t: obsidian = uuid_hex(ms, 12) + "7" + uuid_hex(uuid_seq, 3) + uuid_variante(ofs_str_char_at(h, 0)) + ofs_str_substr(h, 1, 15);
+    return uuid_formata(t);
 }
 
 vein uuid_eh_hex(c: stone) -> bool {
-    return (c >= 48 && c <= 57) || (c >= 97 && c <= 102);
+    return (c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70);
 }
 
-// Valida formato 8-4-4-4-12 em minusculas e a versao (4 ou 7) e a variante RFC (8, 9, a ou b).
+// Valida formato 8-4-4-4-12 e a versao (4 ou 7) e a variante RFC (8, 9, a ou b).
 vein uuid_valida(s: obsidian) -> bool {
     if (ofs_str_len(s) != 36) { return false; }
     forge i: stone = 0;
@@ -67,5 +96,5 @@ vein uuid_valida(s: obsidian) -> bool {
     }
     forge v: stone = ofs_str_char_at(s, 14);
     forge t: stone = ofs_str_char_at(s, 19);
-    return (v == 52 || v == 55) && (t == 56 || t == 57 || t == 97 || t == 98);
+    return (v == 52 || v == 55) && (t == 56 || t == 57 || t == 97 || t == 98 || t == 65 || t == 66);
 }
