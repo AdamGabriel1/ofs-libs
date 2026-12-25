@@ -214,8 +214,8 @@
         "encoding"
       ],
       "channels": {
-        "beta": "0.2.0",
-        "latest": "0.2.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -234,6 +234,15 @@
           "file": "codificacao-0.2.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-codificacao-0.2.0/codificacao-0.2.0.tar.gz",
           "sha256": "7d857515661db35938df60de885d86fa1487bec877d37db4aa87679ed5c052c0",
+          "size": 7774
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/codificacao.ofs",
+          "file": "codificacao-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-codificacao-1.0.0/codificacao-1.0.0.tar.gz",
+          "sha256": "9955fa185b41848749d3c65058fbd273124dfb5ebe9a8b53c81d26b874bf35ae",
           "size": 7774
         }
       }
