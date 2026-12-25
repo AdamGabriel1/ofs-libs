@@ -2089,8 +2089,8 @@
         "compartilhar"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -2119,6 +2119,20 @@
             "codificacao": "^0.2.0",
             "url": "^0.1.1",
             "compressao": "^0.1.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/link_codigo.ofs",
+          "file": "link-codigo-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-link-codigo-0.1.2/link-codigo-0.1.2.tar.gz",
+          "sha256": "681e998bf4b2cddbd4acdd6bc93ab6bcb41a4363177e0bcac2bdcab7f5d1d53d",
+          "size": 7775,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "url": "^1.0.0",
+            "compressao": "^1.0.0"
           }
         }
       }
