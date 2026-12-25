@@ -2899,8 +2899,8 @@
         "rfc8032"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2911,6 +2911,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ed25519-0.1.0/ed25519-0.1.0.tar.gz",
           "sha256": "10d6e0ca090bf2424910d957d6a0785efae62650d8af2453f0c24a9560e187d0",
           "size": 8008
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ed25519.ofs",
+          "file": "ed25519-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ed25519-0.1.1/ed25519-0.1.1.tar.gz",
+          "sha256": "8e8629d7c7f42eac648089699af373de36b9da542a29135ecc99523641ad3923",
+          "size": 8267
         }
       }
     },

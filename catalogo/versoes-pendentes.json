@@ -1,10 +1,5 @@
 [
   {
-    "name": "ed25519",
-    "versao": "0.1.1",
-    "motivo": "Correções já no repositório; falta publicar a release assinada."
-  },
-  {
     "name": "fila-trabalhos",
     "versao": "0.1.1",
     "motivo": "Dependências declaradas; falta publicar a release assinada."
