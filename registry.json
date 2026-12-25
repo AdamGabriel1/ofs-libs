@@ -307,8 +307,8 @@
         "text"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -319,6 +319,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-templates-0.1.0/templates-0.1.0.tar.gz",
           "sha256": "0e445f3d9a81fc436ffd040ca8195ec3096fb1999df05e774b73f2dc72a192dc",
           "size": 5283
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/templates.ofs",
+          "file": "templates-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-templates-0.1.1/templates-0.1.1.tar.gz",
+          "sha256": "f799b6bd8f93d8df6a1533500c534fd85132303952a99fd9b2d68dcda620d866",
+          "size": 5773
         }
       }
     },
