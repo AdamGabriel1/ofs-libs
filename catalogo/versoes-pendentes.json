@@ -1,10 +1,5 @@
 [
   {
-    "name": "slug",
-    "versao": "0.1.2",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "smtp-cliente",
     "versao": "0.1.2",
     "motivo": "publicacao apos o merge"

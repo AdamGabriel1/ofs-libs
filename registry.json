@@ -1017,8 +1017,8 @@
         "texto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1038,6 +1038,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-slug-0.1.1/slug-0.1.1.tar.gz",
           "sha256": "cd0782b7c155e436d39415eee497631d543be211cadf1684f415bb89a6fb8c23",
           "size": 5792
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/slug.ofs",
+          "file": "slug-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-slug-0.1.2/slug-0.1.2.tar.gz",
+          "sha256": "08bb3865ba68a3874b99c79ee9c0cc4530b6e1ec5b10e3afc51bb8d5209abbf1",
+          "size": 6005
         }
       }
     },
