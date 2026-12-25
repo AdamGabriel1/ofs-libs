@@ -8012,8 +8012,8 @@
         "infohash"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -8027,6 +8027,19 @@
           "deps": {
             "bencode": "^0.1.0",
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/torrent.ofs",
+          "file": "torrent-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-torrent-0.1.1/torrent-0.1.1.tar.gz",
+          "sha256": "b18e5b9b736b74c89d94ea94e6a5808693a943519266dcc478ee321fea7f660e",
+          "size": 7529,
+          "deps": {
+            "bencode": "^0.1.0",
+            "codificacao": "^1.0.0"
           }
         }
       }
