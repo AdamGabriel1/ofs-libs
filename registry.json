@@ -3878,8 +3878,8 @@
         "crc16"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -3889,6 +3889,15 @@
           "file": "crc-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-crc-0.1.0/crc-0.1.0.tar.gz",
           "sha256": "42b4026cc1148b3ed00985ba37a161f223cb5822eeed013c23d1e45010b6201c",
+          "size": 6576
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/crc.ofs",
+          "file": "crc-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-crc-1.0.0/crc-1.0.0.tar.gz",
+          "sha256": "8acd8d15d3b3ede8327c60d9feb0145534b629aef227f1bb9190e34770a9300a",
           "size": 6576
         }
       }
