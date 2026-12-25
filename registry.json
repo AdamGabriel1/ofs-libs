@@ -8126,8 +8126,8 @@
         "seguranca"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -8140,6 +8140,18 @@
           "size": 7069,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/scrypt.ofs",
+          "file": "scrypt-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-scrypt-0.1.1/scrypt-0.1.1.tar.gz",
+          "sha256": "086132862f2d72b48c4e5e48ff8652c9c9161337fdfb3f16a559cf58fd7d96b6",
+          "size": 7072,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }
