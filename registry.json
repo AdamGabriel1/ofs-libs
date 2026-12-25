@@ -3355,8 +3355,8 @@
         "diff"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3371,6 +3371,20 @@
             "ofstest": "^0.1.0",
             "diff": "^0.1.0",
             "caminho": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/snapshot.ofs",
+          "file": "snapshot-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-snapshot-0.1.1/snapshot-0.1.1.tar.gz",
+          "sha256": "4e2efc78ec7605668e354480f975568161c18f2362cbe017536be35b462fd045",
+          "size": 6622,
+          "deps": {
+            "ofstest": "^0.1.0",
+            "diff": "^0.1.0",
+            "caminho": "^1.0.0"
           }
         }
       }
