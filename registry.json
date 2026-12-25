@@ -6125,8 +6125,8 @@
         "ofsweb"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6139,6 +6139,19 @@
           "size": 7752,
           "deps": {
             "ofsweb": "^0.1.0",
+            "schema": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/openapi.ofs",
+          "file": "openapi-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-openapi-0.1.1/openapi-0.1.1.tar.gz",
+          "sha256": "0606d414c3a013c8b3b17dccef2e761ffff960c173aef218d0b4cc0fe122682b",
+          "size": 7758,
+          "deps": {
+            "ofsweb": "^1.0.0",
             "schema": "^0.1.0"
           }
         }
