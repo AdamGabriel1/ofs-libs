@@ -2577,8 +2577,8 @@
         "formulario"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2591,6 +2591,18 @@
           "size": 5371,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/csrf.ofs",
+          "file": "csrf-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-csrf-0.1.1/csrf-0.1.1.tar.gz",
+          "sha256": "6fe04882859b626cadf46eb679c6663af8d4459c1dbb2f666e294f6e37ddbac3",
+          "size": 5380,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }

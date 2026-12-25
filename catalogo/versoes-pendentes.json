@@ -1,10 +1,5 @@
 [
   {
-    "name": "csrf",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "diff-binario",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
