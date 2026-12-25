@@ -335,8 +335,8 @@
         "parser"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -356,6 +356,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-toml-0.1.1/toml-0.1.1.tar.gz",
           "sha256": "5bd7fa1133242f544390afc52b8b2ca3414383a3ee1191b149e648df75f50c63",
           "size": 6253
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/toml.ofs",
+          "file": "toml-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-toml-0.1.2/toml-0.1.2.tar.gz",
+          "sha256": "d3bef4a903af50f1099498527b2b42551d760851af821c19ef0cb32f89d465ee",
+          "size": 6324
         }
       }
     },
