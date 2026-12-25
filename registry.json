@@ -755,8 +755,8 @@
         "crypto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -781,6 +781,18 @@
           "size": 7998,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/hmac.ofs",
+          "file": "hmac-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hmac-1.0.0/hmac-1.0.0.tar.gz",
+          "sha256": "a96c59f5761b8d17658d5c6a5ad441f6d342b3950999171f14ae1b892502f54c",
+          "size": 8054,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }
