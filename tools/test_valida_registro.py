@@ -110,7 +110,7 @@ def test_registro_real_tem_todas_as_pastas():
 
 def test_dependencia_sem_versao_compativel_e_pega():
     reg = copy.deepcopy(REG)
-    reg["packages"][0]["versions"]["0.1.0"]["deps"] = {"ofsweb": "^1.0.0"}
+    reg["packages"][0]["versions"]["0.1.0"]["deps"] = {"ofsweb": "^99.0.0"}
     assert any("sem versão compatível" in e for e in _erros(reg))
 
 
