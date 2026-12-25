@@ -1272,8 +1272,8 @@
         "markdown"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1293,6 +1293,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docsite-0.1.1/docsite-0.1.1.tar.gz",
           "sha256": "3ad5acfed79003afe6435a94617e27c7db8d59a0e14e98615305af293639b848",
           "size": 8040
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/docsite.ofs",
+          "file": "docsite-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docsite-0.1.2/docsite-0.1.2.tar.gz",
+          "sha256": "b6f629b10523669a84483929cc53f1155fb228645e3c2262dcbdd49b31d7503b",
+          "size": 8443
         }
       }
     },
