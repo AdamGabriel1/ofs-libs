@@ -7402,6 +7402,38 @@
           }
         }
       }
+    },
+    {
+      "name": "jwks",
+      "description": "Confere tokens JWT RS256 e ES256 pelas chaves publicas do provedor (JWKS), como o id_token do login OpenID Connect",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "jwt",
+        "jwks",
+        "openid",
+        "rs256",
+        "es256",
+        "autenticacao"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/jwks.ofs",
+          "file": "jwks-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jwks-0.1.0/jwks-0.1.0.tar.gz",
+          "sha256": "89647ad5550d8b49fdbde54f52ca7b23325bbebbc6cc7466d23a5d952c8b1416",
+          "size": 8489,
+          "deps": {
+            "jwt": "^0.1.1"
+          }
+        }
+      }
     }
   ]
 }
