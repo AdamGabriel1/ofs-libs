@@ -476,8 +476,8 @@
         "web"
       ],
       "channels": {
-        "beta": "0.1.2",
-        "latest": "0.1.2"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -506,6 +506,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-url-0.1.2/url-0.1.2.tar.gz",
           "sha256": "14368a5afcf9f5ff5bb1f8d01ef1def0c821ae385c36bad3e51650c1d0ca4e3e",
           "size": 6640
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/url.ofs",
+          "file": "url-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-url-1.0.0/url-1.0.0.tar.gz",
+          "sha256": "84fb55dad76438656fc700486b746a23b362312d0cc4e67650471f3923b5e10b",
+          "size": 6642
         }
       }
     },
