@@ -2485,8 +2485,8 @@
         "crypto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -2515,6 +2515,20 @@
             "hmac": "^0.1.0",
             "hex": "^0.1.0",
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/senha.ofs",
+          "file": "senha-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-senha-0.1.2/senha-0.1.2.tar.gz",
+          "sha256": "031e08cf24f377d3b94b542e412ff8cd5df72cc8e8e3b581b21841ec78752647",
+          "size": 6392,
+          "deps": {
+            "hmac": "^1.0.0",
+            "hex": "^0.1.0",
+            "codificacao": "^1.0.0"
           }
         }
       }
