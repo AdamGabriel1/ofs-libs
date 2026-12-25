@@ -681,8 +681,8 @@
         "database"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -702,6 +702,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-migra-0.1.1/migra-0.1.1.tar.gz",
           "sha256": "d39e4b7441000ff44c4049fe8f7eb0d86ad6f77bb233a2add5cc03976cc50213",
           "size": 5561
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/migra.ofs",
+          "file": "migra-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-migra-0.1.2/migra-0.1.2.tar.gz",
+          "sha256": "84fe79dc97d6213edad6960fb3a372ba2ce956d3d52a43ec8547290ceeb98f2f",
+          "size": 5721
         }
       }
     },
