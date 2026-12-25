@@ -1,10 +1,5 @@
 [
   {
-    "name": "redis",
-    "versao": "0.1.2",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "s3",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
