@@ -904,8 +904,8 @@
         "fips"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -916,6 +916,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sha512-0.1.0/sha512-0.1.0.tar.gz",
           "sha256": "cc12569b24fbb0cb3c60bd07acdfb71724f318e3589d5a038a026cc9bc42231e",
           "size": 7477
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/sha512.ofs",
+          "file": "sha512-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sha512-0.1.1/sha512-0.1.1.tar.gz",
+          "sha256": "697cd7ec9c44a724d519a484fe2f82309ff67a8b8106d2741e601639ba93c06b",
+          "size": 7726
         }
       }
     },
