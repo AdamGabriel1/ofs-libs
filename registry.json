@@ -7842,8 +7842,8 @@
         "protocolo"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7854,6 +7854,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mcp-0.1.0/mcp-0.1.0.tar.gz",
           "sha256": "28399aafa7b62bd872a792d73c96227ffd42c53fe340ce6d76667da6ce181081",
           "size": 7057,
+          "deps": {
+            "jsonrpc": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/mcp.ofs",
+          "file": "mcp-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mcp-0.1.1/mcp-0.1.1.tar.gz",
+          "sha256": "1bda3f248e83969f0d86bb2a2d6bd62da512195eda839fc3bbcf42ac4132111e",
+          "size": 7166,
           "deps": {
             "jsonrpc": "^0.1.0"
           }
