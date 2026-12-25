@@ -7343,8 +7343,8 @@
         "xml"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7357,6 +7357,18 @@
           "size": 6537,
           "deps": {
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/opml.ofs",
+          "file": "opml-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-opml-0.1.1/opml-0.1.1.tar.gz",
+          "sha256": "3eb7dfba041e5c680662c9872b4359ba6c470a1eb59d38f74d72d7073da288eb",
+          "size": 6540,
+          "deps": {
+            "xml": "^1.0.0"
           }
         }
       }
