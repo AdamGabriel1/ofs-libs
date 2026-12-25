@@ -2731,8 +2731,8 @@
         "deflate"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2745,6 +2745,18 @@
           "size": 8012,
           "deps": {
             "compressao": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/zip.ofs",
+          "file": "zip-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-zip-0.1.1/zip-0.1.1.tar.gz",
+          "sha256": "4798cff2ea53646cf3d09a995ae9781da8ec32279a946698e6314fb2aa899445",
+          "size": 8018,
+          "deps": {
+            "compressao": "^1.0.0"
           }
         }
       }
