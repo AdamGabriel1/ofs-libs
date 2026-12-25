@@ -455,8 +455,8 @@
         "observability"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -467,6 +467,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-log-0.1.0/log-0.1.0.tar.gz",
           "sha256": "f675f3553672b03fdea97b3ae94e953d06482f448e6e65c31b5c938b76bf3bea",
           "size": 5535
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/log.ofs",
+          "file": "log-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-log-0.1.1/log-0.1.1.tar.gz",
+          "sha256": "897816dede323d1805c87af2f7a94054bfc1f9389b1620d1fa26a5f31237ca2a",
+          "size": 6289
         }
       }
     },

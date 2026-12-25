@@ -15,11 +15,6 @@
     "motivo": "Faixa de dependência corrigida; falta publicar a release assinada."
   },
   {
-    "name": "log",
-    "versao": "0.1.1",
-    "motivo": "Correções já no repositório; falta publicar a release assinada."
-  },
-  {
     "name": "lru",
     "versao": "0.1.1",
     "motivo": "Correções já no repositório; falta publicar a release assinada."
