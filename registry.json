@@ -7079,6 +7079,37 @@
           }
         }
       }
+    },
+    {
+      "name": "mcp",
+      "description": "Servidor MCP (Model Context Protocol): oferece funcoes do programa como ferramentas para assistentes de IA",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "mcp",
+        "ia",
+        "ferramentas",
+        "jsonrpc",
+        "protocolo"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/mcp.ofs",
+          "file": "mcp-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mcp-0.1.0/mcp-0.1.0.tar.gz",
+          "sha256": "28399aafa7b62bd872a792d73c96227ffd42c53fe340ce6d76667da6ce181081",
+          "size": 7057,
+          "deps": {
+            "jsonrpc": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
