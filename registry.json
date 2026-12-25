@@ -6215,8 +6215,8 @@
         "pagamento"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6229,6 +6229,20 @@
           "size": 8006,
           "deps": {
             "crc": "^0.1.0",
+            "docs-br": "^0.1.0",
+            "qrcode": "^0.1.1"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/pix.ofs",
+          "file": "pix-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pix-0.1.1/pix-0.1.1.tar.gz",
+          "sha256": "575f67752abbec15d0e4e5590e0be352d3e1f8ecf412db9e27823ebd952f7583",
+          "size": 8014,
+          "deps": {
+            "crc": "^1.0.0",
             "docs-br": "^0.1.0",
             "qrcode": "^0.1.1"
           }
