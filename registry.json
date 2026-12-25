@@ -5588,8 +5588,8 @@
         "cliente"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5600,6 +5600,19 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-postgres-0.1.0/postgres-0.1.0.tar.gz",
           "sha256": "e4e2c8795fa907eceaff65e8423ac1bb505bd902c7add3af2b92000033c6588a",
           "size": 12557,
+          "deps": {
+            "hmac": "^0.1.0",
+            "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/postgres.ofs",
+          "file": "postgres-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-postgres-0.1.1/postgres-0.1.1.tar.gz",
+          "sha256": "daeae25f3db6c6873e0f50af043a1ddf70d891dfb38d11d1760f1146c5d4c748",
+          "size": 12619,
           "deps": {
             "hmac": "^0.1.0",
             "codificacao": "^0.2.0"
