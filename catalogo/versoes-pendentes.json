@@ -1,10 +1,5 @@
 [
   {
-    "name": "epub",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "etl",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
