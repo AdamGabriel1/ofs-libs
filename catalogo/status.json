@@ -2986,12 +2986,13 @@
     "name": "websocket",
     "versao_claim": "0.2.2",
     "situacao": "publicado",
-    "canal_latest": "0.2.1",
-    "canal_beta": "0.2.1",
+    "canal_latest": "0.2.2",
+    "canal_beta": "0.2.2",
     "versoes_publicadas": [
       "0.1.0",
       "0.2.0",
-      "0.2.1"
+      "0.2.1",
+      "0.2.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
