@@ -1,10 +1,5 @@
 [
   {
-    "name": "postgres",
-    "versao": "0.1.2",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "processo",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
