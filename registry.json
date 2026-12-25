@@ -7128,6 +7128,34 @@
           }
         }
       }
+    },
+    {
+      "name": "nats",
+      "description": "Cliente de mensageria NATS: publicar, assinar, grupos de trabalho e pedido com resposta",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "nats",
+        "mensageria",
+        "fila",
+        "pubsub",
+        "rede"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/nats.ofs",
+          "file": "nats-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-nats-0.1.0/nats-0.1.0.tar.gz",
+          "sha256": "7483d8edafa925119055bfe23a2caf4ec60b8a66d8e5c70285c1d6f99088cb25",
+          "size": 9201
+        }
+      }
     }
   ]
 }
