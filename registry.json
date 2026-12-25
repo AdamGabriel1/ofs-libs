@@ -212,8 +212,8 @@
         "range"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -233,6 +233,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-semver-0.1.1/semver-0.1.1.tar.gz",
           "sha256": "9ef7bcba22a08185d01556a0c72c05d103d787b624b084b8a6992657603ea115",
           "size": 6644
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/semver.ofs",
+          "file": "semver-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-semver-0.1.2/semver-0.1.2.tar.gz",
+          "sha256": "cfb87cf3422f3c4fe5d15039bc9e35466817913e45f0999b2da55d06883a1b89",
+          "size": 6793
         }
       }
     },

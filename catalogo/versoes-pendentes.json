@@ -40,11 +40,6 @@
     "motivo": "Correções já no repositório; falta publicar a release assinada."
   },
   {
-    "name": "semver",
-    "versao": "0.1.2",
-    "motivo": "Correções já no repositório; falta publicar a release assinada."
-  },
-  {
     "name": "senha",
     "versao": "0.1.1",
     "motivo": "Faixa de dependência corrigida; falta publicar a release assinada."
