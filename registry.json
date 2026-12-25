@@ -1829,8 +1829,8 @@
         "validacao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -1841,6 +1841,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-0.1.0/json-0.1.0.tar.gz",
           "sha256": "54d6ac5be048b6b0b8516abbc5489498b1709931eeca9fd5c0e4a38dcb07f3eb",
           "size": 6920
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/json.ofs",
+          "file": "json-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-1.0.0/json-1.0.0.tar.gz",
+          "sha256": "c475f34b6d7dcebeb8c6f5479b34e52ead41237479eda13b8ae1df663c04d94b",
+          "size": 7211
         }
       }
     },
