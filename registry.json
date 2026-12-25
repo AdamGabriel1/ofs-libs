@@ -579,8 +579,8 @@
         "random"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -591,6 +591,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-uuid-0.1.0/uuid-0.1.0.tar.gz",
           "sha256": "682593188fce62ec23a686ecb92c5d154404fe70827c7d4d88c83c81ae976ef8",
           "size": 5349
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/uuid.ofs",
+          "file": "uuid-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-uuid-0.1.1/uuid-0.1.1.tar.gz",
+          "sha256": "585dda96354d760d14f2f860307677d046ecbe3e32d1b2e89571640140a636e1",
+          "size": 5372
         }
       }
     },
