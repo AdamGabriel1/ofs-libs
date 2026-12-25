@@ -1,6 +1,6 @@
 {
   "version": "2",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "packages": [
     {
       "name": "regex",
@@ -341,8 +341,8 @@
         "flags"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -353,6 +353,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cli-0.1.0/cli-0.1.0.tar.gz",
           "sha256": "c8fd53fa7e16121cccd2b638fc5cea59d75b6bf27e0e035e0c33217f85a258b2",
           "size": 5253
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/cli.ofs",
+          "file": "cli-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cli-0.1.1/cli-0.1.1.tar.gz",
+          "sha256": "bd9af2ff4bb66713ca662dcf5fdffbe8e4917c9fc0c6173d111dd1bf64adecfa",
+          "size": 5398
         }
       }
     },
