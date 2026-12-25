@@ -3206,8 +3206,8 @@
         "agendamento"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3218,6 +3218,20 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fila-trabalhos-0.1.0/fila-trabalhos-0.1.0.tar.gz",
           "sha256": "ab58f90f134b79befcbaa0749b674c0f79e7e01e74cb84267f8aad495bee857e",
           "size": 6708
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/fila_trabalhos.ofs",
+          "file": "fila-trabalhos-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fila-trabalhos-0.1.1/fila-trabalhos-0.1.1.tar.gz",
+          "sha256": "3ae7d22b7995d1d05eaf9c490327d3149b72be048f7007f5a0748852daec8577",
+          "size": 6738,
+          "deps": {
+            "colecoes": "^0.1.0",
+            "retry": "^0.1.0",
+            "cron": "^0.1.0"
+          }
         }
       }
     },
