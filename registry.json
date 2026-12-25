@@ -6298,8 +6298,8 @@
         "txt"
       ],
       "channels": {
-        "beta": "0.1.2",
-        "latest": "0.1.2"
+        "beta": "0.1.3",
+        "latest": "0.1.3"
       },
       "versions": {
         "0.1.0": {
@@ -6336,6 +6336,18 @@
           "size": 8952,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.3": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/dns.ofs",
+          "file": "dns-0.1.3.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dns-0.1.3/dns-0.1.3.tar.gz",
+          "sha256": "a16ffdd6ad9f64b00142c20003614f8fb3b6e46556ab146dbe12fcc1b547a1c0",
+          "size": 8952,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }
