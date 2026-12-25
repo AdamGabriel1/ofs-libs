@@ -1,10 +1,5 @@
 [
   {
-    "name": "ofsweb",
-    "versao": "0.1.1",
-    "motivo": "Correções já no repositório; falta publicar a release assinada."
-  },
-  {
     "name": "redis",
     "versao": "0.1.1",
     "motivo": "Correções já no repositório; falta publicar a release assinada."
