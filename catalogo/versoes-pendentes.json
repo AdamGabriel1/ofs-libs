@@ -1,10 +1,5 @@
 [
   {
-    "name": "webhook",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "websocket",
     "versao": "0.2.2",
     "motivo": "publicacao apos o merge"

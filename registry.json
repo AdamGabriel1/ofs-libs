@@ -6111,8 +6111,8 @@
         "seguranca"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6126,6 +6126,19 @@
           "deps": {
             "codificacao": "^0.2.0",
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/webhook.ofs",
+          "file": "webhook-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-webhook-0.1.1/webhook-0.1.1.tar.gz",
+          "sha256": "fb5d00580e7733bd15cfda79dada0a306faf09abea3b72f8b1384a0b377031c7",
+          "size": 6628,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "hmac": "^1.0.0"
           }
         }
       }
