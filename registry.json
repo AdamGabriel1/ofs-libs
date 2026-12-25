@@ -1123,8 +1123,8 @@
         "upload"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1135,6 +1135,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-multipart-0.1.0/multipart-0.1.0.tar.gz",
           "sha256": "5f8856b5db23fb4f4b2dd2f055c6215d546ef6931394718817b4054c4302ca6d",
           "size": 7985
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/multipart.ofs",
+          "file": "multipart-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-multipart-0.1.1/multipart-0.1.1.tar.gz",
+          "sha256": "ab0fe01abd5044412d535c35f05abc903455c7dbf873ecffc1c215707dc0b9fb",
+          "size": 8338
         }
       }
     },
