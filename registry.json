@@ -1084,8 +1084,8 @@
         "texto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1105,6 +1105,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markdown-0.1.1/markdown-0.1.1.tar.gz",
           "sha256": "e26c1742bc990c675c679bee05f17f66ba882b1c0e8e9679fca6d53ad065c075",
           "size": 8045
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/markdown.ofs",
+          "file": "markdown-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markdown-0.1.2/markdown-0.1.2.tar.gz",
+          "sha256": "f3657a61b52fa2e336b456c26c94bc5a421df3c5fa26beb8839c70111ad0bde2",
+          "size": 8603
         }
       }
     },

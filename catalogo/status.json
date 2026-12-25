@@ -1567,11 +1567,12 @@
     "name": "markdown",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
