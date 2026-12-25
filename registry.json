@@ -614,8 +614,8 @@
         "rate"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -638,6 +638,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ratelimit-0.1.1/ratelimit-0.1.1.tar.gz",
           "sha256": "0ad2970097a05cd3748b4a3c8d329dc761f3e09a53b4e8371185cccd6d03d750",
           "size": 5518,
+          "deps": {
+            "lru": "^0.1.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ratelimit.ofs",
+          "file": "ratelimit-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ratelimit-0.1.2/ratelimit-0.1.2.tar.gz",
+          "sha256": "1c32950e5c0d130826e06c9dc683d1b86ad2747001fcef5d936d893b334fc491",
+          "size": 5712,
           "deps": {
             "lru": "^0.1.0"
           }
