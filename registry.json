@@ -1788,8 +1788,8 @@
         "extensao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -1799,6 +1799,15 @@
           "file": "caminho-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-0.1.0/caminho-0.1.0.tar.gz",
           "sha256": "72b0da04c7ee6f69425606906699aa7ab4d044f77d67410dac93d9e9dbece1f5",
+          "size": 6043
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/caminho.ofs",
+          "file": "caminho-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-1.0.0/caminho-1.0.0.tar.gz",
+          "sha256": "e6b050c42b27f00a77a2ae760c7d57d7418df301f30c6c355c58754c0d7cfeda",
           "size": 6043
         }
       }
