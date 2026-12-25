@@ -5,11 +5,6 @@
     "motivo": "Faixa de dependência corrigida; falta publicar a release assinada."
   },
   {
-    "name": "mysql",
-    "versao": "0.1.1",
-    "motivo": "Dependências declaradas; falta publicar a release assinada."
-  },
-  {
     "name": "ofsweb",
     "versao": "0.1.1",
     "motivo": "Correções já no repositório; falta publicar a release assinada."
