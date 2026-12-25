@@ -472,8 +472,8 @@
         "network"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -493,6 +493,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-retry-0.1.1/retry-0.1.1.tar.gz",
           "sha256": "ea9e94ffcaf15ecf9e6f6ad67908701ad4612bb72c0c9acaa08a4007f45fe268",
           "size": 5119
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/retry.ofs",
+          "file": "retry-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-retry-0.1.2/retry-0.1.2.tar.gz",
+          "sha256": "269b3ab1511a0051064853dd4f4964fdf2bea7bded135e77447e171583d76781",
+          "size": 5302
         }
       }
     },
