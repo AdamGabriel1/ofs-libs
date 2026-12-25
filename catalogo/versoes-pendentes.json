@@ -1,10 +1,5 @@
 [
   {
-    "name": "processo",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "ratelimit",
     "versao": "0.1.3",
     "motivo": "publicacao apos o merge"
