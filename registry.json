@@ -2888,8 +2888,8 @@
         "criptografia"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2902,6 +2902,18 @@
           "size": 7287,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/hkdf.ofs",
+          "file": "hkdf-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hkdf-0.1.1/hkdf-0.1.1.tar.gz",
+          "sha256": "76d7c2968cd200e1b4d6012725d0a3a4ddd0a001c4cd4acb1ee1e94d9f7360f2",
+          "size": 7292,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }
