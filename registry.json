@@ -6255,8 +6255,8 @@
         "autenticacao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6271,6 +6271,20 @@
             "codificacao": "^0.2.0",
             "https-cliente": "^0.1.1",
             "url": "^0.1.1"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/oauth2.ofs",
+          "file": "oauth2-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-oauth2-0.1.1/oauth2-0.1.1.tar.gz",
+          "sha256": "53e55f835f980c7b4a5680100e524b819f398f985b54e3429695d9e0d3706bc7",
+          "size": 7907,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "https-cliente": "^0.1.1",
+            "url": "^1.0.0"
           }
         }
       }
