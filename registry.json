@@ -814,8 +814,8 @@
         "parser"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -826,6 +826,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ini-0.1.0/ini-0.1.0.tar.gz",
           "sha256": "92535a7974a3b146ec95f16e5fc217cc9a342bfe0d1fda7e953a78686483093b",
           "size": 6244
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ini.ofs",
+          "file": "ini-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ini-0.1.1/ini-0.1.1.tar.gz",
+          "sha256": "3224bba4e1788c0a7261c8d00ba6d0f3fc26f8ba790795dcc3ef66b957095cbe",
+          "size": 6460
         }
       }
     },
