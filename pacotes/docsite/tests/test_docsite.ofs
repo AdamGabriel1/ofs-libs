@@ -56,6 +56,14 @@ core main() {
     erros = erros + confere("md_inline js", md_inline("[x](javascript:1)"), "href=\"#\"");
     erros = erros + confere("md_inline js tab", md_inline("[x](JaVa\tscript:1)"), "href=\"#\"");
     erros = erros + nao_confere("md_inline <b>", md_inline("<b>"), "<b>");
+    erros = erros + confere("negrito com italico dentro", md_inline("**a *b* c**"), "<strong>a <em>b</em> c</strong>");
+    erros = erros + confere("link em negrito", md_inline("**[x](y)**"), "<strong><a href=\"y\">x</a></strong>");
+    erros = erros + confere("escape nao e refeito", md_inline("**<b>**"), "<strong>&lt;b&gt;</strong>");
+    fs.write(fs.join(saida, "nao-e-pasta"), "x");
+    if (docsite_gera(entrada, fs.join(saida, "nao-e-pasta")) != -1) { echo("FALHOU: erro de escrita nao avisado"); erros++; }
+    forge ln: Array<obsidian> = ["-s", fs.join(entrada, "nada.md"), fs.join(saida, "lk")];
+    forge p = process.run("ln", ln, "");
+    if (p.exit_code != 0 || !docsite_eh_link(fs.join(saida, "lk")) || docsite_eh_link(fs.join(saida, "index.html"))) { echo("FALHOU: deteccao de link"); erros++; }
     if (erros > 0) { echo("FALHARAM " + ofs_stone_to_obsidian(erros) + " conferencias"); ofs_exit(1); }
     echo("todas as conferencias passaram");
 }

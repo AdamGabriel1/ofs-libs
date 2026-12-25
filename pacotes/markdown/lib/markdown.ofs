@@ -4,21 +4,45 @@
 // Links aceitam so http://, https:// ou caminho relativo; o resto vira texto. Sem dependencias.
 // Limites completos no README.md.
 
+attach {strbuf}
+
+claim rift
+
+// Byte i de s, sem conferir limite (todo chamador confere). ofs_str_char_at mede o texto inteiro a cada
+// chamada, o que deixava a conversao quadratica.
+vein md_c(s: obsidian, i: stone) -> stone {
+    fracture {
+        forge v: u8 = 0 as u8;
+        fracture { v = *(((s as stone) + i) as *u8); }
+        return (v as stone) & 255;
+    }
+}
+
 // md_html_esc: copia de tpl_html_esc (pacotes/templates/lib/templates.ofs), sem depender do pacote.
 vein md_html_esc(s: obsidian) -> obsidian {
-    forge out: obsidian = "";
+    forge out: StrBuf = strbuf.create(ofs_str_len(s) + 16);
+    forge n: stone = ofs_str_len(s);
+    forge ini: stone = 0;
     forge i: stone = 0;
-    while (i < ofs_str_len(s)) {
-        forge c: stone = ofs_str_char_at(s, i);
-        if (c == 38) { out = out + "&amp;"; }
-        else if (c == 60) { out = out + "&lt;"; }
-        else if (c == 62) { out = out + "&gt;"; }
-        else if (c == 34) { out = out + "&quot;"; }
-        else if (c == 39) { out = out + "&#39;"; }
-        else { out = out + ofs_str_substr(s, i, 1); }
+    while (i < n) {
+        forge c: stone = md_c(s, i);
+        forge e: obsidian = "";
+        if (c == 38) { e = "&amp;"; }
+        else if (c == 60) { e = "&lt;"; }
+        else if (c == 62) { e = "&gt;"; }
+        else if (c == 34) { e = "&quot;"; }
+        else if (c == 39) { e = "&#39;"; }
+        if (ofs_str_len(e) > 0) {
+            if (i > ini) { strbuf.append(out, ofs_str_substr(s, ini, i - ini)); }
+            strbuf.append(out, e);
+            ini = i + 1;
+        }
         i = i + 1;
     }
-    return out;
+    if (n > ini) { strbuf.append(out, ofs_str_substr(s, ini, n - ini)); }
+    forge texto: obsidian = strbuf.to_obsidian(out);
+    strbuf.release(out);
+    return texto;
 }
 
 vein md_comeca(s: obsidian, p: obsidian) -> bool {
@@ -28,8 +52,9 @@ vein md_comeca(s: obsidian, p: obsidian) -> bool {
 // Indice do primeiro caractere c a partir de desde, ou -1.
 vein md_acha(s: obsidian, desde: stone, c: stone) -> stone {
     forge i: stone = desde;
-    while (i < ofs_str_len(s)) {
-        if (ofs_str_char_at(s, i) == c) { return i; }
+    forge n: stone = ofs_str_len(s);
+    while (i < n) {
+        if (md_c(s, i) == c) { return i; }
         i = i + 1;
     }
     return -1;
@@ -38,8 +63,9 @@ vein md_acha(s: obsidian, desde: stone, c: stone) -> stone {
 // Indice do primeiro "**" a partir de desde, ou -1.
 vein md_acha_negrito(s: obsidian, desde: stone) -> stone {
     forge i: stone = desde;
-    while (i + 1 < ofs_str_len(s)) {
-        if (ofs_str_char_at(s, i) == 42 && ofs_str_char_at(s, i + 1) == 42) { return i; }
+    forge n: stone = ofs_str_len(s);
+    while (i + 1 < n) {
+        if (md_c(s, i) == 42 && md_c(s, i + 1) == 42) { return i; }
         i = i + 1;
     }
     return -1;
@@ -55,7 +81,7 @@ vein md_minusculo_eq(s: obsidian, ref: obsidian) -> bool {
     if (ofs_str_len(s) != ofs_str_len(ref)) { return false; }
     forge i: stone = 0;
     while (i < ofs_str_len(s)) {
-        if (md_minus(ofs_str_char_at(s, i)) != ofs_str_char_at(ref, i)) { return false; }
+        if (md_minus(md_c(s, i)) != md_c(ref, i)) { return false; }
         i = i + 1;
     }
     return true;
@@ -77,12 +103,12 @@ vein md_url_segura(u: obsidian) -> bool {
     // Espaco/controle vale no fim da URL tambem, por isso checa antes de qualquer retorno antecipado.
     forge k: stone = 0;
     while (k < ofs_str_len(u)) {
-        if (ofs_str_char_at(u, k) < 33) { return false; }
+        if (md_c(u, k) < 33) { return false; }
         k = k + 1;
     }
     forge i: stone = 0;
     while (i < ofs_str_len(u)) {
-        forge c: stone = ofs_str_char_at(u, i);
+        forge c: stone = md_c(u, i);
         if (c == 58) { return md_esquema_web(u, i); }
         if (c == 47 || c == 63 || c == 35) { return true; }
         i = i + 1;
@@ -90,86 +116,97 @@ vein md_url_segura(u: obsidian) -> bool {
     return true;
 }
 
+// Caractere que pode abrir marcacao em linha: ` * ! [
+vein md_especial(c: stone) -> bool {
+    return c == 96 || c == 42 || c == 33 || c == 91;
+}
+
 vein md_inline(s: obsidian) -> obsidian {
-    forge out: obsidian = "";
+    forge out: StrBuf = strbuf.create(ofs_str_len(s) + 16);
     forge n: stone = ofs_str_len(s);
     forge i: stone = 0;
     while (i < n) {
-        forge c: stone = ofs_str_char_at(s, i);
+        forge c: stone = md_c(s, i);
         if (c == 96) {
             forge j: stone = md_acha(s, i + 1, 96);
             if (j > i + 1) {
-                out = out + "<code>" + md_html_esc(ofs_str_substr(s, i + 1, j - i - 1)) + "</code>";
+                strbuf.append(out, "<code>" + md_html_esc(ofs_str_substr(s, i + 1, j - i - 1)) + "</code>");
                 i = j + 1;
             } else {
-                out = out + "`";
+                strbuf.append(out, "`");
                 i = i + 1;
             }
         }
-        else if (c == 42 && i + 1 < n && ofs_str_char_at(s, i + 1) == 42) {
+        else if (c == 42 && i + 1 < n && md_c(s, i + 1) == 42) {
             forge k: stone = md_acha_negrito(s, i + 2);
             if (k > i + 2) {
-                out = out + "<strong>" + md_inline(ofs_str_substr(s, i + 2, k - i - 2)) + "</strong>";
+                strbuf.append(out, "<strong>" + md_inline(ofs_str_substr(s, i + 2, k - i - 2)) + "</strong>");
                 i = k + 2;
             } else {
-                out = out + "**";
+                strbuf.append(out, "**");
                 i = i + 2;
             }
         }
         else if (c == 42) {
             forge k: stone = md_acha(s, i + 1, 42);
             if (k > i + 1) {
-                out = out + "<em>" + md_inline(ofs_str_substr(s, i + 1, k - i - 1)) + "</em>";
+                strbuf.append(out, "<em>" + md_inline(ofs_str_substr(s, i + 1, k - i - 1)) + "</em>");
                 i = k + 1;
             } else {
-                out = out + "*";
+                strbuf.append(out, "*");
                 i = i + 1;
             }
         }
-        else if (c == 33 && i + 1 < n && ofs_str_char_at(s, i + 1) == 91) {
+        else if (c == 33 && i + 1 < n && md_c(s, i + 1) == 91) {
             // imagem ![alt](src): mesma regra de URL do link; alt vai escapado, sem enfase
             forge k: stone = md_acha(s, i + 2, 93);
             forge m: stone = -1;
-            if (k >= 0 && k + 1 < n && ofs_str_char_at(s, k + 1) == 40) { m = md_acha(s, k + 2, 41); }
+            if (k >= 0 && k + 1 < n && md_c(s, k + 1) == 40) { m = md_acha(s, k + 2, 41); }
             if (m >= 0 && md_url_segura(ofs_str_substr(s, k + 2, m - k - 2))) {
-                out = out + "<img src=\"" + md_html_esc(ofs_str_substr(s, k + 2, m - k - 2)) + "\" alt=\"" + md_html_esc(ofs_str_substr(s, i + 2, k - i - 2)) + "\">";
+                strbuf.append(out, "<img src=\"" + md_html_esc(ofs_str_substr(s, k + 2, m - k - 2)) + "\" alt=\"" + md_html_esc(ofs_str_substr(s, i + 2, k - i - 2)) + "\">");
                 i = m + 1;
             } else {
-                out = out + "!";
+                strbuf.append(out, "!");
                 i = i + 1;
             }
         }
         else if (c == 91) {
             forge k: stone = md_acha(s, i + 1, 93);
             forge m: stone = -1;
-            if (k >= 0 && k + 1 < n && ofs_str_char_at(s, k + 1) == 40) { m = md_acha(s, k + 2, 41); }
+            if (k >= 0 && k + 1 < n && md_c(s, k + 1) == 40) { m = md_acha(s, k + 2, 41); }
             if (m >= 0) {
                 forge url: obsidian = ofs_str_substr(s, k + 2, m - k - 2);
                 if (md_url_segura(url)) {
-                    out = out + "<a href=\"" + md_html_esc(url) + "\">" + md_inline(ofs_str_substr(s, i + 1, k - i - 1)) + "</a>";
+                    strbuf.append(out, "<a href=\"" + md_html_esc(url) + "\">" + md_inline(ofs_str_substr(s, i + 1, k - i - 1)) + "</a>");
                 } else {
-                    out = out + md_html_esc(ofs_str_substr(s, i, m + 1 - i));
+                    strbuf.append(out, md_html_esc(ofs_str_substr(s, i, m + 1 - i)));
                 }
                 i = m + 1;
             } else {
-                out = out + "[";
+                strbuf.append(out, "[");
                 i = i + 1;
             }
         }
         else {
-            out = out + md_html_esc(ofs_str_substr(s, i, 1));
-            i = i + 1;
+            // o trecho sem marcacao vai de uma vez: substr a cada caractere custa o tamanho do texto
+            forge j: stone = i + 1;
+            while (j < n && !md_especial(md_c(s, j))) { j = j + 1; }
+            strbuf.append(out, md_html_esc(ofs_str_substr(s, i, j - i)));
+            i = j;
         }
     }
-    return out;
+    forge texto: obsidian = strbuf.to_obsidian(out);
+    strbuf.release(out);
+    return texto;
 }
 
 vein md_linhas(s: obsidian) -> Array<obsidian> {
     forge out: Array<obsidian> = [];
     forge ini: stone = 0;
     forge i: stone = 0;
-    while (i <= ofs_str_len(s)) {
-        if (i == ofs_str_len(s) || ofs_str_char_at(s, i) == 10) {
+    forge n: stone = ofs_str_len(s);
+    while (i <= n) {
+        if (i == n || md_c(s, i) == 10) {
             ofs_array_push(out, ofs_str_substr(s, ini, i - ini));
             ini = i + 1;
         }
@@ -181,16 +218,16 @@ vein md_linhas(s: obsidian) -> Array<obsidian> {
 // Nivel do titulo (1 a 6) se a linha e "#... texto", senao 0.
 vein md_nivel_titulo(l: obsidian) -> stone {
     forge k: stone = 0;
-    while (k < ofs_str_len(l) && k < 7 && ofs_str_char_at(l, k) == 35) { k = k + 1; }
-    if (k >= 1 && k <= 6 && k < ofs_str_len(l) && ofs_str_char_at(l, k) == 32) { return k; }
+    while (k < ofs_str_len(l) && k < 7 && md_c(l, k) == 35) { k = k + 1; }
+    if (k >= 1 && k <= 6 && k < ofs_str_len(l) && md_c(l, k) == 32) { return k; }
     return 0;
 }
 
 // Inicio do texto de um item "1. " (ordenada), ou -1.
 vein md_prefixo_ol(l: obsidian) -> stone {
     forge k: stone = 0;
-    while (k < ofs_str_len(l) && ofs_str_char_at(l, k) >= 48 && ofs_str_char_at(l, k) <= 57) { k = k + 1; }
-    if (k >= 1 && k + 1 < ofs_str_len(l) && ofs_str_char_at(l, k) == 46 && ofs_str_char_at(l, k + 1) == 32) { return k + 2; }
+    while (k < ofs_str_len(l) && md_c(l, k) >= 48 && md_c(l, k) <= 57) { k = k + 1; }
+    if (k >= 1 && k + 1 < ofs_str_len(l) && md_c(l, k) == 46 && md_c(l, k + 1) == 32) { return k + 2; }
     return -1;
 }
 
@@ -210,7 +247,7 @@ vein md_fecha_paragrafo(l: obsidian) -> bool {
 vein markdown_html(src: obsidian) -> obsidian {
     forge linhas: Array<obsidian> = md_linhas(src);
     forge n: stone = ofs_array_len(linhas);
-    forge out: obsidian = "";
+    forge out: StrBuf = strbuf.create(ofs_str_len(src) + 16);
     forge i: stone = 0;
     while (i < n) {
         forge l: obsidian = ofs_array_get(linhas, i);
@@ -220,45 +257,51 @@ vein markdown_html(src: obsidian) -> obsidian {
         }
         else if (md_comeca(l, "```")) {
             // Conteudo da cerca nao passa por md_inline: fica so escapado.
-            forge code: obsidian = "";
+            forge code: StrBuf = strbuf.create(64);
             forge primeiro: bool = true;
             i = i + 1;
             while (i < n && !md_comeca(ofs_array_get(linhas, i), "```")) {
-                if (!primeiro) { code = code + "\n"; }
-                code = code + md_html_esc(ofs_array_get(linhas, i));
+                if (!primeiro) { strbuf.append(code, "\n"); }
+                strbuf.append(code, md_html_esc(ofs_array_get(linhas, i)));
                 primeiro = false;
                 i = i + 1;
             }
             i = i + 1;
-            out = out + "<pre><code>" + code + "</code></pre>\n";
+            strbuf.append(out, "<pre><code>" + strbuf.to_obsidian(code) + "</code></pre>\n");
+            strbuf.release(code);
         }
         else if (nivel > 0) {
             forge nv: obsidian = ofs_stone_to_obsidian(nivel);
-            out = out + "<h" + nv + ">" + md_inline(ofs_str_substr(l, nivel + 1, ofs_str_len(l) - nivel - 1)) + "</h" + nv + ">\n";
+            strbuf.append(out, "<h" + nv + ">" + md_inline(ofs_str_substr(l, nivel + 1, ofs_str_len(l) - nivel - 1)) + "</h" + nv + ">\n");
             i = i + 1;
         }
         else if (md_inicio_item(l, false) >= 0 || md_inicio_item(l, true) >= 0) {
             forge ordenada: bool = md_inicio_item(l, true) >= 0;
             forge tag: obsidian = "ul";
             if (ordenada) { tag = "ol"; }
-            out = out + "<" + tag + ">\n";
+            strbuf.append(out, "<" + tag + ">\n");
             while (i < n && md_inicio_item(ofs_array_get(linhas, i), ordenada) >= 0) {
                 forge t: obsidian = ofs_array_get(linhas, i);
                 forge ini: stone = md_inicio_item(t, ordenada);
-                out = out + "<li>" + md_inline(ofs_str_substr(t, ini, ofs_str_len(t) - ini)) + "</li>\n";
+                strbuf.append(out, "<li>" + md_inline(ofs_str_substr(t, ini, ofs_str_len(t) - ini)) + "</li>\n");
                 i = i + 1;
             }
-            out = out + "</" + tag + ">\n";
+            strbuf.append(out, "</" + tag + ">\n");
         }
         else {
-            forge par: obsidian = l;
+            forge par: StrBuf = strbuf.create(ofs_str_len(l) + 64);
+            strbuf.append(par, l);
             i = i + 1;
             while (i < n && !md_fecha_paragrafo(ofs_array_get(linhas, i))) {
-                par = par + "\n" + ofs_array_get(linhas, i);
+                strbuf.append(par, "\n");
+                strbuf.append(par, ofs_array_get(linhas, i));
                 i = i + 1;
             }
-            out = out + "<p>" + md_inline(par) + "</p>\n";
+            strbuf.append(out, "<p>" + md_inline(strbuf.to_obsidian(par)) + "</p>\n");
+            strbuf.release(par);
         }
     }
-    return out;
+    forge texto: obsidian = strbuf.to_obsidian(out);
+    strbuf.release(out);
+    return texto;
 }

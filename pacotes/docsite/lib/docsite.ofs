@@ -5,9 +5,26 @@
 
 attach {fs}
 
+claim rift
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+rift vein _ds_readlink(path: obsidian, buf: *stone, n: stone) -> stone bind "readlink" abi c
+
+// true se o caminho e um link simbolico: publicar um README assim copiaria um arquivo de fora para o site.
+vein docsite_eh_link(caminho: obsidian) -> bool {
+    fracture {
+        forge buf: *stone = ofs_alloc(8);
+        forge n: stone = _ds_readlink(caminho, buf, 1);
+        ofs_free(buf);
+        // o retorno e ssize_t; -1 pode chegar sem extensao de sinal
+        return n == 1;
+    }
+}
+
 // Conversor minimo Markdown -> HTML: titulos, paragrafos, listas (ul e ol), codigo, negrito, italico, links e imagens.
 // Sem attach: usa a funcao de arquivo da stdlib via build.ofs/teste.
-// Negrito nao aninha: em **x *y* z** os asteriscos internos saem literais. Italico e negrito nao se misturam.
+// Marcas aninham: **x *y* z** e [**a**](url). Dentro de `codigo` e de URL nada e interpretado.
 // shortcut: <title> vem do primeiro "# " e cai no nome do arquivo se nao houver, upgrade se precisar de formatacao no titulo.
 
 vein md_starts(s: obsidian, p: obsidian) -> bool {
@@ -74,7 +91,11 @@ vein md_perigosa(url: obsidian) -> bool {
 // Inline: `codigo`, **negrito**, *italico*, [texto](url) e ![alt](src). Recebe texto cru; escapa aqui.
 // Limite: a URL termina no primeiro ")", entao parenteses balanceados (ex.: wiki/Foo_(bar)) quebram o link.
 vein md_inline(raw: obsidian) -> obsidian {
-    forge s = md_esc(raw);
+    return md_marca(md_esc(raw));
+}
+
+// Aplica as marcas a um texto ja escapado.
+vein md_marca(s: obsidian) -> obsidian {
     forge out = "";
     forge i = 0;
     while (i < ofs_str_len(s)) {
@@ -95,7 +116,7 @@ vein md_inline(raw: obsidian) -> obsidian {
         if (c == 42 && prox == 42) {
             k = md_find_par(s, i + 2);
             if (k > i + 2) {
-                out = out + "<strong>" + ofs_str_substr(s, i + 2, k - i - 2) + "</strong>";
+                out = out + "<strong>" + md_marca(ofs_str_substr(s, i + 2, k - i - 2)) + "</strong>";
                 i = k + 2;
             } else {
                 out = out + "**";
@@ -106,7 +127,7 @@ vein md_inline(raw: obsidian) -> obsidian {
         if (c == 42) {
             k = md_find(s, i + 1, 42);
             if (k > i + 1) {
-                out = out + "<em>" + ofs_str_substr(s, i + 1, k - i - 1) + "</em>";
+                out = out + "<em>" + md_marca(ofs_str_substr(s, i + 1, k - i - 1)) + "</em>";
                 i = k + 1;
                 continue;
             }
@@ -120,7 +141,7 @@ vein md_inline(raw: obsidian) -> obsidian {
                     forge url = ofs_str_substr(s, close_b + 2, close_p - close_b - 2);
                     if (md_perigosa(url)) { url = "#"; }
                     if (img) { out = out + "<img src=\"" + url + "\" alt=\"" + texto + "\">"; }
-                    else { out = out + "<a href=\"" + url + "\">" + texto + "</a>"; }
+                    else { out = out + "<a href=\"" + url + "\">" + md_marca(texto) + "</a>"; }
                     i = close_p + 1;
                     continue;
                 }
@@ -300,7 +321,8 @@ vein docsite_descricao(md: obsidian) -> obsidian {
     return "";
 }
 
-// Gera <saida>/index.html e <saida>/<pacote>.html para cada pacote com README.md em `pacotes`. Devolve quantos gerou.
+// Gera <saida>/index.html e <saida>/<pacote>.html para cada pacote com README.md em `pacotes`. Devolve quantos gerou,
+// ou -1 se a pasta de saida ou algum arquivo nao puder ser gravado. README que e link simbolico e pulado.
 vein docsite_gera(pacotes: obsidian, saida: obsidian) -> stone {
     fs.mkdir_all(saida);
     forge nomes = fs.list(pacotes);
@@ -311,19 +333,19 @@ vein docsite_gera(pacotes: obsidian, saida: obsidian) -> stone {
         forge nome: obsidian = ofs_array_get(nomes, i);
         forge dir = fs.join(pacotes, nome);
         forge readme = fs.join(dir, "README.md");
-        if (fs.is_dir(dir) && fs.exists(readme)) {
+        if (fs.is_dir(dir) && fs.exists(readme) && !docsite_eh_link(readme)) {
             forge md = fs.read(readme);
             forge rotulo = nome;
             forge claim = fs.join(dir, "ofs.claim");
             if (fs.exists(claim)) { rotulo = docsite_claim_nome(fs.read(claim), nome); }
             forge titulo = md_h1(md);
             if (ofs_str_len(titulo) == 0) { titulo = rotulo; }
-            fs.write(fs.join(saida, nome + ".html"), md_page(titulo, md_to_body(md)));
+            if (!fs.write(fs.join(saida, nome + ".html"), md_page(titulo, md_to_body(md)))) { return -1; }
             itens = itens + "<li><a href=\"" + nome + ".html\">" + md_esc(rotulo) + "</a> - " + md_esc(docsite_descricao(md)) + "</li>\n";
             total++;
         }
         i++;
     }
-    fs.write(fs.join(saida, "index.html"), md_page("Pacotes ofs-libs", "<h1>Pacotes ofs-libs</h1>\n<ul>\n" + itens + "</ul>\n"));
+    if (!fs.write(fs.join(saida, "index.html"), md_page("Pacotes ofs-libs", "<h1>Pacotes ofs-libs</h1>\n<ul>\n" + itens + "</ul>\n"))) { return -1; }
     return total;
 }
