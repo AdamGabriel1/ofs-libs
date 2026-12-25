@@ -3177,8 +3177,8 @@
         "dados"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3192,6 +3192,19 @@
           "deps": {
             "ofstest": "^0.1.0",
             "caminho": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/fixtures.ofs",
+          "file": "fixtures-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fixtures-0.1.1/fixtures-0.1.1.tar.gz",
+          "sha256": "2ce80299d2cb2ff571d3c8c4242d72dd8c7133fb4546e03d0f37b71e8aca72f7",
+          "size": 6488,
+          "deps": {
+            "ofstest": "^0.1.0",
+            "caminho": "^1.0.0"
           }
         }
       }
