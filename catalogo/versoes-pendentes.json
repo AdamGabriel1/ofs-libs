@@ -1,10 +1,5 @@
 [
   {
-    "name": "cli",
-    "versao": "0.1.2",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "compressao",
     "versao": "1.0.0",
     "motivo": "publicacao apos o merge"

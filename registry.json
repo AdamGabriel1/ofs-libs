@@ -432,8 +432,8 @@
         "flags"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -453,6 +453,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cli-0.1.1/cli-0.1.1.tar.gz",
           "sha256": "bd9af2ff4bb66713ca662dcf5fdffbe8e4917c9fc0c6173d111dd1bf64adecfa",
           "size": 5398
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/cli.ofs",
+          "file": "cli-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cli-0.1.2/cli-0.1.2.tar.gz",
+          "sha256": "bd5ec0b3b3f4113309965b00b0a24471aea7590cab48fb566d3740a0d96f93a9",
+          "size": 5539
         }
       }
     },
