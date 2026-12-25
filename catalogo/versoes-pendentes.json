@@ -1,10 +1,5 @@
 [
   {
-    "name": "totp",
-    "versao": "0.1.2",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "uuid",
     "versao": "0.1.2",
     "motivo": "publicacao apos o merge"

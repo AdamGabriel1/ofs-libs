@@ -2767,8 +2767,8 @@
         "rfc6238"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -2795,6 +2795,20 @@
           "deps": {
             "hmac": "^0.1.0",
             "codificacao": "^0.2.0",
+            "base32": "^0.1.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/totp.ofs",
+          "file": "totp-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-totp-0.1.2/totp-0.1.2.tar.gz",
+          "sha256": "43e44611306f33ef519cfd8a9b65a3186cd9c2fcb4a39c0c261bb5e7830acf35",
+          "size": 6211,
+          "deps": {
+            "hmac": "^1.0.0",
+            "codificacao": "^1.0.0",
             "base32": "^0.1.0"
           }
         }
