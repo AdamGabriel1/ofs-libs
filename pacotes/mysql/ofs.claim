@@ -1,5 +1,5 @@
 name = mysql
-version = 0.1.0
+version = 0.1.1
 description = Cliente MySQL e MariaDB pelo protocolo de rede, com parametros e TLS
 author = AdamGabriel1
 license = Apache-2.0
@@ -10,3 +10,4 @@ include = lib
 
 [deps]
 hmac = ^0.1.0
+codificacao = ^0.2.0

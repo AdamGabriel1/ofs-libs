@@ -4,7 +4,7 @@ Grafo dirigido com vértices nomeados e arestas com peso: BFS, DFS, caminho mais
 
 - Código: `lib/`. Entrada: `lib/grafo.ofs`.
 - Testes: `bash pacotes/grafo/tests/run.sh`.
-- Estado: beta, ainda não publicado no registro. Sem dependências.
+- Estado: beta, publicado no Quarry. Sem dependências.
 
 ## Uso
 

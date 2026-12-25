@@ -1,6 +1,6 @@
 # link-codigo
 
-> **FORA DO REGISTRO.** Pacote novo, ainda não publicado: não está no `registry.json` nem tem release. Depende de `compressao` (Apache-2.0).
+> Publicado no Quarry. Depende de `compressao` (Apache-2.0).
 
 Codifica um programa-fonte em um fragmento de URL (zlib comprimido, depois base64url sem padding) e
 decodifica de volta. Serve para compartilhar exemplos no Ofsplay sem servidor, por exemplo
@@ -84,5 +84,4 @@ e `%zz` (erro 4); tamanho 1 mod 4 (erro 5); zlib inválido (erro 6); fragmento a
 
 ## Status
 
-Pacote novo, versão 0.1.0, canal `alpha`, fora do registro. Os testes foram escritos, mas a execução
-ainda não foi confirmada neste ambiente (ver o relatório da última rodada).
+Versão 0.1.0, publicada no Quarry. A CI roda a suíte.

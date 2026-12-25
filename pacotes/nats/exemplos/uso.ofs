@@ -1,0 +1,13 @@
+attach {F:../lib/nats.ofs}
+
+core main() {
+    forge c: Nats = nats_conecta("127.0.0.1");
+    if (!c.aberta) { quake c.erro; }
+    nats_assina(c, "pedidos.*", "trabalhadores");    // quem usa o mesmo grupo divide as mensagens
+    nats_publica(c, "pedidos.novo", "pedido 42");
+    forge m: NatsMsg = nats_recebe(c, 5);
+    if (m.ok) { echo(m.assunto + ": " + m.corpo); nats_responde(c, m, "feito"); }
+    forge r: NatsMsg = nats_pede(c, "hora.certa", "", 2);
+    if (!r.ok) { echo("ninguem respondeu"); }
+    nats_fecha(c);
+}

@@ -1,0 +1,213 @@
+// jwks: confere tokens JWT assinados com RS256 e ES256 pelas chaves publicas do provedor (JWKS, RFC 7517), como o id_token do OpenID Connect.
+// So verifica; nao assina. A conta da assinatura e do OpenSSL do sistema.
+claim rift
+attach {json}
+attach {F:../../jwt/lib/jwt.ofs}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+extern vein d2i_PUBKEY(saida: stone, entrada: *stone, n: stone) -> *stone
+extern vein EVP_PKEY_free(chave: *stone) -> void
+extern vein EVP_sha256() -> *stone
+extern vein EVP_MD_CTX_new() -> *stone
+extern vein EVP_MD_CTX_free(ctx: *stone) -> void
+extern vein EVP_DigestVerifyInit(ctx: *stone, px: stone, md: *stone, motor: stone, chave: *stone) -> i32
+extern vein EVP_DigestVerify(ctx: *stone, sig: obsidian, nsig: stone, msg: obsidian, nmsg: stone) -> i32
+
+// der: chave publica no formato SubjectPublicKeyInfo
+monolith JwksChave { kid: obsidian  alg: obsidian  der: Array<stone> }
+monolith Jwks { ok: bool  erro: obsidian  chaves: Array<JwksChave> }
+// Com ok=false, erro diz o motivo e payload fica vazio. sujeito e o "sub", o id do usuario no provedor.
+monolith JwksRes { ok: bool  erro: obsidian  payload: obsidian  sujeito: obsidian }
+
+vein _jwks_junta(d: Array<stone>, o: Array<stone>) -> void { cycle (x in o) { ofs_array_push(d, x); } }
+
+// Campo DER: tipo, tamanho e conteudo.
+vein _jwks_der(tipo: stone, c: Array<stone>) -> Array<stone> {
+    forge n: stone = ofs_array_len(c);
+    forge r: Array<stone> = [tipo];
+    if (n < 128) { ofs_array_push(r, n); }
+    else if (n < 256) { ofs_array_push(r, 129); ofs_array_push(r, n); }
+    else { ofs_array_push(r, 130); ofs_array_push(r, n / 256); ofs_array_push(r, n % 256); }
+    _jwks_junta(r, c);
+    return r;
+}
+
+// Inteiro sem sinal em DER: sem zeros a esquerda, com um zero se o primeiro bit for 1.
+vein _jwks_int(b: Array<stone>, ini: stone, n: stone) -> Array<stone> {
+    forge fim: stone = ini + n;
+    while (ini < fim - 1 && b[ini] == 0) { ini = ini + 1; }
+    forge v: Array<stone> = [];
+    if (b[ini] > 127) { ofs_array_push(v, 0); }
+    while (ini < fim) { ofs_array_push(v, b[ini]); ini = ini + 1; }
+    return _jwks_der(2, v);
+}
+
+vein _jwks_rsa(n: Array<stone>, e: Array<stone>) -> Array<stone> {
+    forge par: Array<stone> = _jwks_int(n, 0, ofs_array_len(n));
+    _jwks_junta(par, _jwks_int(e, 0, ofs_array_len(e)));
+    forge bits: Array<stone> = [0];
+    _jwks_junta(bits, _jwks_der(48, par));
+    // AlgorithmIdentifier: rsaEncryption (1.2.840.113549.1.1.1) e NULL
+    forge r: Array<stone> = [48, 13, 6, 9, 42, 134, 72, 134, 247, 13, 1, 1, 1, 5, 0];
+    _jwks_junta(r, _jwks_der(3, bits));
+    return _jwks_der(48, r);
+}
+
+vein _jwks_ec(x: Array<stone>, y: Array<stone>) -> Array<stone> {
+    // id-ecPublicKey com prime256v1; 4 = ponto sem compressao
+    forge r: Array<stone> = [48, 89, 48, 19, 6, 7, 42, 134, 72, 206, 61, 2, 1, 6, 8, 42, 134, 72, 206, 61, 3, 1, 7, 3, 66, 0, 4];
+    _jwks_junta(r, x);
+    _jwks_junta(r, y);
+    return r;
+}
+
+// Le o documento de chaves do provedor. Chaves de outros tipos ou usos sao ignoradas; ok=false se nao sobrar nenhuma.
+vein jwks_le(texto: obsidian) -> Jwks {
+    forge r: Jwks;
+    r.ok = false; r.erro = ""; r.chaves = [];
+    forge lista: stone = json.get(json.parse(texto), "keys");
+    if (!json.is_arr(lista)) { r.erro = "nao e um JWKS"; return r; }
+    forge k: stone = json.first(lista);
+    while (k >= 0) {
+        forge c: JwksChave;
+        c.kid = json.as_str(json.get(k, "kid")); c.alg = ""; c.der = [];
+        forge tipo: obsidian = json.as_str(json.get(k, "kty"));
+        forge uso: obsidian = json.as_str(json.get(k, "use"));
+        forge alg: obsidian = json.as_str(json.get(k, "alg"));
+        if (uso == "" || uso == "sig") {
+            if (tipo == "RSA" && (alg == "" || alg == "RS256")) {
+                forge n: UrlBytes = jwt_b64u_dec(json.as_str(json.get(k, "n")));
+                forge e: UrlBytes = jwt_b64u_dec(json.as_str(json.get(k, "e")));
+                // 256 bytes = 2048 bits, o minimo da RFC 7518; acima de 1024 e abuso
+                forge tam: stone = ofs_array_len(n.bytes);
+                if (n.ok && e.ok && tam >= 256 && tam <= 1024 && n.bytes[0] != 0 && ofs_array_len(e.bytes) > 0 && ofs_array_len(e.bytes) <= 8) { c.alg = "RS256"; c.der = _jwks_rsa(n.bytes, e.bytes); }
+            } else if (tipo == "EC" && json.as_str(json.get(k, "crv")) == "P-256" && (alg == "" || alg == "ES256")) {
+                forge x: UrlBytes = jwt_b64u_dec(json.as_str(json.get(k, "x")));
+                forge y: UrlBytes = jwt_b64u_dec(json.as_str(json.get(k, "y")));
+                if (x.ok && y.ok && ofs_array_len(x.bytes) == 32 && ofs_array_len(y.bytes) == 32) { c.alg = "ES256"; c.der = _jwks_ec(x.bytes, y.bytes); }
+            }
+        }
+        if (c.alg != "") { ofs_array_push(r.chaves, c); }
+        k = json.next(k);
+    }
+    r.ok = ofs_array_len(r.chaves) > 0;
+    if (!r.ok) { r.erro = "nenhuma chave RS256 ou ES256 no JWKS"; }
+    return r;
+}
+
+fracture vein _jwks_buf(b: Array<stone>) -> *stone {
+    forge n: stone = ofs_array_len(b);
+    forge p: *stone = ofs_alloc(n + 1);
+    forge i: stone = 0;
+    while (i <= n) {
+        forge v: stone = 0;
+        if (i < n) { v = b[i]; }
+        *(((p as stone) + i) as *u8) = v as u8;
+        i = i + 1;
+    }
+    return p;
+}
+
+fracture vein _jwks_assinou(c: JwksChave, sig: Array<stone>, entrada: obsidian) -> bool {
+    if (c.alg == "ES256") {
+        // no JWT a assinatura e r e s colados; o OpenSSL quer os dois em DER
+        if (ofs_array_len(sig) != 64) { return false; }
+        forge par: Array<stone> = _jwks_int(sig, 0, 32);
+        _jwks_junta(par, _jwks_int(sig, 32, 32));
+        sig = _jwks_der(48, par);
+    }
+    forge der: *stone = _jwks_buf(c.der);
+    // d2i avanca o ponteiro que recebe: vai uma copia
+    forge pp: *stone = ofs_alloc(8);
+    *pp = der as stone;
+    forge pk: *stone = d2i_PUBKEY(0, pp, ofs_array_len(c.der));
+    ofs_free(pp);
+    ofs_free(der);
+    if ((pk as stone) == 0) { return false; }
+    forge ok: bool = false;
+    forge ctx: *stone = EVP_MD_CTX_new();
+    if ((ctx as stone) != 0) {
+        if (EVP_DigestVerifyInit(ctx, 0, EVP_sha256(), 0, pk) == 1) {
+            forge s: *stone = _jwks_buf(sig);
+            ok = EVP_DigestVerify(ctx, (s as stone) as obsidian, ofs_array_len(sig), entrada, ofs_str_len(entrada)) == 1;
+            ofs_free(s);
+        }
+        EVP_MD_CTX_free(ctx);
+    }
+    EVP_PKEY_free(pk);
+    return ok;
+}
+
+// Bytes para texto UTF-8. "" se houver byte 0, que cortaria o texto.
+vein _jwks_texto(b: Array<stone>) -> obsidian {
+    cycle (x in b) { if (x == 0) { return ""; } }
+    fracture { return (_jwks_buf(b) as stone) as obsidian; }
+    return "";
+}
+
+vein _jwks_erro(e: obsidian) -> JwksRes {
+    forge r: JwksRes;
+    r.ok = false; r.erro = e; r.payload = ""; r.sujeito = "";
+    return r;
+}
+
+vein _jwks_para(aud: stone, publico: obsidian) -> bool {
+    if (json.is_str(aud)) { return json.as_str(aud) == publico; }
+    if (!json.is_arr(aud)) { return false; }
+    forge a: stone = json.first(aud);
+    while (a >= 0) { if (json.is_str(a) && json.as_str(a) == publico) { return true; } a = json.next(a); }
+    return false;
+}
+
+// Confere assinatura, emissor ("iss"), publico ("aud", o id do seu cliente no provedor) e validade. `agora` em segundos Unix; `folga` cobre relogios desacertados.
+// `emissor` e `publico` sao obrigatorios: sem eles, um token emitido para outro site seria aceito no seu. O nonce, se usado, confira no payload.
+vein jwks_confere(token: obsidian, j: Jwks, emissor: obsidian, publico: obsidian, agora: stone, folga: stone = 60) -> JwksRes {
+    if (emissor == "" || publico == "") { quake "jwks: informe emissor e publico"; }
+    forge p1: stone = -1;
+    forge p2: stone = -1;
+    forge n: stone = ofs_str_len(token);
+    forge i: stone = 0;
+    while (i < n) {
+        if (ofs_str_char_at(token, i) == 46) {
+            if (p1 < 0) { p1 = i; } else if (p2 < 0) { p2 = i; } else { return _jwks_erro("token malformado"); }
+        }
+        i = i + 1;
+    }
+    if (p2 < 0 || n > 65536) { return _jwks_erro("token malformado"); }
+    forge b1: UrlBytes = jwt_b64u_dec(ofs_str_substr(token, 0, p1));
+    forge b2: UrlBytes = jwt_b64u_dec(ofs_str_substr(token, p1 + 1, p2 - p1 - 1));
+    forge b3: UrlBytes = jwt_b64u_dec(ofs_str_substr(token, p2 + 1, n - p2 - 1));
+    if (!b1.ok || !b2.ok || !b3.ok) { return _jwks_erro("token malformado"); }
+    forge cab: stone = json.parse(_jwks_texto(b1.bytes));
+    // "crit" lista extensoes que quem nao entende e obrigado a recusar
+    if (!json.is_obj(cab) || json.has(cab, "crit")) { return _jwks_erro("cabecalho nao suportado"); }
+    forge alg: obsidian = json.as_str(json.get(cab, "alg"));
+    if (alg != "RS256" && alg != "ES256") { return _jwks_erro("algoritmo nao suportado"); }
+    forge kid: obsidian = json.as_str(json.get(cab, "kid"));
+    forge achou: bool = false;
+    forge assinou: bool = false;
+    forge entrada: obsidian = ofs_str_substr(token, 0, p2);
+    cycle (c in j.chaves) {
+        // o tipo da chave manda, nao o cabecalho do token
+        if (!assinou && c.alg == alg && (kid == "" || c.kid == kid)) {
+            achou = true;
+            fracture { assinou = _jwks_assinou(c, b3.bytes, entrada); }
+        }
+    }
+    if (!achou) { return _jwks_erro("chave desconhecida"); }
+    if (!assinou) { return _jwks_erro("assinatura invalida"); }
+    forge texto: obsidian = _jwks_texto(b2.bytes);
+    forge p: stone = json.parse(texto);
+    if (!json.is_obj(p)) { return _jwks_erro("conteudo invalido"); }
+    if (json.as_str(json.get(p, "iss")) != emissor) { return _jwks_erro("emissor diferente"); }
+    if (!_jwks_para(json.get(p, "aud"), publico)) { return _jwks_erro("token para outro publico"); }
+    forge exp: stone = json.get(p, "exp");
+    if (!json.is_num(exp)) { return _jwks_erro("sem validade"); }
+    if (json.as_num(exp) + (folga as crystal) <= (agora as crystal)) { return _jwks_erro("vencido"); }
+    forge nbf: stone = json.get(p, "nbf");
+    if (nbf >= 0 && (!json.is_num(nbf) || json.as_num(nbf) - (folga as crystal) > (agora as crystal))) { return _jwks_erro("ainda nao vale"); }
+    forge r: JwksRes = _jwks_erro("");
+    r.ok = true; r.payload = texto; r.sujeito = json.as_str(json.get(p, "sub"));
+    return r;
+}

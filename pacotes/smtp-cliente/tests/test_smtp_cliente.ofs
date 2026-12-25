@@ -152,6 +152,19 @@ core main() {
     forge r_tquit: SmtpResposta = smtp_encerrar(t);
     chk("smtp encerrar sobre TLS (221)", r_tquit.ok && r_tquit.codigo == 221);
 
+    // ---- "exigir" com STARTTLS anunciado: tem de cifrar, nunca seguir em claro ----
+    forge op_ex: SmtpOpcoes = opcoes("exigir");
+    op_ex.ca_arquivo = ca;
+    forge tx: SmtpConexao = smtp_conectar("localhost", porta_tls, op_ex);
+    chk("smtp exigir com oferta cifra a conexao", tx.ok && tx.tls);
+    forge r_lento: SmtpResposta = smtp_enviar(tx, "a@teste", ["b@teste"], "Assunto: LENTO\n\noi\n");
+    chk("smtp espera resposta de 2 s dentro do prazo", r_lento.ok && r_lento.codigo == 250);
+    forge r_inj: SmtpResposta = smtp_enviar(tx, "a@teste> SIZE=1", ["b@teste"], "oi\n");
+    chk("smtp endereco com > recusa", r_inj.erro == "endereco_invalido");
+    chk("smtp CR solto vira CRLF", smtp_payload("a\r.\rb") == "a\r\n..\r\nb\r\n.\r\n");
+    smtp_encerrar(tx);
+    smtp_encerrar(smtp_conectar("localhost", porta_tls, op_ex));
+
     // ---- senha errada ----
     forge op2: SmtpOpcoes = opcoes("sim");
     op2.ca_arquivo = ca;

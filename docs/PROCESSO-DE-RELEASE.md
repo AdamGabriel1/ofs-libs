@@ -25,16 +25,16 @@ A partir daqui, `tools/publica.sh <pacote>` faz os passos 3 a 5 (empacotar, assi
    - Não reaproveite uma tag já publicada. Se o conteúdo mudou, use uma versão nova.
 
 5. **Registro (automático, com conferência)**
-   - O mesmo `--confirmar` acrescenta a versão em `registry.json` com `sha256` e `size` do tarball, e tira o pacote de `catalogo/nao-registrados.json` se estiver lá.
+   - O mesmo `--confirmar` acrescenta a versão em `registry.json` com `sha256` e `size` do tarball, e tira o pacote de `catalogo/nao-registrados.json` ou `catalogo/versoes-pendentes.json`.
    - Depois, rode `python3 tools/valida_registro.py` e `python3 tools/verifica_releases.py --pacote <nome>` (baixa o tarball e confere sha256, size e assinatura). O script já roda os dois.
-   - `tools/publica.sh` só serve para pacote novo: no início ele recusa pacote já presente em `registry.json` (`já está no registro`), antes de empacotar ou criar release. Para nova versão de pacote já registrado, crie a release à mão (passo 4), acrescente a versão e os `channels` em `registry.json`, gere a assinatura do registro e confira com os dois validadores.
+   - Versão nova de pacote já registrado usa o mesmo script: suba `version` no `ofs.claim`. As versões anteriores continuam no registro. Versão já publicada é recusada.
    - Assinatura do registro (namespace `ofs-quarry-registro`), feita por `publica.sh` e, na mão, com `ssh-keygen -Y sign -f ~/.ssh/ofs-libs-release.pub -n ofs-quarry-registro registry.json` (gera `registry.json.sig`). Confira com `python3 tools/verifica_registro_assinado.py`.
-   - Regenere `catalogo/status.json` com `python3 tools/gera_status.py` (manual: o script não roda esse passo). Depois faça commit de `registry.json`, `registry.json.sig`, `catalogo/nao-registrados.json` e `catalogo/status.json`. A CI roda `gera_status.py --checar`, então o `status.json` precisa estar em dia.
+   - Regenere `catalogo/status.json` com `python3 tools/gera_status.py` (manual: o script não roda esse passo). Depois faça commit de `registry.json`, `registry.json.sig`, `catalogo/` e `README.md`. A CI roda `gera_status.py --checar`, então o `status.json` precisa estar em dia.
 
 6. **Pull request**
    - A CI roda o validador do registro e a suíte. O job `releases` roda toda semana e também sob demanda (`workflow_dispatch`).
    - Exigir a revisão do mantenedor (CODEOWNERS para `keys/`, `registry.json`, `registry.json.sig` e `tools/publica.sh`) depende de habilitar a proteção de branch no GitHub ("Require review from Code Owners"); essa configuração não foi feita aqui e precisa ser ativada pelo dono do repositório.
 
-Enquanto a versão nova não é publicada, declare-a em `catalogo/versoes-pendentes.json` (`name`, `versao`, `motivo`), para o validador aceitar o `ofs.claim` à frente do registro. Ao publicar, remova a entrada.
+Enquanto a versão nova não é publicada, declare-a em `catalogo/versoes-pendentes.json` (`name`, `versao`, `motivo`), para o validador aceitar o `ofs.claim` à frente do registro. Ao publicar, `tools/publica.sh` remove a entrada.
 
 Se algum passo falhar depois da release estar publicada, não apague a versão antiga. Publique uma versão corrigida e avise no `CHANGELOG.md`.

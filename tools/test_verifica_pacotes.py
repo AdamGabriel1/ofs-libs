@@ -101,3 +101,20 @@ def test_registro_real_lista_cada_pasta():
     pastas = {d.name for d in (RAIZ / "pacotes").iterdir() if d.is_dir() and not d.name.startswith(".")}
     assert pastas <= nomes
     assert all(s in ("ok", "aviso", "erro") for _, s, _ in vp.verifica(RAIZ))
+
+
+def test_dependencia_usada_sem_declarar(repo_minimo):
+    _monta(repo_minimo, ["base", "usa"])
+    for nome in ("base", "usa"):
+        _pacote_valido(repo_minimo, nome)
+    lib = repo_minimo / "pacotes" / "usa" / "lib"
+    lib.mkdir()
+    (lib / "usa.ofs").write_text("attach {net}\nattach {F:../../base/lib/base.ofs}\n", encoding="utf-8")
+    msgs = dict((n, m) for n, _, m in vp.verifica(repo_minimo))["usa"]
+    assert msgs == ["usa base, mas não o declara em [deps]"]
+    with open(lib.parent / "ofs.claim", "a", encoding="utf-8") as f:
+        f.write("\n[deps]\nbase = ^0.1.0\n")
+    assert _situacoes(vp.verifica(repo_minimo))["usa"] == "ok"
+    claim = lib.parent / "ofs.claim"
+    claim.write_text(claim.read_text(encoding="utf-8").replace("^0.1.0", "^0.2.0"), encoding="utf-8")
+    assert dict((n, m) for n, _, m in vp.verifica(repo_minimo))["usa"] == ["pede base ^0.2.0, mas o repositório está em 0.1.0"]

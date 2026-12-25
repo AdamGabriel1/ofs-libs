@@ -9,6 +9,20 @@ function safeExternalLink(text, value) {
   return externalLink(text, url.href);
 }
 
+function packageLinks(target, items, emptyKey) {
+  if (!items.length) {
+    target.append(el('p', t(emptyKey), 'muted'));
+    return;
+  }
+  const line = el('p');
+  items.forEach(([name, range], index) => {
+    const link = el('a', name, 'text-link');
+    link.href = `pacote.html?nome=${encodeURIComponent(name)}`;
+    line.append(index ? ' · ' : '', link, range ? ` ${range}` : '');
+  });
+  target.append(line);
+}
+
 function setupPackageTabs() {
   const tabs = [...document.querySelectorAll('.package-tabs a')];
   function showSection() {
@@ -30,6 +44,10 @@ async function loadPackageDocs(pkg, sourceUrl) {
     if (!response.ok) throw new Error(response.status);
     const docs = (await response.json())[pkg.name];
     if (docs?.intro) document.getElementById('sobre-resumo').textContent = docs.intro;
+    if (docs?.example) {
+      document.getElementById('exemplo-codigo').textContent = docs.example;
+      document.getElementById('exemplo').hidden = false;
+    }
     const modules = Object.entries(docs?.modules || {});
     if (!modules.length) {
       status.textContent = t('docsMissing');
@@ -93,11 +111,11 @@ fetch('../registry.json')
       } catch { button.textContent = t('copyAbove'); }
     });
 
-    const deps = document.getElementById('deps');
-    const dependencies = Object.entries(current.deps || {});
-    deps.append(dependencies.length
-      ? el('p', dependencies.map(([name, range]) => `${name} ${range}`).join(' · '))
-      : el('p', t('noDependencies'), 'muted'));
+    packageLinks(document.getElementById('deps'), Object.entries(current.deps || {}), 'noDependencies');
+    const dependents = registry.packages
+      .filter((item) => pkg.name in (item.versions?.[item.channels?.latest]?.deps || {}))
+      .map((item) => [item.name]);
+    packageLinks(document.getElementById('usado-por'), dependents, 'noDependents');
 
     const versions = Object.entries(pkg.versions || {}).sort((a, b) =>
       String(b[1].date || '').localeCompare(String(a[1].date || '')) || b[0].localeCompare(a[0], undefined, { numeric: true }));

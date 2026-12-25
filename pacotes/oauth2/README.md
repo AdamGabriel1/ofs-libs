@@ -50,7 +50,7 @@ monolith O2Token { ok: bool  erro: obsidian  acesso: obsidian  tipo: obsidian  r
 
 ## Limites
 
-- A assinatura do `id_token` do OpenID Connect não é conferida.
+- A assinatura do `id_token` do OpenID Connect não é conferida aqui: use o pacote `jwks`.
 - O parâmetro `iss` da volta (RFC 9207) não é conferido: com mais de um provedor, use um endereço de retorno para cada um.
 - Retorno com bytes UTF-8 na query é recusado, limite do pacote `url`.
 - Sem fluxo de dispositivo nem client credentials.

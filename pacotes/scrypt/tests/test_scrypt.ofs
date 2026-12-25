@@ -1,0 +1,26 @@
+// Testes do scrypt. Vetores da RFC 7914, secao 12, e um texto gerado pelo hashlib do Python (SCRYPT_PY, em run.sh).
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/scrypt.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+core main() {
+    ofstest_iniciar();
+    ofstest_igual("RFC 7914, senha", scrypt_deriva("password", "NaCl", 64, 10, 8, 16), "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640");
+    ofstest_igual("RFC 7914, pleaseletmein", scrypt_deriva("pleaseletmein", "SodiumChloride", 64, 14, 8, 1), "7023bdcb3afd7348461c06cd81fd38ebfda8fbba904f8e3ea9b543f6545da1f2d5432955613f0fcf62d49705242a9af9e61e85dc0d651e40dfcf017b45575887");
+    forge g: obsidian = scrypt_guarda("sença çerta");
+    ofstest_check("formato", ofs_str_len(g) == 88 && ofs_str_substr(g, 0, 22) == "$scrypt$ln=17,r=8,p=1$");
+    ofstest_check("confere", scrypt_confere("sença çerta", g));
+    ofstest_check("senha errada", !scrypt_confere("sença certa", g) && !scrypt_confere("", g));
+    ofstest_check("sal novo a cada vez", scrypt_guarda("a", 4) != scrypt_guarda("a", 4));
+    ofstest_check("senha vazia", scrypt_confere("", scrypt_guarda("", 4)));
+    ofstest_check("texto do Python", scrypt_confere("segredo", ofs_getenv("SCRYPT_PY")));
+    ofstest_check("refazer", !scrypt_refazer(g) && scrypt_refazer(scrypt_guarda("a", 4)) && scrypt_refazer("lixo"));
+    forge ruins: Array<obsidian> = ["", "$scrypt$", "$scrypt$ln=17,r=8,p=1$", "$scrypt$ln=30,r=8,p=1$c2FsY29tMTZieXRlcw$" + ofs_str_substr(g, 45, 43), "$scrypt$ln=20,r=32,p=1$c2FsY29tMTZieXRlcw$" + ofs_str_substr(g, 45, 43), ofs_str_substr(g, 0, 87), g + "A", "$2b$12$abcdefghijklmnopqrstuv"];
+    forge ok: bool = true;
+    cycle (x in ruins) { if (scrypt_confere("sença çerta", x)) { ok = false; } }
+    ofstest_check("texto malformado ou abusivo", ok);
+    forge pegou: bool = false;
+    tremor { scrypt_guarda("a", 30); } catch (e) { pegou = true; }
+    ofstest_check("parametros fora da faixa", pegou);
+    ofstest_resumo();
+}

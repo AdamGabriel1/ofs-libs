@@ -114,7 +114,7 @@ O script termina com status 1 se alguma verificação falhar. Execute `PATH=$HOM
 - **Arquivos estáticos:**
   - apenas `GET`;
   - caminho terminado em `/` vira `index.html`;
-  - só são servidas as extensões `.html`, `.css`, `.js`, `.json`, `.svg` e `.png`; as demais respondem 404;
+  - só são servidas as extensões `.html`, `.css`, `.js`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico` e `.woff2`, byte a byte (com NUL incluso); as demais respondem 404;
   - qualquer segmento do caminho que começa com `.` (dotfiles, `.git/`) responde 404;
   - o caminho é decodificado uma vez antes destas regras (`+` continua `+`; bytes decodificados fora de 32..126 viram `?`, e bytes brutos de controle 0..31 e 127 também viram `?`; UTF-8 bruto é mantido), então `%2e%2e` é um segmento `..` e responde 400, e `%2e` é dotfile e responde 404;
   - `%2F` em caminho estático vira `/` (separador de diretório), diferente dos segmentos de rota (ver ADR 0001, item 3);

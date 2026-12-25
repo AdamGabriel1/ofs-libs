@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Baixa cada versão do registro e confere sha256, size e a assinatura (.sig) contra keys/allowed_signers.
+Na versão do ofs.claim, confere também se lib/ é igual ao publicado: código novo pede versão nova.
 
 Uso: python3 tools/verifica_releases.py [--pacote NOME]
 Precisa de rede e de `ssh-keygen`. Sai com 1 se alguma release não bater.
@@ -13,12 +14,13 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from valida_registro import NOME_RE  # noqa: E402
+from valida_registro import NOME_RE, le_claim  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 ASSINANTES = RAIZ / "keys" / "allowed_signers"
@@ -88,6 +90,19 @@ def confere(nome: str, ver: str, v: dict, tmp: Path) -> list[str]:
     return erros
 
 
+def lib_diferente(nome: str, ver: str, arq: Path, raiz: Path) -> list[str]:
+    """Arquivos de lib/ do repositório que diferem do tarball da mesma versão."""
+    pasta = raiz / "pacotes" / nome
+    claim = pasta / "ofs.claim"
+    if not claim.is_file() or le_claim(claim)[""].get("version") != ver:
+        return []
+    with tarfile.open(arq) as t:  # só lê em memória, nada é extraído em disco
+        publicado = {m.name.removeprefix("./"): t.extractfile(m).read() for m in t if m.isfile()}
+    publicado = {k: v for k, v in publicado.items() if k.startswith("lib/")}
+    local = {p.relative_to(pasta).as_posix(): p.read_bytes() for p in (pasta / "lib").rglob("*") if p.is_file()}
+    return sorted(k for k in publicado.keys() | local.keys() if publicado.get(k) != local.get(k))
+
+
 def main(argv=None) -> int:
     global ASSINANTES
     ap = argparse.ArgumentParser()
@@ -110,6 +125,11 @@ def main(argv=None) -> int:
         for p in alvos:
             for ver, v in p["versions"].items():
                 novos = confere(p["name"], ver, v, Path(t))
+                if not novos:
+                    mudou = lib_diferente(p["name"], ver, Path(t) / f"{p['name']}-{ver}.tar.gz", RAIZ)
+                    if mudou:
+                        novos = [f"{p['name']} {ver}: {', '.join(mudou)} difere do publicado; suba a versão no "
+                                 "ofs.claim e registre em catalogo/versoes-pendentes.json"]
                 erros += novos
                 print(f"{'FALHOU' if novos else 'ok'} {p['name']} {ver}")
     for e in erros:

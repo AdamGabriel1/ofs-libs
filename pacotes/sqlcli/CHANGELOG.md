@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-25
+
+- Arquivo de migrações com quebra de linha do Windows é aceito.
+
 ## 0.1.1 — 2026-12-10
 
 - Alinha o registro às dependências do `ofs.claim`: `migra = ^0.1.0` e `cli = ^0.1.0`. A versão 0.1.0 não as registrava.

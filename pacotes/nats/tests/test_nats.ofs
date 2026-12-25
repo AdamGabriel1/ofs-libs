@@ -1,0 +1,59 @@
+// Testes do nats.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/nats.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+vein porta() -> stone { return ofs_obsidian_to_stone(ofs_getenv("NATS_PORTA")); }
+vein liga() -> Nats { return nats_conecta("127.0.0.1", porta(), "ana", "a\"b\\"); }
+core main() {
+    ofstest_iniciar();
+    forge c: Nats = liga();
+    ofstest_igual("conecta", c.erro, "");
+    ofstest_igual_num("limite do servidor", c.maximo, 200000);
+    ofstest_check("token", nats_conecta("127.0.0.1", porta(), "", "", "tk").aberta);
+    ofstest_check("senha errada", ofs_str_contains(nats_conecta("127.0.0.1", porta(), "ana", "x").erro, "Authorization Violation"));
+    ofstest_check("servidor com TLS", ofs_str_contains(nats_conecta("127.0.0.1", ofs_obsidian_to_stone(ofs_getenv("NATS_PORTA_TLS")), "ana", "a\"b\\").erro, "TLS"));
+    forge s: stone = nats_assina(c, "pedidos.*");
+    ofstest_check("publica e recebe", s > 0 && nats_publica(c, "pedidos.novo", "olá\r\nMSG x") && nats_publica(c, "pedidos.novo", "") && nats_publica(c, "pedidos.a.b", "nao"));
+    forge m: NatsMsg = nats_recebe(c, 1);
+    ofstest_check("mensagem", m.ok && m.corpo == "olá\r\nMSG x" && m.assunto == "pedidos.novo" && m.assinatura == s && m.resposta == "" && !nats_responde(c, m, "x"));
+    m = nats_recebe(c, 1);
+    ofstest_check("corpo vazio", m.ok && m.corpo == "");
+    forge ini: stone = chrono.mono_ms();
+    m = nats_recebe(c, 1);
+    ofstest_check("nada para receber mantem aberta", !m.ok && c.aberta && chrono.mono_ms() - ini >= 900 && chrono.mono_ms() - ini < 3000);
+    ofstest_check("responde PING", nats_assina(c, "pongs") > 0 && nats_publica(c, "pongs", "") && ofs_obsidian_to_stone(nats_recebe(c, 1).corpo) >= 3);
+    m = nats_pede(c, "dobro", "21", 2);
+    ofstest_check("pedido com resposta", m.ok && m.corpo == "42");
+    ofstest_check("pedido sem ninguem", !nats_pede(c, "ninguem", "", 1).ok && c.aberta);
+    // outra conexao responde; a mensagem de outra assinatura espera na fila
+    forge d: Nats = liga();
+    nats_assina(d, "soma");
+    nats_publica(c, "soma", "1", "volta.c");
+    m = nats_recebe(d, 2);
+    ofstest_check("responde", m.resposta == "volta.c" && nats_assina(c, "volta.>") > 0 && nats_responde(d, m, "2") && nats_confirma(d) && nats_recebe(c, 2).corpo == "2");
+    forge t: stone = nats_assina(c, "outro");
+    nats_publica(c, "outro", "o"); nats_publica(c, "pedidos.x", "p");
+    ofstest_check("por assinatura, sem perder as outras", nats_recebe(c, 1, s).corpo == "p" && nats_recebe(c, 1, t).corpo == "o");
+    nats_assina(c, "fila", "g"); nats_assina(d, "fila", "g");
+    nats_publica(c, "fila", "1"); nats_publica(c, "fila", "2"); nats_confirma(c);
+    ofstest_check("grupo divide", nats_recebe(c, 1).ok && nats_recebe(d, 1).ok && !nats_recebe(c, 0).ok && !nats_recebe(d, 0).ok);
+    ofstest_check("cancela", nats_cancela(c, t) && nats_publica(c, "outro", "o") && nats_confirma(c) && !nats_recebe(c, 0).ok);
+    forge g: obsidian = "0123456789";
+    while (ofs_str_len(g) < 100000) { g = g + g; }
+    nats_publica(c, "pedidos.g", g);
+    ofstest_check("mensagem grande", nats_recebe(c, 2).corpo == g);
+    ofstest_check("acima do limite", !nats_publica(c, "pedidos.g", g + g) && c.aberta && ofs_str_contains(c.erro, "limite"));
+    ofstest_check("permissao negada mantem aberta", nats_assina(c, "proibido") == 0 && c.aberta && ofs_str_contains(c.erro, "Permissions") && nats_assina(c, "livre") > 0);
+    ofstest_check("injecao no assunto", !nats_publica(c, "a 1\r\nx\r\nSUB >", "") && nats_assina(c, "a", "g 1\r\nPUB") == 0 && !nats_publica(c, "a", "", "b c") && c.aberta);
+    ofstest_check("assuntos", nats_assunto_ok("a.b-c.d") && !nats_assunto_ok("") && !nats_assunto_ok("a..b") && !nats_assunto_ok(".a") && !nats_assunto_ok("a.") && !nats_assunto_ok("a.*") && !nats_assunto_ok("a.>"));
+    ofstest_check("curingas", nats_assunto_ok("*.b", true) && nats_assunto_ok(">", true) && nats_assunto_ok("a.*.c.>", true) && !nats_assunto_ok("a*", true) && !nats_assunto_ok("*a", true) && !nats_assunto_ok(">.a", true) && !nats_assunto_ok("a>", true));
+    nats_publica(d, "lixo", "");
+    ofstest_check("resposta invalida fecha", !nats_confirma(d) && !d.aberta && d.erro == "mensagem invalida");
+    nats_publica(c, "derruba", "");
+    ofstest_check("queda", !nats_confirma(c) && !c.aberta && !nats_publica(c, "a", "") && !nats_recebe(c, 1).ok && nats_assina(c, "a") == 0);
+    c = liga();
+    nats_fecha(c);
+    ofstest_check("fecha", !c.aberta && !nats_conecta("127.0.0.1", 1).aberta);
+    ofstest_resumo();
+}

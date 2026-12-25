@@ -15,7 +15,7 @@ attach {F:caminho/para/smtp-cliente/lib/smtp_cliente.ofs}
 
 forge op: SmtpOpcoes;
 op.prazo_ms = 10000;   // prazo por comando (padrao 10 s)
-op.tls = "sim";        // "sim" (padrao), "exigir" ou "nao"
+op.tls = "exigir";     // "sim" (cifra se o servidor oferecer), "exigir" (sem TLS, nao conecta) ou "nao"
 op.ca_arquivo = "";    // PEM de CA extra; vazio = armazem do sistema
 op.dominio = "ofs.local"; // identidade do EHLO
 
@@ -47,11 +47,11 @@ runtime (`OFS_FFI_LIBS=libssl.so.3:libcrypto.so.3`), verificação de cadeia com
 o armazem do sistema mais o `ca_arquivo` opcional, verificação do nome do host
 (`SSL_set1_host`) e SNI. Depois do STARTTLS o EHLO é refeito (RFC 3207).
 
-A mensagem é texto completo (cabeçalhos + corpo): LF solto vira CRLF e o
+A mensagem é texto completo (cabeçalhos + corpo): LF ou CR solto vira CRLF e o
 dot-stuffing do RFC 5321 §4.5.2 é aplicado (linha que começa com `.` ganha
 outro `.`). Limite de 1 MiB.
 
-Endereços com CR/LF são recusados antes de qualquer comando (injeção de
+Endereços com espaço, `<`, `>` ou caractere de controle são recusados antes de qualquer comando (injeção de
 comando SMTP); idem para a identidade do EHLO e credenciais com CR/LF.
 
 ## Testes
@@ -60,7 +60,7 @@ comando SMTP); idem para a identidade do EHLO e credenciais com CR/LF.
 bash pacotes/smtp-cliente/tests/run.sh
 ```
 
-25 checagens, sem internet: um servidor SMTP falso em OFS (plano —
+29 checagens, sem internet: um servidor SMTP falso em OFS (plano —
 `tests/servidor_falso.ofs`) e um servidor com STARTTLS/AUTH em Python
 (`tests/servidor_smtp_tls.py`, certificado autoassinado novo a cada rodada;
 uma segunda CA estranha serve o teste negativo de handshake). Cobertura:
@@ -87,8 +87,7 @@ AUTH PLAIN, envio sobre TLS, QUIT (221) e CA estranha recusando o handshake.
 ## Dependências
 
 Pacote `codificacao` (registro, `^0.2.0`) para o Base64 do AUTH — a mesma
-função que `hmac`, `senha` e `totp` usam. stdlib `net` (conexão TCP) e
-`ofsweb` (socket de leitura/escrita/prazo) — não contam como dependência de
-registro.
+função que `hmac`, `senha` e `totp` usam. Pacote `ofsweb` (registro, `^0.1.1`)
+para leitura, escrita e prazo do socket. Da stdlib, só `net` (conexão TCP).
 
 Decisões: `docs/adr/0001-tls-e-recusa-de-auth-em-claro.md`.

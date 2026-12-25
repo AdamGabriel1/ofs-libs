@@ -1,5 +1,11 @@
 # Changelog — totp
 
+## 0.1.1 — 2026-12-25
+
+- Depende de `codificacao ^0.2.0`. Com `^0.1.0`, o Quarry acusava conflito ao instalar junto de pacotes que pedem a 0.2.
+- `base32` declarado em `[deps]`: o código já usava o pacote, mas o Quarry não o instalava junto.
+- O base32 vem do pacote `base32`, com decodificação estrita do RFC 4648.
+
 ## Não lançado
 
 - Base32 sai de dentro do pacote: `totp_b32_codifica`/`totp_b32_decodifica` são

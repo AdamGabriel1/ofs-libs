@@ -1,0 +1,12 @@
+name = mcp
+version = 0.1.0
+description = Servidor MCP (Model Context Protocol): oferece funcoes do programa como ferramentas para assistentes de IA
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/mcp.ofs
+channel = beta
+tags = mcp, ia, ferramentas, jsonrpc, protocolo
+include = lib
+
+[deps]
+jsonrpc = ^0.1.0

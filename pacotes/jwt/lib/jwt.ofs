@@ -118,10 +118,13 @@ vein jwt_assina(claims_json: obsidian, segredo: obsidian) -> obsidian {
     return entrada + "." + sig;
 }
 
+// Espaco em branco do JSON.
+vein jwt_branco(c: stone) -> bool { return c == 32 || c == 9 || c == 10 || c == 13; }
+
 // Valor numerico de "exp" no JSON: -1 se ausente, -2 se invalido (nao numerico ou
 // com mais de 18 digitos, para nao estourar o stone de 64 bits).
 vein jwt_exp(json: obsidian) -> stone {
-    forge chave: obsidian = "\"exp\":";
+    forge chave: obsidian = "\"exp\"";
     forge n: stone = ofs_str_len(json);
     forge m: stone = ofs_str_len(chave);
     forge i: stone = 0;
@@ -130,7 +133,11 @@ vein jwt_exp(json: obsidian) -> stone {
             forge v: stone = 0;
             forge k: stone = i + m;
             forge digitos: stone = 0;
-            while (k < n && ofs_str_char_at(json, k) == 32) { k = k + 1; }
+            while (k < n && jwt_branco(ofs_str_char_at(json, k))) { k = k + 1; }
+            // sem ':' era o texto "exp" como valor, nao como nome
+            if (ofs_str_char_at(json, k) != 58) { i = i + 1; continue; }
+            k = k + 1;
+            while (k < n && jwt_branco(ofs_str_char_at(json, k))) { k = k + 1; }
             while (k < n && ofs_str_char_at(json, k) >= 48 && ofs_str_char_at(json, k) <= 57) {
                 v = v * 10 + (ofs_str_char_at(json, k) - 48);
                 k = k + 1;

@@ -4,6 +4,8 @@ attach {process}
 
 // Cria fixtures num diretorio temporario (STATIC_TMP, criado por tests/run.sh) e checa o contrato.
 
+vein byte_de(s: obsidian, i: stone) -> stone { fracture { return *(((s as stone) + i) as *u8) as stone; } return -1; }
+
 core main() {
     ofstest_iniciar();
     forge tmp = env__get("STATIC_TMP");
@@ -33,6 +35,12 @@ core main() {
     forge c = static__resolve(dir, "app.css", "");
     ofstest_igual_num("css status 200", c.status, 200);
     ofstest_igual("css corpo", c.body, "body{}");
+
+    // Binario com NUL: todos os bytes, e ETag do arquivo inteiro
+    forge png = static__resolve(dir, "foto.png", "");
+    ofstest_igual_num("binario: tamanho com NUL", png.tamanho, 10);
+    ofstest_check("binario: bytes depois do NUL", byte_de(png.body, 4) == 0 && byte_de(png.body, 5) == 1 && byte_de(png.body, 9) == 109);
+    ofstest_igual("binario: etag do arquivo inteiro", png.etag, "\"" + sha256__file(dir + "/foto.png") + "\"");
 
     // ETag estavel e 304 com If-None-Match igual
     forge c2 = static__resolve(dir, "app.css", "");

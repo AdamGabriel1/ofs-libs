@@ -4,7 +4,7 @@ Token CSRF para formulários, sem estado no servidor. Token = `valor.assinatura`
 
 - Código: `lib/csrf.ofs`. Depende de `hmac` (`[deps]`). O valor aleatório vem de `random.secure_bytes` da stdlib.
 - Testes: `bash pacotes/csrf/tests/run.sh`.
-- Estado: beta, não publicado.
+- Estado: beta, publicado no Quarry.
 
 ## Uso
 

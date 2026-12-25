@@ -1,6 +1,7 @@
 // Testes do dns.
 attach {F:../../ofstest/lib/ofstest.ofs}
 attach {F:../lib/dns.ofs}
+attach {chrono}
 claim rift
 extern vein ofs_getenv(nome: obsidian) -> obsidian
 vein q(nome: obsidian, tipo: obsidian) -> DnsRes { return dns_consulta(nome, tipo, "127.0.0.1", ofs_obsidian_to_stone(ofs_getenv("DNS_PORTA")), 1); }
@@ -34,7 +35,9 @@ core main() {
     ofstest_check("resposta grande vai por TCP", m.ok && ofs_array_len(m.registros) == 10 && ofs_str_len(m.registros[9].valor) == 255);
     ofstest_igual("atalho em circulo", t("circulo.teste", "CNAME"), "erro: registro malformado");
     ofstest_igual("tamanho errado", t("mal.teste", "A"), "erro: registro malformado");
+    forge ini: stone = chrono.mono_ms();
     ofstest_igual("sem resposta", t("mudo.teste", "A"), "erro: o servidor nao respondeu");
+    ofstest_check("prazo de 1 s por tentativa vale no UDP", chrono.mono_ms() - ini < 4000);
     ofstest_check("nomes invalidos", !q("", "A").ok && !q("a..b", "A").ok && !q(".", "A").ok && !q("a b", "A").ok && !q("a234567890123456789012345678901234567890123456789012345678901234", "A").ok && dns_consulta("a", "A", "dns.google").erro != "");
     ofstest_check("reverso", dns_reverso("8.8.4.4") == "4.4.8.8.in-addr.arpa" && dns_reverso("x") == "");
     forge erros: stone = 0;

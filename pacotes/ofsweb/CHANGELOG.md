@@ -2,6 +2,12 @@
 
 Formato: versão, data e o que mudou. Versões publicadas no registro do Quarry em `registry.json`.
 
+## 0.1.1 — 2026-12-25
+
+- Tudo o que está em "Não publicado" abaixo, até a 0.1.0, entra nesta versão.
+- Estáticos binários (PNG, JPEG, GIF, WebP, ICO, WOFF2) são enviados inteiros. Antes o corpo parava no primeiro byte NUL.
+- Envio com `MSG_NOSIGNAL`: cliente que desconecta no meio da resposta não gera `SIGPIPE`.
+
 ## Não publicado
 
 - Rotas por expressao regular: `get_re` e `on_re` (usa o pacote `regex` de `ofs-libs`). Teste em `tests/test_rotas_re.sh`.

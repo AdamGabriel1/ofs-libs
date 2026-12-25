@@ -1,5 +1,5 @@
 name = log
-version = 0.1.0
+version = 0.1.1
 description = Logger com niveis, texto ou JSON, campos e redacao de sensiveis
 author = AdamGabriel1
 license = Apache-2.0

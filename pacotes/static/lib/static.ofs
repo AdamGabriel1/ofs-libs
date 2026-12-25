@@ -7,10 +7,9 @@ claim rift
 //   attach {F:lib/static.ofs}
 //   forge r: StaticResp = static.resolve("public/", req_path, header_if_none_match);
 //
-// shortcut: sem mtime no stdlib, o ETag e o SHA-256 do conteudo (sha256.file le o arquivo de novo),
+// shortcut: sem mtime no stdlib, o ETag e o SHA-256 do conteudo,
 // e Last-Modified nao e enviado; upgrade quando o stdlib expuser stat/mtime.
-// shortcut: sem leitura binaria, fs.read devolve string que corta no primeiro NUL; PNG/binarios
-// com NUL saem truncados; upgrade para leitura por bytes quando houver primitiva.
+// O corpo pode ter bytes NUL (PNG, fontes): envie `tamanho` bytes a partir do endereco de `body`.
 
 attach {fs}
 attach {sha256}
@@ -21,7 +20,8 @@ rift vein _st_realpath(path: obsidian, out: *stone) -> *stone bind "realpath" ab
 // open(2) direto para pedir O_NONBLOCK: xen_open so aceita modo 0/1 e um FIFO sem escritor travaria nele.
 rift vein _st_open(path: obsidian, flags: i32, mode: i32) -> i32 bind "open" abi c
 
-monolith StaticResp { status: stone  mime: obsidian  etag: obsidian  cache: obsidian  body: obsidian }
+// tamanho: bytes de body, com NUL incluso (ofs_str_len para no primeiro NUL)
+monolith StaticResp { status: stone  mime: obsidian  etag: obsidian  cache: obsidian  body: obsidian  tamanho: stone }
 
 namespace static {
 
@@ -135,7 +135,32 @@ namespace static {
         r.etag = etag;
         r.cache = cache;
         r.body = body;
+        r.tamanho = ofs_str_len(body);
         return r;
+    }
+
+    // Le ate `max` bytes para r.body e r.tamanho. false se nao abrir ou passar de `max`.
+    vein le_corpo(r: StaticResp, path: obsidian, max: stone) -> bool {
+        forge fd = xen_open(path, 0);
+        if (fd < 0) { return false; }
+        forge n = xen_seek(fd, 0, 2);
+        xen_seek(fd, 0, 0);
+        if (n < 0 || n > max) { xen_close(fd); return false; }
+        forge buf: *stone = ofs_alloc(n + 1);
+        forge lidos: stone = 0;
+        while (lidos < n) {
+            forge k: stone = 0;
+            fracture { k = xen_read(fd, ((buf as stone) + lidos) as *stone, n - lidos); }
+            if (k <= 0) { break; }
+            lidos = lidos + k;
+        }
+        xen_close(fd);
+        fracture {
+            *(((buf as stone) + lidos) as *u8) = 0 as u8;
+            r.body = buf as obsidian;
+        }
+        r.tamanho = lidos;
+        return true;
     }
 
     vein erro(status: stone, texto: obsidian) -> StaticResp {
@@ -155,12 +180,13 @@ namespace static {
         forge cheio = base + alvo;
         // contencao antes de qualquer open: o caminho de fora nunca e aberto
         if (!dentro_da_pasta(dir, cheio) || !arquivo_comum(cheio)) { return erro(404, "Not Found"); }
-        if (fs__size(cheio) > teto_bytes) { return erro(404, "Not Found"); }
-        forge etag = "\"" + sha256__file(cheio) + "\"";
-        forge mime = mime_of(alvo);
-        if (ofs_str_len(inm) > 0 && ofs_str_eq(inm, etag)) {
-            return monta(304, mime, etag, "no-cache", "");
+        forge r: StaticResp = monta(200, mime_of(alvo), "", "no-cache", "");
+        if (!le_corpo(r, cheio, teto_bytes)) { return erro(404, "Not Found"); }
+        // hash dos bytes lidos: o ETag sempre corresponde ao corpo enviado
+        fracture { r.etag = "\"" + sha256.bytes(r.body as stone, r.tamanho) + "\""; }
+        if (ofs_str_len(inm) > 0 && ofs_str_eq(inm, r.etag)) {
+            return monta(304, r.mime, r.etag, "no-cache", "");
         }
-        return monta(200, mime, etag, "no-cache", fs__read(cheio));
+        return r;
     }
 }

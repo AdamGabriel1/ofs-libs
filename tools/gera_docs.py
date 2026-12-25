@@ -56,6 +56,9 @@ def main():
             "intro": intro(package / "README.md"),
             "modules": modules,
         }
+        example = package / "exemplos" / "uso.ofs"
+        if example.is_file():
+            docs[name]["example"] = example.read_text(encoding="utf-8").strip()
     generated = json.dumps(docs, ensure_ascii=False, separators=(",", ":")) + "\n"
     if args.checar:
         if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8") != generated:

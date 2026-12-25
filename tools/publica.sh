@@ -34,8 +34,8 @@ case "$agentes" in *"$fp_chave"*) ;; *) echo "ERRO: chave de release não está 
 
 versao="$(sed -n 's/^version *= *//p' "$pasta/ofs.claim" | tr -d '[:space:]')"
 echo "== $pacote $versao"
-existe="$(python3 -c 'import json,sys; print(any(p["name"] == sys.argv[2] for p in json.load(open(sys.argv[1], encoding="utf-8"))["packages"]))' "$RAIZ/registry.json" "$pacote")"
-[ "$existe" = False ] || { echo "ERRO: $pacote já está no registro; adicione só a nova versão manualmente"; exit 1; }
+existe="$(python3 -c 'import json,sys; print(any(p["name"] == sys.argv[2] and sys.argv[3] in p["versions"] for p in json.load(open(sys.argv[1], encoding="utf-8"))["packages"]))' "$RAIZ/registry.json" "$pacote" "$versao")"
+[ "$existe" = False ] || { echo "ERRO: $pacote $versao já está no registro; suba a versão no ofs.claim"; exit 1; }
 
 if [ -n "$(git -C "$RAIZ" status --porcelain -- "pacotes/$pacote" registry.json)" ]; then
     echo "ERRO: há alterações não commitadas em pacotes/$pacote ou registry.json"; exit 1
@@ -116,8 +116,6 @@ for linha in (raiz / "pacotes" / nome / "ofs.claim").read_text(encoding="utf-8")
         elif secao == "[deps]":
             deps[k.strip()] = v.strip()
 reg = json.loads((raiz / "registry.json").read_text(encoding="utf-8"))
-if any(p["name"] == nome for p in reg["packages"]):
-    sys.exit(f"ERRO: {nome} já está no registro; adicione só a nova versão manualmente")
 canal = claim.get("channel", "beta")
 arq = f"{nome}-{ver}.tar.gz"
 entrada = {
@@ -131,14 +129,22 @@ entrada = {
 }
 if deps:
     entrada["versions"][ver]["deps"] = deps
-reg["packages"].append(entrada)
+atual = next((p for p in reg["packages"] if p["name"] == nome), None)
+if atual is None:
+    reg["packages"].append(entrada)
+else:  # versão nova: as anteriores continuam no registro
+    if ver in atual["versions"]:
+        sys.exit(f"ERRO: {nome} {ver} já está no registro")
+    entrada["versions"] = {**atual["versions"], **entrada["versions"]}
+    atual.update(entrada)
 reg["updated"] = datetime.date.today().isoformat()
 tmp = raiz / "registry.json.tmp"  # escrita atomica: o registro nunca fica meio escrito
 with open(tmp, "w", encoding="utf-8") as f:
     json.dump(reg, f, ensure_ascii=False, indent=2); f.write("\n")
 os.replace(tmp, raiz / "registry.json")
-fora = raiz / "catalogo" / "nao-registrados.json"
-if fora.exists():
+for fora in (raiz / "catalogo" / "nao-registrados.json", raiz / "catalogo" / "versoes-pendentes.json"):
+    if not fora.exists():
+        continue
     lista = [i for i in json.loads(fora.read_text(encoding="utf-8")) if i.get("name") != nome]
     with open(fora, "w", encoding="utf-8") as f:
         json.dump(lista, f, ensure_ascii=False, indent=2); f.write("\n")
@@ -154,5 +160,5 @@ fi
 registro_ok=1
 python3 "$RAIZ/tools/valida_registro.py" > /dev/null
 python3 "$RAIZ/tools/verifica_releases.py" --pacote "$pacote"
-echo "Pronto. Agora: commit de registry.json, registry.json.sig e catalogo/nao-registrados.json, e push."
+echo "Pronto. Agora: python3 tools/gera_status.py, commit de registry.json, registry.json.sig e catalogo/, e push."
 echo "Ao terminar: ssh-add -d ${CHAVE_PUB%.pub}"

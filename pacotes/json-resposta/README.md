@@ -45,4 +45,4 @@ Linha e coluna são 1-based, e a coluna conta caracteres UTF-8. A posição do e
 - Não há leitura de `null` nem de campo opcional: isso fica com `jsonx`.
 - Não é um parser de JSON com recuperação de erro. Um JSON com vírgula sobrando é erro, não é corrigido.
 
-Licença: Apache 2.0 (o arquivo `LICENSE` ainda não foi copiado para este pacote).
+Licença: Apache 2.0 (`LICENSE`).

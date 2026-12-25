@@ -1,0 +1,12 @@
+attach {F:../lib/mcp.ofs}
+
+core main() {
+    forge s: McpServidor = mcp_novo("calculadora", "1.0.0");
+    mcp_ferramenta(s, "soma", "Soma dois numeros inteiros",
+        "{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"integer\"},\"b\":{\"type\":\"integer\"}},\"required\":[\"a\",\"b\"]}",
+        geode (p: stone) -> McpSaida {
+            if (!json.is_num(json.get(p, "a")) || !json.is_num(json.get(p, "b"))) { return mcp_falha("a e b precisam ser numeros"); }
+            return mcp_texto("" + (json.as_int(json.get(p, "a")) + json.as_int(json.get(p, "b"))));
+        });
+    mcp_stdio(s);
+}

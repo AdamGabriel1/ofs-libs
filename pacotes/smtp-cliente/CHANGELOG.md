@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 — 2026-12-25
+
+- `ofsweb` declarado em `[deps]`: o código já usava o pacote, mas o Quarry não o instalava junto.
+- Segurança: `tls = "exigir"` agora cifra a conexão quando o servidor oferece STARTTLS. Antes, com a oferta presente, a sessão seguia em claro e sem erro.
+- `prazo_ms` passa a valer: antes uma resposta que demorasse mais de cerca de 1 s virava erro `conexao`.
+- Endereço com espaço, `<`, `>` ou controle é recusado (injeção de parâmetro).
+- CR solto na mensagem vira CRLF (SMTP smuggling).
+
 ## 0.1.0
 
 - Primeira versão: `smtp_conectar` (saudação, EHLO, STARTTLS com verificação de

@@ -6,6 +6,23 @@ Análise de leitura de 53 pacotes em `pacotes/`, feita por subagentes. Nenhum ar
 Severidade: **alta** (dado perdido, segurança, crash ou corrupção), **média** (comportamento errado ou
 risco real com condição específica), **baixa** (qualidade, documentação, desempenho).
 
+## Situação em 2026-12-25
+
+As tabelas abaixo são o retrato de 2026-12-10. Conferido no código e nos testes atuais como **resolvido**:
+
+- `ofsweb`: estático com NUL, `throw` em hook, link simbólico para fora da pasta, expiração de sessão.
+- `static`: binários truncados e ETag diferente do corpo.
+- `http-cliente`: `Authorization` e `Cookie` não seguem para outro host.
+- `sqlcli`: sem `--migracoes`, a consulta não toca no banco.
+- `compressao`: autorização do autor do MOON registrada em `NOTICE`.
+- `redis`: itens de array contam no limite total.
+- `jwt`: `exp` com espaço antes do `:`.
+- `log`: nome de campo sensível sem diferenciar maiúsculas.
+- `multipart`: cabeçalhos limitados a 8192 bytes.
+
+Conferido como **ainda aberto**: `http-cliente` (resposta truncada sai com `ok=true`), `env`/`ini` (`#` sem aspas corta o
+valor), `uuid` (variante por `random.int`, maiúsculas recusadas). Os demais itens não foram reconferidos.
+
 ## Alta
 
 | Pacote | Achado | Evidência | Estado |

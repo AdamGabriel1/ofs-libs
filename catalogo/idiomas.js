@@ -27,7 +27,7 @@ const translations = {
   findLibrary: ["Encontre sua próxima peça.", "Find your next library.", "Encuentra tu próxima biblioteca."],
   catalogNote: ["Pacotes verificados, versões assinadas e instalação pelo Quarry.", "Verified packages, signed versions, and installation through Quarry.", "Paquetes verificados, versiones firmadas e instalación con Quarry."],
   how: ["Como funciona ↗", "How it works ↗", "Cómo funciona ↗"],
-  search: ["Buscar por nome, uso ou autor", "Search by name, use, or author", "Busca por nombre, uso o autor"],
+  search: ["Buscar por nome, uso ou função", "Search by name, use, or function", "Busca por nombre, uso o función"],
   area: ["ÁREA", "AREA", "ÁREA"],
   allTags: ["Todas as áreas", "All areas", "Todas las áreas"],
   sort: ["ORDENAR", "SORT", "ORDENAR"],
@@ -116,6 +116,7 @@ const translations = {
   moduleHint: ["Caminho relativo dentro de pacotes/<nome>.", "Relative path inside pacotes/<name>.", "Ruta relativa dentro de pacotes/<nombre>."],
   tagsHint: ["Separe as tags por vírgula.", "Separate tags with commas.", "Separa las etiquetas con comas."],
   tagsExample: ["texto, parser, rede", "text, parser, network", "texto, parser, red"],
+  category: ["Categoria no catálogo", "Catalog category", "Categoría en el catálogo"],
   depsOptional: ["Dependências (opcional)", "Dependencies (optional)", "Dependencias (opcional)"],
   depsHint: ["Uma por linha, no formato nome = ^versão. As dependências precisam existir no registro.", "One per line, using name = ^version. Dependencies must exist in the registry.", "Una por línea, con el formato nombre = ^versión. Las dependencias deben existir en el registro."],
   yourFork: ["Seu fork no GitHub (owner/repositório)", "Your GitHub fork (owner/repository)", "Tu fork en GitHub (propietario/repositorio)"],
@@ -162,6 +163,12 @@ const translations = {
   author: ["Autor", "Author", "Autor"],
   currentVersion: ["Versão atual", "Current version", "Versión actual"],
   copyAbove: ["Copie o comando acima", "Copy the command above", "Copia el comando de arriba"],
+  usedBy: ["Quem usa", "Used by", "Quién la usa"],
+  noDependents: ["Nenhuma biblioteca do catálogo depende dela.", "No library in the catalog depends on it.", "Ninguna biblioteca del catálogo depende de ella."],
+  exampleSection: ["EXEMPLO", "EXAMPLE", "EJEMPLO"],
+  usage: ["Como usar", "How to use it", "Cómo usarla"],
+  exampleNote: ["Em um projeto com o pacote instalado, troque a linha attach de caminho relativo pelo nome do pacote.", "In a project with the package installed, replace the relative attach path with the package name.", "En un proyecto con el paquete instalado, cambia la ruta relativa de attach por el nombre del paquete."],
+  functionsFound: ["Funções: {names}", "Functions: {names}", "Funciones: {names}"],
   noDependencies: ["Nenhuma dependência declarada.", "No dependencies declared.", "No se declararon dependencias."],
   readme: ["README completo", "Full README", "README completo"],
   versionDownload: ["Download da versão", "Download this version", "Descargar esta versión"],
@@ -192,8 +199,7 @@ const translations = {
 };
 
 const languageOrder = ['pt-BR', 'en', 'es'];
-const languageUrl = new URL(location.href);
-const requestedLanguage = languageUrl.searchParams.get('lang');
+const requestedLanguage = new URLSearchParams(location.search).get('lang');
 let savedLanguage;
 try {
   savedLanguage = localStorage.getItem('ofs-libs-language');
@@ -237,7 +243,8 @@ if (languageSelect) {
     const language = languageSelect.value;
     if (!languageOrder.includes(language)) return;
     saveLanguage(language);
-    languageUrl.searchParams.set('lang', language);
-    location.assign(languageUrl.href);
+    const url = new URL(location.href); // atual: a busca muda a URL depois do carregamento
+    url.searchParams.set('lang', language);
+    location.assign(url.href);
   });
 }

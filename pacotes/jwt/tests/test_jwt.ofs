@@ -23,6 +23,8 @@ core main() {
     chk("assinatura truncada rejeita", !jwt_verifica(ofs_str_substr(tok, 0, ofs_str_len(tok) - 3), "your-256-bit-secret", 0).ok);
     chk("segredo vazio nao aceita token de outro segredo", !jwt_verifica(tok, "", 0).ok);
     chk("exp nao numerico rejeita (falha fechada)", !jwt_verifica(jwt_assina("{\"exp\":\"abc\"}", "k"), "k", 0).ok);
+    chk("exp com espaco antes do dois-pontos", jwt_exp("{\"exp\" : 100}") == 100 && !jwt_verifica(jwt_assina("{\"exp\" :\t100}", "k"), "k", 200).ok);
+    chk("exp como valor nao e nome", jwt_exp("{\"a\":\"exp\",\"exp\":7}") == 7);
     chk("exp com espaco apos dois-pontos", jwt_exp("{\"exp\": 100}") == 100);
 
     // segredo vazio: token forjado com HMAC de chave vazia tem de ser rejeitado

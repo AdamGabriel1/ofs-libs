@@ -1,5 +1,5 @@
 name = senha
-version = 0.1.0
+version = 0.1.1
 description = PBKDF2-HMAC-SHA256 (RFC 8018) para derivar e verificar senhas, com comparacao em tempo constante
 author = AdamGabriel1
 license = Apache-2.0
@@ -10,4 +10,4 @@ include = lib
 [deps]
 hmac = ^0.1.0
 hex = ^0.1.0
-codificacao = ^0.1.0
+codificacao = ^0.2.0

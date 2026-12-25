@@ -61,7 +61,7 @@ Limites de desempenho e concorrência:
 
 ## Estado
 
-0.1.0, canal beta, ainda não publicado no Quarry. Testado no Linux com o `ofs` 3.0.27, em `ofs run` e em binário do `ofs build`.
+0.1.0, canal beta, publicado no Quarry. Testado no Linux com o `ofs` 3.0.27, em `ofs run` e em binário do `ofs build`.
 
 Decisões de desenho em [docs/adr/0001-desenho.md](docs/adr/0001-desenho.md).
 

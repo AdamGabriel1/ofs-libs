@@ -34,6 +34,10 @@ monolith Response {
     extra:  obsidian
     // true: Connection: close (fecha a conexao depois da resposta); false: keep-alive.
     close:  bool
+    // Corpo binario de arquivo estatico: vale so enquanto body for o mesmo texto de `bin`
+    // (um hook que troca body volta ao tamanho do texto novo).
+    bin:     obsidian
+    bin_len: stone
 }
 
 monolith Route {
@@ -142,14 +146,7 @@ namespace ofsweb {
 
     // Resposta "sem decisao" para um hook antes: status 0 deixa o roteamento seguir.
     vein pass() -> Response {
-        forge r: Response;
-        r.status = 0;
-        r.ctype = "";
-        r.body = "";
-        r.allow = "";
-        r.extra = "";
-        r.close = true;
-        return r;
+        return respond(0, "", "");
     }
 
     // Segundos sem dados antes de fechar uma conexao ociosa (0 desliga).
@@ -185,6 +182,8 @@ namespace ofsweb {
         r.allow = "";
         r.extra = "";
         r.close = true;
+        r.bin = "";
+        r.bin_len = 0;
         return r;
     }
 
@@ -243,6 +242,23 @@ namespace ofsweb {
         return head_block(r) + r.body;
     }
 
+    // Bytes do corpo, com NUL incluso quando ele veio de um arquivo.
+    vein corpo_len(r: Response) -> stone {
+        fracture {
+            if (r.bin_len > 0 && (r.body as stone) == (r.bin as stone)) { return r.bin_len; }
+        }
+        return ofs_str_len(r.body);
+    }
+
+    // Envia a resposta: cabecalhos e, fora de HEAD, o corpo byte a byte.
+    vein envia(client: stone, r: Response, head_only: bool) -> void {
+        forge n = corpo_len(r);
+        if (head_only || n == 0) { sock.send_all(client, head_block(r)); return; }
+        // texto vai em um envio so; binario nao pode ser concatenado (parte no NUL)
+        if (n == ofs_str_len(r.body)) { sock.send_all(client, serialize(r)); return; }
+        if (sock.send_all(client, head_block(r)) >= 0) { sock.send_n(client, r.body, n); }
+    }
+
     // Igual a serialize, mas sem corpo (resposta a HEAD). Content-Length e o do corpo.
     vein serialize_head(r: Response) -> obsidian {
         return head_block(r);
@@ -255,7 +271,7 @@ namespace ofsweb {
 
     // Linha de status e cabecalhos, terminando em \r\n\r\n.
     vein head_block(r: Response) -> obsidian {
-        forge n = ofs_str_len(r.body);
+        forge n = corpo_len(r);
         forge ctype_ok = safe_header(r.ctype, "text/plain; charset=utf-8");
         forge allow_ok = safe_header(r.allow, "");
         forge allow_hdr = "";
@@ -533,6 +549,11 @@ namespace ofsweb {
         if (ends_with(path, ".json")) { return "application/json; charset=utf-8"; }
         if (ends_with(path, ".svg")) { return "image/svg+xml"; }
         if (ends_with(path, ".png")) { return "image/png"; }
+        if (ends_with(path, ".jpg") || ends_with(path, ".jpeg")) { return "image/jpeg"; }
+        if (ends_with(path, ".gif")) { return "image/gif"; }
+        if (ends_with(path, ".webp")) { return "image/webp"; }
+        if (ends_with(path, ".ico")) { return "image/x-icon"; }
+        if (ends_with(path, ".woff2")) { return "font/woff2"; }
         return "";
     }
 
@@ -562,7 +583,33 @@ namespace ofsweb {
         if (!dentro_da_pasta(a.pub, full)) { return text(404, "Not Found"); }
         // acima do teto (I-2) nao e lido: 404 sem carregar o arquivo na memoria
         if (fs__size(full) > a.smax) { return text(404, "Not Found"); }
-        return respond(200, mime, fs__read(full));
+        return le_arquivo(full, mime, a.smax);
+    }
+
+    // Resposta 200 com os bytes do arquivo; 404 se nao abrir ou passar de `max`.
+    vein le_arquivo(path: obsidian, mime: obsidian, max: stone) -> Response {
+        forge fd = xen_open(path, 0);
+        if (fd < 0) { return text(404, "Not Found"); }
+        forge n = xen_seek(fd, 0, 2);
+        xen_seek(fd, 0, 0);
+        if (n < 0 || n > max) { xen_close(fd); return text(404, "Not Found"); }
+        forge buf: *stone = ofs_alloc(n + 1);
+        forge lidos: stone = 0;
+        while (lidos < n) {
+            forge k: stone = 0;
+            fracture { k = xen_read(fd, ((buf as stone) + lidos) as *stone, n - lidos); }
+            if (k <= 0) { break; }
+            lidos = lidos + k;
+        }
+        xen_close(fd);
+        forge r: Response = respond(200, mime, "");
+        fracture {
+            *(((buf as stone) + lidos) as *u8) = 0 as u8;
+            r.body = buf as obsidian;
+        }
+        r.bin = r.body;
+        r.bin_len = lidos;
+        return r;
     }
 
     // Verdadeiro se algum segmento do caminho comecar com "." (ex.: ".env", ".git/config").
@@ -1573,8 +1620,7 @@ namespace ofsweb {
             res = dispatch(a, req);
             head_only = ofs_str_eq(req.method, "HEAD");
         }
-        if (head_only) { sock.send_all(client, serialize_head(res)); }
-        else { sock.send_all(client, serialize(res)); }
+        envia(client, res, head_only);
         ofs_free(dec);
     }
 
@@ -1710,11 +1756,11 @@ namespace ofsweb {
             res = dispatch(a, req);
             res.close = !keep;
             if (ofs_str_eq(req.method, "HEAD")) {
-                sock.send_all(client, serialize_head(res));
+                envia(client, res, true);
                 return;
             }
         }
         res.close = !keep;
-        sock.send_all(client, serialize(res));
+        envia(client, res, false);
     }
 }

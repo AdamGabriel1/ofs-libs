@@ -1,6 +1,6 @@
 # https-cliente
 
-> **Fora do registro.** Este pacote nao esta em `registry.json`, nao tem release e nao foi publicado.
+> Beta, publicado no Quarry.
 > Status: codigo escrito, testes nao executados neste ambiente (ver Testes).
 
 Cliente HTTPS/1.1 em OFS para APIs TLS (ex.: APIs de LLM). Estende o `http-cliente` (reusa URL,

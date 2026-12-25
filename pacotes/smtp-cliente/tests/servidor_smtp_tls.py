@@ -7,6 +7,7 @@ import socket
 import ssl
 import sys
 import threading
+import time
 
 cert, key = sys.argv[1], sys.argv[2]
 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -144,6 +145,8 @@ def trata(conn, addr):
             elif mai.startswith("DATA"):
                 resp(conn, 354, "mande o corpo")
                 cru, n = le_dados(conn)
+                if b"LENTO" in cru:
+                    time.sleep(2)  # servidor real demora para aceitar a mensagem
                 resp(conn, 250, f"recebido {n} bytes")
             elif mai.startswith("RSET"):
                 resp(conn, 250, "ok")

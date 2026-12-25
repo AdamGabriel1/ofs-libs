@@ -1,5 +1,5 @@
 name = jwt
-version = 0.1.0
+version = 0.1.1
 description = JWT HS256: assina e verifica com HMAC-SHA256, exp e comparacao em tempo constante
 author = AdamGabriel1
 license = Apache-2.0

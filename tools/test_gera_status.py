@@ -99,3 +99,20 @@ def test_main_usa_a_raiz_recebida_nao_a_real(raiz, monkeypatch, capsys):
     escrito = json.loads((raiz / "catalogo" / "status.json").read_text(encoding="utf-8"))
     assert sorted(i["name"] for i in escrito) == ["fora", "publicado", "solta"]
     assert "escrito catalogo/status.json (3 pasta(s))" in capsys.readouterr().out
+
+
+def test_readme_por_categoria(raiz, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["gera_status.py"])
+    (raiz / "README.md").write_text(f"antes\n{gs.INICIO}\nvelho\n{gs.FIM}\ndepois\n", encoding="utf-8")
+    cat = raiz / "catalogo" / "categorias.json"
+    nomes = ["fora", "publicado", "solta"]
+    cat.write_text(json.dumps([{"nome": {"pt-BR": "Web"}, "pacotes": nomes}]), encoding="utf-8")
+    assert gs.main(raiz) == 0
+    texto = (raiz / "README.md").read_text(encoding="utf-8")
+    assert texto.startswith("antes\n") and texto.endswith("depois\n") and "velho" not in texto
+    assert "### Web" in texto and "[`publicado`](pacotes/publicado/)" in texto
+    monkeypatch.setattr(sys, "argv", ["gera_status.py", "--checar"])
+    assert gs.main(raiz) == 0
+    for errado in (nomes[:2], nomes + ["fora"], nomes + ["inexistente"]):
+        cat.write_text(json.dumps([{"nome": {"pt-BR": "Web"}, "pacotes": errado}]), encoding="utf-8")
+        assert gs.main(raiz) == 1

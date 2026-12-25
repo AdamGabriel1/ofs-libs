@@ -18,6 +18,7 @@ errlog="tests/.security_err.$$"
 mkdir -p "$pub"
 cp tests/fixtures/pub/index.css tests/fixtures/pub/.x.css "$pub/"
 mkdir -p "$pub/pasta.css"   # diretorio com extensao servivel: is_dir -> 404
+head -c 100000 /dev/urandom > "$pub/foto.png"; printf '\0\0fim' >> "$pub/foto.png"   # binario com NUL
 head -c 16777217 /dev/zero > "$pub/big.css"   # 16 MiB + 1 byte
 sed -e "s/__PORT__/$port/" -e "s|__PUB__|$pub/|" tests/security_server.tpl.ofs > "$server"
 
@@ -41,6 +42,18 @@ done
 
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; status=1; }
+
+# BIN: arquivo binario chega inteiro, com o Content-Length certo tambem em HEAD
+python3 -I - "$port" "$pub/foto.png" <<'PY' && pass "BIN estatico binario inteiro" || fail "BIN estatico binario inteiro"
+import http.client, sys
+esperado = open(sys.argv[2], "rb").read()
+for metodo, corpo in (("GET", esperado), ("HEAD", b"")):
+    c = http.client.HTTPConnection("127.0.0.1", int(sys.argv[1]), timeout=5)
+    c.request(metodo, "/foto.png", headers={"Connection": "close"})
+    r = c.getresponse()
+    if (r.status, r.getheader("Content-Type"), int(r.getheader("Content-Length")), r.read()) != (200, "image/png", len(esperado), corpo):
+        sys.exit(1)
+PY
 
 # Envia os bytes de $1 (\000 e \r\n interpretados) e devolve a resposta, sem CR.
 # Le ate o servidor fechar ou ate $2 segundos (padrao 5).

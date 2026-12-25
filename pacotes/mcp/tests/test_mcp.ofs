@@ -1,0 +1,32 @@
+// Testes do mcp sem processo. A conversa por entrada e saida padrao fica em conversa.py.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/mcp.ofs}
+vein pede(s: McpServidor, metodo: obsidian, params: obsidian) -> stone {
+    return json.parse(mcp_trata(s, "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"" + metodo + "\",\"params\":" + params + "}"));
+}
+vein versao(s: McpServidor, v: obsidian) -> obsidian { return json.as_str(json.get(json.get(pede(s, "initialize", "{\"protocolVersion\":\"" + v + "\"}"), "result"), "protocolVersion")); }
+vein falha_registro(s: McpServidor, nome: obsidian, esquema: obsidian) -> bool {
+    tremor { mcp_ferramenta(s, nome, "", esquema, geode (p: stone) -> McpSaida { return mcp_texto(""); }); } catch (e) { return true; }
+    return false;
+}
+core main() {
+    ofstest_iniciar();
+    forge s: McpServidor = mcp_novo("t", "1", "use para testes");
+    mcp_ferramenta(s, "eco", "Repete \"texto\"", "{\"type\":\"object\",\"properties\":{\"t\":{\"type\":\"string\"}}}", geode (p: stone) -> McpSaida { return mcp_texto(json.as_str(json.get(p, "t"))); });
+    mcp_ferramenta(s, "quebra", "", "{\"type\":\"object\"}", geode (p: stone) -> McpSaida { if (json.len(p) == 0) { quake "senha=123"; } return mcp_falha("nao deu"); });
+    forge r: stone = json.get(pede(s, "initialize", "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"c\",\"version\":\"1\"}}"), "result");
+    ofstest_igual("initialize", json.stringify(r), "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"t\",\"version\":\"1\"},\"instructions\":\"use para testes\"}");
+    ofstest_check("versoes", versao(s, "2024-11-05") == "2024-11-05" && versao(s, "2025-11-25") == "2025-11-25" && versao(s, "1999-01-01") == "2025-11-25");
+    ofstest_igual("initialized nao tem resposta", mcp_trata(s, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"), "");
+    ofstest_igual("ping", json.stringify(json.get(pede(s, "ping", "{}"), "result")), "{}");
+    ofstest_igual("tools/list", json.stringify(json.at(json.get(json.get(pede(s, "tools/list", "{}"), "result"), "tools"), 0)), "{\"name\":\"eco\",\"description\":\"Repete \\\"texto\\\"\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"t\":{\"type\":\"string\"}}}}");
+    ofstest_igual("tools/call", json.stringify(json.get(pede(s, "tools/call", "{\"name\":\"eco\",\"arguments\":{\"t\":\"olá\\n\"}}"), "result")), "{\"content\":[{\"type\":\"text\",\"text\":\"olá\\n\"}],\"isError\":false}");
+    ofstest_igual("falha declarada", json.stringify(json.get(pede(s, "tools/call", "{\"name\":\"quebra\",\"arguments\":{\"x\":1}}"), "result")), "{\"content\":[{\"type\":\"text\",\"text\":\"nao deu\"}],\"isError\":true}");
+    forge v: obsidian = json.stringify(pede(s, "tools/call", "{\"name\":\"quebra\"}"));
+    ofstest_check("falha inesperada nao vaza", ofs_str_contains(v, "\"isError\":true") && !ofs_str_contains(v, "senha") && ofs_str_contains(mcp_ultimo_erro(s), "senha=123"));
+    ofstest_check("ferramenta desconhecida", json.as_int(json.get(json.get(pede(s, "tools/call", "{\"name\":\"x\"}"), "error"), "code")) == -32602 && json.has(pede(s, "tools/call", "[1]"), "error"));
+    ofstest_check("argumentos que nao sao objeto", json.has(pede(s, "tools/call", "{\"name\":\"eco\",\"arguments\":[1]}"), "error"));
+    ofstest_check("metodo desconhecido", json.as_int(json.get(json.get(pede(s, "resources/list", "{}"), "error"), "code")) == -32601);
+    ofstest_check("registro invalido", falha_registro(s, "", "{\"type\":\"object\"}") && falha_registro(s, "a", "oi") && falha_registro(s, "a", "{\"type\":\"string\"}") && falha_registro(s, "eco", "{\"type\":\"object\"}"));
+    ofstest_resumo();
+}

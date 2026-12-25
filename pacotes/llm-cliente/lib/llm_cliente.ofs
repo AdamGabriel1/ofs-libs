@@ -1,0 +1,97 @@
+// llm_cliente: conversa com modelos de linguagem pela API "chat completions", aceita por varios provedores e por servidores locais (Ollama, vLLM, llama.cpp).
+// Uma resposta por vez, inteira: sem streaming, ferramentas nem imagens. Precisa do OpenSSL do sistema.
+attach {json}
+attach {F:../../https-cliente/lib/https_cliente.ofs}
+attach {F:../../json-resposta/lib/json_resposta.ofs}
+
+// base: endereco ate antes de /chat/completions. maximo: limite de tokens da resposta (campo max_tokens), 0 = o do servidor. ca: PEM extra, "" = o armazem do sistema
+monolith LlmCliente { base: obsidian  chave: obsidian  modelo: obsidian  prazo_ms: stone  maximo: stone  ca: obsidian }
+// papel: "system", "user" ou "assistant"
+monolith LlmMsg { papel: obsidian  texto: obsidian }
+// status: codigo HTTP, 0 se nem houve resposta. fim: motivo da parada; "length" quer dizer que o texto foi cortado no limite
+monolith LlmResposta { ok: bool  erro: obsidian  status: stone  texto: obsidian  fim: obsidian  entrada: stone  saida: stone }
+
+// Dados do servidor. Ex.: llm_novo("https://api.exemplo/v1", chave, "nome-do-modelo"). `chave` vazia para servidor local sem senha.
+vein llm_novo(base: obsidian, chave: obsidian, modelo: obsidian) -> LlmCliente {
+    forge c: LlmCliente;
+    while (ofs_str_len(base) > 0 && ofs_str_char_at(base, ofs_str_len(base) - 1) == 47) { base = ofs_str_substr(base, 0, ofs_str_len(base) - 1); }
+    c.base = base; c.chave = chave; c.modelo = modelo; c.prazo_ms = 120000; c.maximo = 0; c.ca = "";
+    return c;
+}
+
+vein llm_msg(papel: obsidian, texto: obsidian) -> LlmMsg { forge m: LlmMsg; m.papel = papel; m.texto = texto; return m; }
+
+vein _llm_erro(erro: obsidian, status: stone) -> LlmResposta {
+    forge r: LlmResposta;
+    r.ok = false; r.erro = erro; r.status = status; r.texto = ""; r.fim = ""; r.entrada = 0; r.saida = 0;
+    return r;
+}
+
+// Texto do pedido em JSON.
+vein llm_corpo(c: LlmCliente, msgs: Array<LlmMsg>) -> obsidian {
+    forge l: stone = json.arr();
+    cycle (m in msgs) {
+        forge o: stone = json.obj();
+        json.put(o, "role", json.str(m.papel));
+        json.put(o, "content", json.str(m.texto));
+        json.push(l, o);
+    }
+    forge r: stone = json.obj();
+    json.put(r, "model", json.str(c.modelo));
+    json.put(r, "messages", l);
+    if (c.maximo > 0) { json.put(r, "max_tokens", json.int(c.maximo)); }
+    return json.stringify(r);
+}
+
+// Le o corpo de uma resposta HTTP do servidor.
+vein llm_le(status: stone, corpo: obsidian) -> LlmResposta {
+    forge o: stone = json.parse(corpo);
+    if (status < 200 || status > 299) {
+        // {"error":{"message":"..."}} e o comum; alguns servidores mandam {"error":"..."}
+        forge e: stone = json.get(o, "error");
+        forge t: obsidian = json.as_str(e);
+        if (json.is_obj(e)) { t = json.as_str(json.get(e, "message")); }
+        if (t == "") { t = "o servidor respondeu " + status; }
+        return _llm_erro(t, status);
+    }
+    forge x: stone = json.at(json.get(o, "choices"), 0);
+    forge t: stone = json.get(json.get(x, "message"), "content");
+    if (!json.is_str(t)) { return _llm_erro("resposta sem texto", status); }
+    forge r: LlmResposta = _llm_erro("", status);
+    r.ok = true;
+    r.texto = json.as_str(t);
+    r.fim = json.as_str(json.get(x, "finish_reason"));
+    r.entrada = json.as_int(json.get(json.get(o, "usage"), "prompt_tokens"));
+    r.saida = json.as_int(json.get(json.get(o, "usage"), "completion_tokens"));
+    return r;
+}
+
+vein _llm_comeca(s: obsidian, p: obsidian) -> bool { return ofs_str_substr(s, 0, ofs_str_len(p)) == p; }
+
+// Manda a conversa e espera a resposta. Nao repete sozinho em erro 429 ou 5xx: use o pacote retry.
+vein llm_conversa(c: LlmCliente, msgs: Array<LlmMsg>) -> LlmResposta {
+    forge cabs: Array<obsidian> = ["Content-Type: application/json", "Accept: application/json"];
+    if (c.chave != "") { ofs_array_push(cabs, "Authorization: Bearer " + c.chave); }
+    forge url: obsidian = c.base + "/chat/completions";
+    forge h: HttpResposta;
+    if (_llm_comeca(url, "https://")) { h = https.enviar_ca(url, llm_corpo(c, msgs), cabs, c.prazo_ms, c.ca); }
+    // sem TLS a chave e a conversa iriam abertas pela rede: so para a propria maquina
+    else if (_llm_comeca(url, "http://127.0.0.1:") || _llm_comeca(url, "http://127.0.0.1/") || _llm_comeca(url, "http://localhost:") || _llm_comeca(url, "http://localhost/")) { h = http.enviar(url, llm_corpo(c, msgs), cabs, c.prazo_ms); }
+    else { return _llm_erro("use https:// (http:// so para 127.0.0.1 ou localhost)", 0); }
+    if (!h.ok) { return _llm_erro(h.erro, 0); }
+    return llm_le(h.status, h.corpo);
+}
+
+// Atalho: uma pergunta, com instrucoes opcionais para o modelo.
+vein llm_pergunta(c: LlmCliente, texto: obsidian, instrucoes: obsidian = "") -> LlmResposta {
+    forge msgs: Array<LlmMsg> = [];
+    if (instrucoes != "") { ofs_array_push(msgs, llm_msg("system", instrucoes)); }
+    ofs_array_push(msgs, llm_msg("user", texto));
+    return llm_conversa(c, msgs);
+}
+
+// Tira o JSON do texto da resposta, mesmo com prosa ou cerca ``` em volta. O modelo pode errar: confira os campos antes de usar.
+vein llm_json(r: LlmResposta) -> JsonExtraido {
+    if (!r.ok) { forge e: JsonExtraido; e.ok = false; e.erro = r.erro; e.raiz = -1; e.trecho = ""; return e; }
+    return respjson.extrai(r.texto);
+}

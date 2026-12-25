@@ -1,0 +1,258 @@
+// nats: cliente do servidor de mensagens NATS (protocolo de texto do nucleo): publica, assina, divide trabalho em grupos e faz pedido com resposta.
+// Entrega no maximo uma vez: quem nao esta conectado perde a mensagem. Sem JetStream, sem cabecalhos e sem TLS.
+claim rift
+attach {net}
+attach {xenolith:sys/socket.h}
+attach {strbuf}
+attach {json}
+attach {random}
+attach {chrono}
+
+extern vein ofs_alloc(size: stone) -> *stone
+extern vein ofs_free(ptr: *stone) -> void
+
+// assinatura: o numero devolvido por nats_assina. resposta: assunto para responder, "" se quem mandou nao espera resposta
+monolith NatsMsg { ok: bool  assunto: obsidian  corpo: obsidian  resposta: obsidian  assinatura: stone }
+// Se aberta for false, erro diz o motivo e e preciso conectar de novo. maximo: maior corpo aceito pelo servidor, em bytes
+monolith Nats { fd: stone  aberta: bool  erro: obsidian  buf: *stone  i: stone  n: stone  seq: stone  maximo: stone  fila: Array<NatsMsg> }
+
+const NATS_MAX = 67108864;
+
+vein _nats_cai(c: Nats, erro: obsidian) -> void { if (c.aberta) { net.tcp_close(c.fd); fracture { ofs_free(c.buf); } } c.aberta = false; c.erro = erro; }
+
+fracture vein _nats_envia(c: Nats, s: obsidian) -> bool {
+    forge n: stone = ofs_str_len(s);
+    forge i: stone = 0;
+    if (!c.aberta && c.erro == "") { c.erro = "conexao fechada"; }
+    while (c.aberta && i < n) {
+        // 16384 = MSG_NOSIGNAL: sem ele, escrever em conexao caida mata o processo
+        forge k: stone = send(c.fd as i32, ((s as stone) + i) as obsidian, n - i, 16384) as stone;
+        if (k <= 0) { _nats_cai(c, "envio falhou"); } else { i = i + k; }
+    }
+    return c.aberta;
+}
+
+// Proximo byte; -1 se caiu; -2 se o prazo acabou e `calado` permite.
+fracture vein _nats_byte(c: Nats, calado: bool) -> stone {
+    if (!c.aberta) { return -1; }
+    if (c.i >= c.n) {
+        c.i = 0;
+        c.n = recv(c.fd as i32, (c.buf as stone) as obsidian, 8191, 0) as stone;
+        if (c.n < 0 && calado) { c.n = 0; return -2; }
+        if (c.n <= 0) { c.n = 0; _nats_cai(c, "conexao encerrada ou prazo esgotado"); return -1; }
+    }
+    c.i = c.i + 1;
+    // ofs_str_char_at pararia no primeiro byte 0
+    return (*(((c.buf as stone) + c.i - 1) as *u8)) as stone & 255;
+}
+
+// Le uma linha sem o fim. Com `calado`, prazo esgotado antes de comecar a linha devolve "" sem derrubar.
+vein _nats_linha(c: Nats, calado: bool) -> obsidian {
+    forge x: stone = _nats_byte(c, calado);
+    if (x < 0) { return ""; }
+    forge b: StrBuf = strbuf.create(128);
+    while (x >= 0 && x != 10) {
+        if (x != 13) { strbuf.append_char(b, x); }
+        // a linha INFO de um cluster grande passa de 4 KiB
+        if (strbuf.length(b) > 1048576) { _nats_cai(c, "linha grande demais"); x = -1; } else { x = _nats_byte(c, false); }
+    }
+    forge r: obsidian = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    return r;
+}
+
+vein _nats_msg() -> NatsMsg { forge m: NatsMsg; m.ok = false; m.assunto = ""; m.corpo = ""; m.resposta = ""; m.assinatura = 0; return m; }
+
+vein _nats_partes(l: obsidian) -> Array<obsidian> {
+    forge r: Array<obsidian> = [];
+    forge ini: stone = 0;
+    forge i: stone = 0;
+    forge n: stone = ofs_str_len(l);
+    while (i <= n) {
+        forge ch: stone = 32;
+        if (i < n) { ch = ofs_str_char_at(l, i); }
+        if (ch == 32 || ch == 9) { if (i > ini) { ofs_array_push(r, ofs_str_substr(l, ini, i - ini)); } ini = i + 1; }
+        i = i + 1;
+    }
+    return r;
+}
+
+vein _nats_num(s: obsidian) -> stone {
+    if (ofs_str_len(s) == 0 || ofs_str_len(s) > 9) { return -1; }
+    forge v: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(s)) { forge ch: stone = ofs_str_char_at(s, i); if (ch < 48 || ch > 57) { return -1; } v = v * 10 + ch - 48; i = i + 1; }
+    return v;
+}
+
+// Trata uma linha do servidor. Devolve a mensagem se for uma (ok=true); responde PING sozinho.
+vein _nats_trata(c: Nats, l: obsidian) -> NatsMsg {
+    forge m: NatsMsg = _nats_msg();
+    if (l == "PING") { _nats_envia(c, "PONG\r\n"); return m; }
+    if (l == "" || l == "PONG" || l == "+OK" || ofs_str_substr(l, 0, 5) == "INFO ") { return m; }
+    if (ofs_str_substr(l, 0, 4) == "-ERR") {
+        // permissao negada em um assunto nao fecha a conexao; os outros erros fecham
+        if (ofs_str_contains(l, "Permissions Violation")) { c.erro = "o servidor recusou:" + ofs_str_substr(l, 4, ofs_str_len(l) - 4); }
+        else { _nats_cai(c, "o servidor recusou:" + ofs_str_substr(l, 4, ofs_str_len(l) - 4)); }
+        return m;
+    }
+    forge p: Array<obsidian> = _nats_partes(l);
+    forge q: stone = ofs_array_len(p);
+    if (q < 4 || q > 5 || p[0] != "MSG") { _nats_cai(c, "resposta desconhecida do servidor"); return m; }
+    forge tam: stone = _nats_num(p[q - 1]);
+    m.assinatura = _nats_num(p[2]);
+    if (tam < 0 || tam > NATS_MAX || m.assinatura < 0) { _nats_cai(c, "mensagem invalida"); return m; }
+    m.assunto = p[1];
+    if (q == 5) { m.resposta = p[3]; }
+    forge b: StrBuf = strbuf.create(tam + 1);
+    forge k: stone = 0;
+    while (k < tam && c.aberta) {
+        forge x: stone = _nats_byte(c, false);
+        if (x > 0) { strbuf.append_char(b, x); }
+        k = k + 1;
+    }
+    m.corpo = strbuf.to_obsidian(b);
+    strbuf.release(b);
+    if (c.aberta && (_nats_byte(c, false) != 13 || _nats_byte(c, false) != 10) && c.aberta) { _nats_cai(c, "mensagem sem fim"); }
+    m.ok = c.aberta;
+    return m;
+}
+
+// Assunto valido: partes separadas por ponto, sem espaco nem controle. Curingas (* e >) so para assinar.
+vein nats_assunto_ok(s: obsidian, curinga: bool = false) -> bool {
+    forge n: stone = ofs_str_len(s);
+    if (n == 0 || n > 1024) { return false; }
+    forge i: stone = 0;
+    forge ini: stone = 0;
+    while (i <= n) {
+        forge ch: stone = 46;
+        if (i < n) { ch = ofs_str_char_at(s, i); }
+        if (ch >= 0 && ch <= 32 || ch == 127) { return false; }
+        if (ch == 46) { if (i == ini) { return false; } ini = i + 1; }
+        if (ch == 42 || ch == 62) {
+            if (!curinga || i != ini) { return false; }
+            // * ocupa uma parte inteira; > so no fim
+            if (i + 1 < n && (ch == 62 || ofs_str_char_at(s, i + 1) != 46)) { return false; }
+        }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Espera o servidor tratar tudo o que foi enviado ate aqui. Mensagens que chegarem no meio vao para a fila.
+vein nats_confirma(c: Nats) -> bool {
+    if (!_nats_envia(c, "PING\r\n")) { return false; }
+    while (c.aberta) {
+        forge l: obsidian = _nats_linha(c, false);
+        if (l == "PONG") { return true; }
+        forge m: NatsMsg = _nats_trata(c, l);
+        if (m.ok) { ofs_array_push(c.fila, m); }
+    }
+    return false;
+}
+
+// Conecta. Use usuario e senha, ou so `token`, ou nada, conforme o servidor. Confira c.aberta. Tudo vai sem cifra: use so em rede confiavel.
+fracture vein nats_conecta(host: obsidian, porta: stone = 4222, usuario: obsidian = "", senha: obsidian = "", token: obsidian = "", prazo: stone = 10) -> Nats {
+    forge c: Nats;
+    c.aberta = false; c.erro = ""; c.i = 0; c.n = 0; c.seq = 0; c.maximo = 0; c.fila = []; c.buf = null;
+    c.fd = net.tcp_connect_host(host, porta);
+    if (c.fd < 0) { c.erro = "nao conectei em " + host + ":" + porta; return c; }
+    net.set_timeout(c.fd, prazo);
+    c.buf = ofs_alloc(8192);
+    c.aberta = true;
+    forge l: obsidian = _nats_linha(c, false);
+    if (!c.aberta) { return c; }
+    forge info: stone = -1;
+    if (ofs_str_len(l) > 5 && ofs_str_substr(l, 0, 5) == "INFO ") { info = json.parse(ofs_str_substr(l, 5, ofs_str_len(l) - 5)); }
+    if (!json.is_obj(info)) { _nats_cai(c, "o servidor nao fala NATS"); return c; }
+    // sem TLS aqui, entao a senha nem chega a ser enviada
+    if (json.as_bool(json.get(info, "tls_required"))) { _nats_cai(c, "o servidor exige TLS, que este pacote nao tem"); return c; }
+    c.maximo = json.as_int(json.get(info, "max_payload"));
+    if (c.maximo <= 0) { c.maximo = 1048576; }
+    forge o: stone = json.obj();
+    json.put(o, "verbose", json.boolean(false));
+    json.put(o, "pedantic", json.boolean(false));
+    json.put(o, "lang", json.str("ofs"));
+    json.put(o, "version", json.str("0.1.0"));
+    json.put(o, "protocol", json.int(0));
+    if (usuario != "") { json.put(o, "user", json.str(usuario)); json.put(o, "pass", json.str(senha)); }
+    if (token != "") { json.put(o, "auth_token", json.str(token)); }
+    // senha errada aparece como -ERR antes do PONG
+    if (_nats_envia(c, "CONNECT " + json.stringify(o) + "\r\n")) { nats_confirma(c); }
+    return c;
+}
+
+// Publica um texto. O NATS nao confirma cada mensagem: chame nats_confirma depois da ultima se precisar saber que chegaram. false com c.aberta=true: assunto ou tamanho invalido, motivo em c.erro.
+vein nats_publica(c: Nats, assunto: obsidian, corpo: obsidian, resposta: obsidian = "") -> bool {
+    if (!c.aberta) { return false; }
+    if (!nats_assunto_ok(assunto) || (resposta != "" && !nats_assunto_ok(resposta))) { c.erro = "assunto invalido"; return false; }
+    if (ofs_str_len(corpo) > c.maximo) { c.erro = "corpo maior que o limite do servidor"; return false; }
+    if (resposta != "") { resposta = resposta + " "; }
+    return _nats_envia(c, "PUB " + assunto + " " + resposta + ofs_str_len(corpo) + "\r\n" + corpo + "\r\n");
+}
+
+// Assina um assunto e devolve o numero da assinatura, ou 0 se falhar. "pedidos.*" casa uma parte; "pedidos.>" casa todo o resto.
+// Assinantes com o mesmo `grupo` dividem as mensagens: cada uma vai para um so.
+vein nats_assina(c: Nats, assunto: obsidian, grupo: obsidian = "") -> stone {
+    if (!c.aberta) { return 0; }
+    if (!nats_assunto_ok(assunto, true) || (grupo != "" && !nats_assunto_ok(grupo))) { c.erro = "assunto ou grupo invalido"; return 0; }
+    c.seq = c.seq + 1;
+    if (grupo != "") { grupo = grupo + " "; }
+    c.erro = "";
+    if (!_nats_envia(c, "SUB " + assunto + " " + grupo + c.seq + "\r\n") || !nats_confirma(c) || c.erro != "") { return 0; }
+    return c.seq;
+}
+
+// Cancela uma assinatura.
+vein nats_cancela(c: Nats, assinatura: stone) -> bool { return _nats_envia(c, "UNSUB " + assinatura + "\r\n"); }
+
+vein _nats_da_fila(c: Nats, assinatura: stone) -> NatsMsg {
+    forge achada: stone = -1;
+    forge resto: Array<NatsMsg> = [];
+    forge i: stone = 0;
+    while (i < ofs_array_len(c.fila)) {
+        forge m: NatsMsg = c.fila[i];
+        if (achada < 0 && (assinatura == 0 || m.assinatura == assinatura)) { achada = i; } else { ofs_array_push(resto, m); }
+        i = i + 1;
+    }
+    if (achada < 0) { return _nats_msg(); }
+    forge r: NatsMsg = c.fila[achada];
+    c.fila = resto;
+    return r;
+}
+
+// Proxima mensagem; de uma assinatura so, se informada (as outras ficam na fila). Espera ate `prazo` segundos; se nada chegar, ok e false e a conexao continua aberta.
+vein nats_recebe(c: Nats, prazo: stone = 10, assinatura: stone = 0) -> NatsMsg {
+    forge m: NatsMsg = _nats_da_fila(c, assinatura);
+    forge fim: stone = chrono.mono_ms() + prazo * 1000;
+    if (m.ok) { return m; }
+    while (c.aberta) {
+        forge falta: stone = fim - chrono.mono_ms();
+        // o que ja esta no buffer sai mesmo com prazo 0
+        if (falta <= 0 && c.i >= c.n) { return m; }
+        forge s: stone = (falta + 999) / 1000;
+        if (s < 1) { s = 1; }
+        net.set_timeout(c.fd, s);
+        forge x: NatsMsg = _nats_trata(c, _nats_linha(c, true));
+        if (x.ok && (assinatura == 0 || x.assinatura == assinatura)) { return x; }
+        if (x.ok) { ofs_array_push(c.fila, x); }
+    }
+    return m;
+}
+
+// Manda um pedido e espera uma resposta. ok=false se ninguem responder no prazo (em segundos).
+vein nats_pede(c: Nats, assunto: obsidian, corpo: obsidian, prazo: stone = 5) -> NatsMsg {
+    // assunto de resposta que ninguem adivinha
+    forge caixa: obsidian = "_INBOX." + random.secure_bytes(16);
+    forge s: stone = nats_assina(c, caixa);
+    if (s == 0 || !nats_publica(c, assunto, corpo, caixa)) { return _nats_msg(); }
+    forge m: NatsMsg = nats_recebe(c, prazo, s);
+    nats_cancela(c, s);
+    return m;
+}
+
+// Responde a uma mensagem que veio de nats_pede. false se ela nao espera resposta.
+vein nats_responde(c: Nats, m: NatsMsg, corpo: obsidian) -> bool { return m.resposta != "" && nats_publica(c, m.resposta, corpo); }
+
+// Encerra, esperando o servidor receber o que ja foi enviado.
+vein nats_fecha(c: Nats) -> void { if (c.aberta) { nats_confirma(c); _nats_cai(c, "conexao fechada"); } }

@@ -4,7 +4,7 @@ Cookie `valor.assinatura`, com assinatura HMAC-SHA256 em hex (64 caracteres) sob
 
 - Código: `lib/cookies_assinados.ofs`. Depende de `hmac`.
 - Testes: `bash pacotes/cookies-assinados/tests/run.sh`.
-- Estado: beta, não publicado. Não está integrado ao `ofsweb`.
+- Estado: beta, publicado no Quarry. Não está integrado ao `ofsweb`.
 
 ## Uso
 

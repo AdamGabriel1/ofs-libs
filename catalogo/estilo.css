@@ -138,6 +138,7 @@ button { color: inherit; }
 .package-description { min-height: 3.1em; margin: .85rem 0; color: var(--muted); font-size: .84rem; }
 .tag-list { display: flex; flex-wrap: wrap; gap: .3rem; }
 .tag { display: inline-flex; padding: .16rem .45rem; border-radius: 2px; background: var(--surface-muted); color: var(--muted); font-size: .63rem; }
+.function-match { margin: .5rem 0 0; font-size: .75rem; overflow-wrap: anywhere; }
 .package-meta { display: flex; flex-wrap: wrap; gap: .3rem .75rem; margin-top: auto; padding-top: 1rem; color: var(--muted); font-size: .66rem; }
 .package-card-footer { display: flex; align-items: center; justify-content: space-between; gap: .35rem; margin-top: .8rem; padding-top: .7rem; border-top: 1px solid var(--line); }
 .package-card-footer code { color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .66rem; overflow-wrap: anywhere; }
