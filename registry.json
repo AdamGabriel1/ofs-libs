@@ -1304,8 +1304,8 @@
         "unificado"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1316,6 +1316,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-0.1.0/diff-0.1.0.tar.gz",
           "sha256": "c6ef9cd57993c0e79e30e63598591288ff1d5617730dd7c67eb35469a8c70548",
           "size": 7744
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/diff.ofs",
+          "file": "diff-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-0.1.1/diff-0.1.1.tar.gz",
+          "sha256": "884bbcc6912c66184d5ac7f384bf190eed44fd3fa096d74b349d339f2f811019",
+          "size": 7817
         }
       }
     },
