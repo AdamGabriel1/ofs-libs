@@ -2945,8 +2945,8 @@
         "validade"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2959,6 +2959,18 @@
           "size": 9463,
           "deps": {
             "datas": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/cache_http.ofs",
+          "file": "cache-http-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cache-http-0.1.1/cache-http-0.1.1.tar.gz",
+          "sha256": "d72fb3af2f5eac5d3181e0cbd86418b28fbe3b376d18b6e1ac979e55e91aca30",
+          "size": 9467,
+          "deps": {
+            "datas": "^1.0.0"
           }
         }
       }
