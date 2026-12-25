@@ -30,7 +30,11 @@ vein _llm_erro(erro: obsidian, status: stone) -> LlmResposta {
 // Texto do pedido em JSON.
 vein llm_corpo(c: LlmCliente, msgs: Array<LlmMsg>) -> obsidian {
     forge l: stone = json.arr();
-    cycle (m in msgs) {
+    // por indice: no ofs build, cycle sobre array de monolito entrega lixo
+    forge i1: stone = 0;
+    while (i1 < ofs_array_len(msgs)) {
+        forge m: LlmMsg = msgs[i1];
+        i1 = i1 + 1;
         forge o: stone = json.obj();
         json.put(o, "role", json.str(m.papel));
         json.put(o, "content", json.str(m.texto));
