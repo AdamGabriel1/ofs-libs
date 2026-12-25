@@ -1,5 +1,5 @@
 name = etl
-version = 0.1.0
+version = 0.1.1
 description = Pipeline de extracao, transformacao e carga em etapas declaradas: csv, filtra, renomeia, json e sqlite
 author = AdamGabriel1
 license = Apache-2.0
@@ -10,5 +10,5 @@ include = lib
 
 [deps]
 csv = ^0.1.0
-json = ^0.1.0
+json = ^1.0.0
 sqlcli = ^0.1.0

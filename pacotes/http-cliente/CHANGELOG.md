@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-25
+
+- Resposta com menos bytes que o `Content-Length` é erro `resposta_truncada`.
+
 ## 0.1.1 — 2026-12-23
 
 - Decodifica `Transfer-Encoding: chunked`. Antes a resposta virava o erro `chunked_nao_suportado`, que deixou de existir; pedaço malformado ou cortado agora é `chunked_invalido`.

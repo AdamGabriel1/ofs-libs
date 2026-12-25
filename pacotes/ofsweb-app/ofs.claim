@@ -1,5 +1,5 @@
 name = ofsweb-app
-version = 0.1.0
+version = 0.1.1
 description = Base para aplicacoes web sobre ofsweb: moldura, formularios com CSRF e validacao, login e avisos
 author = AdamGabriel1
 license = Apache-2.0
@@ -11,5 +11,5 @@ include = lib
 [deps]
 csrf = ^0.1.0
 form-urlencoded = ^0.1.0
-ofsweb = ^0.1.0
+ofsweb = ^1.0.0
 templates = ^0.1.0

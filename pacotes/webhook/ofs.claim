@@ -1,5 +1,5 @@
 name = webhook
-version = 0.1.0
+version = 0.1.1
 description = Assinatura e verificacao de webhooks no padrao Standard Webhooks, com janela contra repeticao
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,5 +9,5 @@ tags = webhook, hmac, assinatura, seguranca
 include = lib
 
 [deps]
-codificacao = ^0.2.0
-hmac = ^0.1.0
+codificacao = ^1.0.0
+hmac = ^1.0.0

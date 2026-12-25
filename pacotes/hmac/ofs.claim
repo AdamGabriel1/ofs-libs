@@ -1,5 +1,5 @@
 name = hmac
-version = 0.1.1
+version = 1.0.0
 description = HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib, com comparacao em tempo constante
 author = AdamGabriel1
 license = Apache-2.0
@@ -8,4 +8,4 @@ channel = beta
 tags = hmac, sha256, crypto
 include = lib
 [deps]
-codificacao = ^0.2.0
+codificacao = ^1.0.0

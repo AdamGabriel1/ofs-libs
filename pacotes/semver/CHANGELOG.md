@@ -1,5 +1,9 @@
 # Changelog — semver
 
+## 0.1.3 — 2026-12-25
+
+- Pré-lançamento só entra em faixa que cite pré-lançamento da mesma versão.
+
 ## 0.1.2 — 2026-12-25
 
 - Número com mais de 18 dígitos é inválido (antes estourava o inteiro de 64 bits).

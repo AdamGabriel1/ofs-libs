@@ -1,6 +1,6 @@
 name = processo
 author = AdamGabriel1
-version = 0.1.0
+version = 0.1.1
 description = Executa comando externo com argumentos em lista, captura stdout, stderr, codigo, duracao e tempo limite
 main = lib/processo.ofs
 license = Apache-2.0

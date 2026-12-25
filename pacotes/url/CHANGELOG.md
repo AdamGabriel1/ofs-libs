@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 — 2026-12-25
+
+- Primeira versão estável: a API só muda de forma incompatível numa 2.0.
+
 ## 0.1.2 — 2026-12-25
 
 - Porta acima de 65535 é recusada.

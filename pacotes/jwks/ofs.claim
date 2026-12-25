@@ -1,5 +1,5 @@
 name = jwks
-version = 0.1.0
+version = 0.1.1
 description = Confere tokens JWT RS256 e ES256 pelas chaves publicas do provedor (JWKS), como o id_token do login OpenID Connect
 author = AdamGabriel1
 license = Apache-2.0

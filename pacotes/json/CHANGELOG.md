@@ -1,5 +1,10 @@
 # Changelog — json
 
+## 1.0.0 — 2026-12-25
+
+- `jsonx.parse` recusa aninhamento acima de 256 níveis (configurável).
+- Primeira versão estável: a API só muda de forma incompatível numa 2.0.
+
 ## 0.1.0 — 2026-12-09 (beta)
 
 - Primeira versão: camada sobre a stdlib `json.ofs` (namespace `jsonx`).

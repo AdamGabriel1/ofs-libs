@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-12-25
+
+- Passa a usar `codificacao` 1.0.
+
 ## 0.1.2 — 2026-12-25
 
 - O prazo (`net.timeout_s`) vale também no UDP; antes era fixo em 5 s por tentativa.

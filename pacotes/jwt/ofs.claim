@@ -1,5 +1,5 @@
 name = jwt
-version = 0.1.1
+version = 0.1.2
 description = JWT HS256: assina e verifica com HMAC-SHA256, exp e comparacao em tempo constante
 author = AdamGabriel1
 license = Apache-2.0
@@ -8,4 +8,4 @@ channel = beta
 tags = jwt, auth, token, hmac
 include = lib
 [deps]
-hmac = ^0.1.0
+hmac = ^1.0.0

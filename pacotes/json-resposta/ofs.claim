@@ -1,5 +1,5 @@
 name = json-resposta
-version = 0.1.0
+version = 0.1.1
 description = Extrai o primeiro objeto/array JSON valido de um texto livre (cerca ```json, prosa), com erro e posicao quando nao ha JSON valido
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = json, resposta, modelo, extracao
 include = lib
 
 [deps]
-json = ^0.1.0
+json = ^1.0.0

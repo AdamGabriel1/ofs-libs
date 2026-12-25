@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-25
+
+- Passa a usar `hmac` 1.0.
+
 ## 0.1.1 — 2026-12-25
 
 - Segurança: `exp` com espaço antes do `:` era ignorado, e um token vencido passava. Agora é lido.

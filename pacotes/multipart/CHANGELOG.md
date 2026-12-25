@@ -1,5 +1,9 @@
 # Changelog — multipart
 
+## 0.1.2 — 2026-12-25
+
+- Parte sem linha em branco é recusada; nova função `multipart.nome_seguro`.
+
 ## 0.1.1 — 2026-12-25
 
 - Cabeçalhos de cada parte limitados a 8192 bytes.

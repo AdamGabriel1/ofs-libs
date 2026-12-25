@@ -1,1 +1,387 @@
-[]
+[
+  {
+    "name": "arquivo-atomico",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "cache-http",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "caminho",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "chave-api",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "cli",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "codificacao",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "compressao",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "cookies-assinados",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "crc",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "csrf",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "datas",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "diff-binario",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "dns",
+    "versao": "0.1.3",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "docsite",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "docx",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "eml",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "env",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "epub",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "etl",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "feed",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "feriados-br",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "fixtures",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "form-urlencoded",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "fs-walk",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "glob",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "gpx",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "hex",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "hkdf",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "hmac",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "http-cliente",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "https-cliente",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "imagem-png",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "ini",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "json",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "json-resposta",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "jsonl",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "jwks",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "jwt",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "link-codigo",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "llm-cliente",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "markdown",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "mcp",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "merkle",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "mqtt",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "multipart",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "mysql",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "nfe",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "ntp",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "oauth2",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "ofsweb",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "ofsweb-app",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "openapi",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "opml",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "pix",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "postgres",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "processo",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "ratelimit",
+    "versao": "0.1.3",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "redis",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "s3",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "scrypt",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "semver",
+    "versao": "0.1.3",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "senha",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "sitemap",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "slug",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "smtp-cliente",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "snapshot",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "temporario",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "toml",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "torrent",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "totp",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "url",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "uuid",
+    "versao": "0.1.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "webhook",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "websocket",
+    "versao": "0.2.2",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "xlsx",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "xml",
+    "versao": "1.0.0",
+    "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "zip",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
+  }
+]

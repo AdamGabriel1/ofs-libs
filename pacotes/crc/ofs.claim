@@ -1,5 +1,5 @@
 name = crc
-version = 0.1.0
+version = 1.0.0
 description = CRC-8, CRC-16 e CRC-32 em doze configuracoes do catalogo, em partes e com parametros proprios
 author = AdamGabriel1
 license = Apache-2.0

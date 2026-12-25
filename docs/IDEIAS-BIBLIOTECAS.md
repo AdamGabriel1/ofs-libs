@@ -10,9 +10,9 @@ e no `README.md`, que é gerado a partir de `pacotes/`; esta página lista só o
 
 Com mais de 240 pacotes, quase todos em 0.x, melhorar os atuais vale mais do que criar outros:
 
-1. Testar contra servidores reais: `postgres`, `mysql`, `imap`, `s3`, `oauth2`, `stomp`, `nats`, `llm-cliente` e `mcp` só foram testados contra servidores falsos.
+1. Testar contra servidores reais: `postgres`, `mysql`, `imap`, `s3`, `oauth2` e `stomp` só foram testados contra servidores falsos. `jwks` (contra `oidc-provider`), `mcp` (SDK oficial), `llm-cliente` (`llama.cpp`) e `nats` (`nats-server`) já passaram.
 2. Fechar os achados abertos de `docs/ANALISE-PACOTES-2026-12-10.md`.
-3. Levar os mais usados a 1.0, com a API congelada. Subir para 1.0 exige versão nova dos dependentes, porque `^0.1.0` não aceita 1.0.0.
+3. Levar mais pacotes a 1.0, depois de `codificacao`, `hmac`, `xml`, `url`, `json`, `caminho`, `compressao`, `datas`, `crc` e `ofsweb`.
 
 ## Ideias em aberto
 

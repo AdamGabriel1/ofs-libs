@@ -37,7 +37,7 @@
   },
   {
     "name": "arquivo-atomico",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -277,7 +277,7 @@
   },
   {
     "name": "cache-http",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -289,7 +289,7 @@
   },
   {
     "name": "caminho",
-    "versao_claim": "0.1.0",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -337,7 +337,7 @@
   },
   {
     "name": "chave-api",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -373,7 +373,7 @@
   },
   {
     "name": "cli",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -398,7 +398,7 @@
   },
   {
     "name": "codificacao",
-    "versao_claim": "0.2.0",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.2.0",
     "canal_beta": "0.2.0",
@@ -447,7 +447,7 @@
   },
   {
     "name": "compressao",
-    "versao_claim": "0.1.1",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -460,7 +460,7 @@
   },
   {
     "name": "cookies-assinados",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -508,7 +508,7 @@
   },
   {
     "name": "crc",
-    "versao_claim": "0.1.0",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -533,7 +533,7 @@
   },
   {
     "name": "csrf",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -582,7 +582,7 @@
   },
   {
     "name": "datas",
-    "versao_claim": "0.1.1",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -632,7 +632,7 @@
   },
   {
     "name": "diff-binario",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -656,7 +656,7 @@
   },
   {
     "name": "dns",
-    "versao_claim": "0.1.2",
+    "versao_claim": "0.1.3",
     "situacao": "publicado",
     "canal_latest": "0.1.2",
     "canal_beta": "0.1.2",
@@ -682,7 +682,7 @@
   },
   {
     "name": "docsite",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -695,7 +695,7 @@
   },
   {
     "name": "docx",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -720,7 +720,7 @@
   },
   {
     "name": "eml",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -744,7 +744,7 @@
   },
   {
     "name": "env",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -756,7 +756,7 @@
   },
   {
     "name": "epub",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -792,7 +792,7 @@
   },
   {
     "name": "etl",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -816,7 +816,7 @@
   },
   {
     "name": "feed",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -828,7 +828,7 @@
   },
   {
     "name": "feriados-br",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -853,7 +853,7 @@
   },
   {
     "name": "fixtures",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -877,7 +877,7 @@
   },
   {
     "name": "form-urlencoded",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -913,7 +913,7 @@
   },
   {
     "name": "fs-walk",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -985,7 +985,7 @@
   },
   {
     "name": "glob",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -998,7 +998,7 @@
   },
   {
     "name": "gpx",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1082,7 +1082,7 @@
   },
   {
     "name": "hex",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1094,7 +1094,7 @@
   },
   {
     "name": "hkdf",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1106,7 +1106,7 @@
   },
   {
     "name": "hmac",
-    "versao_claim": "0.1.1",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1131,7 +1131,7 @@
   },
   {
     "name": "http-cliente",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1156,7 +1156,7 @@
   },
   {
     "name": "https-cliente",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1241,7 +1241,7 @@
   },
   {
     "name": "imagem-png",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1277,7 +1277,7 @@
   },
   {
     "name": "ini",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1314,7 +1314,7 @@
   },
   {
     "name": "json",
-    "versao_claim": "0.1.0",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1338,7 +1338,7 @@
   },
   {
     "name": "json-resposta",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1350,7 +1350,7 @@
   },
   {
     "name": "jsonl",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1386,7 +1386,7 @@
   },
   {
     "name": "jwks",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1398,7 +1398,7 @@
   },
   {
     "name": "jwt",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1447,7 +1447,7 @@
   },
   {
     "name": "link-codigo",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1460,7 +1460,7 @@
   },
   {
     "name": "llm-cliente",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1546,7 +1546,7 @@
   },
   {
     "name": "markdown",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1583,7 +1583,7 @@
   },
   {
     "name": "mcp",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1607,7 +1607,7 @@
   },
   {
     "name": "merkle",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1693,7 +1693,7 @@
   },
   {
     "name": "mqtt",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1717,7 +1717,7 @@
   },
   {
     "name": "multipart",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1730,7 +1730,7 @@
   },
   {
     "name": "mysql",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1767,7 +1767,7 @@
   },
   {
     "name": "nfe",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1791,7 +1791,7 @@
   },
   {
     "name": "ntp",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1828,7 +1828,7 @@
   },
   {
     "name": "oauth2",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1876,7 +1876,7 @@
   },
   {
     "name": "ofsweb",
-    "versao_claim": "0.1.1",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -1889,7 +1889,7 @@
   },
   {
     "name": "ofsweb-app",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1925,7 +1925,7 @@
   },
   {
     "name": "openapi",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -1937,7 +1937,7 @@
   },
   {
     "name": "opml",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2057,7 +2057,7 @@
   },
   {
     "name": "pix",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2117,7 +2117,7 @@
   },
   {
     "name": "postgres",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2130,7 +2130,7 @@
   },
   {
     "name": "processo",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2252,7 +2252,7 @@
   },
   {
     "name": "ratelimit",
-    "versao_claim": "0.1.2",
+    "versao_claim": "0.1.3",
     "situacao": "publicado",
     "canal_latest": "0.1.2",
     "canal_beta": "0.1.2",
@@ -2278,7 +2278,7 @@
   },
   {
     "name": "redis",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2354,7 +2354,7 @@
   },
   {
     "name": "s3",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2390,7 +2390,7 @@
   },
   {
     "name": "scrypt",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2402,7 +2402,7 @@
   },
   {
     "name": "semver",
-    "versao_claim": "0.1.2",
+    "versao_claim": "0.1.3",
     "situacao": "publicado",
     "canal_latest": "0.1.2",
     "canal_beta": "0.1.2",
@@ -2416,7 +2416,7 @@
   },
   {
     "name": "senha",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2454,7 +2454,7 @@
   },
   {
     "name": "sitemap",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2466,7 +2466,7 @@
   },
   {
     "name": "slug",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2479,7 +2479,7 @@
   },
   {
     "name": "smtp-cliente",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2492,7 +2492,7 @@
   },
   {
     "name": "snapshot",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2689,7 +2689,7 @@
   },
   {
     "name": "temporario",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2749,7 +2749,7 @@
   },
   {
     "name": "toml",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2762,7 +2762,7 @@
   },
   {
     "name": "torrent",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2774,7 +2774,7 @@
   },
   {
     "name": "totp",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2847,7 +2847,7 @@
   },
   {
     "name": "url",
-    "versao_claim": "0.1.2",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.2",
     "canal_beta": "0.1.2",
@@ -2861,7 +2861,7 @@
   },
   {
     "name": "uuid",
-    "versao_claim": "0.1.1",
+    "versao_claim": "0.1.2",
     "situacao": "publicado",
     "canal_latest": "0.1.1",
     "canal_beta": "0.1.1",
@@ -2898,7 +2898,7 @@
   },
   {
     "name": "webhook",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2910,7 +2910,7 @@
   },
   {
     "name": "websocket",
-    "versao_claim": "0.2.1",
+    "versao_claim": "0.2.2",
     "situacao": "publicado",
     "canal_latest": "0.2.1",
     "canal_beta": "0.2.1",
@@ -2936,7 +2936,7 @@
   },
   {
     "name": "xlsx",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2948,7 +2948,7 @@
   },
   {
     "name": "xml",
-    "versao_claim": "0.1.0",
+    "versao_claim": "1.0.0",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
@@ -2972,7 +2972,7 @@
   },
   {
     "name": "zip",
-    "versao_claim": "0.1.0",
+    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",

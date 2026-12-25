@@ -1,5 +1,5 @@
 name = cookies-assinados
-version = 0.1.0
+version = 0.1.1
 description = Cookie valor.assinatura com HMAC-SHA256 (hex) e comparacao em tempo constante; chave vem do chamador
 author = AdamGabriel1
 license = Apache-2.0
@@ -8,4 +8,4 @@ channel = beta
 tags = cookie, hmac, auth, sessao
 include = lib
 [deps]
-hmac = ^0.1.0
+hmac = ^1.0.0

@@ -1,5 +1,5 @@
 name = hex
-version = 0.1.0
+version = 0.1.1
 description = Codificacao e decodificacao hexadecimal (base16) de bytes para stone
 author = AdamGabriel1
 license = Apache-2.0

@@ -1,5 +1,5 @@
 name = csrf
-version = 0.1.0
+version = 0.1.1
 description = Tokens CSRF sem estado: valor aleatorio + HMAC-SHA256 ligado a uma sessao; chave vem do chamador
 author = AdamGabriel1
 license = Apache-2.0
@@ -8,4 +8,4 @@ channel = beta
 tags = csrf, hmac, auth, formulario
 include = lib
 [deps]
-hmac = ^0.1.0
+hmac = ^1.0.0

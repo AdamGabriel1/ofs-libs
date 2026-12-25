@@ -1,5 +1,5 @@
 name = feed
-version = 0.1.0
+version = 0.1.1
 description = Leitura e escrita de RSS 2.0 e Atom 1.0 em um formato comum
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = rss, atom, feed, xml
 include = lib
 
 [deps]
-xml = ^0.1.0
+xml = ^1.0.0

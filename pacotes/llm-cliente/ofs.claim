@@ -1,5 +1,5 @@
 name = llm-cliente
-version = 0.1.0
+version = 0.1.1
 description = Conversa com modelos de linguagem pela API chat completions, em provedores e servidores locais
 author = AdamGabriel1
 license = Apache-2.0

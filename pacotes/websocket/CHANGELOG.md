@@ -2,6 +2,10 @@
 
 Formato: versão, data e o que mudou. Versões publicadas no registro do Quarry em `registry.json`.
 
+## 0.2.2 — 2026-12-25
+
+- Passa a usar `codificacao`, `ofsweb` 1.0.
+
 ## 0.2.1 — 2026-12-25
 
 - Depende de `codificacao ^0.2.0`. Com `^0.1.0`, o Quarry acusava conflito ao instalar junto de pacotes que pedem a 0.2.

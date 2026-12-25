@@ -1,5 +1,5 @@
 name = sitemap
-version = 0.1.0
+version = 0.1.1
 description = Gera sitemap.xml e indice de sitemaps com validacao de URL, data e limites do protocolo
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,5 +9,5 @@ tags = sitemap, xml, seo, web
 include = lib
 
 [deps]
-datas = ^0.1.0
-xml = ^0.1.0
+datas = ^1.0.0
+xml = ^1.0.0

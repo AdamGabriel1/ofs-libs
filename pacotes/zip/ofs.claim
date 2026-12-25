@@ -1,5 +1,5 @@
 name = zip
-version = 0.1.0
+version = 0.1.1
 description = Leitura de arquivo zip sobre bytes: lista entradas e extrai com CRC-32 (stored e deflate)
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = zip, arquivo, compressao, deflate
 include = lib
 
 [deps]
-compressao = ^0.1.0
+compressao = ^1.0.0

@@ -1,5 +1,5 @@
 name = mcp
-version = 0.1.0
+version = 0.1.1
 description = Servidor MCP (Model Context Protocol): oferece funcoes do programa como ferramentas para assistentes de IA
 author = AdamGabriel1
 license = Apache-2.0

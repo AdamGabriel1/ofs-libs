@@ -1,5 +1,5 @@
 name = torrent
-version = 0.1.0
+version = 0.1.1
 description = Metadados de arquivos .torrent e links magnet
 author = AdamGabriel1
 license = Apache-2.0
@@ -10,4 +10,4 @@ include = lib
 
 [deps]
 bencode = ^0.1.0
-codificacao = ^0.2.0
+codificacao = ^1.0.0

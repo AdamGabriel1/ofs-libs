@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-25
+
+- Acusa resposta truncada (usa `http-cliente` 0.1.2).
+
 ## 0.1.1 — 2026-12-23
 
 - Carrega o `http-cliente` por caminho relativo, como os demais pacotes, e não mais o que estiver instalado em `~/.ofs/libs`.

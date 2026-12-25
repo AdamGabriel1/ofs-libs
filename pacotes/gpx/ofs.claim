@@ -1,5 +1,5 @@
 name = gpx
-version = 0.1.0
+version = 0.1.1
 description = Trilhas de GPS em GPX: leitura, escrita, distancia, subida e duracao
 author = AdamGabriel1
 license = Apache-2.0
@@ -10,4 +10,4 @@ include = lib
 
 [deps]
 geo = ^0.1.0
-xml = ^0.1.0
+xml = ^1.0.0

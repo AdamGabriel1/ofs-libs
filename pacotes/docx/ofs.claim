@@ -1,5 +1,5 @@
 name = docx
-version = 0.1.0
+version = 0.1.1
 description = Geracao de documentos .docx com titulos, listas e tabelas
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = docx, word, documento, relatorio
 include = lib
 
 [deps]
-xml = ^0.1.0
+xml = ^1.0.0

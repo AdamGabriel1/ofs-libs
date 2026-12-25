@@ -1,5 +1,5 @@
 name = smtp-cliente
-version = 0.1.1
+version = 0.1.2
 description = Cliente SMTP (RFC 5321) com STARTTLS (RFC 3207) sobre OpenSSL e AUTH LOGIN/PLAIN (RFC 4954); credenciais so dentro de TLS
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,5 +9,5 @@ tags = smtp, email, tls, starttls, network
 include = lib
 
 [deps]
-codificacao = ^0.2.0
-ofsweb = ^0.1.1
+codificacao = ^1.0.0
+ofsweb = ^1.0.0
