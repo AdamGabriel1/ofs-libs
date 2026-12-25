@@ -26,7 +26,11 @@ core main() {
     forge r1: RedisReply = redis_auth(c1, "cen_eco_senha");
     chk("AUTH envia *2 AUTH e senha exatas", r1.status == 0 && r1.tipo == REDIS_T_BULK
         && texto_iguais(r1, "*2\r\n$4\r\nAUTH\r\n$13\r\ncen_eco_senha\r\n"));
+    chk("redis_ok aceita resposta normal", redis_ok(r1));
     redis_liberar(r1);
+    forge re: RedisReply = redis_auth(c1, "cen_erro");
+    chk("senha recusada nao e sucesso", re.status == 0 && !redis_ok(re));
+    redis_liberar(re);
     redis_fechar(c1);
 
     // SELECT: indice simples e indice de dois digitos

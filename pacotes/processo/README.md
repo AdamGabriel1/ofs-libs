@@ -32,3 +32,7 @@ forge r: ProcessoResultado = processo.executar("ls", a, 10);
 
 - A stdlib do OFS não expõe kill nem espera com tempo limite; por isso o pacote usa `timeout`. Sem ele no `PATH`, o comando não roda e `codigo` é -1.
 - Só POSIX. No Windows o tempo limite não é imposto por este pacote.
+
+## Captura da saída
+
+`stdout` e `stderr` vão para arquivos temporários (`mktemp`), lidos ao fim e apagados: `stderr` grande não trava o filho, e um neto que sai do grupo (`setsid`) não segura a chamada. Cada um é devolvido até `max_saida` bytes (quarto argumento, padrão 16 MiB). Precisa de `sh`, `timeout`, `mktemp` e `head`.

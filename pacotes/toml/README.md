@@ -14,7 +14,7 @@ Lê `[secao]`, `chave = valor`, comentários e listas simples em arrays paralelo
 
 ## Limites
 
-Sem chaves com ponto, tabelas em array, escapes dentro de aspas e multilinha.
+Texto entre aspas simples ou duplas, sem escapes. Sem chaves com ponto, tabelas em array, escapes dentro de aspas e multilinha.
 Valor cru (sem aspas, ex.: `12`, `[1, 2`) não é validado. Itens vazios em `toml_lista` (`""`) são descartados.
 
 Licença: Apache 2.0 (`LICENSE`).

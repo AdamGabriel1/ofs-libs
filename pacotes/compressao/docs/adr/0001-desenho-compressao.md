@@ -1,6 +1,6 @@
 # ADR 0001: Desenho da biblioteca de compressão (zlib, gzip, raw, Adler-32, CRC-32) em OFS
 
-- Status: proposta (T02-design). Nenhum código implementado nesta etapa.
+- Status: implementado. O texto abaixo é a proposta original; a API atual está no README.
 - Data: 2026-12-04
 - Escopo: pasta `ofs-fase4/compressao/`
 - Padrão seguido: `ofs-fase4/regex/` (monolith de resultado com `ok`/`erro`, `tests/run.sh`) e `ofs-fase4/redis/` (ADR com seção de verificação de fatos da T01).

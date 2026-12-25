@@ -23,7 +23,7 @@ forge n: stone = hex_decode("FF0010AB", out);   // 4
 | Função | Entrada | Saída |
 |---|---|---|
 | `hex_encode(data, n)` | `*stone`, número de bytes | `obsidian` em minúsculas |
-| `hex_decode(s, out)` | `obsidian` hexadecimal, `*stone` de destino | bytes escritos, ou `-1` |
+| `hex_decode(s, out, cap)` | `obsidian` hexadecimal, `*stone` de destino, tamanho dele (opcional) | bytes escritos, ou `-1` (inclusive se não couber em `cap`) |
 | `hex_val(c)` | código de um caractere | valor 0..15, ou `-1` |
 | `hex_get8(base, i)` / `hex_put8(base, i, v)` | ponteiro e índice | byte 0..255 |
 

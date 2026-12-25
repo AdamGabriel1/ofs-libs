@@ -248,6 +248,12 @@ vein redis_comando(c: RedisConn, args: Array<RedisArg>) -> RedisReply {
     return redis_comando_ate(c, args, sock.mono_ms() + c.lim.prazo_ms);
 }
 
+// true se o servidor aceitou o comando. status 0 so diz que a resposta chegou: senha errada vem
+// como resposta de erro (-ERR, -WRONGPASS).
+vein redis_ok(r: RedisReply) -> bool {
+    return r.status == 0 && r.tipo != REDIS_T_ERRO;
+}
+
 // AUTH senha (comando AUTH com um argumento). Quem chama libera a resposta com redis_liberar.
 // A senha vai em texto puro no socket (sem TLS): use so em loopback ou tunel confiavel.
 vein redis_auth(c: RedisConn, senha: obsidian) -> RedisReply {

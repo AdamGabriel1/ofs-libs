@@ -42,3 +42,7 @@ A função `md_html_esc` em `lib/markdown.ofs` é uma reimplementação de `tpl_
 pacote `templates`. Aquele arquivo indica origem no motor de templates do ofsweb.
 
 Licença: Apache 2.0 (`LICENSE`).
+
+## Desempenho
+
+Compilado (`ofs build`), 53 KB levam menos de 0,1 s. Com `ofs run` o mesmo texto leva segundos, porque o runtime interpretado copia textos grandes a cada chamada de função.

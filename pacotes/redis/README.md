@@ -117,3 +117,7 @@ Limitacoes conhecidas dos testes:
   usa bulks de 100 bytes. Isso e um achado do runtime, nao do cliente, e fica aberto.
 
 Dependencia: pacote `ofsweb` (`[deps]` em `ofs.claim`), carregado com `attach {ofsweb}`. Instale com `ofs quarry install`.
+
+## Erros do servidor
+
+`status 0` diz só que a resposta chegou. Para saber se o comando foi aceito (senha certa em `redis_auth`, banco válido em `redis_select`), use `redis_ok(r)`. Ao reconectar, chame `redis_auth` e `redis_select` de novo.

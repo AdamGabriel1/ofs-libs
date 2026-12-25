@@ -17,3 +17,7 @@ Operador colado à versão (`>=1.2.0`). Espaço entre operador e versão (`>= 1.
 Pre-release é comparado identificador por identificador. Zero à esquerda em número (`01.2.3`, `1.0.0-01`) e identificador vazio são rejeitados; o conteúdo do build (`+...`) não é validado além de não ser vazio.
 
 Licença: Apache 2.0 (`LICENSE`).
+
+## Pre-release em faixas
+
+`2.0.0-rc.1` não casa `^1.0.0` nem `*`: uma versão com pre-release só casa se a faixa citar um pre-release do mesmo número (`>=2.0.0-rc.1`).

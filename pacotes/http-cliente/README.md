@@ -44,6 +44,7 @@ Erros em `erro`: `url_invalida`, `conexao`, `envio`, `leitura_ou_prazo`, `prazo_
 - So `http://`. HTTPS nao e suportado (ver `docs/adr/0001-escopo.md`).
 - `Transfer-Encoding: chunked` e decodificado (trailers ignorados); outra codificacao de transferencia gera erro.
 - O corpo e texto: bytes NUL cortam o corpo.
+- Se chegar menos do que o `Content-Length` anuncia, o resultado e `resposta_truncada`. Sem `Content-Length` nem `chunked`, o fim da conexao encerra o corpo e um corte nao e percebido.
 - O prazo vale por operacao de envio e de recebimento, nao como prazo total. O connect usa 15 s fixos do `net`.
 - Redirecionamento so segue `Location` absoluto (`http://`) ou de caminho (`/...`).
 - Ao redirecionar para outro host ou porta, `Authorization`, `Cookie` e `Proxy-Authorization` sao descartados.

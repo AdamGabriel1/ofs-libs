@@ -57,6 +57,8 @@ Lembre-se: o ofsweb limita o corpo a 64 KiB por padrão (`limits`), então um up
 
 - Nomes de campo e `filename` em UTF-8 viram `?` (cabeçalhos passam por ASCII).
 - Cabeçalhos de cada parte (o bloco entre o delimitador e a linha em branco) são limitados a 8192 bytes; acima disso o parser devolve `erro` "cabecalhos da parte acima do limite de 8192 bytes".
+- `filename` vem do cliente: antes de usar em caminho, passe por `multipart.nome_seguro`, que devolve só o último componente, sem caracteres de controle nem ponto inicial (pode devolver vazio).
+- Parte sem a linha em branco depois dos cabeçalhos é recusada.
 - Parâmetro com `;` dentro de aspas (ex.: `filename="a;b.txt"`) é cortado no `;`: limite conhecido, o `;` é tratado como separador.
 - Sem `multipart/mixed`, sem `Content-Transfer-Encoding`, sem streaming, sem gravação em disco.
 - Ver `docs/adr/0001-escopo.md`.
