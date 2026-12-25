@@ -75,8 +75,8 @@
         "microframework"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -99,6 +99,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-0.1.1/ofsweb-0.1.1.tar.gz",
           "sha256": "d8e28e0dc3095098ddc56ae61f7a5b77adcd9a06daed8d96f61120157099c140",
           "size": 27874,
+          "deps": {
+            "regex": "^0.1.0"
+          }
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ofsweb.ofs",
+          "file": "ofsweb-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-1.0.0/ofsweb-1.0.0.tar.gz",
+          "sha256": "52b4ba02ab3f8ecb7316bf993e1f429ac10b7891517407140952b3c925529521",
+          "size": 28299,
           "deps": {
             "regex": "^0.1.0"
           }
