@@ -7178,8 +7178,8 @@
         "sql"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -7205,6 +7205,19 @@
           "deps": {
             "hmac": "^0.1.0",
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/mysql.ofs",
+          "file": "mysql-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mysql-0.1.2/mysql-0.1.2.tar.gz",
+          "sha256": "baf7223b02545f3ce3b1266ede115973597d6385ba8912e7f92214fc19e44c4b",
+          "size": 11454,
+          "deps": {
+            "hmac": "^1.0.0",
+            "codificacao": "^1.0.0"
           }
         }
       }
