@@ -7020,6 +7020,38 @@
           }
         }
       }
+    },
+    {
+      "name": "llm-cliente",
+      "description": "Conversa com modelos de linguagem pela API chat completions, em provedores e servidores locais",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "llm",
+        "ia",
+        "chat",
+        "api",
+        "json"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/llm_cliente.ofs",
+          "file": "llm-cliente-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-llm-cliente-0.1.0/llm-cliente-0.1.0.tar.gz",
+          "sha256": "f6c97a68f77cd538ac88383b2d468c1d4b714fc5a681e4dc1574c996fa8ed734",
+          "size": 7222,
+          "deps": {
+            "https-cliente": "^0.1.1",
+            "json-resposta": "^0.1.0"
+          }
+        }
+      }
     }
   ]
 }
