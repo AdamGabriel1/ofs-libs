@@ -3149,8 +3149,8 @@
         "network"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3163,6 +3163,19 @@
           "size": 11226,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/smtp_cliente.ofs",
+          "file": "smtp-cliente-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-smtp-cliente-0.1.1/smtp-cliente-0.1.1.tar.gz",
+          "sha256": "798e765c339bf25524ec9826c0fd351c1144b9e1385d7883e256afea0f4dc063",
+          "size": 11543,
+          "deps": {
+            "codificacao": "^0.2.0",
+            "ofsweb": "^0.1.1"
           }
         }
       }
