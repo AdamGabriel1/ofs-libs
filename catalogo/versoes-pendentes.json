@@ -383,5 +383,10 @@
     "name": "zip",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
+  },
+  {
+    "name": "estatistica",
+    "versao": "0.1.1",
+    "motivo": "publicacao apos o merge"
   }
 ]
