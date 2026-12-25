@@ -1,0 +1,6 @@
+2026-12-04T10:00:00 INFO "iniciado" porta=8080
+2026-12-04T10:00:01 WARN "disco quase cheio" uso=91
+lixo sem nivel
+2026-12-04T10:00:02 ERROR "falhou" caminho="C:\dados\x" motivo="arquivo ausente"
+2026-12-04T10:00:03 DEBUG lido C:\tmp\a.txt de "origem" n=3
+2026-12-04T10:00:04 INFO fim

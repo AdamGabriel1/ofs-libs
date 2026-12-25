@@ -1,0 +1,46 @@
+attach {F:../lib/ofslog.ofs}
+attach {F:../lib/ofsprop.ofs}
+
+// Propriedades do ofslog, com entradas aleatorias de semente fixa.
+core main() {
+    // start zera a contagem: tem que vir antes de qualquer check
+    ofsprop.start(42);
+
+    // 1. todo nivel sai com nome e volta igual
+    forge niveis: Array<stone> = [10, 20, 30, 40];
+    cycle (n in niveis) {
+        ofsprop.check("nome->nivel->nome", ofslog.parse_level(ofslog.level_name(n)) == n, "nivel=" + n);
+    }
+
+    // 2. linha gerada tem nivel recuperavel, mesmo com mensagem e campos aleatorios
+    cycle (fog i = 0; i < 300; i++) {
+        forge nivel = niveis[ofsprop.int_in(0, 3)];
+        forge msg = "m" + ofsprop.text(12);
+        forge valor = ofsprop.text(10);
+        forge linha = ofslog.line(nivel, "2026", msg, ofslog.field("v", valor));
+        ofsprop.check("linha tem nivel", ofslog.level_of_line(linha) == nivel, linha);
+    }
+
+    // 3. campo com valor vazio ou com espaco vem entre aspas
+    ofsprop.check("valor vazio entre aspas", ofslog.field("k", "") == " k=\"\"", "k vazio");
+    ofsprop.check("valor com espaco entre aspas", ofslog.field("k", "a b") == " k=\"a b\"", "k=a b");
+    ofsprop.check("aspas internas viram apostrofo", ofslog.field("k", "say \"x\"") == " k=\"say 'x'\"", "aspas");
+
+    // 3b. mensagem sempre entre aspas, mesmo com '=' e espaco (logexport depende disso)
+    ofsprop.check("msg com = e espaco entre aspas", ofslog.line(ofslog.WARN, "-", "conexao x=1 falhou", "") == "- WARN \"conexao x=1 falhou\"", "conexao x=1 falhou");
+    ofsprop.check("msg vazia entre aspas", ofslog.line(ofslog.WARN, "-", "", "") == "- WARN \"\"", "vazia");
+
+    // 4. linha sem nivel valido devolve 0
+    ofsprop.check("sem nivel", ofslog.level_of_line("so-uma-palavra") == 0, "so-uma-palavra");
+    ofsprop.check("nivel desconhecido", ofslog.level_of_line("ts FOO msg") == 0, "FOO");
+
+    // 5. filtro de nivel: minimo WARN nao emite INFO
+    ofslog.set_level(ofslog.WARN);
+    ofsprop.check("INFO filtrado com min WARN", ofslog.enabled(ofslog.INFO) == false, "INFO");
+    ofsprop.check("WARN emitido com min WARN", ofslog.enabled(ofslog.WARN) == true, "WARN");
+    ofslog.info("nao deve aparecer");
+    ofslog.warn("deve aparecer");
+    ofslog.set_level(ofslog.INFO);
+
+    echo("saida: " + ofsprop.report("ofslog"));
+}
