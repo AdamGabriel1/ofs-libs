@@ -2371,8 +2371,8 @@
         "data-format"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -2383,6 +2383,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xml-0.1.0/xml-0.1.0.tar.gz",
           "sha256": "72aa4a0ce2fd44e91d58b36576b3a751ec1386c1a66010d1f67a4c8993e942b2",
           "size": 8121
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/xml.ofs",
+          "file": "xml-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xml-1.0.0/xml-1.0.0.tar.gz",
+          "sha256": "97bd8c6dfe88846106cbcacdebff88eb7946c4f8bb708938ccfe7e68628459ed",
+          "size": 8112
         }
       }
     },
