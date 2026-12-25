@@ -1416,8 +1416,8 @@
         "encoding"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1428,6 +1428,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hex-0.1.0/hex-0.1.0.tar.gz",
           "sha256": "e5f7965b1f1dab2a50c96d8791b40ef1946f7542a8fcca9763213f945f028664",
           "size": 5785
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/hex.ofs",
+          "file": "hex-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hex-0.1.1/hex-0.1.1.tar.gz",
+          "sha256": "87594f378c1ac24560a3999f86fc525a7c0702f143f6a51dc9db82a8c93234aa",
+          "size": 5887
         }
       }
     },
