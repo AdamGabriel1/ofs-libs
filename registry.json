@@ -8135,8 +8135,8 @@
         "relatorio"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -8149,6 +8149,18 @@
           "size": 8574,
           "deps": {
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/xlsx.ofs",
+          "file": "xlsx-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xlsx-0.1.1/xlsx-0.1.1.tar.gz",
+          "sha256": "976f992573b8fe98cb6a232afb5a16154051411d853410e6acfb24a02ae032cd",
+          "size": 8577,
+          "deps": {
+            "xml": "^1.0.0"
           }
         }
       }
