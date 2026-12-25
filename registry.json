@@ -6308,8 +6308,8 @@
         "sigv4"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6326,6 +6326,22 @@
             "https-cliente": "^0.1.1",
             "url": "^0.1.1",
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/s3.ofs",
+          "file": "s3-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-s3-0.1.1/s3-0.1.1.tar.gz",
+          "sha256": "4341b80992160aae0fbcccc000f1fc098d7a60b821b2f73ab64761f2aba16427",
+          "size": 9063,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "hmac": "^1.0.0",
+            "https-cliente": "^0.1.1",
+            "url": "^1.0.0",
+            "xml": "^1.0.0"
           }
         }
       }
