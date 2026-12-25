@@ -7,7 +7,7 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 ### Repositório
 
 - `postgres`, `s3` e `webhook` não instalavam pelo Quarry: pediam `codificacao ^0.2.0` junto de `hmac`, que pedia `^0.1.0`. `tools/verifica_pacotes.py` passa a acusar faixa que não aceita a versão atual.
-- 41 pacotes ganham versão nova: em 33 deles o código do repositório já era diferente do publicado, e quem instalava recebia a versão antiga. A CI passa a comparar `lib/` com a release (`tools/verifica_releases.py`).
+- 41 pacotes ganham versão nova, já publicada: em 33 deles o código do repositório já era diferente do publicado, e quem instalava recebia a versão antiga. A CI passa a comparar `lib/` com a release (`tools/verifica_releases.py`).
 - `tools/verifica_pacotes.py` acusa pacote usado em `lib/` e não declarado em `[deps]`. Corrigido em `fila-trabalhos`, `mysql`, `proptest`, `smtp-cliente` e `totp`.
 - `tools/publica.sh` publica também versão nova de pacote já registrado.
 - A lista de pacotes do `README.md` é gerada por `tools/gera_status.py`, por categoria (`catalogo/categorias.json`), e conferida pela CI.

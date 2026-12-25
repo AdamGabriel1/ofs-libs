@@ -375,10 +375,11 @@
     "name": "cli",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -448,10 +449,11 @@
     "name": "compressao",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -520,10 +522,11 @@
     "name": "cron",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -544,10 +547,11 @@
     "name": "csv",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -580,10 +584,11 @@
     "name": "datas",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -616,10 +621,11 @@
     "name": "diff",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -652,11 +658,12 @@
     "name": "dns",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -677,10 +684,11 @@
     "name": "docsite",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -701,10 +709,11 @@
     "name": "ed25519",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -833,10 +842,11 @@
     "name": "fila-trabalhos",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -977,10 +987,11 @@
     "name": "glob",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1097,10 +1108,11 @@
     "name": "hmac",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1267,10 +1279,11 @@
     "name": "ini",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1374,21 +1387,24 @@
   {
     "name": "jwks",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "Pacote novo; falta publicar a release assinada."
-  },
-  {
-    "name": "jwt",
-    "versao_claim": "0.1.1",
     "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
     "versoes_publicadas": [
       "0.1.0"
+    ],
+    "licenca": "Apache-2.0",
+    "motivo": ""
+  },
+  {
+    "name": "jwt",
+    "versao_claim": "0.1.1",
+    "situacao": "publicado",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
+    "versoes_publicadas": [
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1433,6 +1449,19 @@
     "name": "link-codigo",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
+    "versoes_publicadas": [
+      "0.1.0",
+      "0.1.1"
+    ],
+    "licenca": "Apache-2.0",
+    "motivo": ""
+  },
+  {
+    "name": "llm-cliente",
+    "versao_claim": "0.1.0",
+    "situacao": "publicado",
     "canal_latest": "0.1.0",
     "canal_beta": "0.1.0",
     "versoes_publicadas": [
@@ -1442,23 +1471,14 @@
     "motivo": ""
   },
   {
-    "name": "llm-cliente",
-    "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
-    "licenca": "Apache-2.0",
-    "motivo": "Pacote novo; falta publicar a release assinada."
-  },
-  {
     "name": "log",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1479,10 +1499,11 @@
     "name": "lru",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1527,10 +1548,11 @@
     "name": "markdown",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1562,12 +1584,14 @@
   {
     "name": "mcp",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo; falta publicar a release assinada."
+    "motivo": ""
   },
   {
     "name": "memcached",
@@ -1609,11 +1633,12 @@
     "name": "migra",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1694,10 +1719,11 @@
     "name": "multipart",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1706,10 +1732,11 @@
     "name": "mysql",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -1717,12 +1744,14 @@
   {
     "name": "nats",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo; falta publicar a release assinada."
+    "motivo": ""
   },
   {
     "name": "negociacao-http",
@@ -1849,10 +1878,11 @@
     "name": "ofsweb",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2089,10 +2119,11 @@
     "name": "postgres",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2125,10 +2156,11 @@
     "name": "proptest",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2222,11 +2254,12 @@
     "name": "ratelimit",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2247,10 +2280,11 @@
     "name": "redis",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2259,10 +2293,11 @@
     "name": "regex",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2283,11 +2318,12 @@
     "name": "retry",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2355,22 +2391,25 @@
   {
     "name": "scrypt",
     "versao_claim": "0.1.0",
-    "situacao": "fora do registro",
-    "canal_latest": "",
-    "canal_beta": "",
-    "versoes_publicadas": [],
+    "situacao": "publicado",
+    "canal_latest": "0.1.0",
+    "canal_beta": "0.1.0",
+    "versoes_publicadas": [
+      "0.1.0"
+    ],
     "licenca": "Apache-2.0",
-    "motivo": "Pacote novo; falta publicar a release assinada."
+    "motivo": ""
   },
   {
     "name": "semver",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2379,10 +2418,11 @@
     "name": "senha",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2403,10 +2443,11 @@
     "name": "sha512",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2427,10 +2468,11 @@
     "name": "slug",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2439,10 +2481,11 @@
     "name": "smtp-cliente",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2499,11 +2542,12 @@
     "name": "sqlcli",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2548,10 +2592,11 @@
     "name": "static",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2621,10 +2666,11 @@
     "name": "templates",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2705,10 +2751,11 @@
     "name": "toml",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2729,10 +2776,11 @@
     "name": "totp",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2801,11 +2849,12 @@
     "name": "url",
     "versao_claim": "0.1.2",
     "situacao": "publicado",
-    "canal_latest": "0.1.1",
-    "canal_beta": "0.1.1",
+    "canal_latest": "0.1.2",
+    "canal_beta": "0.1.2",
     "versoes_publicadas": [
       "0.1.0",
-      "0.1.1"
+      "0.1.1",
+      "0.1.2"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2814,10 +2863,11 @@
     "name": "uuid",
     "versao_claim": "0.1.1",
     "situacao": "publicado",
-    "canal_latest": "0.1.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.1.1",
+    "canal_beta": "0.1.1",
     "versoes_publicadas": [
-      "0.1.0"
+      "0.1.0",
+      "0.1.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""
@@ -2862,11 +2912,12 @@
     "name": "websocket",
     "versao_claim": "0.2.1",
     "situacao": "publicado",
-    "canal_latest": "0.2.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.2.1",
+    "canal_beta": "0.2.1",
     "versoes_publicadas": [
       "0.1.0",
-      "0.2.0"
+      "0.2.0",
+      "0.2.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""

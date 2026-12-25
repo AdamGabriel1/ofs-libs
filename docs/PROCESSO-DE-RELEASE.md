@@ -2,7 +2,7 @@
 
 Use esta lista ao publicar um pacote novo ou uma nova versão. Cada passo diz o que conferir antes de seguir.
 
-A partir daqui, `tools/publica.sh <pacote>` faz os passos 3 a 5 (empacotar, assinar, conferir a assinatura, criar a release, atualizar `registry.json` e assiná-lo). Use-o em vez de montar os comandos à mão. Ele não faz commit, não roda `gera_status.py` e não cria release para nova versão de pacote já registrado (ver passo 5).
+A partir daqui, `tools/publica.sh <pacote>` faz os passos 3 a 5 (empacotar, assinar, conferir a assinatura, criar a release, atualizar `registry.json` e assiná-lo). Use-o em vez de montar os comandos à mão. Ele não faz commit nem roda `gera_status.py` (ver passo 5).
 
 1. **Código e testes**
    - Alterações em `pacotes/<nome>/`. Nenhum arquivo copiado de terceiros sem entrada no `NOTICE`.
