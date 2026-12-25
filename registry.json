@@ -832,8 +832,8 @@
         "tempo"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -852,6 +852,15 @@
           "file": "datas-0.1.1.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-datas-0.1.1/datas-0.1.1.tar.gz",
           "sha256": "95a8c33c9fbed3933b123ad026aa6a83228fa8861e61ed1eb6b0223475bb66f2",
+          "size": 5830
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/datas.ofs",
+          "file": "datas-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-datas-1.0.0/datas-1.0.0.tar.gz",
+          "sha256": "08f66ac0f6e845237021140214e30756555a96370e215e6716fc14ed94008b1e",
           "size": 5830
         }
       }
