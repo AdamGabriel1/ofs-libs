@@ -902,8 +902,8 @@
         "deflate"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -914,6 +914,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-compressao-0.1.0/compressao-0.1.0.tar.gz",
           "sha256": "99999b64fceed8b8e4503fb89739cbf618664d56eb230127e939036a1351582f",
           "size": 11341
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/compressao.ofs",
+          "file": "compressao-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-compressao-0.1.1/compressao-0.1.1.tar.gz",
+          "sha256": "50551e30eef52b8eb47d53d0634c62d5613282fb11e6291e16d2070939f7c1e0",
+          "size": 15381
         }
       }
     },
