@@ -1550,8 +1550,8 @@
         "dotenv"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1562,6 +1562,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-env-0.1.0/env-0.1.0.tar.gz",
           "sha256": "55ff9a8b29510d6794238d75872fd342aa270cb1ff773455d44d6d9831abf442",
           "size": 6069,
+          "deps": {
+            "ini": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/env.ofs",
+          "file": "env-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-env-0.1.1/env-0.1.1.tar.gz",
+          "sha256": "9d999809032465f3d729cd8fad78e725f4120fa5f52254f385ac74b332af7095",
+          "size": 6483,
           "deps": {
             "ini": "^0.1.0"
           }
