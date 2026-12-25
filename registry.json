@@ -7247,8 +7247,8 @@
         "rede"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -7273,6 +7273,18 @@
           "size": 6577,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ntp.ofs",
+          "file": "ntp-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ntp-0.1.2/ntp-0.1.2.tar.gz",
+          "sha256": "bc573969c168ef70c50e3c93780c2634cfd871e8d938da904fa4b730131b4bcd",
+          "size": 6578,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }

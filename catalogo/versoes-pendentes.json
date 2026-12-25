@@ -1,10 +1,5 @@
 [
   {
-    "name": "ntp",
-    "versao": "0.1.2",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "oauth2",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
