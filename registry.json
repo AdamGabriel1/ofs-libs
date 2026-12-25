@@ -2386,8 +2386,8 @@
         "shrink"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2398,6 +2398,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-proptest-0.1.0/proptest-0.1.0.tar.gz",
           "sha256": "44c6c200e7bd4cfbf11eccbc4a3edc4a69b9f41e9ec9228bff55e544558c5fbb",
           "size": 6292
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/proptest.ofs",
+          "file": "proptest-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-proptest-0.1.1/proptest-0.1.1.tar.gz",
+          "sha256": "0743a275ae664ccc8bdf4d2ba9a3632d5133a7b03f65e627e4f9641e7ad1561c",
+          "size": 6824,
+          "deps": {
+            "random": "^0.1.0"
+          }
         }
       }
     },
