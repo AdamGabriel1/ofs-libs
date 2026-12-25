@@ -1135,8 +1135,8 @@
         "database"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1156,6 +1156,19 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sqlcli-0.1.1/sqlcli-0.1.1.tar.gz",
           "sha256": "9b5bc32fbec97d84cf10d02932a1f318e6b0467e0d2fb4e769d56929109da8dc",
           "size": 3756,
+          "deps": {
+            "migra": "^0.1.0",
+            "cli": "^0.1.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/sqlcli.ofs",
+          "file": "sqlcli-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sqlcli-0.1.2/sqlcli-0.1.2.tar.gz",
+          "sha256": "3edea08ac50ae61841407c82e5f0b4dfdb2211339ce18b0dc6b8b4550a621b62",
+          "size": 8008,
           "deps": {
             "migra": "^0.1.0",
             "cli": "^0.1.0"
