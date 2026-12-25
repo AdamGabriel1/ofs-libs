@@ -1,10 +1,5 @@
 [
   {
-    "name": "ofsweb-app",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "openapi",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"

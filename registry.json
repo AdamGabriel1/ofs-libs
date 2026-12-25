@@ -5049,8 +5049,8 @@
         "sessao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5065,6 +5065,21 @@
             "csrf": "^0.1.0",
             "form-urlencoded": "^0.1.0",
             "ofsweb": "^0.1.0",
+            "templates": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ofsweb_app.ofs",
+          "file": "ofsweb-app-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-app-0.1.1/ofsweb-app-0.1.1.tar.gz",
+          "sha256": "34d57573c9da722a436e93c05d462c58d964b37f28e1eac82302d8b943a3b8d1",
+          "size": 9827,
+          "deps": {
+            "csrf": "^0.1.0",
+            "form-urlencoded": "^0.1.0",
+            "ofsweb": "^1.0.0",
             "templates": "^0.1.0"
           }
         }
