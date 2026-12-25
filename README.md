@@ -13,7 +13,7 @@ Cada biblioteca fica em `pacotes/<nome>/` com `lib/` (código), `tests/run.sh` (
 
 | Pacote | Status | O que é | Pasta | Testes |
 |---|---|---|---|---|
-| `ofsweb` | publicado, 0.1.0 (beta) | Microframework HTTP para OFS. Fonte também em AdamGabriel1/ofsweb | `pacotes/ofsweb/` | (no projeto de origem) |
+| `ofsweb` | publicado, 0.1.0 (beta) | Microframework HTTP para OFS | `pacotes/ofsweb/` | `bash pacotes/ofsweb/tests/run.sh` |
 | `pcombinator` | publicado, 0.1.0 (beta) | Parser combinators | `pacotes/pcombinator/` | `bash pacotes/pcombinator/tests/run.sh` |
 | `regex` | publicado, 0.1.0 (beta) | Expressões regulares sem retrocesso (Thompson + Pike) | `pacotes/regex/` | `bash pacotes/regex/tests/run.sh` |
 | `compressao` | publicado, 0.1.0 (beta) | DEFLATE, zlib, gzip, Adler-32 e CRC-32. Interop precisa de `python3` | `pacotes/compressao/` | `bash pacotes/compressao/tests/run.sh` |
@@ -226,6 +226,11 @@ publica `catalogo/documentacao.json` junto com o site. Para ativar a
 publicação, selecione **GitHub Actions** em **Settings → Pages → Source**.
 Na prévia local, gere a referência quando quiser com
 `python3 tools/gera_docs.py` e o OFS instalado.
+
+## Projetos incorporados
+
+- `pacotes/ofsweb/` é o código oficial do ofsweb, com a documentação e o histórico do antigo repositório `ofsweb`. Não há mais espelho para sincronizar.
+- `legado/ofs-logging/` e `legado/ofs-proptest-shrink/` guardam os antigos repositórios, com histórico. Funcionam, mas para uso novo prefira os pacotes `log` e `proptest`. Não são publicados no registro.
 
 ## Publicar um pacote novo
 

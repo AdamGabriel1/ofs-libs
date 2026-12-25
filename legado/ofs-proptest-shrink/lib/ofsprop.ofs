@@ -1,0 +1,307 @@
+// ofsprop: testes com propriedades para OFS.
+// Gera entradas aleatorias com semente fixa (reproduzivel) e conta casos e falhas.
+// Extensao: shrinking de inteiros e listas, e saida JSON (ofsprop.json(true)).
+// A API da versao original (start, int_in, text, check, report) foi mantida.
+//
+// Uso tipico (sem shrinking):
+//   ofsprop.start(42);
+//   cycle (fog i = 0; i < 500; i++) {
+//       forge n = ofsprop.int_in(-100, 100);
+//       ofsprop.check("dobro e par", (n * 2) % 2 == 0, "n=" + n);
+//   }
+//   ofsprop.report("aritmetica");
+//
+// Uso com shrinking: o chamador roda a propriedade em cada candidato.
+//   forge x = 873;                      // contraexemplo que falhou
+//   ofsprop.shrink_int_begin(x);
+//   while (ofsprop.shrink_next()) {
+//       ofsprop.shrink_feedback(!(ofsprop.shrink_value() < 10));  // true = ainda falha
+//   }
+//   ofsprop.counterexample("x < 10", ofsprop.shrink_result());   // 10
+
+attach {random}
+
+namespace ofsprop {
+    bast ALPHABET: obsidian = "abcXYZ 019=\"-_.";
+
+    fog checks: stone = 0;
+    fog failures: stone = 0;
+    fog json_out: bool = false;
+
+    // estado do shrinking: modo 0 nenhum, 1 inteiro, 2 lista
+    fog sh_mode: stone = 0;
+    fog sh_fail: stone = 0;     // menor valor que ainda falha (inteiro)
+    fog sh_pass: stone = 0;     // maior/menor valor conhecido que passa
+    fog sh_pending: stone = 0;  // candidato inteiro em teste
+    fog sh_stage: stone = 0;    // 0 testa o zero, 1 bisseccao, 2 fim
+    fog sh_steps: stone = 0;    // candidatos avaliados
+    fog sh_list: Array<stone> = [];
+    fog sh_k: stone = 0;        // tamanho do bloco removido na lista
+    fog sh_i: stone = 0;        // posicao do bloco removido
+    fog sh_j: stone = 0;        // indice do elemento em shrink
+    fog sh_phase: stone = 0;    // 0 remove blocos, 1 encolhe elementos, 2 fim
+    fog sh_elem: bool = false;  // ha bisseccao em andamento no elemento j
+
+    vein start(seed: stone) -> void {
+        random.seed(seed);
+        checks = 0;
+        failures = 0;
+    }
+
+    // true: saida em JSON (uma linha por evento); false: texto (padrao)
+    vein json(on: bool) -> void {
+        json_out = on;
+    }
+
+    vein int_in(lo: stone, hi: stone) -> stone {
+        return random.int(lo, hi);
+    }
+
+    // texto aleatorio de 0 a maxlen caracteres, de um alfabeto com espacos, aspas e '='
+    vein text(maxlen: stone) -> obsidian {
+        forge n = random.int(0, maxlen);
+        forge out = "";
+        forge k = ofs_str_len(ALPHABET);
+        cycle (fog i = 0; i < n; i++) {
+            forge j = random.int(0, k - 1);
+            out = out + ofs_str_substr(ALPHABET, j, 1);
+        }
+        return out;
+    }
+
+    // escapa um texto para JSON (aspas, barra, quebra de linha e tab)
+    vein _jstr(s: obsidian) -> obsidian {
+        forge n = ofs_str_len(s);
+        forge out = "\"";
+        forge i = 0;
+        while (i < n) {
+            forge c = ofs_str_char_at(s, i);
+            if (c == 34) { out = out + "\\\""; }
+            else if (c == 92) { out = out + "\\\\"; }
+            else if (c == 10) { out = out + "\\n"; }
+            else if (c == 9) { out = out + "\\t"; }
+            else { out = out + ofs_str_substr(s, i, 1); }
+            i = i + 1;
+        }
+        return out + "\"";
+    }
+
+    // registra um caso; ok = resultado da propriedade, example = descricao do caso
+    vein check(name: obsidian, ok: bool, example: obsidian) -> void {
+        checks = checks + 1;
+        if (!ok) {
+            failures = failures + 1;
+            if (failures == 1) {
+                if (json_out) {
+                    echo("{\"propriedade\":" + _jstr(name) + ",\"falha\":" + _jstr(example) + "}");
+                } else {
+                    echo("  falha em \"" + name + "\" com caso: " + example);
+                }
+            }
+        }
+    }
+
+    // imprime o resumo e devolve o numero de falhas
+    vein report(name: obsidian) -> stone {
+        if (json_out) {
+            echo("{\"propriedade\":" + _jstr(name) + ",\"casos\":" + checks + ",\"falhas\":" + failures + "}");
+        } else {
+            echo(name + ": " + checks + " casos, " + failures + " falhas");
+        }
+        return failures;
+    }
+
+    // imprime um contraexemplo inteiro (ja reduzido)
+    vein counterexample(name: obsidian, value: stone) -> void {
+        if (json_out) {
+            echo("{\"propriedade\":" + _jstr(name) + ",\"contraexemplo\":" + value + "}");
+        } else {
+            echo("  contraexemplo minimo de \"" + name + "\": " + value);
+        }
+    }
+
+    // imprime um contraexemplo lista (ja reduzida)
+    vein counterexample_list(name: obsidian, xs: Array<stone>) -> void {
+        forge n = ofs_array_len(xs);
+        forge body = "";
+        forge i = 0;
+        while (i < n) {
+            if (i > 0) { body = body + ","; }
+            body = body + ofs_array_get(xs, i);
+            i = i + 1;
+        }
+        if (json_out) {
+            echo("{\"propriedade\":" + _jstr(name) + ",\"contraexemplo\":[" + body + "]}");
+        } else {
+            echo("  contraexemplo minimo de \"" + name + "\": [" + body + "]");
+        }
+    }
+
+    // ---- shrinking de inteiro (busca binaria em direcao ao zero) ----
+
+    vein _int_init(x: stone) -> void {
+        sh_fail = x;
+        sh_pass = 0;
+        sh_pending = 0;
+        sh_stage = 0;
+        if (x == 0) { sh_stage = 2; }
+    }
+
+    // prepara o proximo candidato inteiro; false quando nao ha mais
+    vein _int_next() -> bool {
+        if (sh_stage == 0) {
+            sh_pending = 0;
+            return true;
+        }
+        if (sh_stage == 1) {
+            forge d = sh_fail - sh_pass;
+            if (d < 0) { d = -d; }
+            if (d <= 1) {
+                sh_stage = 2;
+                return false;
+            }
+            sh_pending = sh_pass + (sh_fail - sh_pass) / 2;
+            return true;
+        }
+        return false;
+    }
+
+    vein _int_feedback(still_fails: bool) -> void {
+        sh_steps = sh_steps + 1;
+        if (sh_stage == 0) {
+            if (still_fails) {
+                sh_fail = 0;
+                sh_stage = 2;
+            } else {
+                sh_pass = 0;
+                sh_stage = 1;
+            }
+            return;
+        }
+        if (still_fails) { sh_fail = sh_pending; } else { sh_pass = sh_pending; }
+    }
+
+    // inicia a reducao de um inteiro que falhou; o chamador testa os candidatos
+    vein shrink_int_begin(x: stone) -> void {
+        sh_mode = 1;
+        sh_steps = 0;
+        _int_init(x);
+    }
+
+    // inicia a reducao de uma lista que falhou (copia a lista)
+    vein shrink_list_begin(xs: Array<stone>) -> void {
+        sh_mode = 2;
+        sh_steps = 0;
+        sh_list = [];
+        forge n = ofs_array_len(xs);
+        cycle (fog i = 0; i < n; i++) { ofs_array_push(sh_list, ofs_array_get(xs, i)); }
+        sh_k = n;
+        sh_i = 0;
+        sh_j = 0;
+        sh_phase = 0;
+        sh_elem = false;
+    }
+
+    // avanca para o proximo candidato; false quando a reducao terminou
+    vein shrink_next() -> bool {
+        if (sh_mode == 1) { return _int_next(); }
+        if (sh_mode != 2) { return false; }
+        forge n = ofs_array_len(sh_list);
+        while (true) {
+            if (sh_phase == 0) {
+                if (sh_k >= 1 && sh_i + sh_k <= n) { return true; }
+                if (sh_k > 1) {
+                    sh_k = sh_k / 2;
+                    sh_i = 0;
+                } else {
+                    sh_phase = 1;
+                    sh_j = 0;
+                    sh_elem = false;
+                }
+            } else if (sh_phase == 1) {
+                if (sh_j >= n) {
+                    sh_phase = 2;
+                    return false;
+                }
+                if (!sh_elem) {
+                    _int_init(ofs_array_get(sh_list, sh_j));
+                    sh_elem = true;
+                }
+                if (_int_next()) { return true; }
+                sh_list = _set_at(sh_list, sh_j, sh_fail);
+                sh_j = sh_j + 1;
+                sh_elem = false;
+            } else {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    // copia xs trocando o elemento i por v
+    vein _set_at(xs: Array<stone>, i: stone, v: stone) -> Array<stone> {
+        forge out: Array<stone> = [];
+        forge n = ofs_array_len(xs);
+        cycle (fog k = 0; k < n; k++) {
+            if (k == i) { ofs_array_push(out, v); } else { ofs_array_push(out, ofs_array_get(xs, k)); }
+        }
+        return out;
+    }
+
+    // valor inteiro do candidato atual (modo inteiro)
+    vein shrink_value() -> stone {
+        return sh_pending;
+    }
+
+    // preenche out com o candidato atual da lista (remove um bloco, ou troca um elemento)
+    vein shrink_list(out: Array<stone>) -> void {
+        forge n = ofs_array_len(sh_list);
+        if (sh_phase == 0) {
+            cycle (fog k = 0; k < n; k++) {
+                if (k < sh_i || k >= sh_i + sh_k) { ofs_array_push(out, ofs_array_get(sh_list, k)); }
+            }
+        } else {
+            cycle (fog k = 0; k < n; k++) {
+                if (k == sh_j) { ofs_array_push(out, sh_pending); } else { ofs_array_push(out, ofs_array_get(sh_list, k)); }
+            }
+        }
+    }
+
+    // informa se o candidato atual ainda falha a propriedade (true) ou passa (false)
+    vein shrink_feedback(still_fails: bool) -> void {
+        if (sh_mode == 1) {
+            _int_feedback(still_fails);
+            return;
+        }
+        if (sh_mode != 2) { return; }
+        sh_steps = sh_steps + 1;
+        if (sh_phase == 0) {
+            if (still_fails) {
+                // remove o bloco de fato: a lista passa a ser o candidato
+                forge out: Array<stone> = [];
+                shrink_list(out);
+                sh_list = out;
+            } else {
+                sh_i = sh_i + 1;
+            }
+        } else if (sh_phase == 1) {
+            _int_feedback(still_fails);
+        }
+    }
+
+    // menor inteiro que ainda falha (modo inteiro)
+    vein shrink_result() -> stone {
+        return sh_fail;
+    }
+
+    // menor lista que ainda falha (modo lista)
+    vein shrink_result_list(out: Array<stone>) -> void {
+        forge n = ofs_array_len(sh_list);
+        cycle (fog k = 0; k < n; k++) { ofs_array_push(out, ofs_array_get(sh_list, k)); }
+    }
+
+    // numero de candidatos avaliados na ultima reducao
+    vein shrink_steps() -> stone {
+        return sh_steps;
+    }
+}

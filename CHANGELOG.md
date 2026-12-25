@@ -4,6 +4,11 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ## Não lançado
 
+### Repositório
+
+- `pacotes/ofsweb/` passa a ser o código oficial do ofsweb; o repositório separado e o `tools/sincroniza_ofsweb.sh` deixam de ser necessários.
+- `ofs-logging` e `ofs-proptest-shrink` entram em `legado/`, com histórico.
+
 ### Pacotes
 
 - Novo pacote `pix` 0.1.0, ainda não publicado: codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code.
