@@ -6,19 +6,31 @@ Sai com 1 se houver erro. Por pacote:
   - registro: pacote declarado em registry.json precisa ter pasta em pacotes/ (erro);
     pasta fora do registro e fora de catalogo/nao-registrados.json (aviso);
   - ofs.claim: existe (erro), tem name/version/main/license (erro) e bate com o registro (erro);
+  - todo pacote usado por attach em lib/ está em [deps] (erro): sem isso o Quarry não o instala junto;
+  - a faixa de cada dependência aceita a versão dela no repositório (erro): faixas velhas dão conflito na instalação;
   - README.md e LICENSE existem (erro);
   - tests/ existe (aviso).
 Não altera nenhum arquivo de pacote.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from valida_registro import le_claim, pendentes  # noqa: E402
+from valida_registro import compativel, le_claim, pendentes  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 CAMPOS_CLAIM = ("name", "version", "main", "license")
+# attach {nome} destes vale o módulo da stdlib, não o pacote de mesmo nome
+NOMES_DA_STDLIB = {"json", "random", "regex", "sqlite", "zip"}
+
+
+def deps_faltando(pasta: Path, nomes: set[str], declaradas: set[str]) -> list[str]:
+    fonte = "\n".join(f.read_text(encoding="utf-8") for f in sorted((pasta / "lib").rglob("*.ofs")))
+    usados = set(re.findall(r"^attach \{F:\.\./\.\./([\w-]+)/", fonte, re.M))
+    usados |= {n.replace("_", "-") for n in re.findall(r"^attach \{(\w+)\}", fonte, re.M) if n not in NOMES_DA_STDLIB}
+    return sorted((usados & nomes) - declaradas - {pasta.name})
 
 
 def verifica(raiz: Path = RAIZ) -> list[tuple[str, str, list[str]]]:
@@ -31,6 +43,10 @@ def verifica(raiz: Path = RAIZ) -> list[tuple[str, str, list[str]]]:
     nomes = {d.name for d in pastas}
     linhas = []
     esperando = pendentes(raiz)
+    versoes = {}
+    for d in pastas:
+        if (d / "ofs.claim").is_file():
+            versoes[d.name] = le_claim(d / "ofs.claim")[""].get("version", "")
 
     for nome in sorted(set(no_registro) - nomes):
         linhas.append((nome, "erro", ["declarado em registry.json, mas pacotes/ não tem a pasta"]))
@@ -45,7 +61,13 @@ def verifica(raiz: Path = RAIZ) -> list[tuple[str, str, list[str]]]:
             erros.append("falta ofs.claim")
         else:
             try:
-                campos = le_claim(claim)[""]
+                secoes = le_claim(claim)
+                campos = secoes[""]
+                for d in deps_faltando(pasta, nomes, set(secoes.get("deps", {}))):
+                    erros.append(f"usa {d}, mas não o declara em [deps]")
+                for d, faixa in secoes.get("deps", {}).items():
+                    if versoes.get(d) and not compativel(faixa, versoes[d]):
+                        erros.append(f"pede {d} {faixa}, mas o repositório está em {versoes[d]}")
             except ValueError as e:
                 erros.append(str(e))
                 campos = {}

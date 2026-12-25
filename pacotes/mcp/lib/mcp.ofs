@@ -1,0 +1,104 @@
+// mcp: servidor do Model Context Protocol: oferece funcoes do seu programa como ferramentas para assistentes de IA, por entrada e saida padrao.
+// Cobre a parte de ferramentas (tools); nao tem recursos, prompts nem transporte HTTP.
+attach {json}
+attach {F:../../jsonrpc/lib/jsonrpc.ofs}
+
+// erro=true diz ao modelo que a ferramenta falhou, com o motivo em texto
+monolith McpSaida { texto: obsidian  erro: bool }
+monolith McpFerramenta { nome: obsidian  descricao: obsidian  esquema: obsidian  trata: vein(stone) -> McpSaida }
+// falha: uma posicao so, lida por mcp_ultimo_erro. E uma lista porque os metodos guardam uma copia do servidor, e so as listas sao compartilhadas
+monolith McpServidor { nome: obsidian  versao: obsidian  instrucoes: obsidian  ferramentas: Array<McpFerramenta>  falha: Array<obsidian>  rpc: RpcServidor }
+
+// Resposta de uma ferramenta que deu certo.
+vein mcp_texto(texto: obsidian) -> McpSaida { forge r: McpSaida; r.texto = texto; r.erro = false; return r; }
+
+// Resposta de uma ferramenta que falhou. O modelo le o texto e pode corrigir o pedido.
+vein mcp_falha(texto: obsidian) -> McpSaida { forge r: McpSaida; r.texto = texto; r.erro = true; return r; }
+
+// Versao do protocolo: a do cliente, se conhecida; senao a mais nova daqui, e o cliente decide se segue.
+vein _mcp_versao(pedida: obsidian) -> obsidian {
+    if (pedida == "2024-11-05" || pedida == "2025-03-26" || pedida == "2025-06-18") { return pedida; }
+    return "2025-11-25";
+}
+
+vein _mcp_lista(s: McpServidor) -> RpcSaida {
+    forge l: stone = json.arr();
+    cycle (f in s.ferramentas) {
+        forge o: stone = json.obj();
+        json.put(o, "name", json.str(f.nome));
+        json.put(o, "description", json.str(f.descricao));
+        json.put(o, "inputSchema", json.parse(f.esquema));
+        json.push(l, o);
+    }
+    forge r: stone = json.obj();
+    json.put(r, "tools", l);
+    return rpc_certo(r);
+}
+
+vein _mcp_chama(s: McpServidor, p: stone) -> RpcSaida {
+    forge nome: obsidian = json.as_str(json.get(p, "name"));
+    forge args: stone = json.get(p, "arguments");
+    if (args < 0) { args = json.obj(); }
+    if (!json.is_obj(args)) { return rpc_falha(-32602, "arguments precisa ser um objeto"); }
+    cycle (f in s.ferramentas) {
+        if (f.nome == nome) {
+            forge x: McpSaida = mcp_falha("a ferramenta falhou");
+            forge g: vein(stone) -> McpSaida = f.trata;
+            // o detalhe pode ter dados internos: fica no servidor
+            tremor { x = g(args); } catch (e) { s.falha[0] = nome + ": " + e; }
+            forge t: stone = json.obj();
+            json.put(t, "type", json.str("text"));
+            json.put(t, "text", json.str(x.texto));
+            forge l: stone = json.arr();
+            json.push(l, t);
+            forge r: stone = json.obj();
+            json.put(r, "content", l);
+            json.put(r, "isError", json.boolean(x.erro));
+            return rpc_certo(r);
+        }
+    }
+    return rpc_falha(-32602, "ferramenta desconhecida: " + nome);
+}
+
+// Servidor sem ferramentas. `instrucoes`, opcional, explica ao modelo quando usar o servidor.
+vein mcp_novo(nome: obsidian, versao: obsidian, instrucoes: obsidian = "") -> McpServidor {
+    forge s: McpServidor;
+    s.nome = nome; s.versao = versao; s.instrucoes = instrucoes; s.ferramentas = []; s.falha = [""]; s.rpc = rpc_novo();
+    rpc_metodo(s.rpc, "initialize", geode (p: stone) -> RpcSaida {
+        forge r: stone = json.obj();
+        json.put(r, "protocolVersion", json.str(_mcp_versao(json.as_str(json.get(p, "protocolVersion")))));
+        forge cap: stone = json.obj();
+        json.put(cap, "tools", json.obj());
+        json.put(r, "capabilities", cap);
+        forge info: stone = json.obj();
+        json.put(info, "name", json.str(s.nome));
+        json.put(info, "version", json.str(s.versao));
+        json.put(r, "serverInfo", info);
+        if (s.instrucoes != "") { json.put(r, "instructions", json.str(s.instrucoes)); }
+        return rpc_certo(r);
+    });
+    rpc_metodo(s.rpc, "ping", geode (p: stone) -> RpcSaida { return rpc_certo(json.obj()); });
+    rpc_metodo(s.rpc, "tools/list", geode (p: stone) -> RpcSaida { return _mcp_lista(s); });
+    rpc_metodo(s.rpc, "tools/call", geode (p: stone) -> RpcSaida { return _mcp_chama(s, p); });
+    return s;
+}
+
+// Registra uma ferramenta. `esquema` e o JSON Schema dos argumentos, do tipo "object" (quake se nao for). `trata` recebe o no json dos argumentos.
+// Os argumentos vem do modelo e nao sao conferidos contra o esquema: valide dentro de `trata` antes de usar em arquivo, comando ou consulta.
+vein mcp_ferramenta(s: McpServidor, nome: obsidian, descricao: obsidian, esquema: obsidian, trata: vein(stone) -> McpSaida) -> void {
+    if (nome == "") { quake "mcp: ferramenta sem nome"; }
+    if (json.as_str(json.get(json.parse(esquema), "type")) != "object") { quake "mcp: o esquema de " + nome + " precisa ser um JSON Schema do tipo object"; }
+    cycle (f in s.ferramentas) { if (f.nome == nome) { quake "mcp: ferramenta repetida: " + nome; } }
+    forge f: McpFerramenta;
+    f.nome = nome; f.descricao = descricao; f.esquema = esquema; f.trata = trata;
+    ofs_array_push(s.ferramentas, f);
+}
+
+// Falha inesperada mais recente de uma ferramenta, "" se nenhuma. Nao vai para o cliente: registre no seu log.
+vein mcp_ultimo_erro(s: McpServidor) -> obsidian { return s.falha[0]; }
+
+// Trata uma mensagem e devolve o texto da resposta, ou "" se nao houver o que responder. Para testes ou outro transporte.
+vein mcp_trata(s: McpServidor, texto: obsidian) -> obsidian { return rpc_trata(s.rpc, texto); }
+
+// Atende ate o cliente fechar a entrada. Nao use echo no programa: a saida padrao e do protocolo.
+vein mcp_stdio(s: McpServidor) -> bool { return rpc_stdio(s.rpc); }

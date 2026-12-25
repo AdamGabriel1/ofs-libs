@@ -6,33 +6,43 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ### Repositório
 
+- `postgres`, `s3` e `webhook` não instalavam pelo Quarry: pediam `codificacao ^0.2.0` junto de `hmac`, que pedia `^0.1.0`. `tools/verifica_pacotes.py` passa a acusar faixa que não aceita a versão atual.
+- 41 pacotes ganham versão nova: em 33 deles o código do repositório já era diferente do publicado, e quem instalava recebia a versão antiga. A CI passa a comparar `lib/` com a release (`tools/verifica_releases.py`).
+- `tools/verifica_pacotes.py` acusa pacote usado em `lib/` e não declarado em `[deps]`. Corrigido em `fila-trabalhos`, `mysql`, `proptest`, `smtp-cliente` e `totp`.
+- `tools/publica.sh` publica também versão nova de pacote já registrado.
+- A lista de pacotes do `README.md` é gerada por `tools/gera_status.py`, por categoria (`catalogo/categorias.json`), e conferida pela CI.
+- Catálogo: 17 categorias no lugar de 640 tags no filtro; busca, área e ordem ficam na URL; a busca acha nomes de funções; a página do pacote mostra quem o usa e um exemplo.
+- GitHub Pages publica só pelo GitHub Actions.
 - `pacotes/ofsweb/` passa a ser o código oficial do ofsweb; o repositório separado e o `tools/sincroniza_ofsweb.sh` deixam de ser necessários.
 - `ofs-logging` e `ofs-proptest-shrink` entram em `legado/`, com histórico.
 
 ### Pacotes
 
-- Novo pacote `pix` 0.1.0, ainda não publicado: codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code.
-- Novo pacote `boleto` 0.1.0, ainda não publicado: linha digitavel e codigo de barras de boletos bancarios e de arrecadacao, com vencimento e valor.
-- Novo pacote `nfe` 0.1.0, ainda não publicado: chave de acesso de NF-e, NFC-e e CT-e e leitura dos dados principais do XML da NF-e.
-- Novo pacote `codigo-barras` 0.1.0, ainda não publicado: gera EAN-13, EAN-8, Code 128 e ITF (boleto) em SVG ou PNG.
-- Novo pacote `jsonrpc` 0.1.0, ainda não publicado: Servidor e cliente JSON-RPC 2.0, com lotes e transporte por entrada e saida padrao (MCP e LSP).
-- Novo pacote `openapi` 0.1.0, ainda não publicado: gera a descricao OpenAPI 3.1 a partir das rotas do ofsweb e dos esquemas do pacote schema.
-- Novo pacote `oauth2` 0.1.0, ainda não publicado: login com conta de terceiros por OAuth 2.0 (authorization code com PKCE) e renovacao de token.
-- Novo pacote `webhook` 0.1.0, ainda não publicado: assinatura e verificacao de webhooks no padrao Standard Webhooks, com janela contra repeticao.
-- Novo pacote `s3` 0.1.0, ainda não publicado: cliente de armazenamento compativel com S3 (AWS, MinIO, R2): envia, baixa, apaga, lista e assina URLs.
-- Novo pacote `postgres` 0.1.0, ainda não publicado: Cliente PostgreSQL pelo protocolo de rede 3.0: consultas com parametros, transacoes, SCRAM e MD5.
-- Novo pacote `json-pointer` 0.1.0, ainda não publicado: JSON Pointer (RFC 6901) e JSON Patch (RFC 6902) sobre os nos da stdlib json.
-- Novo pacote `cbor` 0.1.0, ainda não publicado: leitura e escrita de CBOR (RFC 8949) sobre Array<stone> de bytes.
-- Novo pacote `protobuf` 0.1.0, ainda não publicado: leitura e escrita do formato binario do Protocol Buffers, campo a campo, sem compilador.
-- Novo pacote `legendas` 0.1.0, ainda não publicado: leitura, escrita, conversao e deslocamento de legendas SRT e WebVTT.
-- Novo pacote `grafico` 0.1.0, ainda não publicado: graficos de linhas e barras em SVG, e sparkline e barras em texto para o terminal.
-- Novo pacote `union-find` 0.1.0, ainda não publicado: conjuntos disjuntos (union-find) com uniao por tamanho e compressao de caminho.
-- Novo pacote `arvore-intervalos` 0.1.0, ainda não publicado: intervalos de inteiros com busca por ponto ou faixa (reservas, agendas, versoes).
-- Novo pacote `hash-consistente` 0.1.0, ainda não publicado: anel de hash consistente para dividir chaves entre servidores, com pesos e copias.
-- Novo pacote `hyperloglog` 0.1.0, ainda não publicado: contagem aproximada de itens distintos com memoria fixa (HyperLogLog).
-- Novo pacote `geo` 0.1.0, ainda não publicado: distancia, rumo e destino entre coordenadas, geohash e ponto em poligono.
-- `http-cliente` 0.1.1 e `https-cliente` 0.1.1, ainda não publicados: aceitam respostas `chunked` e enviam `Content-Length` em PUT e PATCH.
-- `qrcode` 0.1.1, ainda não publicado: volta a compilar com `ofs build`.
+- Novos pacotes 0.1.0: `jwks` (RS256 e ES256 com as chaves do provedor), `scrypt`, `mcp`, `llm-cliente` e `nats`.
+- Segurança: `smtp-cliente` com `tls = "exigir"` seguia sem cifra quando o servidor oferecia STARTTLS; `jwt` aceitava token vencido se houvesse espaço antes do `:` de `exp`. Ver `SEGURANCA-REVISAO.md`.
+- `static` e `ofsweb` servem arquivos binários inteiros.
+- Novo pacote `pix` 0.1.0: codigo copia e cola do Pix (BR Code): gera, le, confere e desenha o QR Code.
+- Novo pacote `boleto` 0.1.0: linha digitavel e codigo de barras de boletos bancarios e de arrecadacao, com vencimento e valor.
+- Novo pacote `nfe` 0.1.0: chave de acesso de NF-e, NFC-e e CT-e e leitura dos dados principais do XML da NF-e.
+- Novo pacote `codigo-barras` 0.1.0: gera EAN-13, EAN-8, Code 128 e ITF (boleto) em SVG ou PNG.
+- Novo pacote `jsonrpc` 0.1.0: Servidor e cliente JSON-RPC 2.0, com lotes e transporte por entrada e saida padrao (MCP e LSP).
+- Novo pacote `openapi` 0.1.0: gera a descricao OpenAPI 3.1 a partir das rotas do ofsweb e dos esquemas do pacote schema.
+- Novo pacote `oauth2` 0.1.0: login com conta de terceiros por OAuth 2.0 (authorization code com PKCE) e renovacao de token.
+- Novo pacote `webhook` 0.1.0: assinatura e verificacao de webhooks no padrao Standard Webhooks, com janela contra repeticao.
+- Novo pacote `s3` 0.1.0: cliente de armazenamento compativel com S3 (AWS, MinIO, R2): envia, baixa, apaga, lista e assina URLs.
+- Novo pacote `postgres` 0.1.0: Cliente PostgreSQL pelo protocolo de rede 3.0: consultas com parametros, transacoes, SCRAM e MD5.
+- Novo pacote `json-pointer` 0.1.0: JSON Pointer (RFC 6901) e JSON Patch (RFC 6902) sobre os nos da stdlib json.
+- Novo pacote `cbor` 0.1.0: leitura e escrita de CBOR (RFC 8949) sobre Array<stone> de bytes.
+- Novo pacote `protobuf` 0.1.0: leitura e escrita do formato binario do Protocol Buffers, campo a campo, sem compilador.
+- Novo pacote `legendas` 0.1.0: leitura, escrita, conversao e deslocamento de legendas SRT e WebVTT.
+- Novo pacote `grafico` 0.1.0: graficos de linhas e barras em SVG, e sparkline e barras em texto para o terminal.
+- Novo pacote `union-find` 0.1.0: conjuntos disjuntos (union-find) com uniao por tamanho e compressao de caminho.
+- Novo pacote `arvore-intervalos` 0.1.0: intervalos de inteiros com busca por ponto ou faixa (reservas, agendas, versoes).
+- Novo pacote `hash-consistente` 0.1.0: anel de hash consistente para dividir chaves entre servidores, com pesos e copias.
+- Novo pacote `hyperloglog` 0.1.0: contagem aproximada de itens distintos com memoria fixa (HyperLogLog).
+- Novo pacote `geo` 0.1.0: distancia, rumo e destino entre coordenadas, geohash e ponto em poligono.
+- `http-cliente` 0.1.1 e `https-cliente` 0.1.1: aceitam respostas `chunked` e enviam `Content-Length` em PUT e PATCH.
+- `qrcode` 0.1.1: volta a compilar com `ofs build`.
 - Novo pacote `decimal` 0.1.0 publicado no registro (release `quarry-decimal-0.1.0`).
 - Novo pacote `etl` 0.1.0 publicado no registro (release `quarry-etl-0.1.0`).
 - Novo pacote `fila-trabalhos` 0.1.0 publicado no registro (release `quarry-fila-trabalhos-0.1.0`).

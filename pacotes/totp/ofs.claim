@@ -1,5 +1,5 @@
 name = totp
-version = 0.1.0
+version = 0.1.1
 description = TOTP (RFC 6238) com HMAC-SHA256 e base32 (RFC 4648), janela de verificacao +-1
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,5 @@ tags = totp, otp, 2fa, base32, rfc6238
 include = lib
 [deps]
 hmac = ^0.1.0
-codificacao = ^0.1.0
+codificacao = ^0.2.0
+base32 = ^0.1.0

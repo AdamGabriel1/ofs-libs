@@ -70,7 +70,7 @@ def test_dependencia_inexistente_e_pega():
 
 def test_deps_ausentes_no_registro_sao_pegas():
     reg = copy.deepcopy(REG)
-    alvo = next(p for p in reg["packages"] if p["versions"][p["channels"]["latest"]].get("deps"))
+    alvo = next(p for p in reg["packages"] if p["name"] not in v.pendentes() and p["versions"][p["channels"]["latest"]].get("deps"))
     del alvo["versions"][alvo["channels"]["latest"]]["deps"]
     assert any("deps do registro diferem" in e for e in _erros(reg))
 
@@ -140,8 +140,8 @@ def test_sem_ciclo_no_registro_real():
 
 def test_versao_do_claim_ausente_do_registro_e_pega():
     reg = copy.deepcopy(REG)
-    p = reg["packages"][0]
-    p["versions"] = {"9.9.9": dict(p["versions"]["0.1.0"])}
+    p = next(p for p in reg["packages"] if p["name"] not in v.pendentes())
+    p["versions"] = {"9.9.9": dict(p["versions"][p["channels"]["latest"]])}
     p["channels"] = {"latest": "9.9.9", "beta": "9.9.9"}
     assert any("ofs.claim" in e and "ausente" in e for e in _erros(reg))
 

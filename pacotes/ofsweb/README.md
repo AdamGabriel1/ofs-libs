@@ -115,7 +115,7 @@ The script exits with status 1 if any check fails. Run `PATH=$HOME/.local/bin:$P
 - **Static files:**
   - only `GET`;
   - a path ending in `/` maps to `index.html`;
-  - only `.html`, `.css`, `.js`, `.json`, `.svg` and `.png` are served; other extensions return 404;
+  - only `.html`, `.css`, `.js`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico` and `.woff2` are served, byte by byte (NUL included); other extensions return 404;
   - any path segment starting with `.` (dotfiles, `.git/`) returns 404;
   - the path is percent-decoded once before these checks (`+` stays `+`; decoded bytes outside 32..126 become `?`, and raw control bytes 0..31 and 127 become `?` too; raw UTF-8 bytes are kept), so `%2e%2e` is a `..` segment and returns 400, and `%2e` is a dotfile and returns 404;
   - `%2F` in a static path becomes `/` (a directory separator), unlike route segments (see ADR 0001, item 3);

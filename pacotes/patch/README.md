@@ -2,7 +2,7 @@
 
 Aplica um diff unificado a um texto, o inverso de `pacotes/diff`. MVP: sem fuzzy matching. Se o contexto não bater, a aplicação falha com erro apontando a hunk.
 
-Status: beta, 0.1.0. **Fora do registro**: não está em `registry.json`, não tem release e não foi publicado. Dependência: `pacotes/diff` (usa `diff.linhas`), declarada em `[deps]` do `ofs.claim`.
+Status: beta, publicado no Quarry. Dependência: `pacotes/diff` (usa `diff.linhas`), declarada em `[deps]` do `ofs.claim`.
 
 ## Uso
 
@@ -66,4 +66,4 @@ bash pacotes/patch/tests/run.sh
 
 Cobre: hunk simples, várias hunks, contexto que não bate, sem newline final, CRLF, diff vazio, inserção no início, ida e volta com `diff.unificado` (inserção pura no início, meio e fim; remoção pura; substituição; vazio para cheio). Entrada binária: sem teste (ver Limites).
 
-Licença Apache-2.0. `LICENSE` ainda não foi copiado para este pacote (ver `CONTRIBUTING.md`).
+Licença Apache-2.0. Veja `LICENSE`.

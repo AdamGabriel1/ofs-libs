@@ -58,6 +58,11 @@ function setupCatalog() {
   const unlistedSection = document.getElementById('fora');
   const unlistedList = document.getElementById('lista-fora');
   let packages = [];
+  let categories = [];
+  let functionNames = {}; // pacote -> nomes das funções; vazio até documentacao.json chegar
+  const initial = new URLSearchParams(location.search);
+  search.value = initial.get('q') || '';
+  if (initial.get('ordem') === 'nome') order.value = 'nome';
   let unlisted = [];
 
   const latestInfo = (pkg) => {
@@ -65,13 +70,29 @@ function setupCatalog() {
     return { version, info: (pkg.versions || {})[version] || {} };
   };
 
+  // Mantém busca, área e ordem na URL, para compartilhar e para voltar da página do pacote.
+  function saveFilters() {
+    const url = new URL(location.href);
+    const values = { q: search.value.trim(), area: tagFilter.value, ordem: order.value === 'nome' ? 'nome' : '' };
+    for (const [key, value] of Object.entries(values)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(null, '', url);
+  }
+
+  function matchingFunctions(pkg, query) {
+    return query.length < 3 ? [] : (functionNames[pkg.name] || []).filter((name) => name.toLowerCase().includes(query));
+  }
+
   function drawPackages() {
     const query = (search.value || '').trim().toLocaleLowerCase(siteLanguage);
-    const tag = tagFilter.value;
+    const category = categories.find((item) => item.id === tagFilter.value);
     const filtered = packages.filter((pkg) => {
       const searchable = [pkg.name, pkg.description, pkg.author, ...(pkg.tags || [])]
         .join(' ').toLocaleLowerCase(siteLanguage);
-      return (!query || searchable.includes(query)) && (!tag || (pkg.tags || []).includes(tag));
+      return (!category || category.pacotes.includes(pkg.name))
+        && (!query || searchable.includes(query) || matchingFunctions(pkg, query).length > 0);
     });
     filtered.sort((a, b) => {
       if (order.value === 'nome') return a.name.localeCompare(b.name, siteLanguage);
@@ -91,6 +112,11 @@ function setupCatalog() {
       top.append(heading, el('span', info.channel || 'latest', 'version-chip'));
       card.append(top, el('p', pkg.description || t('noDescription'), 'package-description'));
       card.append(tags(pkg.tags));
+      const found = matchingFunctions(pkg, query);
+      if (found.length) {
+        const names = found.slice(0, 3).join(', ') + (found.length > 3 ? '…' : '');
+        card.append(el('p', t('functionsFound', { names }), 'muted function-match'));
+      }
 
       const meta = el('div', undefined, 'package-meta');
       meta.append(el('span', `v${version || '?'}`), el('span', pkg.license || t('noLicense')));
@@ -135,37 +161,46 @@ function setupCatalog() {
   Promise.all([
     fetch('../registry.json').then((response) => { if (!response.ok) throw new Error(response.status); return response.json(); }),
     fetch('nao-registrados.json').then((response) => response.ok ? response.json() : []),
-  ]).then(([registry, pending]) => {
+    fetch('categorias.json').then((response) => response.ok ? response.json() : []),
+  ]).then(([registry, pending, groups]) => {
     packages = Array.isArray(registry.packages) ? registry.packages : [];
     unlisted = Array.isArray(pending) ? pending : [];
-    const allTags = [...new Set(packages.flatMap((pkg) => pkg.tags || []))]
-      .sort((a, b) => a.localeCompare(b, siteLanguage));
-    for (const tag of allTags) {
-      const option = el('option', tag);
-      option.value = tag;
+    categories = groups;
+    const label = (group) => group.nome[siteLanguage];
+    for (const group of [...groups].sort((a, b) => label(a).localeCompare(label(b), siteLanguage))) {
+      const option = el('option', label(group));
+      option.value = group.id;
       tagFilter.append(option);
     }
+    if (groups.some((group) => group.id === initial.get('area'))) tagFilter.value = initial.get('area');
     packagesStat.textContent = String(packages.length).padStart(2, '0');
-    tagsStat.textContent = String(allTags.length).padStart(2, '0');
+    tagsStat.textContent = String(groups.length).padStart(2, '0');
     updatedStat.textContent = registry.updated || '—';
     if (registry.updated) updatedStat.dateTime = registry.updated;
     error.hidden = true;
     drawPackages();
     drawUnlisted();
+    // Fica por último: a busca por nome de função é um extra e não pode atrasar a lista.
+    fetch('documentacao.json').then((response) => response.ok ? response.json() : {}).then((docs) => {
+      functionNames = Object.fromEntries(Object.entries(docs).map(([name, doc]) =>
+        [name, Object.values(doc.modules).flat().map((entry) => entry[0])]));
+      if (search.value.trim()) drawPackages();
+    }).catch(() => {});
   }).catch(() => {
     error.hidden = false;
     empty.hidden = true;
     result.textContent = '';
   });
 
-  search.addEventListener('input', drawPackages);
-  tagFilter.addEventListener('change', drawPackages);
-  order.addEventListener('change', drawPackages);
+  const refresh = () => { saveFilters(); drawPackages(); };
+  search.addEventListener('input', refresh);
+  tagFilter.addEventListener('change', refresh);
+  order.addEventListener('change', refresh);
   document.getElementById('limpar-filtros').addEventListener('click', () => {
     search.value = '';
     tagFilter.value = '';
     order.value = 'recentes';
-    drawPackages();
+    refresh();
   });
 }
 

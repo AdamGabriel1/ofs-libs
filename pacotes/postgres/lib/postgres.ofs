@@ -58,7 +58,8 @@ vein _pg_cai(c: Pg, erro: obsidian) -> void {
 fracture vein _pg_envia(c: Pg, b: PgBuf) -> bool {
     forge i: stone = 0;
     while (c.aberta && i < b.n) {
-        forge k: stone = net.tcp_send_bytes(c.fd, _pg_em(b.p, i), b.n - i);
+        // 16384 = MSG_NOSIGNAL: sem ele, escrever em conexao caida mata o processo
+        forge k: stone = send(c.fd as i32, (_pg_em(b.p, i) as stone) as obsidian, b.n - i, 16384) as stone;
         if (k <= 0) { _pg_cai(c, "postgres: envio falhou"); } else { i = i + k; }
     }
     cod_zero(b.p, b.n);

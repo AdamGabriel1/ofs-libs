@@ -282,18 +282,19 @@ fracture vein smtp_b64_plain(usuario: obsidian, senha: obsidian) -> obsidian {
 
 // ---- normalizacao e dot-stuffing ----
 
-// LF solto vira CRLF (trechos, sem montar byte a byte)
+// LF ou CR solto vira CRLF (trechos, sem montar byte a byte). CR solto cru permitiria forjar um
+// fim de mensagem em servidores que o aceitam como quebra de linha (SMTP smuggling).
 vein smtp_crlf(s: obsidian) -> obsidian {
     forge n: stone = ofs_str_len(s);
     forge out: obsidian = "";
     forge ini: stone = 0;
     forge i: stone = 0;
     while (i < n) {
-        if (ofs_str_char_at(s, i) == 10) {
-            if (i == 0 || ofs_str_char_at(s, i - 1) != 13) {
-                out = out + ofs_str_substr(s, ini, i - ini) + "\r\n";
-                ini = i + 1;
-            }
+        forge ch: stone = ofs_str_char_at(s, i);
+        if (ch == 10 || ch == 13) {
+            out = out + ofs_str_substr(s, ini, i - ini) + "\r\n";
+            if (ch == 13 && i + 1 < n && ofs_str_char_at(s, i + 1) == 10) { i = i + 1; }
+            ini = i + 1;
         }
         i = i + 1;
     }
@@ -336,11 +337,15 @@ vein smtp_payload(msg: obsidian) -> obsidian {
     return m + ".\r\n";
 }
 
-// endereco sem CR/LF (injecao de comando SMTP) e nao vazio
+// endereco nao vazio, sem controle, espaco, "<" ou ">" (injecao de comando ou de parametro SMTP)
 vein smtp_endereco_ok(e: obsidian) -> bool {
     if (ofs_str_len(e) == 0) { return false; }
-    if (ofs_str_contains(e, "\r")) { return false; }
-    if (ofs_str_contains(e, "\n")) { return false; }
+    forge i: stone = 0;
+    while (i < ofs_str_len(e)) {
+        forge ch: stone = ofs_str_char_at(e, i);
+        if (ch <= 32 || ch == 60 || ch == 62 || ch == 127) { return false; }
+        i = i + 1;
+    }
     return true;
 }
 
@@ -388,7 +393,8 @@ fracture vein smtp_conectar(host: obsidian, porta: stone, opcoes: SmtpOpcoes) ->
         return c;
     }
     c.fd = fd;
-    sock.set_recv_timeout(fd, 1);
+    // arredonda para cima: o prazo exato e conferido a cada byte em smtp_byte
+    sock.set_recv_timeout(fd, (c.prazo_ms + 999) / 1000);
     c.linha = ofs_alloc(SMTP_LINHA_MAX);
     c.rascunho = ofs_alloc(8);
     if ((c.linha as stone) == 0 || (c.rascunho as stone) == 0) {
@@ -440,7 +446,7 @@ fracture vein smtp_conectar(host: obsidian, porta: stone, opcoes: SmtpOpcoes) ->
         smtp_fecha(c);
         return c;
     }
-    if (politica == "sim" && starttls_anunciado) {
+    if (politica != "nao" && starttls_anunciado) {
         forge rst: SmtpResposta = smtp_comando(c, "STARTTLS");
         if (!c.ok) {
             c.erro = rst.erro;

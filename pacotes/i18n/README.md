@@ -4,7 +4,7 @@ Catálogo de mensagens por idioma, com interpolação `{nome}`, plural simples e
 
 - Código: `lib/`. Entrada: `lib/i18n.ofs`.
 - Testes: `bash pacotes/i18n/tests/run.sh`.
-- Estado: beta, ainda não publicado no registro.
+- Estado: beta, publicado no Quarry.
 
 ## Uso
 

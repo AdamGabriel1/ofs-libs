@@ -4,7 +4,7 @@ Assinatura e emissão de eventos por tópico, com entrega síncrona.
 
 - Código: `lib/`. Entrada: `lib/eventos.ofs`.
 - Testes: `bash pacotes/eventos/tests/run.sh`.
-- Estado: fora do registro do Quarry (sem `registry.json` nem entrada em `catalogo/`).
+- Estado: beta, publicado no Quarry.
 
 ## Uso
 

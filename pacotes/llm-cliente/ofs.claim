@@ -1,0 +1,13 @@
+name = llm-cliente
+version = 0.1.0
+description = Conversa com modelos de linguagem pela API chat completions, em provedores e servidores locais
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/llm_cliente.ofs
+channel = beta
+tags = llm, ia, chat, api, json
+include = lib
+
+[deps]
+https-cliente = ^0.1.1
+json-resposta = ^0.1.0

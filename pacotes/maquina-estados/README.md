@@ -4,7 +4,7 @@ Máquina de estados com tabela de transições. Uma transição inválida é rec
 
 - Código: `lib/`. Entrada: `lib/maquina_estados.ofs`.
 - Testes: `bash pacotes/maquina-estados/tests/run.sh`.
-- Estado: fora do registro do Quarry (sem `registry.json` nem entrada em `catalogo/`).
+- Estado: beta, publicado no Quarry.
 
 ## Uso
 

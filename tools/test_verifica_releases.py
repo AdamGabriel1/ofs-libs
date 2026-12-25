@@ -3,8 +3,10 @@
 baixa() é trocado por um fake; a assinatura usa ssh-keygen real com chaves geradas em tmp_path.
 """
 import hashlib
+import io
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -96,3 +98,19 @@ def test_pacote_inexistente_nao_passa_como_ok(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["verifica_releases.py", "--pacote", "nao-existe"])
     assert vr.main() == 1
     assert "ERRO pacote 'nao-existe' não está no registro" in capsys.readouterr().out
+
+
+def test_lib_diferente_do_publicado(tmp_path):
+    pasta = tmp_path / "pacotes" / "pacote"
+    (pasta / "lib").mkdir(parents=True)
+    (pasta / "ofs.claim").write_text("name = pacote\nversion = 0.1.0\n", encoding="utf-8")
+    (pasta / "lib" / "pacote.ofs").write_bytes(b"igual")
+    arq = tmp_path / NOME_ARQ
+    with tarfile.open(arq, "w:gz") as t:
+        info = tarfile.TarInfo("lib/pacote.ofs")
+        info.size = 5
+        t.addfile(info, io.BytesIO(b"igual"))
+    assert vr.lib_diferente("pacote", "0.1.0", arq, tmp_path) == []
+    (pasta / "lib" / "pacote.ofs").write_bytes(b"mudou")
+    assert vr.lib_diferente("pacote", "0.1.0", arq, tmp_path) == ["lib/pacote.ofs"]
+    assert vr.lib_diferente("pacote", "0.0.9", arq, tmp_path) == []  # versão antiga pode diferir

@@ -1,1 +1,207 @@
-[]
+[
+  {
+    "name": "cli",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "compressao",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "cron",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "csv",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "datas",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "diff",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "dns",
+    "versao": "0.1.2",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "docsite",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "ed25519",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "fila-trabalhos",
+    "versao": "0.1.1",
+    "motivo": "Dependências declaradas; falta publicar a release assinada."
+  },
+  {
+    "name": "glob",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "hmac",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "ini",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "jwt",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "link-codigo",
+    "versao": "0.1.1",
+    "motivo": "Faixa de dependência corrigida; falta publicar a release assinada."
+  },
+  {
+    "name": "log",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "lru",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "markdown",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "migra",
+    "versao": "0.1.2",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "multipart",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "mysql",
+    "versao": "0.1.1",
+    "motivo": "Dependências declaradas; falta publicar a release assinada."
+  },
+  {
+    "name": "ofsweb",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "postgres",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "proptest",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "ratelimit",
+    "versao": "0.1.2",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "redis",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "regex",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "retry",
+    "versao": "0.1.2",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "semver",
+    "versao": "0.1.2",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "senha",
+    "versao": "0.1.1",
+    "motivo": "Faixa de dependência corrigida; falta publicar a release assinada."
+  },
+  {
+    "name": "sha512",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "slug",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "smtp-cliente",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "sqlcli",
+    "versao": "0.1.2",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "static",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "templates",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "toml",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "totp",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "url",
+    "versao": "0.1.2",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "uuid",
+    "versao": "0.1.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  },
+  {
+    "name": "websocket",
+    "versao": "0.2.1",
+    "motivo": "Correções já no repositório; falta publicar a release assinada."
+  }
+]

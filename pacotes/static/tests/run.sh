@@ -20,6 +20,7 @@ ln -s sub/x.txt "$STATIC_TMP/pub/ok.txt"
 ln -s "$STATIC_TMP/fora/segredo.txt" "$STATIC_TMP/pub/abs.txt"
 mkfifo "$STATIC_TMP/pub/fifo"
 head -c 16777217 /dev/zero > "$STATIC_TMP/pub/grande.bin"
+printf '\211PNG\0\001\0fim' > "$STATIC_TMP/pub/foto.png"
 export STATIC_TMP
 
 suite_padrao_tests "$here"

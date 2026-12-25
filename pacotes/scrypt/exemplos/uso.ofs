@@ -1,0 +1,11 @@
+attach {F:../lib/scrypt.ofs}
+
+core main() {
+    // no cadastro: guarde este texto no banco
+    forge guardado: obsidian = scrypt_guarda("cavalo bateria grampo");
+    // no login
+    echo(scrypt_confere("cavalo bateria grampo", guardado));    // true
+    echo(scrypt_confere("outra senha", guardado));              // false
+    // depois de um login certo, atualize se os parametros mudaram
+    echo(scrypt_refazer(guardado));                             // false
+}

@@ -9,6 +9,14 @@ if (proposalForm) {
   const claimPreview = document.getElementById('preview-claim');
   const commandList = document.getElementById('comandos');
 
+  fetch('categorias.json').then((response) => response.json()).then((groups) => {
+    for (const group of groups) {
+      const option = el('option', group.nome[siteLanguage]);
+      option.value = group.id;
+      document.getElementById('categoria').append(option);
+    }
+  }).catch(() => { errorBox.textContent = t('registryError'); errorBox.hidden = false; });
+
   packageNameInput.addEventListener('input', () => {
     if (mainInput.dataset.edited !== 'true') mainInput.value = `lib/${packageNameInput.value || 'minha-lib'}.ofs`;
   });
@@ -53,6 +61,7 @@ if (proposalForm) {
     const description = String(form.get('description')).trim().replace(/[\r\n]+/g, ' ');
     const author = String(form.get('author')).trim();
     const license = String(form.get('license')).trim();
+    const category = String(form.get('category'));
     const main = String(form.get('main')).trim();
     const fork = String(form.get('fork')).trim();
     const tags = String(form.get('tags')).split(',').map((tag) => tag.trim()).filter(Boolean);
@@ -108,11 +117,11 @@ if (proposalForm) {
     const bytes = new TextEncoder().encode(claimPreview.textContent);
     const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
     commandList.append(makeCommand(t('writeManifest'), `printf '%s' '${btoa(binary)}' | base64 -d > ${escapeShell(`pacotes/${name}/ofs.claim`)}`));
-    const addPending = `python3 - <<'PY'\nimport json\nfrom pathlib import Path\nname = ${JSON.stringify(name)}\npath = Path('catalogo/nao-registrados.json')\nitems = json.loads(path.read_text(encoding='utf-8'))\nif not any(item.get('name') == name for item in items):\n    items.append({'name': name, 'motivo': 'Nova proposta em revisão; aguarda validação e publicação.'})\npath.write_text(json.dumps(items, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')\nPY`;
+    const addPending = `python3 - <<'PY'\nimport json\nfrom pathlib import Path\nname = ${JSON.stringify(name)}\npath = Path('catalogo/nao-registrados.json')\nitems = json.loads(path.read_text(encoding='utf-8'))\nif not any(item.get('name') == name for item in items):\n    items.append({'name': name, 'motivo': 'Nova proposta em revisão; aguarda validação e publicação.'})\npath.write_text(json.dumps(items, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')\npath = Path('catalogo/categorias.json')\ngroups = json.loads(path.read_text(encoding='utf-8'))\ngroup = next(g for g in groups if g['id'] == ${JSON.stringify(category)})\ngroup['pacotes'] = sorted({*group['pacotes'], name})\npath.write_text('[\\n' + ',\\n'.join('  ' + json.dumps(g, ensure_ascii=False) for g in groups) + '\\n]\\n', encoding='utf-8')\nPY`;
     commandList.append(makeCommand(t('registerProposal'), addPending));
     commandList.append(makeCommand(t('runTests'), `bash pacotes/${name}/tests/run.sh`));
     commandList.append(makeCommand(t('validateStatus'), 'python3 tools/gera_status.py && python3 tools/valida_registro.py'));
-    commandList.append(makeCommand(t('pushProposal'), `git add pacotes/${name} catalogo/nao-registrados.json catalogo/status.json && git commit -m ${escapeShell(`feat(libs): propose ${name}`)} && git push -u origin ${escapeShell(branch)}`));
+    commandList.append(makeCommand(t('pushProposal'), `git add pacotes/${name} catalogo README.md && git commit -m ${escapeShell(`feat(libs): propose ${name}`)} && git push -u origin ${escapeShell(branch)}`));
     addHeading(t('openPullRequest'));
     commandList.append(makeCommand(t('ghPr'), `gh pr create --repo AdamGabriel1/ofs-libs --base main --head ${owner}:${branch} --title ${escapeShell(`feat(libs): add ${name}`)}`));
     const compareUrl = `https://github.com/AdamGabriel1/ofs-libs/compare/main...${encodeURIComponent(owner)}:${encodeURIComponent(branch)}?expand=1`;

@@ -4,7 +4,7 @@ Parser XML mínimo e escrita de árvore com escape.
 
 - Código: `lib/`. Entrada: `lib/xml.ofs`.
 - Testes: `bash pacotes/xml/tests/run.sh`.
-- Estado: beta, ainda não publicado no registro.
+- Estado: beta, publicado no Quarry.
 
 ## Uso
 

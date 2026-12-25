@@ -1,5 +1,5 @@
 name = ed25519
-version = 0.1.0
+version = 0.1.1
 description = Assinaturas Ed25519 (RFC 8032) sobre OpenSSL do sistema: gerar chaves, assinar e verificar com vetores oficiais
 author = AdamGabriel1
 license = Apache-2.0

@@ -1,5 +1,10 @@
 # Changelog — proptest
 
+## 0.1.1 — 2026-12-25
+
+- `random` declarado em `[deps]`: o código já usava o pacote, mas o Quarry não o instalava junto.
+- `proptest_lista` (com encolhimento) e saída JSON com `proptest_json(true)`.
+
 ## Não lançado
 
 - Saída JSON nas falhas: `proptest_json(true)`. Desligada por padrão, então o texto continua igual.

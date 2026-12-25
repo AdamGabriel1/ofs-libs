@@ -1,0 +1,9 @@
+name = nats
+version = 0.1.0
+description = Cliente de mensageria NATS: publicar, assinar, grupos de trabalho e pedido com resposta
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/nats.ofs
+channel = beta
+tags = nats, mensageria, fila, pubsub, rede
+include = lib

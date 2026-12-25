@@ -129,10 +129,15 @@ namespace sock {
 
     // Envia todo o texto (laco sobre send parcial). Devolve o total, ou -1.
     vein send_all(fd: stone, data: obsidian) -> stone {
-        forge total = ofs_str_len(data);
+        return send_n(fd, data, ofs_str_len(data));
+    }
+
+    // Envia `total` bytes a partir do endereco de `data`, com NUL incluso. Devolve o total, ou -1.
+    vein send_n(fd: stone, data: obsidian, total: stone) -> stone {
         forge sent: stone = 0;
         while (sent < total) {
-            forge n = send(fd as i32, (((data as stone) + sent) as obsidian), total - sent, 0);
+            // 16384 = MSG_NOSIGNAL: sem ele, um cliente que desconecta no meio pode matar o servidor
+            forge n = send(fd as i32, (((data as stone) + sent) as obsidian), total - sent, 16384);
             if (n <= 0) { return -1; }
             sent = sent + n;
         }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-12-25
+
+- Arquivos binários são lidos inteiros: o corpo guarda os bytes NUL e o campo novo `tamanho` diz quantos bytes enviar.
+- O arquivo é lido uma vez só, e o ETag é calculado sobre os mesmos bytes do corpo.
+
 ## 0.1.0
 
 - Primeira versao: `static.resolve(dir, rel, if_none_match)` devolve `StaticResp` (status, mime, etag, cache, body).

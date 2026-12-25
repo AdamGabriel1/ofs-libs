@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.1.1 — 2026-12-25
+
+- Nome de campo sensível é comparado sem diferenciar maiúsculas; no modo texto, quebra de linha e controles são escapados (injeção de linha).
+
 ## Não lançado
 
 - Ferramenta `tools/logsum.ofs` para resumir linhas no formato texto do pacote (contagem por nível, filtro por nível mínimo).

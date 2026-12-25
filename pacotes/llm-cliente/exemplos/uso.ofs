@@ -1,0 +1,10 @@
+attach {F:../lib/llm_cliente.ofs}
+
+core main() {
+    // servidor local do Ollama; para um provedor, use o endereco https:// dele e a chave de uma variavel de ambiente
+    forge c: LlmCliente = llm_novo("http://127.0.0.1:11434/v1", "", "llama3.2");
+    forge r: LlmResposta = llm_pergunta(c, "Extraia nome e idade: Ana tem 30 anos.", "Responda so com JSON: {\"nome\":texto,\"idade\":numero}");
+    if (!r.ok) { quake r.erro; }
+    forge j: JsonExtraido = llm_json(r);
+    if (j.ok) { echo(json.as_str(json.get(j.raiz, "nome"))); }
+}

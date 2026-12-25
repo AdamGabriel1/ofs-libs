@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-25
+
+- Porta acima de 65535 é recusada.
+
 ## 0.1.1 — 2026-12-10
 
 - Decodificação estrita: escapes de controle (`%01`–`%1F`) e `%7F` agora dão erro, em vez de virar lixo ou vazio.

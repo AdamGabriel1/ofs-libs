@@ -206,7 +206,7 @@ fracture vein _dns_fala(q: Array<stone>, ip: obsidian, porta: stone, tcp: bool) 
     forge r: Array<stone> = [];
     forge n: stone = ofs_array_len(q);
     forge fd: stone = -1;
-    if (tcp) { fd = net.tcp_connect(ip, porta); } else { fd = _udp_abre(ip, porta, 5); }
+    if (tcp) { fd = net.tcp_connect(ip, porta); } else { fd = _udp_abre(ip, porta, net.timeout_s); }
     if (fd < 0) { return r; }
     forge b: *stone = ofs_alloc(65544);
     forge pre: stone = 0;

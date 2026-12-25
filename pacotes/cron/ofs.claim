@@ -1,5 +1,5 @@
 name = cron
-version = 0.1.0
+version = 0.1.1
 description = Expressoes cron de 5 campos e proximo disparo em UTC (sem fusos)
 author = AdamGabriel1
 license = Apache-2.0

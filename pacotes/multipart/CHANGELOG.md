@@ -1,5 +1,9 @@
 # Changelog — multipart
 
+## 0.1.1 — 2026-12-25
+
+- Cabeçalhos de cada parte limitados a 8192 bytes.
+
 ## 0.1.0 — 2026-12-09 (beta)
 
 - Primeira versão: `multipart.parse(content_type, corpo, max_parte, max_total)` e `multipart.boundary(content_type)`.

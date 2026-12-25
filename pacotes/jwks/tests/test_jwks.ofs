@@ -1,0 +1,33 @@
+// Testes do jwks. tests/gera.py cria chaves e tokens com o openssl; o nome que comeca com "x_" tem de ser recusado.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/jwks.ofs}
+attach {fs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+core main() {
+    ofstest_iniciar();
+    forge dir: obsidian = ofs_getenv("JWKS_DIR");
+    forge j: Jwks = jwks_le(fs__read(dir + "/jwks"));
+    ofstest_check("le o JWKS e ignora outros tipos, usos e chave curta", j.ok && ofs_array_len(j.chaves) == 3);
+    ofstest_check("JWKS sem chave util", !jwks_le(fs__read(dir + "/ruim")).ok && !jwks_le("{}").ok && !jwks_le("oi").ok && !jwks_le("{\"keys\":[1]}").ok);
+    forge txt: obsidian = fs__read(dir + "/casos");
+    forge ini: stone = 0;
+    forge meio: stone = 0;
+    forge i: stone = 0;
+    while (i < ofs_str_len(txt)) {
+        forge ch: stone = ofs_str_char_at(txt, i);
+        if (ch == 32) { meio = i; }
+        if (ch == 10) {
+            forge nome: obsidian = ofs_str_substr(txt, ini, meio - ini);
+            forge r: JwksRes = jwks_confere(ofs_str_substr(txt, meio + 1, i - meio - 1), j, "https://contas.exemplo", "meu-app", 1800000000);
+            if (ofs_str_substr(nome, 0, 2) == "x_") { ofstest_check(nome + ": " + r.erro, !r.ok && r.erro != "" && r.payload == "" && r.sujeito == ""); }
+            else { ofstest_check(nome + " " + r.erro, r.ok && r.sujeito == "42" && ofs_str_contains(r.payload, "João")); }
+            ini = i + 1;
+        }
+        i = i + 1;
+    }
+    forge pegou: bool = false;
+    tremor { jwks_confere("a.b.c", j, "", "x", 0); } catch (e) { pegou = true; }
+    ofstest_check("emissor obrigatorio", pegou);
+    ofstest_resumo();
+}

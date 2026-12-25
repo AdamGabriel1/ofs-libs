@@ -32,3 +32,21 @@ Itens corrigidos neste ciclo: ver `ofsweb/tests/test_site.sh` (guarda de porta) 
 - redis: comandos em RESP com comprimento explicito; limites de bulk, itens, profundidade e total.
 - jwt: exige `alg` HS256 e compara assinatura.
 - ofsweb: testes de seguranca usam portas aleatorias (20000-40000).
+
+## Revisão de 2026-12-25
+
+Escopo: leitura completa de `lib/` de mysql, postgres, imap, dns, smtp-cliente, paseto e oauth2. Os testes usam servidores
+falsos; nenhum foi exercitado contra um servidor real.
+
+Corrigidos, com teste de regressão, salvo indicação:
+
+| Pacote | Problema | Versão |
+|---|---|---|
+| smtp-cliente | **Grave.** `tls = "exigir"` não negociava TLS quando o servidor oferecia STARTTLS, e a mensagem seguia em claro. O AUTH continuava recusado sem TLS, então a senha não vazava | 0.1.1 |
+| smtp-cliente | endereço com `>` ou espaço injetava parâmetros em MAIL e RCPT; CR solto passava na mensagem (SMTP smuggling); resposta acima de 1 s virava erro | 0.1.1 |
+| jwt | token vencido aceito se o JSON tivesse espaço antes do `:` de `exp`. Exige token assinado com o segredo certo | 0.1.1 |
+| dns | prazo ignorado no UDP | 0.1.2 |
+| postgres, ofsweb | escrita em conexão caída podia encerrar o processo com `SIGPIPE` (sem teste próprio: não reproduzido em `ofs run`) | 0.1.1 |
+
+Sem achado grave: mysql, imap, paseto e oauth2. O `oauth2` não confere a assinatura do `id_token` (documentado); para isso
+existe o pacote `jwks`.

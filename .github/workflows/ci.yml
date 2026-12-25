@@ -107,7 +107,7 @@ jobs:
             echo "::error::git diff falhou ao comparar $base..$GITHUB_SHA"
             exit 1
           fi
-          if grep -qE '^(registry\.json$|tools/verifica_releases\.py$)' "$RUNNER_TEMP/mudancas.txt"; then
+          if grep -qE '^(registry\.json$|tools/verifica_releases\.py$|pacotes/[^/]+/(lib/|ofs\.claim$))' "$RUNNER_TEMP/mudancas.txt"; then
             echo "releases=true" >> "$GITHUB_OUTPUT"
           else
             echo "releases=false" >> "$GITHUB_OUTPUT"
@@ -120,7 +120,7 @@ jobs:
           fi
 
   releases:
-    # Roda semanalmente, sob demanda, ou em PR/push que mude registry.json ou tools/verifica_releases.py.
+    # Roda semanalmente, sob demanda, ou em PR/push que mude registry.json, tools/verifica_releases.py ou o lib/ de um pacote.
     needs: changes
     if: >-
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||

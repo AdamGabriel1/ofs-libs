@@ -1,0 +1,129 @@
+// scrypt: guarda e confere senhas com scrypt (RFC 7914), pelo OpenSSL do sistema.
+// O texto guardado leva parametros e sal: $scrypt$ln=17,r=8,p=1$sal$hash (base64 sem "=").
+claim rift
+attach {random}
+attach {codificacao}
+
+extern vein EVP_PBE_scrypt(senha: obsidian, nsenha: stone, sal: *stone, nsal: stone, n: stone, r: stone, p: stone, maxmem: stone, chave: *stone, nchave: stone) -> i32
+extern vein CRYPTO_memcmp(a: *stone, b: *stone, n: stone) -> i32
+extern vein OPENSSL_cleanse(p: *stone, n: stone) -> void
+
+monolith _ScrPartes { ok: bool  ln: stone  r: stone  p: stone  sal: obsidian  hash: obsidian }
+
+// 256 MiB: teto de memoria por conta, para um texto guardado adulterado nao esgotar a maquina
+const SCRYPT_MEM = 268435456;
+
+// ln=17, r=8, p=1 (128 MiB por conta) e a recomendacao da OWASP.
+vein _scr_ok(ln: stone, r: stone, p: stone) -> bool {
+    if (ln < 1 || ln > 24 || r < 1 || r > 32 || p < 1 || p > 16) { return false; }
+    return 128 * r * ((1 << ln) + p + 2) <= SCRYPT_MEM;
+}
+
+fracture vein _scr_conta(senha: obsidian, sal: *stone, nsal: stone, ln: stone, r: stone, p: stone, n: stone) -> *stone {
+    forge k: *stone = ofs_alloc(n);
+    if (EVP_PBE_scrypt(senha, ofs_str_len(senha), sal, nsal, 1 << ln, r, p, SCRYPT_MEM, k, n) != 1) { quake "scrypt: o OpenSSL recusou a conta (memoria?)"; }
+    return k;
+}
+
+vein _scr_sem_igual(s: obsidian) -> obsidian {
+    forge n: stone = ofs_str_len(s);
+    while (n > 0 && ofs_str_char_at(s, n - 1) == 61) { n = n - 1; }
+    return ofs_str_substr(s, 0, n);
+}
+
+vein _scr_com_igual(s: obsidian) -> obsidian {
+    while (ofs_str_len(s) % 4 != 0) { s = s + "="; }
+    return s;
+}
+
+// Deriva `tamanho` bytes, em hexadecimal, de uma senha e um sal em texto. Para cifrar com senha, por exemplo; para guardar senhas use scrypt_guarda.
+vein scrypt_deriva(senha: obsidian, sal: obsidian, tamanho: stone, ln: stone = 17, r: stone = 8, p: stone = 1) -> obsidian {
+    if (!_scr_ok(ln, r, p) || tamanho < 1 || tamanho > 1024) { quake "scrypt: parametros fora da faixa"; }
+    forge s: obsidian = "";
+    fracture {
+        forge k: *stone = _scr_conta(senha, (sal as stone) as *stone, ofs_str_len(sal), ln, r, p, tamanho);
+        forge i: stone = 0;
+        while (i < tamanho) {
+            forge b: stone = cod_get8(k, i);
+            s = s + ofs_str_substr("0123456789abcdef", b / 16, 1) + ofs_str_substr("0123456789abcdef", b % 16, 1);
+            i = i + 1;
+        }
+        OPENSSL_cleanse(k, tamanho);
+        ofs_free(k);
+    }
+    return s;
+}
+
+// Texto para guardar no banco, com sal novo de 16 bytes. Os parametros padrao usam 128 MiB por conta.
+vein scrypt_guarda(senha: obsidian, ln: stone = 17, r: stone = 8, p: stone = 1) -> obsidian {
+    if (!_scr_ok(ln, r, p)) { quake "scrypt: parametros fora da faixa"; }
+    forge out: obsidian = "";
+    fracture {
+        forge sal: *stone = ofs_alloc(16);
+        random.secure_fill(sal, 16);
+        forge k: *stone = _scr_conta(senha, sal, 16, ln, r, p, 32);
+        out = "$scrypt$ln=" + ln + ",r=" + r + ",p=" + p + "$" + _scr_sem_igual(cod_b64_encode(sal, 16)) + "$" + _scr_sem_igual(cod_b64_encode(k, 32));
+        ofs_free(sal);
+        ofs_free(k);
+    }
+    return out;
+}
+
+// Numero logo depois de `nome` em s, a partir de i; -1 se nao estiver la. at[0] recebe a posicao seguinte.
+vein _scr_num(s: obsidian, nome: obsidian, at: Array<stone>) -> stone {
+    forge i: stone = at[0];
+    if (ofs_str_substr(s, i, ofs_str_len(nome)) != nome) { return -1; }
+    i = i + ofs_str_len(nome);
+    forge v: stone = 0;
+    forge ini: stone = i;
+    while (ofs_str_char_at(s, i) >= 48 && ofs_str_char_at(s, i) <= 57 && i - ini < 4) { v = v * 10 + ofs_str_char_at(s, i) - 48; i = i + 1; }
+    at[0] = i;
+    if (i == ini) { return -1; }
+    return v;
+}
+
+vein _scr_le(g: obsidian) -> _ScrPartes {
+    forge x: _ScrPartes;
+    x.ok = false; x.sal = ""; x.hash = "";
+    forge at: Array<stone> = [0];
+    x.ln = _scr_num(g, "$scrypt$ln=", at);
+    x.r = _scr_num(g, ",r=", at);
+    x.p = _scr_num(g, ",p=", at);
+    if (!_scr_ok(x.ln, x.r, x.p) || ofs_str_char_at(g, at[0]) != 36) { return x; }
+    forge ini: stone = at[0] + 1;
+    forge i: stone = ini;
+    forge n: stone = ofs_str_len(g);
+    while (i < n && ofs_str_char_at(g, i) != 36) { i = i + 1; }
+    if (i >= n) { return x; }
+    x.sal = ofs_str_substr(g, ini, i - ini);
+    x.hash = ofs_str_substr(g, i + 1, n - i - 1);
+    // 43 caracteres = 32 bytes
+    x.ok = ofs_str_len(x.sal) >= 11 && ofs_str_len(x.sal) <= 86 && ofs_str_len(x.hash) == 43;
+    return x;
+}
+
+// true se a senha for a que gerou o texto guardado. Texto malformado ou com parametros abusivos da false.
+vein scrypt_confere(senha: obsidian, guardado: obsidian) -> bool {
+    forge x: _ScrPartes = _scr_le(guardado);
+    if (!x.ok) { return false; }
+    forge igual: bool = false;
+    fracture {
+        forge sal: *stone = ofs_alloc(72);
+        forge esperado: *stone = ofs_alloc(40);
+        forge nsal: stone = cod_b64_decode_cap(_scr_com_igual(x.sal), sal, 72);
+        if (nsal >= 8 && cod_b64_decode_cap(_scr_com_igual(x.hash), esperado, 40) == 32) {
+            forge k: *stone = _scr_conta(senha, sal, nsal, x.ln, x.r, x.p, 32);
+            igual = CRYPTO_memcmp(k, esperado, 32) == 0;
+            ofs_free(k);
+        }
+        ofs_free(sal);
+        ofs_free(esperado);
+    }
+    return igual;
+}
+
+// true se o texto guardado usa outros parametros: depois de um login certo, guarde de novo.
+vein scrypt_refazer(guardado: obsidian, ln: stone = 17, r: stone = 8, p: stone = 1) -> bool {
+    forge x: _ScrPartes = _scr_le(guardado);
+    return !x.ok || x.ln != ln || x.r != r || x.p != p;
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-12-25
+
+- Buffers com segredo são zerados antes de liberar.
+
 ## Não lançado
 
 - Zeramento verificado na saída do compilador: o LLVM IR com -O2 e o código de máquina gerado mantêm as escritas de zero antes de cada ofs_free em ed25519_gerar_chaves e ed25519_assinar (checado com ofs ir, opt -O2 e llc -O2). Continua valendo só para buffers crus; a semente em string hex e o array EdChaves.segredo não são zerados.

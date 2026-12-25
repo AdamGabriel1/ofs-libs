@@ -6,7 +6,7 @@
 <meta name="description" content="Prepare uma biblioteca OFS e envie sua proposta pelo GitHub." data-i18n-content="publishMeta">
 <title data-i18n="publishTitle">Publicar biblioteca · OFS Libs</title>
 <link rel="icon" type="image/png" href="ofs.png">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <header class="site-header"><nav class="nav shell" aria-label="Navegação principal" data-i18n-aria-label="nav">
@@ -34,15 +34,16 @@
       <p class="eyebrow" data-i18n="assistantSection">01 / ASSISTENTE</p><h2 id="manifesto-titulo" data-i18n="generate">Gere o ofs.claim</h2>
         <p class="muted" data-i18n="privacy">Esses dados são processados só nesta página. Nenhum token, senha ou conteúdo é enviado.</p>
       <form class="manifest-form" id="manifest-form">
-        <div class="form-field"><label for="nome-pacote" data-i18n="name">Nome do pacote</label><input id="nome-pacote" name="name" required pattern="[a-z0-9][a-z0-9-]{1,38}" maxlength="39" placeholder="minha-lib"><span class="form-hint" data-i18n="nameHint">Minúsculas, números e hífen; 2–39 caracteres.</span></div>
+        <div class="form-field"><label for="nome-pacote" data-i18n="name">Nome do pacote</label><input id="nome-pacote" name="name" required pattern="[a-z0-9][a-z0-9\-]{1,38}" maxlength="39" placeholder="minha-lib"><span class="form-hint" data-i18n="nameHint">Minúsculas, números e hífen; 2–39 caracteres.</span></div>
         <div class="form-field"><label for="versao" data-i18n="initial">Versão inicial</label><input id="versao" name="version" required pattern="[0-9]+\.[0-9]+\.[0-9]+" value="0.1.0"></div>
         <div class="form-field full"><label for="descricao-pacote" data-i18n="description">Descrição</label><input id="descricao-pacote" name="description" required maxlength="160" placeholder="O que a biblioteca faz?" data-i18n-placeholder="descHint" autocomplete="off"></div>
-        <div class="form-field"><label for="autor" data-i18n="githubUser">Usuário GitHub do autor</label><input id="autor" name="author" required pattern="[A-Za-z0-9-]{1,39}" placeholder="seu-usuario"></div>
+        <div class="form-field"><label for="autor" data-i18n="githubUser">Usuário GitHub do autor</label><input id="autor" name="author" required pattern="[A-Za-z0-9\-]{1,39}" placeholder="seu-usuario"></div>
         <div class="form-field"><label for="licenca" data-i18n="license">Licença</label><select id="licenca" name="license"><option>Apache-2.0</option><option>MIT</option><option>BSD-3-Clause</option><option>MPL-2.0</option></select></div>
-        <div class="form-field"><label for="main" data-i18n="mainModule">Módulo principal</label><input id="main" name="main" required value="lib/minha-lib.ofs" pattern="[A-Za-z0-9_./-]+\.ofs"><span class="form-hint" data-i18n="moduleHint">Caminho relativo dentro de pacotes/&lt;nome&gt;.</span></div>
+        <div class="form-field"><label for="main" data-i18n="mainModule">Módulo principal</label><input id="main" name="main" required value="lib/minha-lib.ofs" pattern="[A-Za-z0-9_.\/\-]+\.ofs"><span class="form-hint" data-i18n="moduleHint">Caminho relativo dentro de pacotes/&lt;nome&gt;.</span></div>
         <div class="form-field"><label for="tags">Tags</label><input id="tags" name="tags" placeholder="texto, parser, rede" data-i18n-placeholder="tagsExample"><span class="form-hint" data-i18n="tagsHint">Separe as tags por vírgula.</span></div>
+        <div class="form-field"><label for="categoria" data-i18n="category">Categoria no catálogo</label><select id="categoria" name="category" required></select></div>
         <div class="form-field full"><label for="dependencias" data-i18n="depsOptional">Dependências (opcional)</label><textarea id="dependencias" name="deps" placeholder="semver = ^0.1.0"></textarea><span class="form-hint" data-i18n="depsHint">Uma por linha, no formato nome = ^versão. As dependências precisam existir no registro.</span></div>
-        <div class="form-field full"><label for="fork" data-i18n="yourFork">Seu fork no GitHub (owner/repositório)</label><input id="fork" name="fork" required pattern="[A-Za-z0-9-]+/[A-Za-z0-9._-]+" placeholder="seu-usuario/ofs-libs"></div>
+        <div class="form-field full"><label for="fork" data-i18n="yourFork">Seu fork no GitHub (owner/repositório)</label><input id="fork" name="fork" required pattern="[A-Za-z0-9\-]+/[A-Za-z0-9._\-]+" placeholder="seu-usuario/ofs-libs"></div>
         <div class="form-field full"><button class="button button-primary" type="submit" data-i18n="generateSteps">Gerar manifesto e passos</button><p id="form-erro" class="error-state" role="alert" hidden></p></div>
       </form>
       <div id="saida" hidden>
@@ -62,8 +63,8 @@
   </section>
 </main>
 <footer class="site-footer shell"><a class="wordmark" href="./"><img class="wordmark-mark" src="ofs.png" width="32" height="32" alt=""><span>OFS<span class="wordmark-light">/LIBS</span></span></a><p data-i18n="reviewFooter">Propostas entram por pull request e passam por revisão.</p><a href="https://github.com/AdamGabriel1/ofs-libs" target="_blank" rel="noopener noreferrer" data-i18n="repository">Repositório ↗</a></footer>
-<script src="idiomas.js"></script>
-<script src="catalogo.js?v=4"></script>
-<script src="publicar.js?v=4"></script>
+<script src="idiomas.js?v=5"></script>
+<script src="catalogo.js?v=5"></script>
+<script src="publicar.js?v=5"></script>
 </body>
 </html>

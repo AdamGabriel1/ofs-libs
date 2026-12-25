@@ -1,0 +1,36 @@
+// Testes do llm-cliente.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/llm_cliente.ofs}
+claim rift
+extern vein ofs_getenv(nome: obsidian) -> obsidian
+core main() {
+    ofstest_iniciar();
+    forge c: LlmCliente = llm_novo("https://localhost:" + ofs_getenv("LLM_TLS") + "/v1/", "k1", "m-1");
+    c.ca = ofs_getenv("LLM_CA");
+    forge r: LlmResposta = llm_pergunta(c, "olá \"mundo\"\n");
+    ofstest_igual("texto", r.erro + r.texto, "olá \"mundo\"\n");
+    ofstest_check("dados da resposta", r.ok && r.status == 200 && r.fim == "stop" && r.entrada == 12 && r.saida == 3);
+    ofstest_igual("pedido", llm_pergunta(c, "eco", "seja breve").texto, "{\"messages\": [{\"content\": \"seja breve\", \"role\": \"system\"}, {\"content\": \"eco\", \"role\": \"user\"}], \"model\": \"m-1\"}");
+    c.maximo = 1;
+    ofstest_igual("limite de tokens", llm_conversa(c, [llm_msg("user", "a"), llm_msg("assistant", "b"), llm_msg("user", "c")]).fim, "length");
+    forge j: JsonExtraido = llm_json(llm_pergunta(c, "json"));
+    ofstest_check("json da resposta", j.ok && json.as_int(json.get(j.raiz, "idade")) == 30);
+    ofstest_check("json que nao veio", !llm_json(llm_pergunta(c, "oi")).ok);
+    r = llm_pergunta(c, "503");
+    ofstest_check("erro sem JSON", !r.ok && r.status == 503 && ofs_str_contains(r.erro, "503") && !llm_json(r).ok);
+    ofstest_check("sem texto", !llm_pergunta(c, "nulo").ok && !llm_pergunta(c, "vazio").ok && !llm_le(200, "oi").ok);
+    forge d: LlmCliente = llm_novo(c.base, "errada", "m-1");
+    ofstest_check("sem a CA nao conversa", llm_pergunta(d, "a").erro == "tls_handshake");
+    d.ca = c.ca;
+    r = llm_pergunta(d, "a");
+    ofstest_check("chave errada", r.status == 401 && r.erro == "chave inválida");
+    d.chave = "k1\r\nX: y";
+    ofstest_check("injecao na chave", !llm_pergunta(d, "a").ok && llm_pergunta(d, "a").erro == "cabecalho_invalido");
+    forge l: LlmCliente = llm_novo("http://127.0.0.1:" + ofs_getenv("LLM_PLANA") + "/v1", "", "m");
+    r = llm_pergunta(l, "local");
+    ofstest_igual("servidor local sem TLS", r.erro + r.texto, "local");
+    forge ok: bool = true;
+    cycle (u in ["http://api.exemplo/v1", "http://127.0.0.1.mal.exemplo/v1", "http://localhost.mal/v1", "ftp://x", ""]) { if (!ofs_str_contains(llm_pergunta(llm_novo(u, "k", "m"), "a").erro, "https://")) { ok = false; } }
+    ofstest_check("recusa http fora da maquina", ok);
+    ofstest_resumo();
+}

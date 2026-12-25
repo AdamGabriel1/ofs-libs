@@ -4,7 +4,7 @@ Armazenamento chave-valor em um arquivo de log com registros anexados.
 
 - Código: `lib/`. Entrada: `lib/kv_arquivo.ofs`.
 - Testes: `bash pacotes/kv-arquivo/tests/run.sh`.
-- Estado: novo (beta 0.1.0), ainda não publicado no registro.
+- Estado: beta, publicado no Quarry.
 
 ## Uso
 

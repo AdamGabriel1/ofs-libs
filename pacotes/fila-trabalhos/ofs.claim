@@ -1,5 +1,5 @@
 name = fila-trabalhos
-version = 0.1.0
+version = 0.1.1
 description = Fila de trabalhos em memoria com trabalhadores, tentativas (retry) e agendamento (cron)
 author = AdamGabriel1
 license = Apache-2.0
@@ -7,3 +7,8 @@ main = lib/fila_trabalhos.ofs
 channel = beta
 tags = fila, trabalhos, jobs, queue, retry, cron, agendamento
 include = lib
+
+[deps]
+colecoes = ^0.1.0
+retry = ^0.1.0
+cron = ^0.1.0

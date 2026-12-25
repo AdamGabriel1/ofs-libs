@@ -1,0 +1,12 @@
+attach {F:../lib/jwks.ofs}
+attach {F:../../https-cliente/lib/https_cliente.ofs}
+attach {chrono}
+
+core main() {
+    // o endereco vem do campo jwks_uri em /.well-known/openid-configuration do provedor; guarde o resultado por algumas horas
+    forge j: Jwks = jwks_le(https.obter("https://contas.exemplo/jwks", [], 10000).corpo);
+    if (!j.ok) { quake j.erro; }
+    forge id_token: obsidian = "...";    // t.id_token do pacote oauth2
+    forge r: JwksRes = jwks_confere(id_token, j, "https://contas.exemplo", "id-do-meu-cliente", chrono.unix());
+    if (r.ok) { echo("entrou: " + r.sujeito); } else { echo(r.erro); }    // "chave desconhecida": baixe o JWKS de novo, o provedor troca as chaves
+}
