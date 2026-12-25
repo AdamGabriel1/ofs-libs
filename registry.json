@@ -2248,8 +2248,8 @@
         "sessao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2262,6 +2262,18 @@
           "size": 5602,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/cookies_assinados.ofs",
+          "file": "cookies-assinados-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cookies-assinados-0.1.1/cookies-assinados-0.1.1.tar.gz",
+          "sha256": "43931fd675383312d53458b37ad65fca71ba5e6ffd96182797f249996f7d8952",
+          "size": 5608,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }
