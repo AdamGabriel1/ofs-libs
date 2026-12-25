@@ -714,8 +714,8 @@
         "files"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -726,6 +726,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-glob-0.1.0/glob-0.1.0.tar.gz",
           "sha256": "36f9f162f904ea56221aec8375bc653ae4681f1b3c9da1385e2e00f82f2bd848",
           "size": 5600
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/glob.ofs",
+          "file": "glob-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-glob-0.1.1/glob-0.1.1.tar.gz",
+          "sha256": "8676d0ac3538f777458a616c4b137776d7e6a09e755a204cf2dd98afc7a8b1fd",
+          "size": 6020
         }
       }
     },
