@@ -3443,8 +3443,8 @@
         "sqlite"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3458,6 +3458,20 @@
           "deps": {
             "csv": "^0.1.0",
             "json": "^0.1.0",
+            "sqlcli": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/etl.ofs",
+          "file": "etl-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-etl-0.1.1/etl-0.1.1.tar.gz",
+          "sha256": "8d43f1f241b459c80ecb4dc0a527c424df6ab0e57d70249f5829e0d286203eb6",
+          "size": 8019,
+          "deps": {
+            "csv": "^0.1.0",
+            "json": "^1.0.0",
             "sqlcli": "^0.1.0"
           }
         }
