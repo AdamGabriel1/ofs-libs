@@ -1,10 +1,5 @@
 [
   {
-    "name": "fs-walk",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "gpx",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"

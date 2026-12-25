@@ -3146,8 +3146,8 @@
         "glob"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3161,6 +3161,19 @@
           "deps": {
             "glob": "^0.1.0",
             "caminho": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/fs_walk.ofs",
+          "file": "fs-walk-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fs-walk-0.1.1/fs-walk-0.1.1.tar.gz",
+          "sha256": "cfb7bbc7cefa2041d7dab6ed4eabfbf7b8ba4949cb57d73667ed3c4b718ce6d3",
+          "size": 8114,
+          "deps": {
+            "glob": "^0.1.0",
+            "caminho": "^1.0.0"
           }
         }
       }
