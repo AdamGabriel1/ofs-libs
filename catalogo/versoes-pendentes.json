@@ -1,10 +1,5 @@
 [
   {
-    "name": "semver",
-    "versao": "0.1.3",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "senha",
     "versao": "0.1.2",
     "motivo": "publicacao apos o merge"
