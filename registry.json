@@ -4588,8 +4588,8 @@
         "zlib"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -4603,6 +4603,19 @@
           "deps": {
             "compressao": "^0.1.0",
             "crc": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/imagem_png.ofs",
+          "file": "imagem-png-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imagem-png-0.1.1/imagem-png-0.1.1.tar.gz",
+          "sha256": "12c0b739063f6bd92fdc81c8383bb43ed86e9bd5f1cc33fda907eb06f2722ca7",
+          "size": 9605,
+          "deps": {
+            "compressao": "^1.0.0",
+            "crc": "^1.0.0"
           }
         }
       }
