@@ -1820,8 +1820,8 @@
         "timeout"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1841,6 +1841,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.1/http-cliente-0.1.1.tar.gz",
           "sha256": "ebc997f44794ec8f8e18601b20db5a8648e9d4a451be25e387a4f0428e0e53b3",
           "size": 9853
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/http_cliente.ofs",
+          "file": "http-cliente-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.2/http-cliente-0.1.2.tar.gz",
+          "sha256": "ef5ed302067797d5d19ca655d8bfc2795e4567430e4820bebf036f46f78cdd8a",
+          "size": 10225
         }
       }
     },
