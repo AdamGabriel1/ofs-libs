@@ -2912,11 +2912,12 @@
     "name": "websocket",
     "versao_claim": "0.2.1",
     "situacao": "publicado",
-    "canal_latest": "0.2.0",
-    "canal_beta": "0.1.0",
+    "canal_latest": "0.2.1",
+    "canal_beta": "0.2.1",
     "versoes_publicadas": [
       "0.1.0",
-      "0.2.0"
+      "0.2.0",
+      "0.2.1"
     ],
     "licenca": "Apache-2.0",
     "motivo": ""

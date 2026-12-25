@@ -116,8 +116,8 @@
         "rfc6455"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.2.0"
+        "beta": "0.2.1",
+        "latest": "0.2.1"
       },
       "versions": {
         "0.1.0": {
@@ -144,6 +144,19 @@
             "ofsweb": "^0.1.0"
           },
           "date": "2026-12-07"
+        },
+        "0.2.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ws_server.ofs",
+          "file": "websocket-0.2.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-websocket-0.2.1/websocket-0.2.1.tar.gz",
+          "sha256": "629abeb4d5c98b80a311e70dca74c042c52064da4733252fcb07e9615d2ba9fb",
+          "size": 12031,
+          "deps": {
+            "codificacao": "^0.2.0",
+            "ofsweb": "^0.1.0"
+          }
         }
       }
     },
