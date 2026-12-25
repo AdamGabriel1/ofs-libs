@@ -3749,8 +3749,8 @@
         "pubsub"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3763,6 +3763,18 @@
           "size": 10877,
           "deps": {
             "ofsweb": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/mqtt_cliente.ofs",
+          "file": "mqtt-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mqtt-0.1.1/mqtt-0.1.1.tar.gz",
+          "sha256": "b9707c10a5b4367490b6fc10692aea85c86b58ac47cd773b90adb84d0f6890e1",
+          "size": 10878,
+          "deps": {
+            "ofsweb": "^1.0.0"
           }
         }
       }
