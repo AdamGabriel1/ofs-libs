@@ -6424,8 +6424,8 @@
         "anexo"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6438,6 +6438,18 @@
           "size": 10865,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/eml.ofs",
+          "file": "eml-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-eml-0.1.1/eml-0.1.1.tar.gz",
+          "sha256": "f9f9b42bf10b0380f11754f0306dd57ac3750bb839e786fe219bb9d1dcd15f3c",
+          "size": 10867,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }

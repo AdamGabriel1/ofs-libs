@@ -1,10 +1,5 @@
 [
   {
-    "name": "eml",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "env",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
