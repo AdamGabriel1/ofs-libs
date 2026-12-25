@@ -159,8 +159,8 @@
         "network"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -174,6 +174,18 @@
             "ofsweb": "^0.1.0"
           },
           "date": "2026-12-07"
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/redis_cliente.ofs",
+          "file": "redis-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-redis-0.1.1/redis-0.1.1.tar.gz",
+          "sha256": "57ace64fbe1865368d753e7e8bf4f4a040fae8c6b7cbf94a66ae006a9c1a81dc",
+          "size": 12259,
+          "deps": {
+            "ofsweb": "^0.1.0"
+          }
         }
       }
     },
