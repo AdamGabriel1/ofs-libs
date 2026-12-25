@@ -3510,8 +3510,8 @@
         "extracao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3524,6 +3524,18 @@
           "size": 6636,
           "deps": {
             "json": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/json_resposta.ofs",
+          "file": "json-resposta-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-resposta-0.1.1/json-resposta-0.1.1.tar.gz",
+          "sha256": "48d68a2db60a18172e6dec41f491442f086a6a4bc04a2bda4b18793fc6e5a9f1",
+          "size": 6601,
+          "deps": {
+            "json": "^1.0.0"
           }
         }
       }

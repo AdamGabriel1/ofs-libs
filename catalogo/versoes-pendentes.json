@@ -1,10 +1,5 @@
 [
   {
-    "name": "json-resposta",
-    "versao": "0.1.1",
-    "motivo": "publicacao apos o merge"
-  },
-  {
     "name": "jsonl",
     "versao": "0.1.1",
     "motivo": "publicacao apos o merge"
