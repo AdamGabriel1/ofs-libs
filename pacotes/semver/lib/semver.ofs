@@ -170,19 +170,33 @@ vein sv_comparador(v: Semver, t: obsidian) -> bool {
     return cmp >= 0 && semver_cmp(v, teto) < 0;
 }
 
+// true se o comparador `t` tem pre-release com o mesmo major.minor.patch de `v`.
+vein sv_cita_pre(v: Semver, t: obsidian) -> bool {
+    forge i: stone = 0;
+    while (i < ofs_str_len(t) && (ofs_str_char_at(t, i) < 48 || ofs_str_char_at(t, i) > 57)) { i = i + 1; }
+    forge b: Semver = semver_parse(ofs_str_substr(t, i, ofs_str_len(t) - i));
+    return b.ok && ofs_str_len(b.pre) > 0 && b.major == v.major && b.minor == v.minor && b.patch == v.patch;
+}
+
 // Verdadeiro se `versao` (semver valido) casa com a faixa. Faixa vazia ou "*" casa com tudo.
-// Versao invalida nunca casa. Operador colado a versao: ">1.0.0" vale, "> 1.0.0" nao (vira faixa invalida).
+// Uma versao com pre-release (2.0.0-rc.1) so casa se a faixa citar um pre-release do mesmo numero
+// (">=2.0.0-alpha"), como no npm. Versao invalida nunca casa. Operador colado a versao: ">1.0.0" vale, "> 1.0.0" nao (vira faixa invalida).
 vein semver_satisfaz(versao: obsidian, faixa: obsidian) -> bool {
     forge v: Semver = semver_parse(versao);
     if (!v.ok) { return false; }
     forge n: stone = ofs_str_len(faixa);
     forge i: stone = 0;
     forge ok: bool = true;
+    forge citado: bool = false;
     while (i < n) {
         while (i < n && ofs_str_char_at(faixa, i) == 32) { i = i + 1; }
         forge ini: stone = i;
         while (i < n && ofs_str_char_at(faixa, i) != 32) { i = i + 1; }
-        if (i > ini && !sv_comparador(v, ofs_str_substr(faixa, ini, i - ini))) { ok = false; }
+        if (i > ini) {
+            forge t: obsidian = ofs_str_substr(faixa, ini, i - ini);
+            if (!sv_comparador(v, t)) { ok = false; }
+            if (sv_cita_pre(v, t)) { citado = true; }
+        }
     }
-    return ok;
+    return ok && (ofs_str_len(v.pre) == 0 || citado);
 }

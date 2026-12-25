@@ -1,5 +1,5 @@
 name = docsite
-version = 0.1.1
+version = 0.1.2
 description = Gera um site estático com índice e página por pacote a partir dos README
 author = AdamGabriel1
 license = Apache-2.0

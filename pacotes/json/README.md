@@ -30,7 +30,7 @@ if (!idade.ok) { echo(idade.erro); }          // "campo 'idade' esperado inteiro
 echo(idade.valor);
 ```
 
-- `jsonx.parse(texto) -> stone`: raiz ou `-1`.
+- `jsonx.parse(texto, max_nivel = 256) -> stone`: raiz ou `-1`. Aninhamento acima de `max_nivel` é recusado antes de chegar à stdlib, que lê recursivamente.
 - `jsonx.last_error() -> obsidian`: erro do **último `parse`** (não guarda erros de `ler_*`). Vazio se o último `parse` deu certo. Cada `parse` sobrescreve o anterior, então leia logo após a chamada.
 - Se a mensagem da stdlib não trouxer posição, `last_error()` devolve a mensagem original, sem linha e coluna inventadas.
 - `jsonx.posicao(texto, byte) -> JsonPosicao`: `linha` e `coluna` (1-based) de um byte.

@@ -1,6 +1,6 @@
 name = caminho
 author = AdamGabriel1
-version = 0.1.0
+version = 1.0.0
 description = Manipulacao de caminhos com "/" para stone: juntar, normalizar, diretorio, nome e extensao
 license = Apache-2.0
 main = lib/caminho.ofs

@@ -77,4 +77,13 @@ core main() {
     forge v: Array<obsidian> = [];
     chk("vazio: rejeitado", !processo.executar("", v, 10).ok);
     chk("limite 0: rejeitado", !processo.executar("true", v, 0).ok);
+    // stderr grande com stdout depois: antes travava ate o limite
+    forge g: ProcessoResultado = processo.executar("sh", ["-c", "head -c 400000 /dev/zero | tr '\\0' e >&2; printf fim"], 10);
+    chk("stderr grande nao trava", g.ok && g.stdout == "fim" && ofs_str_len(g.stderr) == 400000);
+    forge n: ProcessoResultado = processo.executar("sh", ["-c", "setsid sleep 6 & printf pai"], 2);
+    chk("neto com setsid nao segura a chamada", n.ok && n.stdout == "pai" && n.duracao_ms < 4000);
+    forge t: ProcessoResultado = processo.executar("sh", ["-c", "printf abcdefgh"], 5, 3);
+    chk("saida com teto", t.stdout == "abc");
+    forge z: ProcessoResultado = processo.executar("comando-que-nao-existe-xyz", [], 5);
+    chk("comando inexistente tem mensagem", !z.ok && ofs_str_len(z.stderr) > 0);
 }

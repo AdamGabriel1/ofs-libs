@@ -1,5 +1,5 @@
 name = multipart
-version = 0.1.1
+version = 0.1.2
 description = Parser de multipart/form-data (upload de arquivos) sobre bytes, para o ofsweb
 author = AdamGabriel1
 license = Apache-2.0

@@ -8,20 +8,22 @@ risco real com condição específica), **baixa** (qualidade, documentação, de
 
 ## Situação em 2026-12-25
 
-As tabelas abaixo são o retrato de 2026-12-10. Conferido no código e nos testes atuais como **resolvido**:
+As tabelas abaixo são o retrato de 2026-12-10. **Resolvido**, conferido no código e nos testes:
 
-- `ofsweb`: estático com NUL, `throw` em hook, link simbólico para fora da pasta, expiração de sessão.
-- `static`: binários truncados e ETag diferente do corpo.
-- `http-cliente`: `Authorization` e `Cookie` não seguem para outro host.
-- `sqlcli`: sem `--migracoes`, a consulta não toca no banco.
-- `compressao`: autorização do autor do MOON registrada em `NOTICE`.
-- `redis`: itens de array contam no limite total.
-- `jwt`: `exp` com espaço antes do `:`.
-- `log`: nome de campo sensível sem diferenciar maiúsculas.
-- `multipart`: cabeçalhos limitados a 8192 bytes.
+- `processo`: saída e erro em arquivos temporários, com limite de tamanho.
+- `ofsweb`: estático com NUL, `throw` em hook, link simbólico para fora da pasta, expiração de sessão, `no-store` em cookie.
+- `static` (binários e ETag), `http-cliente` (cabeçalhos em redirecionamento e resposta truncada).
+- `env`/`ini` (`#` colado ao valor), `uuid`, `slug`, `cli`, `glob`, `semver`, `ratelimit`, `hex`, `toml`, `multipart`.
+- `markdown` e `docsite` (desempenho, ênfase aninhada, erro de gravação).
+- `json` (limite de aninhamento), `redis`, `jwt`, `log`, `websocket` (prazos), `tar`, `sqlcli`, `compressao` (licença).
 
-Conferido como **ainda aberto**: `http-cliente` (resposta truncada sai com `ok=true`), `env`/`ini` (`#` sem aspas corta o
-valor), `uuid` (variante por `random.int`, maiúsculas recusadas). Os demais itens não foram reconferidos.
+**Mantido por decisão**, com o comportamento descrito no README de cada pacote: código 124/137 ambíguo no `processo`;
+formas `-n5` e `-x=5` no `cli`; ponteiros crus em `hex`/`compressao`; `random` encerra o processo sem entropia;
+servidor sequencial e sem `Range` no `ofsweb`; `redis` sem reautenticação automática; redação do `log` por nome;
+recursão à esquerda no `pcombinator`; desempenho quadrático de `docsite`/`markdown` no `ofs run`.
+
+**Aberto, de baixa prioridade:** testes de `compressao` para erros em bloco dinâmico; o teste de interoperabilidade é
+pulado sem `python3`.
 
 ## Alta
 

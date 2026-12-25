@@ -44,7 +44,8 @@ URL=http://${HOST}:8080
 
 ## Regras
 
-- Herdadas de `ini`: comentários com `;` ou `#` fora de aspas, aspas simples ou duplas sem escapes, `export` não é suportado.
+- Herdadas de `ini`: `;` ou `#` só abrem comentário no início da linha, depois de espaço ou de fechar aspas (`SENHA=abc#123` fica inteira); aspas simples ou duplas sem escapes; `export` não é suportado.
+- `.env` não tem seções: uma linha `[x]` é erro (`-N`). BOM no início do arquivo é ignorado.
 - Erros carregam só o número da linha, nunca o valor.
 
 ## Limites

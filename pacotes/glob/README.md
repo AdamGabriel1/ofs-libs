@@ -32,3 +32,7 @@ Só `glob_list` depende de L1; `glob_match` não usa fs.
 Teste que liga quando L1 entrar: `bash pacotes/glob/tests/run.sh`.
 
 Licença: Apache 2.0 (`LICENSE`).
+
+## Custo
+
+`?` casa um caractere UTF-8 inteiro. O casamento lembra as posições que já falharam, então muitos `*` não explodem o tempo.

@@ -1,5 +1,5 @@
 name = arquivo-atomico
-version = 0.1.0
+version = 0.1.1
 description = Gravacao atomica de arquivo: temporario no mesmo diretorio e renomeacao, com validacao do destino
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = arquivo, atomico, rename, io
 include = lib
 
 [deps]
-caminho = ^0.1.0
+caminho = ^1.0.0

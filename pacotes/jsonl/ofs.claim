@@ -1,5 +1,5 @@
 name = jsonl
-version = 0.1.0
+version = 0.1.1
 description = JSON Lines: leitura e escrita com o numero da linha no erro de parse
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = jsonl, json, lines, parser
 include = lib
 
 [deps]
-json = ^0.1.0
+json = ^1.0.0

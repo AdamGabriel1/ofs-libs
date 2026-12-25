@@ -1,5 +1,5 @@
 name = snapshot
-version = 0.1.0
+version = 0.1.1
 description = Testes de snapshot com arquivo de referencia: comparacao com diff na falha e atualizacao apenas explicita
 author = AdamGabriel1
 license = Apache-2.0
@@ -11,4 +11,4 @@ include = lib
 [deps]
 ofstest = ^0.1.0
 diff = ^0.1.0
-caminho = ^0.1.0
+caminho = ^1.0.0

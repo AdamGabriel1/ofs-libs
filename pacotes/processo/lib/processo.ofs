@@ -11,6 +11,7 @@
 
 attach {process}
 attach {chrono}
+attach {fs}
 
 claim rift
 
@@ -25,10 +26,19 @@ monolith ProcessoResultado {
 
 namespace processo {
 
-    // cmd: programa (sem shell). args: argumentos literais. limite_s: segundos, >= 1.
+    // Le no maximo `max` bytes do arquivo de captura.
+    vein _le(caminho: obsidian, max: stone) -> obsidian {
+        forge a: Array<obsidian> = ["-c", ofs_stone_to_obsidian(max), "--", caminho];
+        return process.run("head", a, "").stdout;
+    }
+
+    // cmd: programa (sem shell interpretando cmd nem args). limite_s: segundos, >= 1.
+    // max_saida: teto de bytes devolvidos em stdout e em stderr.
+    // A saida vai para arquivos temporarios, nao para pipes: assim stderr grande nao trava o filho e um
+    // neto que escapa do grupo (setsid) nao segura a chamada depois que o `timeout` termina.
     // shortcut: tempo_esgotado usa o codigo 124/137 do `timeout` e duracao >= limite; um filho
     // que sai com 124/137 depois do limite ainda e lido como esgotado, upgrade: mecanismo sem essa ambiguidade.
-    vein executar(cmd: obsidian, args: Array<obsidian>, limite_s: stone) -> ProcessoResultado {
+    vein executar(cmd: obsidian, args: Array<obsidian>, limite_s: stone, max_saida: stone = 16777216) -> ProcessoResultado {
         forge r: ProcessoResultado;
         r.ok = false;
         r.codigo = -1;
@@ -40,12 +50,18 @@ namespace processo {
             r.stderr = "processo: comando vazio ou tempo limite menor que 1 s";
             return r;
         }
-        forge v: Array<obsidian> = [];
-        ofs_array_push(v, "-k");
-        ofs_array_push(v, "1");
-        ofs_array_push(v, "--");
-        ofs_array_push(v, ofs_stone_to_obsidian(limite_s));
-        ofs_array_push(v, cmd);
+        forge nada: Array<obsidian> = [];
+        forge mo = process.run("mktemp", nada, "");
+        forge me = process.run("mktemp", nada, "");
+        if (mo.exit_code != 0 || me.exit_code != 0) {
+            r.stderr = "processo: nao foi possivel criar arquivo temporario";
+            return r;
+        }
+        forge so: obsidian = ofs_str_substr(mo.stdout, 0, ofs_str_len(mo.stdout) - 1);
+        forge se: obsidian = ofs_str_substr(me.stdout, 0, ofs_str_len(me.stdout) - 1);
+        // o script e fixo; caminhos, cmd e args entram como parametros posicionais, nunca no texto do script
+        forge v: Array<obsidian> = ["-c", "o=$1 e=$2; shift 2; exec \"$@\" >\"$o\" 2>\"$e\"", "processo", so, se,
+            "timeout", "-k", "1", "--", ofs_stone_to_obsidian(limite_s), cmd];
         forge n = ofs_array_len(args);
         forge i = 0;
         while (i < n) {
@@ -53,11 +69,14 @@ namespace processo {
             i = i + 1;
         }
         forge t0: stone = chrono.mono_ms();
-        forge p = process.run("timeout", v, "");
+        forge p = process.run("sh", v, "");
         r.duracao_ms = chrono.mono_ms() - t0;
         r.codigo = p.exit_code;
-        r.stdout = p.stdout;
-        r.stderr = p.stderr;
+        r.stdout = _le(so, max_saida);
+        r.stderr = _le(se, max_saida);
+        if (p.exit_code < 0 && ofs_str_len(r.stderr) == 0) { r.stderr = process.last_error; }
+        fs.remove(so);
+        fs.remove(se);
         r.tempo_esgotado = (p.exit_code == 124 || p.exit_code == 137) && r.duracao_ms >= limite_s * 1000;
         r.ok = p.exit_code == 0;
         return r;

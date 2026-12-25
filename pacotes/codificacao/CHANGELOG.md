@@ -1,5 +1,9 @@
 # Changelog — codificacao
 
+## 1.0.0 — 2026-12-25
+
+- Primeira versão estável: a API só muda de forma incompatível numa 2.0.
+
 ## 0.2.0 — 2026-12-12 (beta)
 
 - Restaurada a assinatura original de `cod_b64_decode(s, out)` (2 argumentos, sem checagem de cap) e de `cod_sha1(data, len, out)` / `cod_sha1_hex(s)` (retorno void / obsidian), para não quebrar chamadores.

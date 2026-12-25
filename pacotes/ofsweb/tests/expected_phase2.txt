@@ -21,6 +21,7 @@ Content-Type: text/plain; charset=utf-8
 Content-Length: 2
 Set-Cookie: sid=abc123; Path=/; HttpOnly; SameSite=Lax
 X-Tag: depois
+Cache-Control: no-store
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY
 Referrer-Policy: no-referrer
@@ -33,6 +34,7 @@ Content-Type: text/plain; charset=utf-8
 Content-Length: 3
 Set-Cookie: sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 X-Tag: depois
+Cache-Control: no-store
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY
 Referrer-Policy: no-referrer

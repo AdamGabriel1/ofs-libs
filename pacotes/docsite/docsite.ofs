@@ -15,5 +15,6 @@ core main() {
     forge saida: obsidian = ofs_array_get(todos, 2);
     if (!fs.is_dir(pacotes)) { echo("ERRO pasta de pacotes nao existe: " + pacotes); ofs_exit(2); }
     forge n = docsite_gera(pacotes, saida);
+    if (n < 0) { echo("ERRO nao foi possivel gravar em " + saida); ofs_exit(1); }
     echo("paginas de pacote geradas: " + ofs_stone_to_obsidian(n));
 }

@@ -64,4 +64,9 @@ core main() {
     chk("msg sem 'na posicao' fica igual (com numero no fim)", ofs_str_eq(jsonx._traduz("{}", "abcdefghijklmnop 5"), "abcdefghijklmnop 5"));
     chk("msg com 'na posicao' sem digitos fica igual", ofs_str_eq(jsonx._traduz("{}", "erro na posicao "), "erro na posicao "));
     chk("msg com 'na posicao' traduz para linha e coluna", ofs_str_eq(jsonx._traduz("ab\ncd", "erro na posicao 4"), "erro na linha 2, coluna 2"));
+    forge fundo: obsidian = "";
+    forge i: stone = 0;
+    while (i < 300) { fundo = fundo + "["; i = i + 1; }
+    chk("aninhamento demais e erro, sem estourar a pilha", jsonx.parse(fundo) == -1 && jsonx.last_error() == "aninhamento acima do limite");
+    chk("colchete dentro de texto nao conta", jsonx.parse("[\"[[[[\\\"[\"]", 1) >= 0);
 }

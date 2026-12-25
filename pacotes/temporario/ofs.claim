@@ -1,5 +1,5 @@
 name = temporario
-version = 0.1.0
+version = 0.1.1
 description = Arquivos e diretorios temporarios com nomes unicos (entropia) e remocao restrita ao proprio escopo
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,5 +9,5 @@ tags = temporario, tmp, arquivo, seguranca
 include = lib
 
 [deps]
-caminho = ^0.1.0
+caminho = ^1.0.0
 random = ^0.1.0

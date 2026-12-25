@@ -38,4 +38,12 @@ core main() {
     chk("erro para capacidade 0", erro_em(0, 1, 10));
     chk("erro para taxa negativa", erro_em(1, -1, 10));
     chk("aceita taxa 0", !erro_em(1, 0, 10));
+    forge q: RateLimit = rl_nova(1, 3, 10);
+    forge passou: stone = 0;
+    forge t: stone = 0;
+    while (t <= 10000) {
+        if (rl_permite(q, "k", t)) { passou = passou + 1; }
+        t = t + 7;
+    }
+    chk("taxa 3/s em 10 s com chamadas a cada 7 ms", passou >= 30 && passou <= 31);
 }

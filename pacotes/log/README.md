@@ -15,3 +15,7 @@ Logger com niveis, texto ou JSON, campos e redacao de sensiveis
 - A mensagem (`msg`) nao e redigida. Nao coloque segredos nela; so os valores de campos marcados sao trocados por `***`.
 - Estado: publicado no Quarry (beta, versão 0.1.0, release `quarry-log-0.1.0`).
 - Licença: Apache 2.0 (`LICENSE`).
+
+## Redação
+
+A redação é por nome de campo (sem diferenciar maiúsculas): `senha` não cobre `senha_nova`. Marque cada nome que carrega segredo.

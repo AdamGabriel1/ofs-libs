@@ -1,5 +1,5 @@
 name = cache-http
-version = 0.1.0
+version = 0.1.1
 description = Interpreta Cache-Control, Expires, ETag e Last-Modified e calcula validade (RFC 9111)
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = http, cache, rfc9111, validade
 include = lib
 
 [deps]
-datas = ^0.1.0
+datas = ^1.0.0

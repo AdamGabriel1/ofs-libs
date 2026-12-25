@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 — 2026-12-25
+
+- Primeira versão estável: a API só muda de forma incompatível numa 2.0.
+
 ## 0.1.1 — 2026-12-25
 
 - Falta de memória ao montar tabelas vira erro, em vez de seguir com tabela incompleta.

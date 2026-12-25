@@ -1,5 +1,5 @@
 name = ntp
-version = 0.1.1
+version = 0.1.2
 description = Hora de um servidor NTP e desvio do relogio local
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = ntp, hora, relogio, rede
 include = lib
 
 [deps]
-codificacao = ^0.2.0
+codificacao = ^1.0.0

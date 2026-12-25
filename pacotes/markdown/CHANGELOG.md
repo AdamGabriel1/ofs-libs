@@ -1,5 +1,9 @@
 # Changelog — markdown
 
+## 0.1.2 — 2026-12-25
+
+- Muito mais rápido em documentos grandes.
+
 ## 0.1.1 — 2026-12-25
 
 - Imagens `![alt](src)`, com a mesma regra de URL segura dos links.

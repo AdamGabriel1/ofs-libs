@@ -4,6 +4,13 @@ Mudanças no repositório como um todo (catálogo, validador, CI, processo). Mud
 
 ## Não lançado
 
+### 1.0 e correções (2026-12-25)
+
+- `codificacao`, `hmac`, `xml`, `url`, `json`, `caminho`, `compressao`, `datas`, `crc` e `ofsweb` chegam a 1.0; os dependentes pedem `^1.0.0`.
+- Fecha os achados pendentes da auditoria de 2026-12-10 (ver `docs/ANALISE-PACOTES-2026-12-10.md`).
+- Correções de falhas que só apareciam com `ofs build`: `mcp`, `jwks`, `llm-cliente` e `estatistica`.
+- Limitações do compilador encontradas: `cycle` sobre array de monólito entrega lixo; o nome de tipo `f64` falha (use `crystal`); no Linux, `OFS_LINK_LIBS` é ignorado, então pacotes com FFI só rodam com `ofs run`; `ofs_exit` não existe, o que impede compilar os programas de `docsite`, `sqlcli`, `automacao-cli`, `migra-cli` e `ssg`.
+
 ### Repositório
 
 - `postgres`, `s3` e `webhook` não instalavam pelo Quarry: pediam `codificacao ^0.2.0` junto de `hmac`, que pedia `^0.1.0`. `tools/verifica_pacotes.py` passa a acusar faixa que não aceita a versão atual.

@@ -23,7 +23,11 @@ vein _mcp_versao(pedida: obsidian) -> obsidian {
 
 vein _mcp_lista(s: McpServidor) -> RpcSaida {
     forge l: stone = json.arr();
-    cycle (f in s.ferramentas) {
+    // por indice: no ofs build, cycle sobre array de monolito entrega lixo
+    forge i1: stone = 0;
+    while (i1 < ofs_array_len(s.ferramentas)) {
+        forge f: McpFerramenta = s.ferramentas[i1];
+        i1 = i1 + 1;
         forge o: stone = json.obj();
         json.put(o, "name", json.str(f.nome));
         json.put(o, "description", json.str(f.descricao));
@@ -40,7 +44,11 @@ vein _mcp_chama(s: McpServidor, p: stone) -> RpcSaida {
     forge args: stone = json.get(p, "arguments");
     if (args < 0) { args = json.obj(); }
     if (!json.is_obj(args)) { return rpc_falha(-32602, "arguments precisa ser um objeto"); }
-    cycle (f in s.ferramentas) {
+    // por indice: no ofs build, cycle sobre array de monolito entrega lixo
+    forge i2: stone = 0;
+    while (i2 < ofs_array_len(s.ferramentas)) {
+        forge f: McpFerramenta = s.ferramentas[i2];
+        i2 = i2 + 1;
         if (f.nome == nome) {
             forge x: McpSaida = mcp_falha("a ferramenta falhou");
             forge g: vein(stone) -> McpSaida = f.trata;
@@ -88,7 +96,13 @@ vein mcp_novo(nome: obsidian, versao: obsidian, instrucoes: obsidian = "") -> Mc
 vein mcp_ferramenta(s: McpServidor, nome: obsidian, descricao: obsidian, esquema: obsidian, trata: vein(stone) -> McpSaida) -> void {
     if (nome == "") { quake "mcp: ferramenta sem nome"; }
     if (json.as_str(json.get(json.parse(esquema), "type")) != "object") { quake "mcp: o esquema de " + nome + " precisa ser um JSON Schema do tipo object"; }
-    cycle (f in s.ferramentas) { if (f.nome == nome) { quake "mcp: ferramenta repetida: " + nome; } }
+    // por indice: no ofs build, cycle sobre array de monolito entrega lixo
+    forge i3: stone = 0;
+    while (i3 < ofs_array_len(s.ferramentas)) {
+        forge f: McpFerramenta = s.ferramentas[i3];
+        i3 = i3 + 1;
+        if (f.nome == nome) { quake "mcp: ferramenta repetida: " + nome; }
+    }
     forge f: McpFerramenta;
     f.nome = nome; f.descricao = descricao; f.esquema = esquema; f.trata = trata;
     ofs_array_push(s.ferramentas, f);

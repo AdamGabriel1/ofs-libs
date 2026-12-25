@@ -1,5 +1,5 @@
 name = link-codigo
-version = 0.1.1
+version = 0.1.2
 description = Codifica programa-fonte em fragmento de URL (zlib + base64url) e decodifica de volta
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,6 +9,6 @@ tags = url, compressao, base64url, compartilhar
 include = lib, README.md, LICENSE, CHANGELOG.md
 
 [deps]
-codificacao = ^0.2.0
-url = ^0.1.1
-compressao = ^0.1.0
+codificacao = ^1.0.0
+url = ^1.0.0
+compressao = ^1.0.0

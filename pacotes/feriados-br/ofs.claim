@@ -1,5 +1,5 @@
 name = feriados-br
-version = 0.1.0
+version = 0.1.1
 description = Feriados nacionais do Brasil, Pascoa e datas moveis, e calculo de dias uteis
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = feriado, brasil, dias uteis, calendario
 include = lib
 
 [deps]
-datas = ^0.1.0
+datas = ^1.0.0

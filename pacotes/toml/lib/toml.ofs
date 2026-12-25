@@ -16,14 +16,15 @@ vein tm_trim(s: obsidian) -> obsidian {
     return ofs_str_substr(s, a, b - a);
 }
 
-// Linha sem o comentario do fim (um '#' fora de aspas).
+// Linha sem o comentario do fim (um '#' fora de aspas simples ou duplas).
 vein tm_sem_comentario(l: obsidian) -> obsidian {
-    forge dentro: bool = false;
+    forge aspa: stone = 0;
     forge i: stone = 0;
     while (i < ofs_str_len(l)) {
         forge c: stone = ofs_str_char_at(l, i);
-        if (c == 34) { dentro = !dentro; }
-        if (c == 35 && !dentro) { return ofs_str_substr(l, 0, i); }
+        if (aspa == 0 && (c == 34 || c == 39)) { aspa = c; }
+        else if (c == aspa) { aspa = 0; }
+        if (c == 35 && aspa == 0) { return ofs_str_substr(l, 0, i); }
         i = i + 1;
     }
     return l;
@@ -63,8 +64,9 @@ vein tm_linha(l: obsidian, secao: Array<obsidian>, chaves: Array<obsidian>, valo
     forge chave: obsidian = tm_trim(ofs_str_substr(l, 0, eq));
     forge valor: obsidian = tm_trim(ofs_str_substr(l, eq + 1, ofs_str_len(l) - eq - 1));
     if (!tm_chave_ok(chave) || ofs_str_len(valor) == 0) { return 1; }
-    if (ofs_str_char_at(valor, 0) == 34) {
-        if (ofs_str_len(valor) < 2 || ofs_str_char_at(valor, ofs_str_len(valor) - 1) != 34) { return 1; }
+    forge q: stone = ofs_str_char_at(valor, 0);
+    if (q == 34 || q == 39) {
+        if (ofs_str_len(valor) < 2 || ofs_str_char_at(valor, ofs_str_len(valor) - 1) != q) { return 1; }
         valor = ofs_str_substr(valor, 1, ofs_str_len(valor) - 2);
     }
     forge completa: obsidian = chave;
@@ -119,7 +121,7 @@ vein toml_tem(chaves: Array<obsidian>, chave: obsidian) -> bool {
 // Item de lista sem espacos nas pontas e sem aspas externas.
 vein tm_item(s: obsidian) -> obsidian {
     forge t: obsidian = tm_trim(s);
-    if (ofs_str_len(t) >= 2 && ofs_str_char_at(t, 0) == 34 && ofs_str_char_at(t, ofs_str_len(t) - 1) == 34) {
+    if (ofs_str_len(t) >= 2 && (ofs_str_char_at(t, 0) == 34 || ofs_str_char_at(t, 0) == 39) && ofs_str_char_at(t, ofs_str_len(t) - 1) == ofs_str_char_at(t, 0)) {
         return ofs_str_substr(t, 1, ofs_str_len(t) - 2);
     }
     return t;
@@ -130,13 +132,14 @@ vein toml_lista(valor: obsidian) -> Array<obsidian> {
     forge out: Array<obsidian> = [];
     forge n: stone = ofs_str_len(valor);
     if (n < 2 || ofs_str_char_at(valor, 0) != 91 || ofs_str_char_at(valor, n - 1) != 93) { return out; }
-    forge dentro: bool = false;
+    forge aspa: stone = 0;
     forge ini: stone = 1;
     forge i: stone = 1;
     while (i < n - 1) {
         forge c: stone = ofs_str_char_at(valor, i);
-        if (c == 34) { dentro = !dentro; }
-        if (c == 44 && !dentro) {
+        if (aspa == 0 && (c == 34 || c == 39)) { aspa = c; }
+        else if (c == aspa) { aspa = 0; }
+        if (c == 44 && aspa == 0) {
             forge item: obsidian = tm_item(ofs_str_substr(valor, ini, i - ini));
             if (ofs_str_len(item) > 0) { ofs_array_push(out, item); }
             ini = i + 1;

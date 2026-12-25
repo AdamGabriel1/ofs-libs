@@ -1,6 +1,6 @@
 # estatistica
 
-Resumos numericos para listas de `f64` em OFS: media, variancia, desvio padrao, minimo, maximo, mediana e percentis. Util para medir performance e resumir logs.
+Resumos numericos para listas de `f64` em OFS: media, variancia, desvio padrao, minimo, maximo, mediana e percentis. Util para medir performance e resumir logs. Declare as listas como `Array<crystal>`: com o nome `f64`, o `ofs build` falha.
 
 ## Uso
 
@@ -8,7 +8,7 @@ Resumos numericos para listas de `f64` em OFS: media, variancia, desvio padrao, 
 attach {F:lib/estatistica.ofs}
 
 core main() {
-    forge v: Array<f64> = [];
+    forge v: Array<crystal> = [];
     ofs_array_push(v, 2.0);
     ofs_array_push(v, 4.0);
     ofs_array_push(v, 9.0);
@@ -22,7 +22,7 @@ core main() {
 
 ## API
 
-Toda funcao devolve `EstResultado { ok: bool, valor: f64 }`. Quando `ok` e `false`, `valor` vale `0.0` e nao ha resultado (lista vazia, amostra com menos de 2 elementos para variancia amostral, ou `p` fora de 0..100).
+Toda funcao devolve `EstResultado { ok: bool, valor: crystal }`. Quando `ok` e `false`, `valor` vale `0.0` e nao ha resultado (lista vazia, amostra com menos de 2 elementos para variancia amostral, ou `p` fora de 0..100).
 
 | Funcao | Descricao |
 |---|---|

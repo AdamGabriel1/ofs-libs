@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-12-25
+
+- Recarga fracionária deixa de ser perdida.
+
 ## 0.1.2 — 2026-12-25
 
 - Capacidade, taxa ou tamanho inválidos lançam erro.

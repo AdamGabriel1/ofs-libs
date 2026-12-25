@@ -15,3 +15,7 @@ HMAC-SHA256 (RFC 2104) sobre o sha256 da stdlib.
 - `hmac_sha256_bytes(chave, nchave, msg, nmsg)`: mesma saída, mas chave e mensagem são bytes (ponteiro `*stone` + tamanho) e podem conter byte `0`.
 
 `hmac_sha256` e `hmac_igual_ct` recebem texto (`obsidian`) e não podem conter byte `0`.
+
+## Chave e mensagem com byte 0
+
+`obsidian` termina no primeiro byte 0: para chave ou mensagem binária use `hmac_sha256_raw`, que recebe ponteiro e tamanho.

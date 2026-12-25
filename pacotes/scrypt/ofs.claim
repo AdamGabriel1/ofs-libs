@@ -1,5 +1,5 @@
 name = scrypt
-version = 0.1.0
+version = 0.1.1
 description = Guarda e confere senhas com scrypt (RFC 7914), pelo OpenSSL do sistema
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = scrypt, senha, hash, kdf, seguranca
 include = lib
 
 [deps]
-codificacao = ^0.2.0
+codificacao = ^1.0.0

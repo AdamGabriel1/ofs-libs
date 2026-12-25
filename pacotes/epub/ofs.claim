@@ -1,5 +1,5 @@
 name = epub
-version = 0.1.0
+version = 0.1.1
 description = Livros EPUB 3 a partir de Markdown ou XHTML
 author = AdamGabriel1
 license = Apache-2.0
@@ -10,4 +10,4 @@ include = lib
 
 [deps]
 markdown = ^0.1.0
-xml = ^0.1.0
+xml = ^1.0.0

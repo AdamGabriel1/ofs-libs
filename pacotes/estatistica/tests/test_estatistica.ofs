@@ -5,8 +5,8 @@ vein chk(nome: obsidian, passou: bool) {
 }
 
 // Igualdade de ponto flutuante com tolerancia.
-vein perto(a: f64, b: f64) -> bool {
-    forge d: f64 = a - b;
+vein perto(a: crystal, b: crystal) -> bool {
+    forge d: crystal = a - b;
     if (d < 0.0) { d = 0.0 - d; }
     return d < 0.000000001;
 }
@@ -18,7 +18,7 @@ core main() {
     // variancia populacional = 32 / 8 = 4, desvio = 2
     // variancia amostral = 32 / 7 = 4.571428571428571, desvio = sqrt(32/7)
     // ordenado: 2, 4, 4, 4, 5, 5, 7, 9 -> mediana = (4 + 5) / 2 = 4.5
-    forge v: Array<f64> = [];
+    forge v: Array<crystal> = [];
     ofs_array_push(v, 2.0);
     ofs_array_push(v, 4.0);
     ofs_array_push(v, 4.0);
@@ -29,7 +29,7 @@ core main() {
     ofs_array_push(v, 9.0);
 
     // lista vazia: todas as funcoes devolvem ok false
-    forge e: Array<f64> = [];
+    forge e: Array<crystal> = [];
     chk("vazia: media sem valor", !estatistica.media(e).ok);
     chk("vazia: variancia populacional sem valor", !estatistica.variancia_populacional(e).ok);
     chk("vazia: variancia amostral sem valor", !estatistica.variancia_amostral(e).ok);
@@ -75,7 +75,7 @@ core main() {
     chk("entrada preservada apos percentis", ofs_array_get(v, 0) == 2.0 && ofs_array_get(v, 7) == 9.0 && ofs_array_len(v) == 8);
 
     // ordem de insercao nao muda o resultado
-    forge w: Array<f64> = [];
+    forge w: Array<crystal> = [];
     ofs_array_push(w, 9.0);
     ofs_array_push(w, 2.0);
     ofs_array_push(w, 7.0);
@@ -87,7 +87,7 @@ core main() {
     chk("mediana independe da ordem de entrada", perto(estatistica.mediana(w).valor, 4.5));
 
     // n impar: [1, 3, 2] -> ordenado [1, 2, 3], mediana 2
-    forge o: Array<f64> = [];
+    forge o: Array<crystal> = [];
     ofs_array_push(o, 1.0);
     ofs_array_push(o, 3.0);
     ofs_array_push(o, 2.0);
@@ -95,7 +95,7 @@ core main() {
     chk("p50 de n impar e 2", perto(estatistica.percentil(o, 50.0).valor, 2.0));
 
     // amostra unitaria: media e percentis existem, variancia amostral nao
-    forge u: Array<f64> = [];
+    forge u: Array<crystal> = [];
     ofs_array_push(u, 7.0);
     chk("unitaria: media e 7", perto(estatistica.media(u).valor, 7.0));
     chk("unitaria: variancia populacional e 0", estatistica.variancia_populacional(u).ok && perto(estatistica.variancia_populacional(u).valor, 0.0));
@@ -106,12 +106,12 @@ core main() {
     // p fora de 0..100 e erro explicito
     chk("p negativo sem valor", !estatistica.percentil(v, -1.0).ok);
     chk("p acima de 100 sem valor", !estatistica.percentil(v, 100.5).ok);
-    forge pnan: f64 = 0.0;
+    forge pnan: crystal = 0.0;
     pnan = pnan / pnan;
     chk("p NaN sem valor", !estatistica.percentil(v, pnan).ok);
 
     // valores repetidos na ordenacao: mediana e p50 nao mudam com a ordem
-    forge rep: Array<f64> = [];
+    forge rep: Array<crystal> = [];
     ofs_array_push(rep, 5.0);
     ofs_array_push(rep, 5.0);
     ofs_array_push(rep, 1.0);
@@ -122,7 +122,7 @@ core main() {
     chk("repetidos: p25 e 1", perto(estatistica.percentil(rep, 25.0).valor, 1.0));
 
     // valores negativos e fracionarios
-    forge n2: Array<f64> = [];
+    forge n2: Array<crystal> = [];
     ofs_array_push(n2, -1.5);
     ofs_array_push(n2, 0.5);
     chk("media com negativos: -0.5", perto(estatistica.media(n2).valor, -0.5));

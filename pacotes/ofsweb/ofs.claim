@@ -1,5 +1,5 @@
 name = ofsweb
-version = 0.1.1
+version = 1.0.0
 description = Microframework HTTP para OFS (MVP)
 author = AdamGabriel1
 license = Apache-2.0

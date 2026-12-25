@@ -188,7 +188,11 @@ vein jwks_confere(token: obsidian, j: Jwks, emissor: obsidian, publico: obsidian
     forge achou: bool = false;
     forge assinou: bool = false;
     forge entrada: obsidian = ofs_str_substr(token, 0, p2);
-    cycle (c in j.chaves) {
+    // por indice: no ofs build, cycle sobre array de monolito entrega lixo
+    forge i1: stone = 0;
+    while (i1 < ofs_array_len(j.chaves)) {
+        forge c: JwksChave = j.chaves[i1];
+        i1 = i1 + 1;
         // o tipo da chave manda, nao o cabecalho do token
         if (!assinou && c.alg == alg && (kid == "" || c.kid == kid)) {
             achou = true;

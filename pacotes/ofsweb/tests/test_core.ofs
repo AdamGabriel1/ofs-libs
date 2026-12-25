@@ -24,4 +24,8 @@ core main() {
     echo(ofsweb.dispatch(a, ofsweb.parse("POST /hello HTTP/1.1\r\n\r\n")).status);
     echo(ofsweb.dispatch(a, ofsweb.parse("GET /nope HTTP/1.1\r\n\r\n")).status);
     echo(ofsweb.serialize(ofsweb.json(201, "{}")));
+    forge cab: obsidian = ofsweb.serialize(ofsweb.set_cookie(ofsweb.text(308, "x"), "a", "b"));
+    echo("cookie sem cache=" + (ofs_str_contains(cab, "308 Permanent Redirect") && ofs_str_contains(cab, "Cache-Control: no-store")));
+    echo("data no fio=" + ofs_str_contains(ofsweb.com_data(cab), " GMT\r\n\r\n"));
+    echo("content-length com espaco no fim=" + (ofsweb.cl_value("10  \r\n", 0, 6, 100) == 10 && ofsweb.cl_value("1 0\r\n", 0, 5, 100) == -1));
 }

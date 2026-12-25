@@ -75,7 +75,36 @@ namespace jsonx {
     }
 
     // raiz do documento, ou -1 com last_error() com linha e coluna
-    vein parse(texto: obsidian) -> stone {
+    // true se [ e { (fora de textos) passam de `max` niveis
+    vein _fundo_demais(texto: obsidian, max: stone) -> bool {
+        forge n = ofs_str_len(texto);
+        forge i = 0;
+        forge nivel = 0;
+        forge dentro = false;
+        while (i < n) {
+            forge c = ofs_str_char_at_known(texto, i);
+            if (dentro) {
+                if (c == 92) { i++; }
+                else if (c == 34) { dentro = false; }
+            } else if (c == 34) {
+                dentro = true;
+            } else if (c == 91 || c == 123) {
+                nivel++;
+                if (nivel > max) { return true; }
+            } else if (c == 93 || c == 125) {
+                nivel--;
+            }
+            i++;
+        }
+        return false;
+    }
+
+    // `max_nivel`: a stdlib le recursivamente e um texto muito aninhado derrubaria o processo
+    vein parse(texto: obsidian, max_nivel: stone = 256) -> stone {
+        if (_fundo_demais(texto, max_nivel)) {
+            _erro = "aninhamento acima do limite";
+            return -1;
+        }
         forge raiz = json.parse(texto);
         if (raiz < 0) {
             _erro = _traduz(texto, json.last_error());

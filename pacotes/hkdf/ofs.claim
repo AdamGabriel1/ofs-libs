@@ -1,5 +1,5 @@
 name = hkdf
-version = 0.1.0
+version = 0.1.1
 description = Derivacao de chaves HKDF (RFC 5869) com HMAC-SHA-256: extract e expand, saida em hex
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = hkdf, rfc5869, kdf, criptografia
 include = lib
 
 [deps]
-hmac = ^0.1.0
+hmac = ^1.0.0

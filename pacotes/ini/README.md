@@ -21,7 +21,8 @@ Chave fora de qualquer `[secao]` tem secao `""`. O mesmo formato serve para `.en
 
 ## Regras
 
-- Comentários começam com `;` ou `#` fora de aspas.
+- Comentários começam com `;` ou `#` fora de aspas, no início da linha, depois de espaço, depois de `]` de seção ou depois de fechar aspas.
+- Com erro, os arrays ficam como estavam.
 - Valores entre aspas simples ou duplas; sem escapes. Depois da aspa de fechamento não pode haver nada.
 - Linha sem `=`, chave inválida, seção vazia ou sem `]`, aspa não fechada e chave repetida na mesma seção são erros.
 
@@ -29,7 +30,7 @@ Chave fora de qualquer `[secao]` tem secao `""`. O mesmo formato serve para `.en
 
 Sem escapes, sem multilinha, sem `export` no `.env`.
 
-`#` ou `;` fora de aspas inicia comentário, mesmo sem espaço antes: `porta=5432#teste` vale `5432`, e
-`cor = a;b` vale `a`. Para manter o caractere, ponha o valor entre aspas. Secao com `]` no nome (`[a]b]`) é erro.
+Um `#` ou `;` colado ao valor faz parte dele: `senha=abc#123` vale `abc#123`, e `cor = a;b` vale `a;b`.
+Para comentar no fim da linha, deixe um espaço antes. Secao com `]` no nome (`[a]b]`) é erro.
 
 Licença: Apache 2.0 (`LICENSE`).

@@ -49,4 +49,6 @@ bash pacotes/pcombinator/tests/run.sh   # a partir da raiz; usa `ofs` do PATH
 - Sem arvore de valores: `valor` e escalar.
 - `pc_map` aceita somente `vein(stone) -> stone`.
 - Recursao exige um vein nomeado por nao-terminal; nao ha combinador de ponto fixo.
+- Recursao a esquerda (o nao-terminal chama a si mesmo antes de consumir entrada) estoura a pilha e derruba
+  o processo: reescreva como `item (operador item)*` com `pc_many0`.
 - Mensagens de erro sao codigos numericos.

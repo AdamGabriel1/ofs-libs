@@ -6,5 +6,12 @@ core main() {
     forge taxa: Decimal = moeda_percentual(total, decimal.ler("2.5"));
     echo(moeda_formata(taxa));                                  // R$ 30,86
     echo(moeda_formata(decimal.somar(total, taxa)));            // R$ 1.265,42
-    cycle (parcela in moeda_rateia(total, 5)) { echo(moeda_formata(parcela)); }
+    // por indice: no ofs build, cycle sobre array de monolito entrega lixo
+    forge parcelas: Array<Decimal> = moeda_rateia(total, 5);
+    forge i: stone = 0;
+    while (i < ofs_array_len(parcelas)) {
+        forge p: Decimal = parcelas[i];
+        echo(moeda_formata(p));
+        i = i + 1;
+    }
 }

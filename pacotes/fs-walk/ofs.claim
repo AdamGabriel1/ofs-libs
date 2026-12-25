@@ -1,5 +1,5 @@
 name = fs-walk
-version = 0.1.0
+version = 0.1.1
 description = Percorre diretorios recursivamente com filtros de inclusao e exclusao (glob), listando arquivos, pastas e tamanho
 author = AdamGabriel1
 license = Apache-2.0
@@ -10,4 +10,4 @@ include = lib
 
 [deps]
 glob = ^0.1.0
-caminho = ^0.1.0
+caminho = ^1.0.0

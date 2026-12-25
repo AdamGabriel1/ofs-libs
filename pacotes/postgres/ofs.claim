@@ -1,5 +1,5 @@
 name = postgres
-version = 0.1.1
+version = 0.1.2
 description = Cliente PostgreSQL pelo protocolo de rede 3.0: consultas com parametros, transacoes, SCRAM e MD5
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,5 +9,5 @@ tags = postgres, banco, sql, scram, cliente
 include = lib
 
 [deps]
-hmac = ^0.1.0
-codificacao = ^0.2.0
+hmac = ^1.0.0
+codificacao = ^1.0.0

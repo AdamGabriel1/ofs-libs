@@ -1,0 +1,2 @@
+linha
+com \ e "aspas" e bytes altos: é

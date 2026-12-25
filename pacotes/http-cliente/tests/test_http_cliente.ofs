@@ -108,4 +108,8 @@ core main() {
     chk("cabecalho com CRLF recusado", !r15.ok && ofs_str_eq(r15.erro, "cabecalho_invalido"));
     forge r16: HttpResposta = http.obter(base + "/ok", sem_cab(), 0, 5);
     chk("prazo 0 recusado", !r16.ok && ofs_str_eq(r16.erro, "timeout_invalido"));
+    chk("resposta truncada e erro", ofs_str_eq(http.interpreta("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabc").erro, "resposta_truncada"));
+    chk("sobra alem do Content-Length e cortada", http.interpreta("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabcdef").corpo == "abc");
+    chk("HEAD nao exige corpo", http.interpreta("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n", -1, true).ok);
+    chk("Content-Length invalido e erro", !http.interpreta("HTTP/1.1 200 OK\r\nContent-Length: 1x\r\n\r\nabc").ok);
 }

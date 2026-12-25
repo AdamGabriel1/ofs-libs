@@ -22,6 +22,11 @@ core main() {
     chk("--=x vira posicional, sem chave vazia", cli_sem_chave_vazia());
     chk("-n=5 nao da valor: n, = e 5 viram flags", cli_curta_com_igual());
     chk("-x5 nao da valor: x e 5 viram flags", cli_curta_com_digito());
+    forge cu: Array<obsidian> = [];
+    forge vu: Array<obsidian> = [];
+    forge pu: Array<obsidian> = [];
+    cli_parse(["-éa"], cu, vu, pu);
+    chk("flag curta com acento fica inteira", ofs_array_len(cu) == 2 && cli_tem(cu, "é") && cli_tem(cu, "a"));
 }
 
 vein cli_sem_chave_vazia() -> bool {

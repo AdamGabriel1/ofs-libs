@@ -1,5 +1,10 @@
 # Changelog — ini
 
+## 0.1.2 — 2026-12-25
+
+- `#` e `;` só começam comentário no início da linha, depois de espaço, depois da seção ou depois de aspas fechadas.
+- Em erro, as listas voltam ao estado anterior.
+
 ## 0.1.1 — 2026-12-25
 
 - Aspa só abre logo após o `=`: apóstrofo no meio do valor não engole mais o comentário.

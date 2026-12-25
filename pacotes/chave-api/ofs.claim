@@ -1,5 +1,5 @@
 name = chave-api
-version = 0.1.0
+version = 0.1.1
 description = Chaves de API com hash, validade, permissoes e revogacao
 author = AdamGabriel1
 license = Apache-2.0
@@ -9,4 +9,4 @@ tags = chave, api, token, autenticacao, seguranca
 include = lib
 
 [deps]
-hmac = ^0.1.0
+hmac = ^1.0.0
