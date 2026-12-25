@@ -6,6 +6,7 @@ attach {F:ofsweb_sock.ofs}
 attach {fs}
 attach {xenolith}
 attach {conduit}
+attach {chrono}
 attach {random}
 // Rotas por expressao regular (get_re/on_re). Dependencia do repositorio ofs-libs (mesma forma do fs-walk).
 attach {F:../../regex/lib/regex.ofs}
@@ -206,6 +207,19 @@ namespace ofsweb {
         if (code == 204) { return "No Content"; }
         if (code == 301) { return "Moved Permanently"; }
         if (code == 302) { return "Found"; }
+        if (code == 303) { return "See Other"; }
+        if (code == 307) { return "Temporary Redirect"; }
+        if (code == 308) { return "Permanent Redirect"; }
+        if (code == 206) { return "Partial Content"; }
+        if (code == 406) { return "Not Acceptable"; }
+        if (code == 408) { return "Request Timeout"; }
+        if (code == 410) { return "Gone"; }
+        if (code == 411) { return "Length Required"; }
+        if (code == 412) { return "Precondition Failed"; }
+        if (code == 416) { return "Range Not Satisfiable"; }
+        if (code == 431) { return "Request Header Fields Too Large"; }
+        if (code == 502) { return "Bad Gateway"; }
+        if (code == 504) { return "Gateway Timeout"; }
         if (code == 304) { return "Not Modified"; }
         if (code == 400) { return "Bad Request"; }
         if (code == 401) { return "Unauthorized"; }
@@ -250,13 +264,18 @@ namespace ofsweb {
         return ofs_str_len(r.body);
     }
 
+    // Cabecalhos como vao no fio: head_block mais Date (fora dele para serialize ser deterministico).
+    vein com_data(head: obsidian) -> obsidian {
+        return ofs_str_substr(head, 0, ofs_str_len(head) - 2) + "Date: " + chrono.format(chrono.unix(), "%a, %d %b %Y %H:%M:%S GMT") + "\r\n\r\n";
+    }
+
     // Envia a resposta: cabecalhos e, fora de HEAD, o corpo byte a byte.
     vein envia(client: stone, r: Response, head_only: bool) -> void {
         forge n = corpo_len(r);
-        if (head_only || n == 0) { sock.send_all(client, head_block(r)); return; }
+        if (head_only || n == 0) { sock.send_all(client, com_data(head_block(r))); return; }
         // texto vai em um envio so; binario nao pode ser concatenado (parte no NUL)
-        if (n == ofs_str_len(r.body)) { sock.send_all(client, serialize(r)); return; }
-        if (sock.send_all(client, head_block(r)) >= 0) { sock.send_n(client, r.body, n); }
+        if (n == ofs_str_len(r.body)) { sock.send_all(client, com_data(head_block(r)) + r.body); return; }
+        if (sock.send_all(client, com_data(head_block(r))) >= 0) { sock.send_n(client, r.body, n); }
     }
 
     // Igual a serialize, mas sem corpo (resposta a HEAD). Content-Length e o do corpo.
@@ -277,6 +296,10 @@ namespace ofsweb {
         forge allow_hdr = "";
         if (ofs_str_len(allow_ok) > 0) { allow_hdr = "\r\nAllow: " + allow_ok; }
         forge extra_ok = r.extra;
+        // resposta que grava cookie nao pode ficar em cache compartilhado
+        if (ofs_str_contains(extra_ok, "Set-Cookie:") && !ofs_str_contains(extra_ok, "Cache-Control:")) {
+            extra_ok = extra_ok + "\r\nCache-Control: no-store";
+        }
         return "HTTP/1.1 " + ofs_stone_to_obsidian(r.status) + " " + reason(r.status)
              + "\r\nContent-Type: " + ctype_ok
              + "\r\nContent-Length: " + ofs_stone_to_obsidian(n)
@@ -1725,6 +1748,12 @@ namespace ofsweb {
         while (p < hdr_end) {
             forge c = ofs_str_char_at(raw, p);
             if (c == 13) { break; }
+            if (c == 32 || c == 9) {
+                // espaco no fim do valor e permitido; no meio do numero nao
+                while (p < hdr_end && (ofs_str_char_at(raw, p) == 32 || ofs_str_char_at(raw, p) == 9)) { p = p + 1; }
+                if (p < hdr_end && ofs_str_char_at(raw, p) != 13) { return -1; }
+                break;
+            }
             if (c < 48 || c > 57) { return -1; }
             v = v * 10 + (c - 48);
             digits = digits + 1;
