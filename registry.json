@@ -75,8 +75,8 @@
         "microframework"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -102,6 +102,18 @@
           "deps": {
             "regex": "^0.1.0"
           }
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ofsweb.ofs",
+          "file": "ofsweb-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-1.0.0/ofsweb-1.0.0.tar.gz",
+          "sha256": "52b4ba02ab3f8ecb7316bf993e1f429ac10b7891517407140952b3c925529521",
+          "size": 28299,
+          "deps": {
+            "regex": "^0.1.0"
+          }
         }
       }
     },
@@ -116,8 +128,8 @@
         "rfc6455"
       ],
       "channels": {
-        "beta": "0.2.1",
-        "latest": "0.2.1"
+        "beta": "0.2.2",
+        "latest": "0.2.2"
       },
       "versions": {
         "0.1.0": {
@@ -157,6 +169,19 @@
             "codificacao": "^0.2.0",
             "ofsweb": "^0.1.0"
           }
+        },
+        "0.2.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ws_server.ofs",
+          "file": "websocket-0.2.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-websocket-0.2.2/websocket-0.2.2.tar.gz",
+          "sha256": "43d8b74de995fea95017cbf7e90bbc6b63de3e3a0d7d2da51a386093a24208bc",
+          "size": 12029,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "ofsweb": "^1.0.0"
+          }
         }
       }
     },
@@ -172,8 +197,8 @@
         "network"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -199,6 +224,18 @@
           "deps": {
             "ofsweb": "^0.1.0"
           }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/redis_cliente.ofs",
+          "file": "redis-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-redis-0.1.2/redis-0.1.2.tar.gz",
+          "sha256": "a7e83b719a8ce68a5b24772d707c579dc26f616c0b17baca4030356eca8fa218",
+          "size": 12468,
+          "deps": {
+            "ofsweb": "^1.0.0"
+          }
         }
       }
     },
@@ -214,8 +251,8 @@
         "encoding"
       ],
       "channels": {
-        "beta": "0.2.0",
-        "latest": "0.2.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -235,6 +272,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-codificacao-0.2.0/codificacao-0.2.0.tar.gz",
           "sha256": "7d857515661db35938df60de885d86fa1487bec877d37db4aa87679ed5c052c0",
           "size": 7774
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/codificacao.ofs",
+          "file": "codificacao-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-codificacao-1.0.0/codificacao-1.0.0.tar.gz",
+          "sha256": "9955fa185b41848749d3c65058fbd273124dfb5ebe9a8b53c81d26b874bf35ae",
+          "size": 7774
         }
       }
     },
@@ -249,8 +295,8 @@
         "range"
       ],
       "channels": {
-        "beta": "0.1.2",
-        "latest": "0.1.2"
+        "beta": "0.1.3",
+        "latest": "0.1.3"
       },
       "versions": {
         "0.1.0": {
@@ -279,6 +325,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-semver-0.1.2/semver-0.1.2.tar.gz",
           "sha256": "cfb87cf3422f3c4fe5d15039bc9e35466817913e45f0999b2da55d06883a1b89",
           "size": 6793
+        },
+        "0.1.3": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/semver.ofs",
+          "file": "semver-0.1.3.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-semver-0.1.3/semver-0.1.3.tar.gz",
+          "sha256": "c9b8d71833841cdf4511947dbe10206e3fa9ab5682403dffb2da2ebb7db273e1",
+          "size": 7037
         }
       }
     },
@@ -293,8 +348,8 @@
         "parser"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -314,6 +369,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-toml-0.1.1/toml-0.1.1.tar.gz",
           "sha256": "5bd7fa1133242f544390afc52b8b2ca3414383a3ee1191b149e648df75f50c63",
           "size": 6253
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/toml.ofs",
+          "file": "toml-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-toml-0.1.2/toml-0.1.2.tar.gz",
+          "sha256": "d3bef4a903af50f1099498527b2b42551d760851af821c19ef0cb32f89d465ee",
+          "size": 6324
         }
       }
     },
@@ -423,8 +487,8 @@
         "flags"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -444,6 +508,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cli-0.1.1/cli-0.1.1.tar.gz",
           "sha256": "bd9af2ff4bb66713ca662dcf5fdffbe8e4917c9fc0c6173d111dd1bf64adecfa",
           "size": 5398
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/cli.ofs",
+          "file": "cli-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cli-0.1.2/cli-0.1.2.tar.gz",
+          "sha256": "bd5ec0b3b3f4113309965b00b0a24471aea7590cab48fb566d3740a0d96f93a9",
+          "size": 5539
         }
       }
     },
@@ -458,8 +531,8 @@
         "web"
       ],
       "channels": {
-        "beta": "0.1.2",
-        "latest": "0.1.2"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -488,6 +561,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-url-0.1.2/url-0.1.2.tar.gz",
           "sha256": "14368a5afcf9f5ff5bb1f8d01ef1def0c821ae385c36bad3e51650c1d0ca4e3e",
           "size": 6640
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/url.ofs",
+          "file": "url-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-url-1.0.0/url-1.0.0.tar.gz",
+          "sha256": "84fb55dad76438656fc700486b746a23b362312d0cc4e67650471f3923b5e10b",
+          "size": 6642
         }
       }
     },
@@ -616,8 +698,8 @@
         "random"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -637,6 +719,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-uuid-0.1.1/uuid-0.1.1.tar.gz",
           "sha256": "585dda96354d760d14f2f860307677d046ecbe3e32d1b2e89571640140a636e1",
           "size": 5372
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/uuid.ofs",
+          "file": "uuid-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-uuid-0.1.2/uuid-0.1.2.tar.gz",
+          "sha256": "8afbca4cec92189a6f4c32f919b023651ff2f36e43d1cc510e3e2b43d1b7013e",
+          "size": 5826
         }
       }
     },
@@ -651,8 +742,8 @@
         "rate"
       ],
       "channels": {
-        "beta": "0.1.2",
-        "latest": "0.1.2"
+        "beta": "0.1.3",
+        "latest": "0.1.3"
       },
       "versions": {
         "0.1.0": {
@@ -690,6 +781,18 @@
           "deps": {
             "lru": "^0.1.0"
           }
+        },
+        "0.1.3": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ratelimit.ofs",
+          "file": "ratelimit-0.1.3.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ratelimit-0.1.3/ratelimit-0.1.3.tar.gz",
+          "sha256": "7f929e9c749cdb4644a2d6046bb59f81e21773b565c7c37555f2a4141194e9e2",
+          "size": 5737,
+          "deps": {
+            "lru": "^0.1.0"
+          }
         }
       }
     },
@@ -705,8 +808,8 @@
         "hmac"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -732,6 +835,18 @@
           "deps": {
             "hmac": "^0.1.0"
           }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/jwt.ofs",
+          "file": "jwt-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jwt-0.1.2/jwt-0.1.2.tar.gz",
+          "sha256": "906a6719236275e7272abd71f0d20b6af4434f638531cf7aeff26b452be3444c",
+          "size": 7272,
+          "deps": {
+            "hmac": "^1.0.0"
+          }
         }
       }
     },
@@ -746,8 +861,8 @@
         "crypto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -772,6 +887,18 @@
           "size": 7998,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/hmac.ofs",
+          "file": "hmac-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hmac-1.0.0/hmac-1.0.0.tar.gz",
+          "sha256": "a96c59f5761b8d17658d5c6a5ad441f6d342b3950999171f14ae1b892502f54c",
+          "size": 8054,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }
@@ -832,8 +959,8 @@
         "tempo"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -853,6 +980,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-datas-0.1.1/datas-0.1.1.tar.gz",
           "sha256": "95a8c33c9fbed3933b123ad026aa6a83228fa8861e61ed1eb6b0223475bb66f2",
           "size": 5830
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/datas.ofs",
+          "file": "datas-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-datas-1.0.0/datas-1.0.0.tar.gz",
+          "sha256": "08f66ac0f6e845237021140214e30756555a96370e215e6716fc14ed94008b1e",
+          "size": 5830
         }
       }
     },
@@ -868,8 +1004,8 @@
         "files"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -889,6 +1025,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-glob-0.1.1/glob-0.1.1.tar.gz",
           "sha256": "8676d0ac3538f777458a616c4b137776d7e6a09e755a204cf2dd98afc7a8b1fd",
           "size": 6020
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/glob.ofs",
+          "file": "glob-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-glob-0.1.2/glob-0.1.2.tar.gz",
+          "sha256": "9885cfbf7c566d19d50d20b9fccf76b2f8d53016ac34fffeec03e6476faa4876",
+          "size": 6216
         }
       }
     },
@@ -903,8 +1048,8 @@
         "texto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -924,6 +1069,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-slug-0.1.1/slug-0.1.1.tar.gz",
           "sha256": "cd0782b7c155e436d39415eee497631d543be211cadf1684f415bb89a6fb8c23",
           "size": 5792
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/slug.ofs",
+          "file": "slug-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-slug-0.1.2/slug-0.1.2.tar.gz",
+          "sha256": "08bb3865ba68a3874b99c79ee9c0cc4530b6e1ec5b10e3afc51bb8d5209abbf1",
+          "size": 6005
         }
       }
     },
@@ -965,8 +1119,8 @@
         "parser"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -986,6 +1140,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ini-0.1.1/ini-0.1.1.tar.gz",
           "sha256": "3224bba4e1788c0a7261c8d00ba6d0f3fc26f8ba790795dcc3ef66b957095cbe",
           "size": 6460
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ini.ofs",
+          "file": "ini-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ini-0.1.2/ini-0.1.2.tar.gz",
+          "sha256": "706ecde1bd5894561c3b1ed276dea3526c433d39fa1a14c3ac69702f1c5c7fcc",
+          "size": 6619
         }
       }
     },
@@ -1036,8 +1199,8 @@
         "texto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1057,6 +1220,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markdown-0.1.1/markdown-0.1.1.tar.gz",
           "sha256": "e26c1742bc990c675c679bee05f17f66ba882b1c0e8e9679fca6d53ad065c075",
           "size": 8045
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/markdown.ofs",
+          "file": "markdown-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-markdown-0.1.2/markdown-0.1.2.tar.gz",
+          "sha256": "f3657a61b52fa2e336b456c26c94bc5a421df3c5fa26beb8839c70111ad0bde2",
+          "size": 8603
         }
       }
     },
@@ -1137,8 +1309,8 @@
         "deflate"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -1157,6 +1329,15 @@
           "file": "compressao-0.1.1.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-compressao-0.1.1/compressao-0.1.1.tar.gz",
           "sha256": "50551e30eef52b8eb47d53d0634c62d5613282fb11e6291e16d2070939f7c1e0",
+          "size": 15381
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/compressao.ofs",
+          "file": "compressao-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-compressao-1.0.0/compressao-1.0.0.tar.gz",
+          "sha256": "1b9cd3eac9abc573459c841b317214bef5b350081a4418a92fe22148d4c47f95",
           "size": 15381
         }
       }
@@ -1224,8 +1405,8 @@
         "markdown"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1245,6 +1426,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docsite-0.1.1/docsite-0.1.1.tar.gz",
           "sha256": "3ad5acfed79003afe6435a94617e27c7db8d59a0e14e98615305af293639b848",
           "size": 8040
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/docsite.ofs",
+          "file": "docsite-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docsite-0.1.2/docsite-0.1.2.tar.gz",
+          "sha256": "b6f629b10523669a84483929cc53f1155fb228645e3c2262dcbdd49b31d7503b",
+          "size": 8443
         }
       }
     },
@@ -1260,8 +1450,8 @@
         "upload"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1281,6 +1471,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-multipart-0.1.1/multipart-0.1.1.tar.gz",
           "sha256": "ab0fe01abd5044412d535c35f05abc903455c7dbf873ecffc1c215707dc0b9fb",
           "size": 8338
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/multipart.ofs",
+          "file": "multipart-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-multipart-0.1.2/multipart-0.1.2.tar.gz",
+          "sha256": "f0093eb2da65043caa25b9673d7f1450335b3f537fef9e50ddf5b2f1fae9f73e",
+          "size": 8745
         }
       }
     },
@@ -1323,8 +1522,8 @@
         "encoding"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1335,6 +1534,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hex-0.1.0/hex-0.1.0.tar.gz",
           "sha256": "e5f7965b1f1dab2a50c96d8791b40ef1946f7542a8fcca9763213f945f028664",
           "size": 5785
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/hex.ofs",
+          "file": "hex-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hex-0.1.1/hex-0.1.1.tar.gz",
+          "sha256": "87594f378c1ac24560a3999f86fc525a7c0702f143f6a51dc9db82a8c93234aa",
+          "size": 5887
         }
       }
     },
@@ -1484,8 +1692,8 @@
         "dotenv"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1496,6 +1704,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-env-0.1.0/env-0.1.0.tar.gz",
           "sha256": "55ff9a8b29510d6794238d75872fd342aa270cb1ff773455d44d6d9831abf442",
           "size": 6069,
+          "deps": {
+            "ini": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/env.ofs",
+          "file": "env-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-env-0.1.1/env-0.1.1.tar.gz",
+          "sha256": "9d999809032465f3d729cd8fad78e725f4120fa5f52254f385ac74b332af7095",
+          "size": 6483,
           "deps": {
             "ini": "^0.1.0"
           }
@@ -1515,8 +1735,8 @@
         "mediana"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1527,6 +1747,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-estatistica-0.1.0/estatistica-0.1.0.tar.gz",
           "sha256": "185eef28a9f7e79ade80b155339c64296926b6dd74f895b190cac7f0dc5f3982",
           "size": 6116
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/estatistica.ofs",
+          "file": "estatistica-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-estatistica-0.1.1/estatistica-0.1.1.tar.gz",
+          "sha256": "fda7a7190a72e9d7f06a2a181f082eb71dc6d7261d382ec50a61731e22743d32",
+          "size": 6174
         }
       }
     },
@@ -1697,8 +1926,8 @@
         "timeout"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1718,6 +1947,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.1/http-cliente-0.1.1.tar.gz",
           "sha256": "ebc997f44794ec8f8e18601b20db5a8648e9d4a451be25e387a4f0428e0e53b3",
           "size": 9853
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/http_cliente.ofs",
+          "file": "http-cliente-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-http-cliente-0.1.2/http-cliente-0.1.2.tar.gz",
+          "sha256": "ef5ed302067797d5d19ca655d8bfc2795e4567430e4820bebf036f46f78cdd8a",
+          "size": 10225
         }
       }
     },
@@ -1733,8 +1971,8 @@
         "validacao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -1745,6 +1983,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-0.1.0/json-0.1.0.tar.gz",
           "sha256": "54d6ac5be048b6b0b8516abbc5489498b1709931eeca9fd5c0e4a38dcb07f3eb",
           "size": 6920
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/json.ofs",
+          "file": "json-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-1.0.0/json-1.0.0.tar.gz",
+          "sha256": "c475f34b6d7dcebeb8c6f5479b34e52ead41237479eda13b8ae1df663c04d94b",
+          "size": 7211
         }
       }
     },
@@ -1788,8 +2035,8 @@
         "extensao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -1799,6 +2046,15 @@
           "file": "caminho-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-0.1.0/caminho-0.1.0.tar.gz",
           "sha256": "72b0da04c7ee6f69425606906699aa7ab4d044f77d67410dac93d9e9dbece1f5",
+          "size": 6043
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/caminho.ofs",
+          "file": "caminho-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-caminho-1.0.0/caminho-1.0.0.tar.gz",
+          "sha256": "e6b050c42b27f00a77a2ae760c7d57d7418df301f30c6c355c58754c0d7cfeda",
           "size": 6043
         }
       }
@@ -1815,8 +2071,8 @@
         "timeout"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -1827,6 +2083,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-processo-0.1.0/processo-0.1.0.tar.gz",
           "sha256": "61606977e3fa8f0693540759ae10c84cc0360095da0f17b6b7f4d5457267d0c7",
           "size": 5947
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/processo.ofs",
+          "file": "processo-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-processo-0.1.1/processo-0.1.1.tar.gz",
+          "sha256": "6f294b509b641ddc53c5852b15ccc9086c8e7da6df6825860a2482fa7f4a6f60",
+          "size": 6636
         }
       }
     },
@@ -1873,8 +2138,8 @@
         "openssl"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1900,6 +2165,18 @@
           "deps": {
             "http-cliente": "^0.1.1"
           }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/https_cliente.ofs",
+          "file": "https-cliente-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-https-cliente-0.1.2/https-cliente-0.1.2.tar.gz",
+          "sha256": "da7afa2807ee968135f30488b08086fe374618f2977d338b271f18ca93be4e69",
+          "size": 7989,
+          "deps": {
+            "http-cliente": "^0.1.2"
+          }
         }
       }
     },
@@ -1915,8 +2192,8 @@
         "compartilhar"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -1945,6 +2222,20 @@
             "codificacao": "^0.2.0",
             "url": "^0.1.1",
             "compressao": "^0.1.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/link_codigo.ofs",
+          "file": "link-codigo-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-link-codigo-0.1.2/link-codigo-0.1.2.tar.gz",
+          "sha256": "681e998bf4b2cddbd4acdd6bc93ab6bcb41a4363177e0bcac2bdcab7f5d1d53d",
+          "size": 7775,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "url": "^1.0.0",
+            "compressao": "^1.0.0"
           }
         }
       }
@@ -2191,8 +2482,8 @@
         "sessao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2205,6 +2496,18 @@
           "size": 5602,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/cookies_assinados.ofs",
+          "file": "cookies-assinados-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cookies-assinados-0.1.1/cookies-assinados-0.1.1.tar.gz",
+          "sha256": "43931fd675383312d53458b37ad65fca71ba5e6ffd96182797f249996f7d8952",
+          "size": 5608,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }
@@ -2222,8 +2525,8 @@
         "crypto"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -2252,6 +2555,20 @@
             "hmac": "^0.1.0",
             "hex": "^0.1.0",
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/senha.ofs",
+          "file": "senha-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-senha-0.1.2/senha-0.1.2.tar.gz",
+          "sha256": "031e08cf24f377d3b94b542e412ff8cd5df72cc8e8e3b581b21841ec78752647",
+          "size": 6392,
+          "deps": {
+            "hmac": "^1.0.0",
+            "hex": "^0.1.0",
+            "codificacao": "^1.0.0"
           }
         }
       }
@@ -2293,8 +2610,8 @@
         "data-format"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -2305,6 +2622,15 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xml-0.1.0/xml-0.1.0.tar.gz",
           "sha256": "72aa4a0ce2fd44e91d58b36576b3a751ec1386c1a66010d1f67a4c8993e942b2",
           "size": 8121
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/xml.ofs",
+          "file": "xml-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xml-1.0.0/xml-1.0.0.tar.gz",
+          "sha256": "97bd8c6dfe88846106cbcacdebff88eb7946c4f8bb708938ccfe7e68628459ed",
+          "size": 8112
         }
       }
     },
@@ -2405,8 +2731,8 @@
         "deflate"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2419,6 +2745,18 @@
           "size": 8012,
           "deps": {
             "compressao": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/zip.ofs",
+          "file": "zip-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-zip-0.1.1/zip-0.1.1.tar.gz",
+          "sha256": "4798cff2ea53646cf3d09a995ae9781da8ec32279a946698e6314fb2aa899445",
+          "size": 8018,
+          "deps": {
+            "compressao": "^1.0.0"
           }
         }
       }
@@ -2463,8 +2801,8 @@
         "rfc6238"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -2493,6 +2831,20 @@
             "codificacao": "^0.2.0",
             "base32": "^0.1.0"
           }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/totp.ofs",
+          "file": "totp-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-totp-0.1.2/totp-0.1.2.tar.gz",
+          "sha256": "43e44611306f33ef519cfd8a9b65a3186cd9c2fcb4a39c0c261bb5e7830acf35",
+          "size": 6211,
+          "deps": {
+            "hmac": "^1.0.0",
+            "codificacao": "^1.0.0",
+            "base32": "^0.1.0"
+          }
         }
       }
     },
@@ -2508,8 +2860,8 @@
         "formulario"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2522,6 +2874,18 @@
           "size": 5371,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/csrf.ofs",
+          "file": "csrf-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-csrf-0.1.1/csrf-0.1.1.tar.gz",
+          "sha256": "6fe04882859b626cadf46eb679c6663af8d4459c1dbb2f666e294f6e37ddbac3",
+          "size": 5380,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }
@@ -2631,8 +2995,8 @@
         "parser"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2645,6 +3009,18 @@
           "size": 6972,
           "deps": {
             "json": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/jsonl.ofs",
+          "file": "jsonl-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jsonl-0.1.1/jsonl-0.1.1.tar.gz",
+          "sha256": "007c672df2407629c0f07f3b907944f9ab43f1552ca90bb55b7ed188228935d0",
+          "size": 6978,
+          "deps": {
+            "json": "^1.0.0"
           }
         }
       }
@@ -2714,8 +3090,8 @@
         "criptografia"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2728,6 +3104,18 @@
           "size": 7287,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/hkdf.ofs",
+          "file": "hkdf-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-hkdf-0.1.1/hkdf-0.1.1.tar.gz",
+          "sha256": "76d7c2968cd200e1b4d6012725d0a3a4ddd0a001c4cd4acb1ee1e94d9f7360f2",
+          "size": 7292,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }
@@ -2770,8 +3158,8 @@
         "whatwg"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2784,6 +3172,18 @@
           "size": 7831,
           "deps": {
             "url": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/form_urlencoded.ofs",
+          "file": "form-urlencoded-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-form-urlencoded-0.1.1/form-urlencoded-0.1.1.tar.gz",
+          "sha256": "a497a2a7d2a58b61fa233a48042a621fb969660eca8607efa7ab90a74d78274e",
+          "size": 7835,
+          "deps": {
+            "url": "^1.0.0"
           }
         }
       }
@@ -2800,8 +3200,8 @@
         "io"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2814,6 +3214,18 @@
           "size": 7187,
           "deps": {
             "caminho": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/arquivo_atomico.ofs",
+          "file": "arquivo-atomico-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-arquivo-atomico-0.1.1/arquivo-atomico-0.1.1.tar.gz",
+          "sha256": "bb0733d840c8020d497f69e8f51d2a578a1fcf90d7c4b007eb15349c089d0944",
+          "size": 7312,
+          "deps": {
+            "caminho": "^1.0.0"
           }
         }
       }
@@ -2830,8 +3242,8 @@
         "seguranca"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2844,6 +3256,19 @@
           "size": 7453,
           "deps": {
             "caminho": "^0.1.0",
+            "random": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/temporario.ofs",
+          "file": "temporario-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-temporario-0.1.1/temporario-0.1.1.tar.gz",
+          "sha256": "00c6cdab50a525f9de20235e02d397e07b2357221bb1b1fa0dfb54ce10353c93",
+          "size": 7459,
+          "deps": {
+            "caminho": "^1.0.0",
             "random": "^0.1.0"
           }
         }
@@ -2915,8 +3340,8 @@
         "validade"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2929,6 +3354,18 @@
           "size": 9463,
           "deps": {
             "datas": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/cache_http.ofs",
+          "file": "cache-http-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-cache-http-0.1.1/cache-http-0.1.1.tar.gz",
+          "sha256": "d72fb3af2f5eac5d3181e0cbd86418b28fbe3b376d18b6e1ac979e55e91aca30",
+          "size": 9467,
+          "deps": {
+            "datas": "^1.0.0"
           }
         }
       }
@@ -2945,8 +3382,8 @@
         "glob"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2960,6 +3397,19 @@
           "deps": {
             "glob": "^0.1.0",
             "caminho": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/fs_walk.ofs",
+          "file": "fs-walk-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fs-walk-0.1.1/fs-walk-0.1.1.tar.gz",
+          "sha256": "cfb7bbc7cefa2041d7dab6ed4eabfbf7b8ba4949cb57d73667ed3c4b718ce6d3",
+          "size": 8114,
+          "deps": {
+            "glob": "^0.1.0",
+            "caminho": "^1.0.0"
           }
         }
       }
@@ -2975,8 +3425,8 @@
         "diff"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2992,6 +3442,20 @@
             "diff": "^0.1.0",
             "caminho": "^0.1.0"
           }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/snapshot.ofs",
+          "file": "snapshot-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-snapshot-0.1.1/snapshot-0.1.1.tar.gz",
+          "sha256": "4e2efc78ec7605668e354480f975568161c18f2362cbe017536be35b462fd045",
+          "size": 6622,
+          "deps": {
+            "ofstest": "^0.1.0",
+            "diff": "^0.1.0",
+            "caminho": "^1.0.0"
+          }
         }
       }
     },
@@ -3006,8 +3470,8 @@
         "dados"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3021,6 +3485,19 @@
           "deps": {
             "ofstest": "^0.1.0",
             "caminho": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/fixtures.ofs",
+          "file": "fixtures-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-fixtures-0.1.1/fixtures-0.1.1.tar.gz",
+          "sha256": "2ce80299d2cb2ff571d3c8c4242d72dd8c7133fb4546e03d0f37b71e8aca72f7",
+          "size": 6488,
+          "deps": {
+            "ofstest": "^0.1.0",
+            "caminho": "^1.0.0"
           }
         }
       }
@@ -3162,8 +3639,8 @@
         "network"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -3189,6 +3666,19 @@
           "deps": {
             "codificacao": "^0.2.0",
             "ofsweb": "^0.1.1"
+          }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/smtp_cliente.ofs",
+          "file": "smtp-cliente-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-smtp-cliente-0.1.2/smtp-cliente-0.1.2.tar.gz",
+          "sha256": "4fd9f37f5560f9723578412b88d1a4bf29913107a036bad8afb5e58e2f956353",
+          "size": 11548,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "ofsweb": "^1.0.0"
           }
         }
       }
@@ -3241,8 +3731,8 @@
         "extracao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3255,6 +3745,18 @@
           "size": 6636,
           "deps": {
             "json": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/json_resposta.ofs",
+          "file": "json-resposta-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-json-resposta-0.1.1/json-resposta-0.1.1.tar.gz",
+          "sha256": "48d68a2db60a18172e6dec41f491442f086a6a4bc04a2bda4b18793fc6e5a9f1",
+          "size": 6601,
+          "deps": {
+            "json": "^1.0.0"
           }
         }
       }
@@ -3272,8 +3774,8 @@
         "sqlite"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3287,6 +3789,20 @@
           "deps": {
             "csv": "^0.1.0",
             "json": "^0.1.0",
+            "sqlcli": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/etl.ofs",
+          "file": "etl-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-etl-0.1.1/etl-0.1.1.tar.gz",
+          "sha256": "8d43f1f241b459c80ecb4dc0a527c424df6ab0e57d70249f5829e0d286203eb6",
+          "size": 8019,
+          "deps": {
+            "csv": "^0.1.0",
+            "json": "^1.0.0",
             "sqlcli": "^0.1.0"
           }
         }
@@ -3404,8 +3920,8 @@
         "pubsub"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3418,6 +3934,18 @@
           "size": 10877,
           "deps": {
             "ofsweb": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/mqtt_cliente.ofs",
+          "file": "mqtt-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mqtt-0.1.1/mqtt-0.1.1.tar.gz",
+          "sha256": "b9707c10a5b4367490b6fc10692aea85c86b58ac47cd773b90adb84d0f6890e1",
+          "size": 10878,
+          "deps": {
+            "ofsweb": "^1.0.0"
           }
         }
       }
@@ -3785,8 +4313,8 @@
         "crc16"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "1.0.0",
+        "latest": "1.0.0"
       },
       "versions": {
         "0.1.0": {
@@ -3796,6 +4324,15 @@
           "file": "crc-0.1.0.tar.gz",
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-crc-0.1.0/crc-0.1.0.tar.gz",
           "sha256": "42b4026cc1148b3ed00985ba37a161f223cb5822eeed013c23d1e45010b6201c",
+          "size": 6576
+        },
+        "1.0.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/crc.ofs",
+          "file": "crc-1.0.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-crc-1.0.0/crc-1.0.0.tar.gz",
+          "sha256": "8acd8d15d3b3ede8327c60d9feb0145534b629aef227f1bb9190e34770a9300a",
           "size": 6576
         }
       }
@@ -3898,8 +4435,8 @@
         "delta"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3912,6 +4449,18 @@
           "size": 7443,
           "deps": {
             "crc": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/diff_binario.ofs",
+          "file": "diff-binario-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-diff-binario-0.1.1/diff-binario-0.1.1.tar.gz",
+          "sha256": "96ef1146cb3bfaedb657a17d1a79e77cfda5f50f529b08db762621f202e5edbc",
+          "size": 7446,
+          "deps": {
+            "crc": "^1.0.0"
           }
         }
       }
@@ -3955,8 +4504,8 @@
         "xml"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3969,6 +4518,18 @@
           "size": 8799,
           "deps": {
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/feed.ofs",
+          "file": "feed-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feed-0.1.1/feed-0.1.1.tar.gz",
+          "sha256": "b6165d1031e87743a8961c82da204f6d0f74ef75e8b424ce676c2fe16cc73a7f",
+          "size": 8800,
+          "deps": {
+            "xml": "^1.0.0"
           }
         }
       }
@@ -3985,8 +4546,8 @@
         "calendario"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -3999,6 +4560,18 @@
           "size": 7135,
           "deps": {
             "datas": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/feriados_br.ofs",
+          "file": "feriados-br-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feriados-br-0.1.1/feriados-br-0.1.1.tar.gz",
+          "sha256": "923f83e2aa32a2a27387f174ba7c542df91d6f18b2f815b0725736ad3433772e",
+          "size": 7138,
+          "deps": {
+            "datas": "^1.0.0"
           }
         }
       }
@@ -4260,8 +4833,8 @@
         "zlib"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -4275,6 +4848,19 @@
           "deps": {
             "compressao": "^0.1.0",
             "crc": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/imagem_png.ofs",
+          "file": "imagem-png-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-imagem-png-0.1.1/imagem-png-0.1.1.tar.gz",
+          "sha256": "12c0b739063f6bd92fdc81c8383bb43ed86e9bd5f1cc33fda907eb06f2722ca7",
+          "size": 9605,
+          "deps": {
+            "compressao": "^1.0.0",
+            "crc": "^1.0.0"
           }
         }
       }
@@ -4625,8 +5211,8 @@
         "sessao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -4641,6 +5227,21 @@
             "csrf": "^0.1.0",
             "form-urlencoded": "^0.1.0",
             "ofsweb": "^0.1.0",
+            "templates": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ofsweb_app.ofs",
+          "file": "ofsweb-app-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ofsweb-app-0.1.1/ofsweb-app-0.1.1.tar.gz",
+          "sha256": "34d57573c9da722a436e93c05d462c58d964b37f28e1eac82302d8b943a3b8d1",
+          "size": 9827,
+          "deps": {
+            "csrf": "^0.1.0",
+            "form-urlencoded": "^0.1.0",
+            "ofsweb": "^1.0.0",
             "templates": "^0.1.0"
           }
         }
@@ -4902,8 +5503,8 @@
         "web"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -4917,6 +5518,19 @@
           "deps": {
             "datas": "^0.1.0",
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/sitemap.ofs",
+          "file": "sitemap-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-sitemap-0.1.1/sitemap-0.1.1.tar.gz",
+          "sha256": "93d2ad149c7a025416e49c935bd86a32320cb00c85ea33a22484e08ba61980c4",
+          "size": 6269,
+          "deps": {
+            "datas": "^1.0.0",
+            "xml": "^1.0.0"
           }
         }
       }
@@ -5522,8 +6136,8 @@
         "seguranca"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5537,6 +6151,19 @@
           "deps": {
             "codificacao": "^0.2.0",
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/webhook.ofs",
+          "file": "webhook-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-webhook-0.1.1/webhook-0.1.1.tar.gz",
+          "sha256": "fb5d00580e7733bd15cfda79dada0a306faf09abea3b72f8b1384a0b377031c7",
+          "size": 6628,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "hmac": "^1.0.0"
           }
         }
       }
@@ -5582,8 +6209,8 @@
         "xml"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5597,6 +6224,19 @@
           "deps": {
             "docs-br": "^0.1.0",
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/nfe.ofs",
+          "file": "nfe-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-nfe-0.1.1/nfe-0.1.1.tar.gz",
+          "sha256": "215ae393c0d03b06e7eb3b2fb5c3f2888c18d7868a75e8eb9a12eda63aa57c36",
+          "size": 7917,
+          "deps": {
+            "docs-br": "^0.1.0",
+            "xml": "^1.0.0"
           }
         }
       }
@@ -5673,8 +6313,8 @@
         "ofsweb"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5687,6 +6327,19 @@
           "size": 7752,
           "deps": {
             "ofsweb": "^0.1.0",
+            "schema": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/openapi.ofs",
+          "file": "openapi-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-openapi-0.1.1/openapi-0.1.1.tar.gz",
+          "sha256": "0606d414c3a013c8b3b17dccef2e761ffff960c173aef218d0b4cc0fe122682b",
+          "size": 7758,
+          "deps": {
+            "ofsweb": "^1.0.0",
             "schema": "^0.1.0"
           }
         }
@@ -5705,8 +6358,8 @@
         "cliente"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -5734,6 +6387,19 @@
             "hmac": "^0.1.0",
             "codificacao": "^0.2.0"
           }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/postgres.ofs",
+          "file": "postgres-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-postgres-0.1.2/postgres-0.1.2.tar.gz",
+          "sha256": "e6ddc217179cdfb88d00daaf6a8b6114531c6eb056ac34611323b23f7f1d4f8f",
+          "size": 12618,
+          "deps": {
+            "hmac": "^1.0.0",
+            "codificacao": "^1.0.0"
+          }
         }
       }
     },
@@ -5750,8 +6416,8 @@
         "pagamento"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5764,6 +6430,20 @@
           "size": 8006,
           "deps": {
             "crc": "^0.1.0",
+            "docs-br": "^0.1.0",
+            "qrcode": "^0.1.1"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/pix.ofs",
+          "file": "pix-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-pix-0.1.1/pix-0.1.1.tar.gz",
+          "sha256": "575f67752abbec15d0e4e5590e0be352d3e1f8ecf412db9e27823ebd952f7583",
+          "size": 8014,
+          "deps": {
+            "crc": "^1.0.0",
             "docs-br": "^0.1.0",
             "qrcode": "^0.1.1"
           }
@@ -5783,8 +6463,8 @@
         "sigv4"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5802,6 +6482,22 @@
             "url": "^0.1.1",
             "xml": "^0.1.0"
           }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/s3.ofs",
+          "file": "s3-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-s3-0.1.1/s3-0.1.1.tar.gz",
+          "sha256": "4341b80992160aae0fbcccc000f1fc098d7a60b821b2f73ab64761f2aba16427",
+          "size": 9063,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "hmac": "^1.0.0",
+            "https-cliente": "^0.1.1",
+            "url": "^1.0.0",
+            "xml": "^1.0.0"
+          }
         }
       }
     },
@@ -5818,8 +6514,8 @@
         "autenticacao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -5834,6 +6530,20 @@
             "codificacao": "^0.2.0",
             "https-cliente": "^0.1.1",
             "url": "^0.1.1"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/oauth2.ofs",
+          "file": "oauth2-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-oauth2-0.1.1/oauth2-0.1.1.tar.gz",
+          "sha256": "53e55f835f980c7b4a5680100e524b819f398f985b54e3429695d9e0d3706bc7",
+          "size": 7907,
+          "deps": {
+            "codificacao": "^1.0.0",
+            "https-cliente": "^0.1.1",
+            "url": "^1.0.0"
           }
         }
       }
@@ -6017,8 +6727,8 @@
         "seguranca"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6031,6 +6741,18 @@
           "size": 6487,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/chave_api.ofs",
+          "file": "chave-api-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-chave-api-0.1.1/chave-api-0.1.1.tar.gz",
+          "sha256": "437a3289cd5140bb908899757f9fe8b7df9a1335754159f751a04036c8126837",
+          "size": 6492,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }
@@ -6160,8 +6882,8 @@
         "txt"
       ],
       "channels": {
-        "beta": "0.1.2",
-        "latest": "0.1.2"
+        "beta": "0.1.3",
+        "latest": "0.1.3"
       },
       "versions": {
         "0.1.0": {
@@ -6199,6 +6921,18 @@
           "deps": {
             "codificacao": "^0.2.0"
           }
+        },
+        "0.1.3": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/dns.ofs",
+          "file": "dns-0.1.3.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-dns-0.1.3/dns-0.1.3.tar.gz",
+          "sha256": "a16ffdd6ad9f64b00142c20003614f8fb3b6e46556ab146dbe12fcc1b547a1c0",
+          "size": 8952,
+          "deps": {
+            "codificacao": "^1.0.0"
+          }
         }
       }
     },
@@ -6214,8 +6948,8 @@
         "relatorio"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6228,6 +6962,18 @@
           "size": 8004,
           "deps": {
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/docx.ofs",
+          "file": "docx-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-docx-0.1.1/docx-0.1.1.tar.gz",
+          "sha256": "5e1696d7b74eed92b1fd98cf5581eefeef443e32c0ba5dbbfb40760eebeb5a08",
+          "size": 8008,
+          "deps": {
+            "xml": "^1.0.0"
           }
         }
       }
@@ -6244,8 +6990,8 @@
         "anexo"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6258,6 +7004,18 @@
           "size": 10865,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/eml.ofs",
+          "file": "eml-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-eml-0.1.1/eml-0.1.1.tar.gz",
+          "sha256": "f9f9b42bf10b0380f11754f0306dd57ac3750bb839e786fe219bb9d1dcd15f3c",
+          "size": 10867,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }
@@ -6274,8 +7032,8 @@
         "markdown"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6289,6 +7047,19 @@
           "deps": {
             "markdown": "^0.1.0",
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/epub.ofs",
+          "file": "epub-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-epub-0.1.1/epub-0.1.1.tar.gz",
+          "sha256": "dcd1e421d46872aaa35aa8a84bec489a4170d7e9117ab0123e03a5e80d210d1e",
+          "size": 6928,
+          "deps": {
+            "markdown": "^0.1.0",
+            "xml": "^1.0.0"
           }
         }
       }
@@ -6362,8 +7133,8 @@
         "mapa"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6377,6 +7148,19 @@
           "deps": {
             "geo": "^0.1.0",
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/gpx.ofs",
+          "file": "gpx-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-gpx-0.1.1/gpx-0.1.1.tar.gz",
+          "sha256": "eddc61e4f7d6ccc4f8f9d6db569acacf4179ae46049cfb565045f2a9deb0b00d",
+          "size": 7457,
+          "deps": {
+            "geo": "^0.1.0",
+            "xml": "^1.0.0"
           }
         }
       }
@@ -6638,8 +7422,8 @@
         "integridade"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6652,6 +7436,18 @@
           "size": 6421,
           "deps": {
             "hmac": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/merkle.ofs",
+          "file": "merkle-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-merkle-0.1.1/merkle-0.1.1.tar.gz",
+          "sha256": "dd4c3e36940666350dd151b5b25bc850665750cc43d82a1249a927a8d2daa7d2",
+          "size": 6426,
+          "deps": {
+            "hmac": "^1.0.0"
           }
         }
       }
@@ -6668,8 +7464,8 @@
         "sql"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -6696,6 +7492,19 @@
             "hmac": "^0.1.0",
             "codificacao": "^0.2.0"
           }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/mysql.ofs",
+          "file": "mysql-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mysql-0.1.2/mysql-0.1.2.tar.gz",
+          "sha256": "baf7223b02545f3ce3b1266ede115973597d6385ba8912e7f92214fc19e44c4b",
+          "size": 11454,
+          "deps": {
+            "hmac": "^1.0.0",
+            "codificacao": "^1.0.0"
+          }
         }
       }
     },
@@ -6711,8 +7520,8 @@
         "rede"
       ],
       "channels": {
-        "beta": "0.1.1",
-        "latest": "0.1.1"
+        "beta": "0.1.2",
+        "latest": "0.1.2"
       },
       "versions": {
         "0.1.0": {
@@ -6738,6 +7547,18 @@
           "deps": {
             "codificacao": "^0.2.0"
           }
+        },
+        "0.1.2": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/ntp.ofs",
+          "file": "ntp-0.1.2.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-ntp-0.1.2/ntp-0.1.2.tar.gz",
+          "sha256": "bc573969c168ef70c50e3c93780c2634cfd871e8d938da904fa4b730131b4bcd",
+          "size": 6578,
+          "deps": {
+            "codificacao": "^1.0.0"
+          }
         }
       }
     },
@@ -6753,8 +7574,8 @@
         "xml"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -6767,6 +7588,18 @@
           "size": 6537,
           "deps": {
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/opml.ofs",
+          "file": "opml-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-opml-0.1.1/opml-0.1.1.tar.gz",
+          "sha256": "3eb7dfba041e5c680662c9872b4359ba6c470a1eb59d38f74d72d7073da288eb",
+          "size": 6540,
+          "deps": {
+            "xml": "^1.0.0"
           }
         }
       }
@@ -7240,8 +8073,8 @@
         "infohash"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7255,6 +8088,19 @@
           "deps": {
             "bencode": "^0.1.0",
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/torrent.ofs",
+          "file": "torrent-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-torrent-0.1.1/torrent-0.1.1.tar.gz",
+          "sha256": "b18e5b9b736b74c89d94ea94e6a5808693a943519266dcc478ee321fea7f660e",
+          "size": 7529,
+          "deps": {
+            "bencode": "^0.1.0",
+            "codificacao": "^1.0.0"
           }
         }
       }
@@ -7301,8 +8147,8 @@
         "relatorio"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7315,6 +8161,18 @@
           "size": 8574,
           "deps": {
             "xml": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/xlsx.ofs",
+          "file": "xlsx-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-xlsx-0.1.1/xlsx-0.1.1.tar.gz",
+          "sha256": "976f992573b8fe98cb6a232afb5a16154051411d853410e6acfb24a02ae032cd",
+          "size": 8577,
+          "deps": {
+            "xml": "^1.0.0"
           }
         }
       }
@@ -7332,8 +8190,8 @@
         "json"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7344,6 +8202,19 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-llm-cliente-0.1.0/llm-cliente-0.1.0.tar.gz",
           "sha256": "f6c97a68f77cd538ac88383b2d468c1d4b714fc5a681e4dc1574c996fa8ed734",
           "size": 7222,
+          "deps": {
+            "https-cliente": "^0.1.1",
+            "json-resposta": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/llm_cliente.ofs",
+          "file": "llm-cliente-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-llm-cliente-0.1.1/llm-cliente-0.1.1.tar.gz",
+          "sha256": "1a3f4b49355c1087c49ea94b3289675d44f04f41931fa8b091a785a3ae296efa",
+          "size": 7297,
           "deps": {
             "https-cliente": "^0.1.1",
             "json-resposta": "^0.1.0"
@@ -7364,8 +8235,8 @@
         "protocolo"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7376,6 +8247,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mcp-0.1.0/mcp-0.1.0.tar.gz",
           "sha256": "28399aafa7b62bd872a792d73c96227ffd42c53fe340ce6d76667da6ce181081",
           "size": 7057,
+          "deps": {
+            "jsonrpc": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/mcp.ofs",
+          "file": "mcp-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-mcp-0.1.1/mcp-0.1.1.tar.gz",
+          "sha256": "1bda3f248e83969f0d86bb2a2d6bd62da512195eda839fc3bbcf42ac4132111e",
+          "size": 7166,
           "deps": {
             "jsonrpc": "^0.1.0"
           }
@@ -7423,8 +8306,8 @@
         "seguranca"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7437,6 +8320,18 @@
           "size": 7069,
           "deps": {
             "codificacao": "^0.2.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/scrypt.ofs",
+          "file": "scrypt-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-scrypt-0.1.1/scrypt-0.1.1.tar.gz",
+          "sha256": "086132862f2d72b48c4e5e48ff8652c9c9161337fdfb3f16a559cf58fd7d96b6",
+          "size": 7072,
+          "deps": {
+            "codificacao": "^1.0.0"
           }
         }
       }
@@ -7455,8 +8350,8 @@
         "autenticacao"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -7467,6 +8362,18 @@
           "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jwks-0.1.0/jwks-0.1.0.tar.gz",
           "sha256": "89647ad5550d8b49fdbde54f52ca7b23325bbebbc6cc7466d23a5d952c8b1416",
           "size": 8489,
+          "deps": {
+            "jwt": "^0.1.1"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/jwks.ofs",
+          "file": "jwks-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jwks-0.1.1/jwks-0.1.1.tar.gz",
+          "sha256": "60e660518dba3da3871403f0d42f561d3bc4493f76fa1a5c2dc1878f7e13e4dc",
+          "size": 8547,
           "deps": {
             "jwt": "^0.1.1"
           }

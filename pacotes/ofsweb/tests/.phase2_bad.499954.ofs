@@ -1,6 +1,0 @@
-attach {F:../lib/ofsweb.ofs}
-core main() {
-    forge app = ofsweb.app();
-    ofsweb.listen_host(app, "999.1.1.1");
-    ofsweb.serve(app, 35727);
-}
