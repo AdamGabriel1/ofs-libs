@@ -2826,8 +2826,8 @@
         "parser"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -2840,6 +2840,18 @@
           "size": 6972,
           "deps": {
             "json": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/jsonl.ofs",
+          "file": "jsonl-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-jsonl-0.1.1/jsonl-0.1.1.tar.gz",
+          "sha256": "007c672df2407629c0f07f3b907944f9ab43f1552ca90bb55b7ed188228935d0",
+          "size": 6978,
+          "deps": {
+            "json": "^1.0.0"
           }
         }
       }
