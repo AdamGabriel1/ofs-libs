@@ -2,9 +2,5 @@
   {
     "name": "jwks",
     "motivo": "Pacote novo; falta publicar a release assinada."
-  },
-  {
-    "name": "scrypt",
-    "motivo": "Pacote novo; falta publicar a release assinada."
   }
 ]

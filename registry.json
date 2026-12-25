@@ -7177,6 +7177,37 @@
           "size": 9201
         }
       }
+    },
+    {
+      "name": "scrypt",
+      "description": "Guarda e confere senhas com scrypt (RFC 7914), pelo OpenSSL do sistema",
+      "author": "AdamGabriel1",
+      "license": "Apache-2.0",
+      "tags": [
+        "scrypt",
+        "senha",
+        "hash",
+        "kdf",
+        "seguranca"
+      ],
+      "channels": {
+        "beta": "0.1.0",
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/scrypt.ofs",
+          "file": "scrypt-0.1.0.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-scrypt-0.1.0/scrypt-0.1.0.tar.gz",
+          "sha256": "fc5926662ef4f54470d085e5161832067776c7320c6a69c267b31477157a2fc5",
+          "size": 7069,
+          "deps": {
+            "codificacao": "^0.2.0"
+          }
+        }
+      }
     }
   ]
 }
