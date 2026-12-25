@@ -4203,8 +4203,8 @@
         "calendario"
       ],
       "channels": {
-        "beta": "0.1.0",
-        "latest": "0.1.0"
+        "beta": "0.1.1",
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
@@ -4217,6 +4217,18 @@
           "size": 7135,
           "deps": {
             "datas": "^0.1.0"
+          }
+        },
+        "0.1.1": {
+          "date": "2026-12-25",
+          "channel": "beta",
+          "main": "lib/feriados_br.ofs",
+          "file": "feriados-br-0.1.1.tar.gz",
+          "url": "https://github.com/AdamGabriel1/ofs-libs/releases/download/quarry-feriados-br-0.1.1/feriados-br-0.1.1.tar.gz",
+          "sha256": "923f83e2aa32a2a27387f174ba7c542df91d6f18b2f815b0725736ad3433772e",
+          "size": 7138,
+          "deps": {
+            "datas": "^1.0.0"
           }
         }
       }
