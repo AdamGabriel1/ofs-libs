@@ -1,0 +1,137 @@
+// Testes do validador-br. Os numeros sao exemplos publicos de documentacao ou ficticios (CNPJ de ordem 0000).
+// 12.ABC.345/01DE-35 e o exemplo oficial da Receita Federal para o CNPJ alfanumerico.
+attach {F:../../ofstest/lib/ofstest.ofs}
+attach {F:../lib/validador_br.ofs}
+
+vein valido(nome: obsidian, r: DocRes, tipo: obsidian, valor: obsidian) -> void {
+    ofstest_igual(nome, r.erro + "|" + r.tipo + "|" + r.valor, "|" + tipo + "|" + valor);
+    ofstest_check(nome + " ok", r.ok);
+}
+
+vein invalido(nome: obsidian, r: DocRes, erro: obsidian) -> void {
+    ofstest_igual(nome, r.erro + "|" + r.tipo + "|" + r.valor, erro + "||");
+    ofstest_check(nome + " recusado", !r.ok);
+}
+
+vein testa_cpf() -> void {
+    valido("cpf com mascara", validar_cpf("529.982.247-25"), "cpf", "52998224725");
+    valido("cpf sem mascara", validar_cpf("11144477735"), "cpf", "11144477735");
+    valido("cpf com segundo dv 9 e primeiro 0", validar_cpf("123.456.789-09"), "cpf", "12345678909");
+    valido("formata cpf", formatar_cpf("52998224725"), "cpf", "529.982.247-25");
+    valido("formata cpf ja formatado", formatar_cpf("529.982.247-25"), "cpf", "529.982.247-25");
+    invalido("cpf primeiro dv errado", validar_cpf("529.982.247-35"), "CPF com dígito verificador errado");
+    invalido("cpf segundo dv errado", validar_cpf("529.982.247-26"), "CPF com dígito verificador errado");
+    forge d: stone = 0;
+    while (d < 10) {
+        forge s: obsidian = "";
+        while (ofs_str_len(s) < 11) { s = s + d; }
+        invalido("cpf repetido " + d, validar_cpf(s), "CPF com todos os dígitos iguais");
+        d = d + 1;
+    }
+    invalido("cpf curto", validar_cpf("5299822472"), "CPF deve ter 11 caracteres sem a máscara, mas tem 10");
+    invalido("cpf longo", validar_cpf("529982247250"), "CPF deve ter 11 caracteres sem a máscara, mas tem 12");
+    invalido("cpf com letra", validar_cpf("5299822472a"), "CPF só aceita números e a pontuação da máscara");
+    invalido("cpf com acento", validar_cpf("5299822472é"), "CPF só aceita números e a pontuação da máscara");
+    invalido("cpf vazio", validar_cpf(""), "CPF vazio");
+    invalido("cpf so mascara", validar_cpf("...-"), "CPF vazio");
+    invalido("cpf nulo", validar_cpf(null), "CPF nulo");
+    invalido("cpf bool", validar_cpf(true), "CPF só aceita números e a pontuação da máscara");
+    invalido("formata cpf invalido", formatar_cpf("123"), "CPF deve ter 11 caracteres sem a máscara, mas tem 3");
+}
+
+vein testa_cnpj() -> void {
+    valido("cnpj numerico com mascara", validar_cnpj("11.222.333/0000-09"), "cnpj", "11222333000009");
+    valido("cnpj numerico sem mascara", validar_cnpj("11222333000009"), "cnpj", "11222333000009");
+    valido("cnpj alfanumerico oficial", validar_cnpj("12.ABC.345/01DE-35"), "cnpj", "12ABC34501DE35");
+    valido("cnpj minusculo", validar_cnpj("12abc34501de35"), "cnpj", "12ABC34501DE35");
+    valido("formata cnpj numerico", formatar_cnpj("11222333000009"), "cnpj", "11.222.333/0000-09");
+    valido("formata cnpj alfanumerico", formatar_cnpj("12ABC34501DE35"), "cnpj", "12.ABC.345/01DE-35");
+    invalido("cnpj primeiro dv errado", validar_cnpj("11.222.333/0000-19"), "CNPJ com dígito verificador errado");
+    invalido("cnpj segundo dv errado", validar_cnpj("12.ABC.345/01DE-36"), "CNPJ com dígito verificador errado");
+    invalido("cnpj letra no dv", validar_cnpj("12ABC34501DE3A"), "CNPJ com letra no dígito verificador");
+    invalido("cnpj zeros", validar_cnpj("00000000000000"), "CNPJ com todos os dígitos iguais");
+    invalido("cnpj uns", validar_cnpj("11.111.111/1111-11"), "CNPJ com todos os dígitos iguais");
+    invalido("cnpj curto", validar_cnpj("1122233300000"), "CNPJ deve ter 14 caracteres sem a máscara, mas tem 13");
+    invalido("cnpj longo", validar_cnpj("112223330000090"), "CNPJ deve ter 14 caracteres sem a máscara, mas tem 15");
+    invalido("cnpj simbolo", validar_cnpj("12ABC34501D_35"), "CNPJ só aceita números, letras de A a Z e a pontuação da máscara");
+    invalido("cnpj vazio", validar_cnpj(""), "CNPJ vazio");
+    invalido("cnpj nulo", validar_cnpj(null), "CNPJ nulo");
+    invalido("formata cnpj invalido", formatar_cnpj(""), "CNPJ vazio");
+}
+
+vein testa_cep() -> void {
+    valido("cep com hifen", validar_cep("01310-100"), "cep", "01310100");
+    valido("cep sem hifen", validar_cep("01310100"), "cep", "01310100");
+    valido("formata cep", formatar_cep("01310100"), "cep", "01310-100");
+    invalido("cep zeros", validar_cep("00000-000"), "CEP 00000-000 não existe");
+    invalido("cep curto", validar_cep("1310-100"), "CEP deve ter 8 caracteres sem a máscara, mas tem 7");
+    invalido("cep longo", validar_cep("013101000"), "CEP deve ter 8 caracteres sem a máscara, mas tem 9");
+    invalido("cep letra", validar_cep("0131010A"), "CEP só aceita números e a pontuação da máscara");
+    invalido("cep vazio", validar_cep(""), "CEP vazio");
+    invalido("cep nulo", validar_cep(null), "CEP nulo");
+    invalido("formata cep invalido", formatar_cep("1"), "CEP deve ter 8 caracteres sem a máscara, mas tem 1");
+}
+
+vein testa_pix() -> void {
+    forge sem_mascara: obsidian = "CPF ou CNPJ da chave Pix deve vir sem máscara e com letras maiúsculas";
+    forge nao_v4: obsidian = "chave aleatória não é um UUID versão 4";
+    valido("pix cpf", validar_chave_pix("52998224725"), "cpf", "52998224725");
+    valido("pix cnpj", validar_chave_pix("11222333000009"), "cnpj", "11222333000009");
+    valido("pix cnpj alfanumerico", validar_chave_pix("12ABC34501DE35"), "cnpj", "12ABC34501DE35");
+    valido("pix email", validar_chave_pix("ana@exemplo.com.br"), "email", "ana@exemplo.com.br");
+    valido("pix celular", validar_chave_pix("+5592900000000"), "telefone", "+5592900000000");
+    valido("pix uuid v4", validar_chave_pix("123e4567-e89b-42d3-a456-426614174000"), "aleatoria", "123e4567-e89b-42d3-a456-426614174000");
+    invalido("pix uuid v1", validar_chave_pix("123e4567-e89b-12d3-a456-426614174000"), nao_v4);
+    invalido("pix uuid v7", validar_chave_pix("123e4567-e89b-72d3-a456-426614174000"), nao_v4);
+    invalido("pix uuid variante", validar_chave_pix("123e4567-e89b-42d3-c456-426614174000"), nao_v4);
+    invalido("pix uuid maiusculo", validar_chave_pix("123E4567-E89B-42D3-A456-426614174000"), "chave aleatória inválida: use o UUID em minúsculas, com hífens");
+    invalido("pix cpf com mascara", validar_chave_pix("529.982.247-25"), sem_mascara);
+    invalido("pix cnpj com mascara", validar_chave_pix("12.ABC.345/01DE-35"), sem_mascara);
+    invalido("pix cnpj minusculo", validar_chave_pix("12abc34501de35"), sem_mascara);
+    invalido("pix cpf dv errado", validar_chave_pix("52998224726"), "CPF com dígito verificador errado (se for telefone, comece com +55)");
+    invalido("pix cnpj dv errado", validar_chave_pix("11222333000019"), "CNPJ com dígito verificador errado");
+    invalido("pix telefone com espaco", validar_chave_pix("+55 92 90000-0000"), "telefone da chave Pix deve ser +55, DDD e número, sem espaços nem pontuação");
+    invalido("pix telefone de outro pais", validar_chave_pix("+351900000000"), "telefone da chave Pix deve ser +55, DDD e número, sem espaços nem pontuação");
+    invalido("pix email sem dominio", validar_chave_pix("ana@"), "e-mail da chave Pix inválido: use minúsculas, sem espaços nem acentos, até 77 caracteres");
+    invalido("pix email maiusculo", validar_chave_pix("Ana@exemplo.com"), "e-mail da chave Pix inválido: use minúsculas, sem espaços nem acentos, até 77 caracteres");
+    invalido("pix texto solto", validar_chave_pix("abc"), "chave Pix não reconhecida: use CPF, CNPJ, e-mail, telefone com +55 ou chave aleatória");
+    invalido("pix vazia", validar_chave_pix(""), "chave Pix vazia");
+    invalido("pix nula", validar_chave_pix(null), "chave Pix nula");
+}
+
+vein testa_gerador() -> void {
+    random.seed(42);
+    forge primeiro: obsidian = gerar_cpf_teste();
+    forge cpf: bool = true;
+    forge cnpj: bool = true;
+    forge alfa: bool = true;
+    forge letras: bool = false;
+    forge i: stone = 0;
+    while (i < 100) {
+        if (!validar_cpf(gerar_cpf_teste()).ok) { cpf = false; }
+        forge n: obsidian = gerar_cnpj_teste();
+        if (!validar_cnpj(n).ok || ofs_str_substr(n, 8, 4) != "0000") { cnpj = false; }
+        forge a: obsidian = gerar_cnpj_teste(true);
+        if (!validar_cnpj(a).ok) { alfa = false; }
+        forge k: stone = 0;
+        while (k < 8) { if (ofs_str_char_at(a, k) >= 65) { letras = true; } k = k + 1; }
+        i = i + 1;
+    }
+    ofstest_check("gera 100 cpf validos", cpf);
+    ofstest_check("gera 100 cnpj validos de ordem 0000", cnpj);
+    ofstest_check("gera 100 cnpj alfanumericos validos", alfa);
+    ofstest_check("cnpj alfanumerico tem letras", letras);
+    ofstest_check("sorteio varia", primeiro != gerar_cpf_teste());
+    random.seed(42);
+    ofstest_igual("mesma semente, mesmo cpf", gerar_cpf_teste(), primeiro);
+}
+
+core main() {
+    ofstest_iniciar();
+    testa_cpf();
+    testa_cnpj();
+    testa_cep();
+    testa_pix();
+    testa_gerador();
+    ofstest_resumo();
+}

@@ -1,0 +1,147 @@
+// validador-br: valida e formata CPF, CNPJ, CEP e chave Pix dizendo o motivo do erro, e gera CPF e CNPJ para testes.
+// Os digitos e as mascaras vem do docs-br; o tipo da chave, do pix. Confere so a estrutura: sem rede.
+attach {random}
+attach {F:../../docs-br/lib/docs_br.ofs}
+attach {F:../../pix/lib/pix.ofs}
+
+// ok=true: `valor` traz o documento e `tipo` diz qual e (cpf, cnpj, cep, telefone, email, aleatoria).
+// ok=false: `erro` traz o motivo; `valor` e `tipo` ficam vazios.
+monolith DocRes { ok: bool erro: obsidian tipo: obsidian valor: obsidian }
+
+vein _vbr_valido(tipo: obsidian, valor: obsidian) -> DocRes {
+    forge r: DocRes;
+    r.ok = true; r.erro = ""; r.tipo = tipo; r.valor = valor;
+    return r;
+}
+
+vein _vbr_erro(motivo: obsidian) -> DocRes {
+    forge r: DocRes;
+    r.ok = false; r.erro = motivo; r.tipo = ""; r.valor = "";
+    return r;
+}
+
+// Motivo de `s` nao ter `n` caracteres aceitos depois de tirar a mascara; "" se tiver.
+vein _vbr_forma(s: obsidian, nome: obsidian, n: stone, letras: bool) -> obsidian {
+    if (s == null) { return nome + " nulo"; }
+    forge d: obsidian = docsbr_limpa(s);
+    forge tam: stone = ofs_str_len(d);
+    if (tam == 0) { return nome + " vazio"; }
+    forge i: stone = 0;
+    while (i < tam) {
+        forge c: stone = ofs_str_char_at(d, i);
+        if (!((c >= 48 && c <= 57) || (letras && c >= 65 && c <= 90))) {
+            if (letras) { return nome + " só aceita números, letras de A a Z e a pontuação da máscara"; }
+            return nome + " só aceita números e a pontuação da máscara";
+        }
+        i = i + 1;
+    }
+    if (tam != n) { return nome + " deve ter " + n + " caracteres sem a máscara, mas tem " + tam; }
+    return "";
+}
+
+vein _vbr_repetido(d: obsidian) -> bool {
+    forge i: stone = 1;
+    while (i < ofs_str_len(d)) {
+        if (ofs_str_char_at(d, i) != ofs_str_char_at(d, 0)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Valida um CPF, com ou sem mascara. `valor` traz os 11 digitos.
+vein validar_cpf(s: obsidian) -> DocRes {
+    forge e: obsidian = _vbr_forma(s, "CPF", 11, false);
+    if (e != "") { return _vbr_erro(e); }
+    forge d: obsidian = docsbr_limpa(s);
+    if (_vbr_repetido(d)) { return _vbr_erro("CPF com todos os dígitos iguais"); }
+    if (!cpf_valido(d)) { return _vbr_erro("CPF com dígito verificador errado"); }
+    return _vbr_valido("cpf", d);
+}
+
+// Valida e devolve em `valor` o CPF com mascara 000.000.000-00.
+vein formatar_cpf(s: obsidian) -> DocRes {
+    forge r: DocRes = validar_cpf(s);
+    if (r.ok) { r.valor = cpf_formata(r.valor); }
+    return r;
+}
+
+// Valida um CNPJ numerico ou alfanumerico, com ou sem mascara. `valor` traz os 14 caracteres, com letras maiusculas.
+vein validar_cnpj(s: obsidian) -> DocRes {
+    forge e: obsidian = _vbr_forma(s, "CNPJ", 14, true);
+    if (e != "") { return _vbr_erro(e); }
+    forge d: obsidian = docsbr_limpa(s);
+    if (ofs_str_char_at(d, 12) > 57 || ofs_str_char_at(d, 13) > 57) { return _vbr_erro("CNPJ com letra no dígito verificador"); }
+    if (_vbr_repetido(d)) { return _vbr_erro("CNPJ com todos os dígitos iguais"); }
+    if (!cnpj_valido(d)) { return _vbr_erro("CNPJ com dígito verificador errado"); }
+    return _vbr_valido("cnpj", d);
+}
+
+// Valida e devolve em `valor` o CNPJ com mascara 00.000.000/0000-00.
+vein formatar_cnpj(s: obsidian) -> DocRes {
+    forge r: DocRes = validar_cnpj(s);
+    if (r.ok) { r.valor = cnpj_formata(r.valor); }
+    return r;
+}
+
+// Valida um CEP, com ou sem hifen. `valor` traz os 8 digitos. CEP nao tem digito verificador.
+vein validar_cep(s: obsidian) -> DocRes {
+    forge e: obsidian = _vbr_forma(s, "CEP", 8, false);
+    if (e != "") { return _vbr_erro(e); }
+    forge d: obsidian = docsbr_limpa(s);
+    if (!cep_valido(d)) { return _vbr_erro("CEP 00000-000 não existe"); }
+    return _vbr_valido("cep", d);
+}
+
+// Valida e devolve em `valor` o CEP com mascara 00000-000.
+vein formatar_cep(s: obsidian) -> DocRes {
+    forge r: DocRes = validar_cep(s);
+    if (r.ok) { r.valor = cep_formata(r.valor); }
+    return r;
+}
+
+// Valida uma chave Pix no formato em que ela e registrada: CPF e CNPJ sem mascara, telefone com +55, e-mail e chave aleatoria em minusculas.
+vein validar_chave_pix(s: obsidian) -> DocRes {
+    if (s == null) { return _vbr_erro("chave Pix nula"); }
+    forge n: stone = ofs_str_len(s);
+    if (n == 0) { return _vbr_erro("chave Pix vazia"); }
+    forge tipo: obsidian = pix_tipo_chave(s);
+    if (tipo == "aleatoria") {
+        forge v: stone = ofs_str_char_at(s, 19);
+        // versao 4 e variante 8, 9, a ou b (RFC 9562)
+        if (ofs_str_char_at(s, 14) != 52 || !(v == 56 || v == 57 || v == 97 || v == 98)) { return _vbr_erro("chave aleatória não é um UUID versão 4"); }
+    }
+    if (tipo != "") { return _vbr_valido(tipo, s); }
+    if (ofs_str_char_at(s, 0) == 43) { return _vbr_erro("telefone da chave Pix deve ser +55, DDD e número, sem espaços nem pontuação"); }
+    if (ofs_str_contains(s, "@")) { return _vbr_erro("e-mail da chave Pix inválido: use minúsculas, sem espaços nem acentos, até 77 caracteres"); }
+    if (n == 36) { return _vbr_erro("chave aleatória inválida: use o UUID em minúsculas, com hífens"); }
+    forge cpf: DocRes = validar_cpf(s);
+    forge cnpj: DocRes = validar_cnpj(s);
+    if (cpf.ok || cnpj.ok) { return _vbr_erro("CPF ou CNPJ da chave Pix deve vir sem máscara e com letras maiúsculas"); }
+    if (n == 11) { return _vbr_erro(cpf.erro + " (se for telefone, comece com +55)"); }
+    if (n == 14) { return cnpj; }
+    return _vbr_erro("chave Pix não reconhecida: use CPF, CNPJ, e-mail, telefone com +55 ou chave aleatória");
+}
+
+vein _vbr_sorteia(alfabeto: obsidian, n: stone) -> obsidian {
+    forge r: obsidian = "";
+    while (ofs_str_len(r) < n) { r = r + ofs_str_substr(alfabeto, random.int(0, ofs_str_len(alfabeto) - 1), 1); }
+    return r;
+}
+
+// SOMENTE PARA TESTES, nunca para uso real. CPF ficticio, sem mascara, com digitos verificadores certos.
+// O numero sorteado pode coincidir com o de uma pessoa: nao use em cadastro, compra ou consulta.
+vein gerar_cpf_teste() -> obsidian {
+    forge base: obsidian = _vbr_sorteia("0123456789", 9);
+    while (_vbr_repetido(base)) { base = _vbr_sorteia("0123456789", 9); }
+    return base + cpf_dv(base);
+}
+
+// SOMENTE PARA TESTES, nunca para uso real. CNPJ ficticio, sem mascara, com digitos verificadores certos.
+// A ordem e sempre 0000 (a matriz e 0001), para reduzir a chance de coincidir com uma empresa.
+vein gerar_cnpj_teste(alfanumerico: bool = false) -> obsidian {
+    forge alfabeto: obsidian = "0123456789";
+    if (alfanumerico) { alfabeto = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"; }
+    forge raiz: obsidian = _vbr_sorteia(alfabeto, 8);
+    while (_vbr_repetido(raiz)) { raiz = _vbr_sorteia(alfabeto, 8); }
+    return raiz + "0000" + cnpj_dv(raiz + "0000");
+}

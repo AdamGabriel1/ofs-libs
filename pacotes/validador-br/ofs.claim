@@ -1,0 +1,13 @@
+name = validador-br
+version = 0.1.0
+description = Valida e formata CPF, CNPJ, CEP e chave Pix com o motivo do erro, e gera CPF e CNPJ para testes
+author = AdamGabriel1
+license = Apache-2.0
+main = lib/validador_br.ofs
+channel = beta
+tags = cpf, cnpj, cep, pix, brasil, validacao
+include = lib
+
+[deps]
+docs-br = ^0.1.0
+pix = ^0.1.1

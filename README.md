@@ -287,6 +287,7 @@ A suíte de cada um é `bash pacotes/<nome>/tests/run.sh`.
 - [`placa`](pacotes/placa/): Placas de veiculos brasileiras (antiga e Mercosul), conversao entre elas e RENAVAM
 - [`sped`](pacotes/sped/): Leitura, escrita e conferencia de contagens de arquivos do SPED
 - [`tabelas-fiscais`](pacotes/tabelas-fiscais/): Consulta de tabelas NCM, CFOP, CST e afins carregadas de CSV, com vigencia e hierarquia
+- [`validador-br`](pacotes/validador-br/): Valida e formata CPF, CNPJ, CEP e chave Pix com o motivo do erro, e gera CPF e CNPJ para testes
 
 ### Arquitetura e resiliência
 
