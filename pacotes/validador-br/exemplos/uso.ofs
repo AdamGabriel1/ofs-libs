@@ -1,0 +1,15 @@
+attach {F:../lib/validador_br.ofs}
+
+core main() {
+    forge r: DocRes = formatar_cnpj("12abc34501de35");
+    if (r.ok) { echo(r.valor); }                         // 12.ABC.345/01DE-35
+
+    r = validar_cpf("111.111.111-11");
+    if (!r.ok) { echo(r.erro); }                         // CPF com todos os dígitos iguais
+
+    echo(formatar_cep("01310100").valor);                // 01310-100
+    echo(validar_chave_pix("ana@exemplo.com.br").tipo);  // email
+
+    // Somente para testes, nunca para uso real.
+    echo(validar_cpf(gerar_cpf_teste()).ok);             // true
+}
